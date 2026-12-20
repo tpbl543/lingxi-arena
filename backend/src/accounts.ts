@@ -35,7 +35,7 @@ async function manage(env: Env, body: Action) {
   const db = env.DB;
   if (body.id !== undefined) {
     if (!within(body.id, Number.MAX_SAFE_INTEGER)) return fail('无效编号');
-    const target = db.one<Player>('SELECT id,name,disabled FROM players WHERE id=?', body.id);
+    const target = db.one<Player>('SELECT id,name,disabled,approved FROM players WHERE id=?', body.id);
     if (!target) return fail('找不到账号', 404);
     if (isManager(env, target)) return fail('管理员账号受保护', 403);
     if (body.issue === true) {
@@ -148,6 +148,7 @@ export async function profile(env: Env, body: Action, ip: string) {
       return fail('昵称或密码不正确，或账号已停用', 401);
     if (!player.approved) return fail(player.approved === 2 ? '注册申请未获批准' : '账号正在等待管理员审批', 403);
   }
+  if (!player.approved) return fail(player.approved === 2 ? '注册申请未获批准' : '账号正在等待管理员审批', 403);
   const id = player.id,
     manager = isManager(env, player);
   if (action === 'admit') return json({ playerId: id });
