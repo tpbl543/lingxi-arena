@@ -20,7 +20,7 @@ import { windupSeconds, equipment } from '../../shared/tactics.ts';
 import { keyLabel, $, keyGroup } from './app.ts';
 import { POWERS, LEVELS } from '../../shared/powers.ts';
 import { paintFreight, freightHud } from './freight-ui.ts';
-import { route, market, garage } from '../../shared/freight.ts';
+import { route, marketAt, garageAt } from '../../shared/freight.ts';
 import { paintCase, caseHud } from './case-ui.ts';
 // 预渲染静态街道。掩体、角色、技能与 HUD 每帧单独绘制。
 const LIME = '#dbff46',
@@ -274,6 +274,43 @@ function terrain(c: CanvasRenderingContext2D, id: number) {
         path(c, [x - 18, y, x + 18, y + 18, x + 18, y + 45, x - 18, y + 27], '#c0de6633');
       for (const y of [620, HALF, WORLD - 620]) glow(c, x, y, 380, '#a7e94744');
     }
+  } else if (id === 8) {
+    // 椎罗地宫：深紫岩层、同心祭坛、断裂石纹与幽蓝导光符文。
+    for (let y = 0; y < WORLD; y += 108) {
+      for (let x = 0; x < WORLD; x += 108) {
+        const shade = ((x / 108 + y / 108) % 2) ? '#302845' : '#29233e';
+        rect(c, x + 2, y + 2, 104, 104, shade);
+        path(c, [x + 8, y + 17, x + 44, y + 11, x + 90, y + 25], null, '#9b82c51c', 3);
+        if ((x * 3 + y) % 432 === 0) {
+          circle(c, x + 54, y + 54, 17, '#211b35', '#8f78bb55', 3);
+          circle(c, x + 54, y + 54, 5, '#9e83d655');
+        }
+      }
+    }
+    c.save();
+    c.translate(HALF, HALF);
+    for (const r of [310, 680, 1080, 1510]) {
+      circle(c, 0, 0, r, null, '#c5a7ff30', 9);
+      circle(c, 0, 0, r - 18, null, '#11172d88', 3);
+      for (let j = 0; j < 24; j++) {
+        const a = (j * TAU) / 24;
+        const inner = r - 28, outer = r + 28;
+        path(c, [Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer], null, '#8ee9e044', 5);
+      }
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = (j * TAU) / 12;
+      const x = Math.cos(a) * 1740, y = Math.sin(a) * 1740;
+      circle(c, x, y, 54, '#19162c', '#a58bd366', 5);
+      circle(c, x, y, 12, '#8ee9e055');
+    }
+    c.restore();
+    for (let y = 420; y < WORLD; y += 390)
+      for (let x = 420; x < WORLD; x += 390)
+        if ((x + y) % 780 === 0) {
+          circle(c, x, y, 26, '#1c1a31', '#9b82c544', 4);
+          path(c, [x - 13, y, x, y - 17, x + 13, y, x, y + 17, x - 13, y], null, '#8ee9e055', 3);
+        }
   } else if (id >= 5) {
     for (let x = 0; x < WORLD; x += 216)
       for (let y = 0; y < WORLD; y += 216) {
@@ -363,6 +400,7 @@ function mapPreview(tile: HTMLCanvasElement, id: number, mode: Mode) {
       circle(c, from.x, from.y, 115, '#ffd878', INK, 20);
       circle(c, to.x, to.y, 115, TEAM_COLORS[0], INK, 20);
     }
+    const market = marketAt(id), garage = garageAt(id);
     circle(c, market.x, market.y, 130, TEAM_COLORS[1], INK, 20);
     circle(c, garage.x, garage.y, 130, TEAM_COLORS[2], INK, 20);
   } else if (mode === 'spy') {
@@ -377,7 +415,15 @@ function themedBlock(c: CanvasRenderingContext2D, b: Entity, id: number) {
   const tint = id === 4 ? spectrum[style] : arenas[id].color;
   panel(c, 0, -10, w, h - 3, arenas[id].floor, tint + 'bb');
   rect(c, 0, h - 15, w, 15, '#151727');
-  if (id >= 5) {
+  if (id === 8) {
+    panel(c, 5, -6, w - 10, h - 16, '#51446c', tint);
+    for (let i = 12; i < w - 12; i += 30) {
+      rect(c, i, 2, 3, h - 21, '#b9a2e655');
+      rect(c, i + 8, h - 13, 8, 3, '#8ee9e0aa');
+    }
+    for (const x of [14, w - 14]) for (const y of [12, h - 22]) circle(c, x, y, 5, '#bba5df', '#211a35', 2);
+    path(c, [w / 2, 0, w / 2 + 8, h / 2, w / 2, h - 12], null, '#b8a1eb88', 3);
+  } else if (id >= 5) {
     const roof = ['#426690', '#8f3848', '#36765c'][id - 5];
     panel(c, 5, -6, w - 10, h - 16, roof, tint);
     for (let i = 8; i < w - 11; i += 18) {
