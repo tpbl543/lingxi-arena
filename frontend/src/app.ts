@@ -1650,6 +1650,13 @@ function beginTutorialPractice() {
     match.me.energy = 100;
     match.me.charge = 100;
     match.me.cd.fill(0);
+    for (const bot of match.fighters) {
+      if (bot === match.me) continue;
+      bot.stun = 3600;
+      bot.hp = bot.max = 1000000;
+      bot.shooting = false;
+      bot.mx = bot.my = 0;
+    }
   }
   renderTutorialPractice();
 }
@@ -1692,7 +1699,9 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; atta
   } else if (step === 2) {
     if (f.cd[0] > before.cd[0] + 0.1) p.complete = true;
   } else if (step === 3) {
-    if (f.cd[1] > before.cd[1] + 0.1 && f.cd[2] > before.cd[2] + 0.1) p.complete = true;
+    if (f.cd[1] > before.cd[1] + 0.1) p.moved.add('e');
+    if (f.cd[2] > before.cd[2] + 0.1) p.moved.add('r');
+    if (p.moved.has('e') && p.moved.has('r')) p.complete = true;
   } else if (step === 4) {
     if (input.sprint && f.sprint && Math.hypot(dx, dy) > 0.15) p.moved.add('shift');
     if (f.dash > before.dash + 0.1) p.moved.add('space');
