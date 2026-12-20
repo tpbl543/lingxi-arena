@@ -2550,3 +2550,17 @@ dialog.bulletin::backdrop { background:#030519b0; backdrop-filter:blur(7px); }
   #freightPanel {top:124px;max-height:calc(100svh - 250px);}
   #frLanes {display:none;}
 }
+
+
+/* Beginner tutorial: reuse the existing in-game visual language and map renderer. */
+.tutorialPreview{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(150px,1.3fr);gap:12px;align-items:center;margin:16px 0}
+.tutorialPreview canvas{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#0c0f20;border:1px solid #535979;border-radius:12px}
+.tutorialMapGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.tutorialMapCard{display:grid;gap:5px;min-width:0;padding:9px;background:#10162a;border:1px solid #414b6a;border-radius:10px}
+.tutorialMapCard canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#0c0f20;border-radius:7px}
+.tutorialMapCard strong{font-size:.95rem}
+.tutorialMapCard small{color:#aab4d0;font-size:.78rem;line-height:1.4}
+.tutorialKeyRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tutorialKeyRow kbd{padding:7px 10px;border:1px solid #687393;border-radius:7px;background:#222b46;color:#f3f6ff;font-weight:700}
+.tutorialKeyRow span{margin-right:10px;color:#c2cbe0;font-size:.85rem}
+@media(max-width:520px){.tutorialPreview{grid-template-columns:1fr 1.4fr}.tutorialMapGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
