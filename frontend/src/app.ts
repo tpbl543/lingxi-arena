@@ -1428,6 +1428,10 @@ window.addEventListener('keydown', (e) => {
       if (!e.repeat) {
         refreshBoard();
         $('#liveBoard').hidden = false;
+        if (tutorialPractice?.step === 6 && !tutorialPractice.complete) {
+          tutorialPractice.complete = true;
+          renderTutorialPractice();
+        }
       }
       return;
     }
@@ -1644,7 +1648,7 @@ function beginTutorialPractice() {
   const oldMode = preferences.mode, oldDifficulty = difficulty, oldSelected = selected;
   tutorialPractice = { step: 0, complete: false, moved: new Set(), oldMode, oldDifficulty, oldSelected };
   preferences.mode = 'solo';
-  choose(selected, 4);
+  choose(0, 4);
   start();
   if (match) {
     match.me.energy = 100;
