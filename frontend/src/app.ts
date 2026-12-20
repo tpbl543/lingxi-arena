@@ -436,6 +436,7 @@ function showBulletin(page?: number) {
       '<p>点击「注册账号」即可自行注册。<br>使用联网版本时可查看个人战绩。</p>' +
       '<div class="betaActions">' +
       button('register', '注册账号', 'betaRegister') +
+      button('tutorial0', '新手教程', 'secondary') +
       button('back', '进入游戏' + icon('arrow'), 'primary') +
       '</div></div>',
     '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　公告 2</div><div class="betaTitle">联机对战<br>断线可重连</div></div>' +
