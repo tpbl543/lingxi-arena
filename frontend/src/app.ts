@@ -279,8 +279,11 @@ function ensureMonoWorkspace() {
   game.insertAdjacentHTML('beforeend',
     '<header id="monoTopbar"><strong>灵犀宇宙 / 工作台主题</strong><span id="monoMode">等待对局</span><span class="monoTag">GAME WORKSPACE</span></header>' +
     '<aside id="monoLeft"><div class="monoPanelTitle">工作区</div><div class="monoSection"><small>当前项目</small><b>灵犀竞技场</b><span>实时对局工作区</span></div><div class="monoSection"><small>当前模式</small><b id="monoModeSide">大厅</b></div><div class="monoSection"><small>当前地图</small><b id="monoMap">尚未进入对局</b></div><div class="monoSection"><small>当前角色</small><b id="monoRole">未选择</b></div><div class="monoNote">提示：此处显示真实游戏状态，不影响战斗操作。</div></aside>' +
+    '<section id="monoEditor"><div id="monoEditorTabs"><span class="active">battle.view</span><span>map.layout</span><span>runtime.log</span><b>● LIVE</b></div><div id="monoEditorBody"><aside id="monoGutter">001<br>002<br>003<br>004<br>005<br>006<br>007<br>008<br>009<br>010<br>011<br>012</aside><div id="monoCanvasSlot"></div></div><div id="monoEditorStatus"><span>VIEWPORT</span><span>原生战场渲染 · 灰阶</span><span>实时</span></div></section>' +
     '<aside id="monoRight"><div class="monoPanelTitle">运行状态</div><div class="monoStat"><small>生命值</small><b id="monoHp">—</b></div><div class="monoStat"><small>能量</small><b id="monoEnergy">—</b></div><div class="monoStat"><small>击败</small><b id="monoKills">—</b></div><div class="monoStat"><small>存活时间</small><b id="monoTime">—</b></div><div class="monoNote">数据来自当前对局。</div></aside>' +
     '<footer id="monoFooter"><span>灵犀工作台</span><span id="monoStatus">本地界面主题 · 就绪</span><span>ESC / 暂停菜单</span></footer>');
+  const editorSlot = $('#monoCanvasSlot');
+  if (editorSlot && canvas.parentElement !== editorSlot) editorSlot.append(canvas);
 }
 function refreshMonoWorkspace() {
   if (!monochrome) return;
