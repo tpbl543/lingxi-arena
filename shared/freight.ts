@@ -84,11 +84,21 @@ function closest<T extends Point>(f: Point, items: T[]) {
   return found;
 }
 export function route(lane: number, map: number) {
+  if (map === 8) {
+    const y = lane ? WORLD - 680 : 680;
+    return { from: { x: 470, y }, to: { x: WORLD - 470, y: lane ? WORLD - 680 : 680 } };
+  }
   const dy = lane ? 1 : -1;
   return {
     from: { x: 580, y: CENTER.y + dy * (820 + (map % 3) * 105) },
     to: { x: WORLD - 425, y: CENTER.y + dy * (880 - (map % 3) * 95) },
   };
+}
+export function marketAt(map: number) {
+  return map === 8 ? { x: 3260, y: CENTER.y } : market;
+}
+export function garageAt(map: number) {
+  return map === 8 ? { x: CENTER.x, y: 3430 } : garage;
 }
 function fresh(lane: number, map: number, serial: number, ready: number): Parcel {
   const path = route(lane, map);
@@ -129,8 +139,8 @@ export const garage = { x: 1770, y: CENTER.y };
 export function initFreight(b: Battle) {
   const s: Freight = {
     parcels: [fresh(0, b.map, 0, 0), fresh(1, b.map, 1, 0)],
-    market: { ...market },
-    garage: { ...garage },
+    market: { ...marketAt(b.map) },
+    garage: { ...garageAt(b.map) },
     truck: null,
     notice: '',
     until: 0,
