@@ -22,6 +22,7 @@ export type Action = {
   issue?: boolean;
   nextKey?: string;
   code?: string;
+  suggestion?: { category: string; title: string; content: string; mode: string; arena: number };
 };
 
 export type HistoryPage = {
