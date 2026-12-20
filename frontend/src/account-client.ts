@@ -14,7 +14,7 @@ export function accountError(error: unknown): Error & { status?: number; tempora
 type Replies = {
   admit: { admission: string };
   publish: { revision: number };
-  register: HistoryPage | { pending: true };
+  register: HistoryPage & { pending?: boolean };
   history: HistoryPage;
   manage: AdminReply;
   save: object;
