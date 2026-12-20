@@ -19,6 +19,7 @@ export type Action = {
   cursor?: number;
   id?: number;
   disabled?: number;
+  approval?: number;
   issue?: boolean;
   nextKey?: string;
   code?: string;
@@ -37,6 +38,6 @@ export type HistoryPage = {
   recovery?: string;
 };
 export type AdminReply =
-  | { players: { id: number; name: string; manager?: boolean; disabled: number }[] }
+  | { players: { id: number; name: string; manager?: boolean; disabled: number; approved: number }[] }
   | { code: string; until: number }
   | { ok: true };
