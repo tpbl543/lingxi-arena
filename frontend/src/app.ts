@@ -187,8 +187,16 @@ function recordKey(e: KeyboardEvent) {
 
 const savedMap = Number(pref('map', -1));
 let chosenMap = Number.isInteger(savedMap) && arenas[savedMap] ? savedMap : -1;
-const mapLabel = () => arenas[chosenMap]?.name || '随机地图';
-const resolveMap = () => (chosenMap < 0 ? Math.floor(Math.random() * arenas.length) : chosenMap);
+const mapLabel = () =>
+  chosenMap < 0 || (format !== 'freight' && arenas[chosenMap]?.freightOnly)
+    ? '随机地图'
+    : arenas[chosenMap]?.name || '随机地图';
+const resolveMap = () => {
+  const choices = arenas.map((a, i) => i).filter((i) => format === 'freight' || !arenas[i].freightOnly);
+  return chosenMap < 0 || !choices.includes(chosenMap)
+    ? choices[Math.floor(Math.random() * choices.length)]
+    : chosenMap;
+};
 let format = preferences.mode,
   size = preferences.size;
 function setClock(value: number) {
@@ -649,14 +657,15 @@ function mapMenu() {
     bomb: '抢 8 · 7 比 7 后加赛，领先 2 局获胜',
     tower: '上中下三路 · 打穿任一路的两座塔，摧毁核心',
   };
-  const cards = [{ name: '随机地图', detail: '每场随机抽取' }, ...arenas].map(
-    (a, i) =>
+  const available = arenas.map((a, id) => ({ ...a, id })).filter((a) => format === 'freight' || !a.freightOnly);
+  const cards = [{ name: '随机地图', detail: '每场随机抽取', id: -1 }, ...available].map(
+    (a) =>
       '<button data-action="pickMap" data-map="' +
-      (i - 1) +
+      a.id +
       '" aria-pressed="' +
-      (chosenMap === i - 1) +
+      (chosenMap === a.id) +
       '">' +
-      (i ? '<canvas width="212" height="212"></canvas>' : '<span aria-hidden="true">?</span>') +
+      (a.id >= 0 ? '<canvas width="212" height="212"></canvas>' : '<span aria-hidden="true">?</span>') +
       '<b>' +
       a.name +
       '</b><small>' +
@@ -675,7 +684,7 @@ function mapMenu() {
   const note = modal.querySelector('.mapGrid + p')!;
   if (format === 'spy')
     note.textContent = '每张地图都有六处收发点。中央监控区可验货或召开会议，卧底可调包、伪造线索或切断电力。';
-  if (format === 'freight') note.textContent = '快递员送件，盗贼从持件人身上偷货后销赃，灰色超市通过交易或采样启动撤离。';
+  if (format === 'freight') note.textContent = '快递员送件，盗贼从持件人身上偷货后销赃，灰色超市通过交易或采样启动撤离。椎罗地宫为亡命快递专属特殊地图，拥有多环回廊、密室、断墙与多条绕行路线。';
   const guide = note.textContent;
   for (const btn of modal.querySelectorAll<HTMLButtonElement>('[data-map]')) {
     const map = arenas[Number(btn.dataset.map)];
@@ -683,7 +692,10 @@ function mapMenu() {
       note.textContent = map ? map.story + ' ' + guide : guide;
     };
   }
-  modal.querySelectorAll<HTMLCanvasElement>('.mapGrid canvas').forEach((tile, id) => mapPreview(tile, id, format));
+  modal.querySelectorAll<HTMLCanvasElement>('.mapGrid canvas').forEach((tile) => {
+    const id = Number(tile.closest<HTMLButtonElement>('[data-map]')?.dataset.map);
+    if (arenas[id]) mapPreview(tile, id, format);
+  });
 }
 function help() {
   state = 'help';
