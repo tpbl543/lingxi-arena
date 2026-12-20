@@ -669,6 +669,14 @@ const gameProfiles = (() => {
     record,
     restore,
     loggedIn: () => !!user,
+    submitSuggestion(suggestion: { category: string; title: string; content: string; mode: string; arena: number }) {
+      if (!user) throw Error('请先登录游戏账号。');
+      return call(user, 'suggestion', { suggestion });
+    },
+    async suggestions() {
+      if (!user) throw Error('请先登录管理员账号。');
+      return call(user, 'suggestions');
+    },
     async admission() {
       if (!user) throw Error('请先注册并登录游戏账号。');
       const current = user;
