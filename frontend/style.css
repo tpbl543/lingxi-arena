@@ -2581,3 +2581,11 @@ dialog.bulletin::backdrop { background:#030519b0; backdrop-filter:blur(7px); }
 .tutorialProgress span{padding:5px 10px;border:1px solid #535979;border-radius:7px;color:#c2cbe0}
 .tutorialProgress span.done{border-color:#dbff46;color:#dbff46;background:#dbff4618}
 @media(max-width:520px){#tutorialCoach{bottom:10px;padding:12px}.tutorialCoachActions button{font-size:.85rem}}
+
+.suggestionForm{display:grid;gap:8px;margin-top:12px}
+.suggestionForm label{font-weight:700;color:#e4e9ff;margin-top:5px}
+.suggestionForm input,.suggestionForm select,.suggestionForm textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #59617f;border-radius:8px;background:#11162a;color:#fff;font:inherit;user-select:text}
+.suggestionForm textarea{resize:vertical;line-height:1.5}
+.suggestionForm input:focus,.suggestionForm select:focus,.suggestionForm textarea:focus{outline:2px solid var(--lime);outline-offset:1px}
+.suggestionContext{padding:8px 10px;background:#ffffff0a;border-radius:7px;font-size:.85em!important}
+#suggestionStatus{min-height:1.4em;color:#d9f58b}
