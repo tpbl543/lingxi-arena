@@ -234,7 +234,6 @@ let state = 'lobby',
   match: Battle | null = null,
   renderer: View,
   touchDevice = false;
-if (monochrome) refreshMonoWorkspace();
 function beep(kind: string) {
   if (!sound) return;
   try {
@@ -312,6 +311,7 @@ function applyMonochrome() {
   if (monochrome) ensureMonoWorkspace();
 }
 applyMonochrome();
+if (monochrome) refreshMonoWorkspace();
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
     b.innerHTML = icon(sound ? 'sound' : 'mute');
