@@ -1151,6 +1151,9 @@ document.addEventListener('click', async (e) => {
     case 'tutorialPracticeExit':
       back();
       break;
+    case 'tutorialPracticeDrop':
+      if (tutorialPractice?.step === 8) queue.push('g');
+      break;
     case 'moves':
       moveGuide();
       break;
@@ -1625,7 +1628,7 @@ const tutorialPracticeSteps = [
   { title: '普通攻击', task: '按住鼠标左键或 ' + keyLabel('j') + ' 发起攻击。', detail: '对准附近的敌人，持续攻击，直到游戏实际发出一次普攻。' },
   { title: '技能一：' + keyLabel('q'), task: '按住 ' + keyLabel('q') + ' 瞄准，再松开施放。', detail: '观察真实技能范围，移动鼠标调整落点，然后松开按键。' },
   { title: '技能二：' + keyLabel('e') + ' 与大招：' + keyLabel('r'), task: '分别成功施放技能二和大招。', detail: '每个技能都要完成按住瞄准、松开施放；大招可能需要蓄力。' },
-  { title: '冲刺与闪避', task: '移动时按住 ' + keyLabel('shift') + ' 冲刺，再使用空格闪避。', detail: '需要观察角色实际移动；闪避会消耗体力并产生短暂位移。' },
+  { title: '冲刺与闪避', task: '移动时按住 ' + keyLabel('shift') + ' 冲刺，再使用 ' + keyLabel(' ') + ' 闪避。', detail: '需要观察角色实际移动；闪避会消耗体力并产生短暂位移。' },
   { title: '觉醒训练', task: '按下 ' + keyLabel('t') + ' 触发觉醒。', detail: '训练场已准备好觉醒能量。请亲自按键，观察角色的觉醒效果。' },
   { title: '装备商店', task: '按 ' + keyLabel('b') + ' 打开装备商店，再按一次关闭。', detail: '训练场使用团队玩法，实际打开并关闭游戏内装备商店。' },
   { title: '战绩面板', task: '按住 Tab 打开本局战绩，再松开关闭。', detail: '观察真实战绩面板出现，并在松开 Tab 后自动收起。' },
@@ -1651,11 +1654,16 @@ function renderTutorialPractice() {
     '<button data-action="tutorialPracticeExit" aria-label="退出训练">×</button></div>' +
     '<h3>' + (done ? '训练完成！' : step.title) + '</h3>' +
     '<p>' + (done ? '这项操作已在真实对局中完成。点击下一项继续。' : step.task) + '</p>' +
-    '<small>' + (done ? '很好，继续保持。' : step.detail) + '</small>' + movement +
+    '<small>' + (done ? '很好，继续保持。' : (tutorialPractice.step === 4 && renderer?.touch ? '手机上请使用右侧闪避按钮；当前触屏界面没有独立冲刺按钮。' : step.detail)) + '</small>' + movement +
+    (tutorialPractice.step === 8 && renderer?.touch ? '<button data-action="tutorialPracticeDrop">触屏：丢下炸药包</button>' : '') +
+    (tutorialPractice.step === 4 && renderer?.touch ? '<button id="tutorialSprintHold" type="button">按住冲刺练习</button>' : '') +
     '<div class="tutorialCoachActions">' +
     '<button data-action="tutorialPracticeNext" ' + (done ? '' : 'disabled') + '>' +
     (tutorialPractice.step === tutorialPracticeSteps.length - 1 ? '完成训练' : '下一项') + '</button>' +
     '<button data-action="tutorialPracticeExit" class="secondary">退出训练</button></div>';
+  const sprint = panel.querySelector<HTMLButtonElement>('#tutorialSprintHold');
+  sprint?.addEventListener('pointerdown', (e) => { e.preventDefault(); held.add('shift'); });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) sprint?.addEventListener(event, () => held.delete('shift'));
 }
 function prepareBombPractice(plant = false) {
   if (preferences.mode !== 'bomb') preferences.mode = 'bomb';
@@ -1751,6 +1759,7 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; atta
     if (f.cd[2] > before.cd[2] + 0.1) p.moved.add('r');
     if (p.moved.has('e') && p.moved.has('r')) p.complete = true;
   } else if (step === 4) {
+    if (renderer?.touch) p.moved.add('shift');
     if (input.sprint && f.sprint && Math.hypot(dx, dy) > 0.15) p.moved.add('shift');
     if (f.dash > before.dash + 0.1) p.moved.add('space');
     if (p.moved.has('shift') && p.moved.has('space')) p.complete = true;
