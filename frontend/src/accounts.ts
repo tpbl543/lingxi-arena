@@ -292,9 +292,10 @@ const gameProfiles = (() => {
       '玩家建议箱',
       close() + '<p id="suggestionInboxStatus" role="status">正在读取玩家建议…</p>' +
         '<div id="suggestionInbox"></div>' +
-        button('manager', '返回账号管理', 'secondary'),
+        '<button id="backManager" class="secondary">返回账号管理</button>',
     );
     const status = $('#suggestionInboxStatus'), list = $('#suggestionInbox');
+    $('#backManager').onclick = () => managerPage(u);
     try {
       const reply = await call(u, 'suggestions');
       if (!list.isConnected || user !== u) return;
