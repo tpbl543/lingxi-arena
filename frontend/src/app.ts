@@ -1675,7 +1675,7 @@ function nextTutorialPractice() {
   tutorialPractice.moved.clear();
   renderTutorialPractice();
 }
-function tickTutorialPractice(input: Input, before: { x: number; y: number; shot: number; cd: number[]; dash: number }, keys: string[]) {
+function tickTutorialPractice(input: Input, before: { x: number; y: number; attack: number; cd: number[]; dash: number }, keys: string[]) {
   const p = tutorialPractice;
   if (!p || !match || room || state !== 'battle' || clock > 0 || p.complete) return;
   const f = match.me;
@@ -1688,7 +1688,7 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; shot
     if (input.mx > 0.1 && dx > 0.1) p.moved.add('d');
     if (p.moved.size === 4) p.complete = true;
   } else if (step === 1) {
-    if (f.nextShot > before.shot) p.complete = true;
+    if (f.attack > before.attack + 0.01) p.complete = true;
   } else if (step === 2) {
     if (f.cd[0] > before.cd[0] + 0.1) p.complete = true;
   } else if (step === 3) {
@@ -1711,7 +1711,7 @@ function frame(now: number) {
   let dt = Math.min(0.1, elapsed);
   lastTick = now;
   const aim = aimPoint();
-  const practiceBefore = tutorialPractice ? { x: match.me.x, y: match.me.y, shot: match.me.nextShot || 0, cd: match.me.cd.slice(), dash: match.me.dash || 0 } : null;
+  const practiceBefore = tutorialPractice ? { x: match.me.x, y: match.me.y, attack: match.me.attack || 0, cd: match.me.cd.slice(), dash: match.me.dash || 0 } : null;
   const practiceKeys = tutorialPractice ? [...queue] : [];
   if (clock > 0 || room) match.noticeTime -= dt;
   const input = {
