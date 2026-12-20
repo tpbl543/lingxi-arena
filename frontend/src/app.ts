@@ -1629,6 +1629,8 @@ const tutorialPracticeSteps = [
   { title: '觉醒训练', task: '按下 ' + keyLabel('t') + ' 触发觉醒。', detail: '训练场已准备好觉醒能量。请亲自按键，观察角色的觉醒效果。' },
   { title: '装备商店', task: '按 ' + keyLabel('b') + ' 打开装备商店，再按一次关闭。', detail: '训练场使用团队玩法，实际打开并关闭游戏内装备商店。' },
   { title: '战绩面板', task: '按住 Tab 打开本局战绩，再松开关闭。', detail: '观察真实战绩面板出现，并在松开 Tab 后自动收起。' },
+  { title: 'G · 丢下炸药包', task: '按 ' + keyLabel('g') + ' 将手中的炸药包主动丢下。', detail: '在爆破训练场中亲自按键，确认炸药包从角色身上掉落。' },
+  { title: 'F · 安放装置', task: '走到 A/B 点附近，按住 ' + keyLabel('f') + ' 完成安放。', detail: '保持站定并持续按住互动键，直到游戏提示安放成功。' },
 ];
 function renderTutorialPractice() {
   if (!tutorialPractice) return;
@@ -1654,6 +1656,31 @@ function renderTutorialPractice() {
     '<button data-action="tutorialPracticeNext" ' + (done ? '' : 'disabled') + '>' +
     (tutorialPractice.step === tutorialPracticeSteps.length - 1 ? '完成训练' : '下一项') + '</button>' +
     '<button data-action="tutorialPracticeExit" class="secondary">退出训练</button></div>';
+}
+function prepareBombPractice(plant = false) {
+  if (preferences.mode !== 'bomb') preferences.mode = 'bomb';
+  choose(0, 4);
+  start();
+  if (!match) return;
+  clock = 0;
+  for (const bot of match.fighters) {
+    if (bot === match.me) continue;
+    bot.stun = 3600;
+    bot.hp = bot.max = 1000000;
+    bot.shooting = false;
+    bot.mx = bot.my = 0;
+  }
+  if (plant) {
+    const site = match.sites[0];
+    match.me.x = site.x;
+    match.me.y = site.y;
+    Object.assign(match.bomb, { site: -1, owner: 0, x: site.x, y: site.y });
+  } else {
+    Object.assign(match.bomb, { site: -1, owner: 0, x: match.me.x, y: match.me.y });
+  }
+  match.me.energy = 100;
+  match.me.cd.fill(0);
+  lastTick = performance.now();
 }
 function beginTutorialPractice() {
   if (room) return;
@@ -1699,6 +1726,8 @@ function nextTutorialPractice() {
   tutorialPractice.step++;
   tutorialPractice.complete = false;
   tutorialPractice.moved.clear();
+  if (tutorialPractice.step === 8) prepareBombPractice(false);
+  else if (tutorialPractice.step === 9) prepareBombPractice(true);
   renderTutorialPractice();
 }
 function tickTutorialPractice(input: Input, before: { x: number; y: number; attack: number; cd: number[]; dash: number }, keys: string[]) {
@@ -1726,6 +1755,10 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; atta
     if (f.dash > before.dash + 0.1) p.moved.add('space');
     if (p.moved.has('shift') && p.moved.has('space')) p.complete = true;
   } else if (step === 5 && f.awake > 0 && keys.includes('t')) {
+    p.complete = true;
+  } else if (step === 8 && match.mode === 'bomb' && keys.includes('g') && match.bomb.owner == null) {
+    p.complete = true;
+  } else if (step === 9 && match.mode === 'bomb' && input.interact && match.bomb.site >= 0) {
     p.complete = true;
   }
   if (p.complete) renderTutorialPractice();
