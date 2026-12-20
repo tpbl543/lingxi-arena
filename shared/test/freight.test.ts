@@ -34,7 +34,7 @@ function take() {
   hold(b, 122);
   return b;
 }
-test('亡命快递八图、三种首席，十人分组，出生和目标可达', () => {
+test('亡命快递九图、三种首席，十人分组，出生和目标可达', () => {
   for (const [i] of arenas.entries())
     for (const team of [0, 1, 2]) {
       const b = game(team, i),
@@ -50,6 +50,21 @@ test('亡命快递八图、三种首席，十人分组，出生和目标可达',
         assert.ok(!b.blocks.some((o) => Math.abs(p.x - o.x) < o.w / 2 + 18 && Math.abs(p.y - o.y) < o.h / 2 + 18));
     }
 });
+test('椎罗地宫是亡命快递专属复杂地图，其他模式不能载入', () => {
+  const b = game(0, 8);
+  assert.equal(b.map, 8);
+  assert.equal(arenas[8].name, '椎罗地宫');
+  assert.equal(arenas[8].freightOnly, true);
+  assert.ok(b.blocks.length > 50);
+  assert.deepEqual(b.freight.parcels[0].from, { x: 470, y: 680 });
+  assert.deepEqual(b.freight.parcels[0].to, { x: 3418, y: 680 });
+  assert.deepEqual(b.freight.parcels[1].from, { x: 470, y: 3208 });
+  assert.deepEqual(b.freight.market, { x: 3260, y: 1944 });
+  assert.deepEqual(b.freight.garage, { x: 1944, y: 3430 });
+  const solo = new Battle(0, 1, () => {}, CAST, { mode: 'solo', map: 8 });
+  assert.equal(solo.map, 0);
+});
+
 test('盗贼不能击杀或捡普通掉件，离开范围和交接打断偷盗，背后读条缩短', () => {
   const b = take(),
     [f, t, , ally] = b.fighters,
