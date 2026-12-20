@@ -11,6 +11,7 @@ import { formats, preferences as prefs, modeTitle } from './lobby';
     <nav>
       <button data-action="mode" id="modeBtn">自由模式</button
       ><button data-action="bindings" title="自定义键位" aria-label="自定义键位">键位</button>
+      <button data-action="monochrome" aria-pressed="false">黑白模式</button>
       <button data-action="notice" title="内测公告" aria-label="内测公告">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l12-5v16L8 15H3zM8 15l2 6H6l-2-6M8 9v6" /></svg>
       </button>
