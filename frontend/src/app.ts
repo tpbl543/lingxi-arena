@@ -1446,6 +1446,9 @@ document.addEventListener('click', async (e) => {
       }
   }
 });
+document.addEventListener('click', () => {
+  if (monochrome && !match) requestAnimationFrame(refreshMonoWorkspace);
+});
 modal.addEventListener('cancel', (e) => {
   e.preventDefault();
   if (state === 'paused') resume();
