@@ -528,7 +528,7 @@ const arenaData = (() => {
       }
     }
     // 追加交错的短墙和可破坏入口。保留横向兵线、战术据点和出生口。
-    const stagger = [0, 80, -50, 115, -90, 48, -120, 145][id];
+    const stagger = [0, 80, -50, 115, -90, 48, -120, 145, 65][id];
     for (const sign of [-1, 1]) {
       const flank = (x: number, d: number, w: number, h: number, type?: string) =>
         put(x, HALF + sign * d, w, h, type);
