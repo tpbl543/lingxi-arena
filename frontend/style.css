@@ -2636,6 +2636,7 @@ html.monochrome #field{
   filter:grayscale(1) contrast(1.06);
 }
 html.monochrome #monoTopbar{
+  position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;width:auto;z-index:2;
   grid-column:1/4;
   grid-row:1;
   display:flex;
