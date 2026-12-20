@@ -1376,8 +1376,9 @@ class View {
     document.documentElement.classList.toggle('touchScreen', this.touch);
   }
   camera(b: Battle) {
-    const w = (this.w = innerWidth),
-      h = (this.h = innerHeight),
+    const rect = this.canvas.getBoundingClientRect(),
+      w = (this.w = Math.max(1, rect.width)),
+      h = (this.h = Math.max(1, rect.height)),
       dpr = Math.min(2, devicePixelRatio || 1);
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
       this.canvas.width = Math.round(w * dpr);
@@ -1394,7 +1395,11 @@ class View {
     this.y = clamp(focus.y, h / 2 / this.s, WORLD - h / 2 / this.s);
   }
   position(mx: number, my: number) {
-    return { x: this.x + (mx - this.w / 2) / this.s, y: this.y + (my - this.h / 2) / this.s };
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: this.x + (mx - rect.left - this.w / 2) / this.s,
+      y: this.y + (my - rect.top - this.h / 2) / this.s,
+    };
   }
   draw(b: Battle, aim: Point | null, countdown: number, preview = -1) {
     this.camera(b);
