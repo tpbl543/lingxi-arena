@@ -272,7 +272,7 @@ function playTone(kind: string) {
   osc.start();
   osc.stop(now + duration);
 }
-let monochrome = pref('monochrome', '0') === '1';
+let monochrome = false;
 function ensureMonoWorkspace() {
   const lobby = $('#lobby'), game = $('#game'), body = document.body;
   if (!lobby || !game) return;
@@ -335,7 +335,7 @@ function applyMonochrome() {
   }
 }
 
-if (monochrome) requestAnimationFrame(() => applyMonochrome());
+
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
     b.innerHTML = icon(sound ? 'sound' : 'mute');
