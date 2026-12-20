@@ -21,6 +21,8 @@ type Replies = {
   recovery: { recovery: string };
   reset: { name: string; recovery: string; cardEditor?: boolean };
   change: { name: string; recovery: string; cardEditor?: boolean };
+  suggestion: { ok: true; id: number };
+  suggestions: { suggestions: { id: number; name: string; category: string; title: string; content: string; mode: string; arena: number; created: number; status: string }[] };
 };
 export function createAccountClient(
   endpoint: string,
