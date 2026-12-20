@@ -465,6 +465,10 @@ function showBulletin(page?: number) {
       '<p><strong>联机对战现已要求注册并登录游戏账号。</strong>游客目前仍可单机练习，后续也将限制其他功能的使用，请务必尽快注册并保存好找回码。</p>' +
       (gameProfiles.loggedIn() ? '' : '<div class="betaActions">' + button('register', '注册账号', 'betaRegister') + button('signIn', '已有账号，登录') + '</div>') +
       '</div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　网络方案说明</div><div class="betaTitle">服务器与<br>直连切换</div></div>' +
+      '<p>我们正在准备的联机方案将依赖一台服务器来协调玩家连接。若服务器关机或暂时不可用，游戏会自动尝试切换为玩家直连模式。</p>' +
+      '<p>切换期间或直连游玩时，可能出现连接不稳定、匹配失败、同步延迟或部分玩法体验下降等情况。给大家带来的不便，敬请谅解。</p>' +
+      '<p>我们会在后续持续改善切换机制与联机稳定性，尽量减少服务器异常对游戏的影响。</p></div>',
   ];
   const last = pages.length - 1;
   page = Math.max(0, Math.min(last, page ?? last));
