@@ -192,7 +192,7 @@ const mapLabel = () =>
     ? '随机地图'
     : arenas[chosenMap]?.name || '随机地图';
 const resolveMap = () => {
-  const choices = arenas.map((a, i) => i).filter((i) => format === 'freight' || !arenas[i].freightOnly);
+  const choices = arenas.map((_, i) => i).filter((i) => format === 'freight' || !arenas[i].freightOnly);
   return chosenMap < 0 || !choices.includes(chosenMap)
     ? choices[Math.floor(Math.random() * choices.length)]
     : chosenMap;
