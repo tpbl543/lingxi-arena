@@ -315,11 +315,27 @@ const gameProfiles = (() => {
           cursor = p.id;
           const row = document.createElement('div'),
             label = document.createElement('span');
-          label.textContent = '#' + p.id + '　' + p.name;
+          label.textContent = '#' + p.id + '　' + p.name + (p.approved === 0 ? ' · 待审批' : p.approved === 2 ? ' · 已拒绝' : ' · 已通过');
           row.append(label);
           list.append(row);
           if (p.manager) {
             label.textContent += ' · 管理员';
+            continue;
+          }
+          if (p.approved === 0) {
+            const approve = document.createElement('button'), reject = document.createElement('button');
+            approve.textContent = '通过'; reject.textContent = '拒绝'; row.append(approve, reject);
+            async function decide(approval: number) {
+              if (!confirm((approval === 1 ? '通过' : '拒绝') + '「' + p.name + '」的注册申请？')) return;
+              approve.disabled = reject.disabled = true;
+              try {
+                await call(u, 'manage', { id: p.id, approval });
+                if (!list.isConnected || user !== u) return;
+                label.textContent = '#' + p.id + '　' + p.name + (approval === 1 ? ' · 已通过' : ' · 已拒绝');
+                approve.remove(); reject.remove(); msg.textContent = p.name + (approval === 1 ? ' 已获准注册' : ' 的申请已拒绝');
+              } catch (caught) { msg.textContent = accountError(caught).message; approve.disabled = reject.disabled = false; }
+            }
+            approve.onclick = () => decide(1); reject.onclick = () => decide(2);
             continue;
           }
           const issue = document.createElement('button'),
@@ -485,6 +501,10 @@ const gameProfiles = (() => {
           msg.textContent = tip;
         });
         if (!attached()) return;
+        if (signup && 'pending' in page && page.pending) {
+          show('注册申请已提交', close() + '<p>你的账号已进入管理员审批队列。审批通过前不能登录、联机或使用账号功能。</p><p>请稍后再尝试登录；审批结果以登录时的提示为准。</p>' + button('back', '返回大厅', 'secondary'));
+          return;
+        }
         u.name = page.name;
         await recover(u);
         if (!attached()) return;
