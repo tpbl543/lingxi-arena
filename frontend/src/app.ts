@@ -272,6 +272,15 @@ function playTone(kind: string) {
   osc.start();
   osc.stop(now + duration);
 }
+let monochrome = pref('monochrome', '0') === '1';
+function applyMonochrome() {
+  document.documentElement.classList.toggle('monochrome', monochrome);
+  document.querySelectorAll<HTMLElement>('[data-action=monochrome]').forEach((button) => {
+    button.textContent = monochrome ? '黑白：开' : '黑白模式';
+    button.title = monochrome ? '关闭黑白视觉主题' : '开启黑白视觉主题';
+    button.setAttribute('aria-pressed', String(monochrome));
+  });
+}
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
     b.innerHTML = icon(sound ? 'sound' : 'mute');
@@ -1360,6 +1369,11 @@ document.addEventListener('click', async (e) => {
       break;
     case 'resume':
       resume();
+      break;
+    case 'monochrome':
+      monochrome = !monochrome;
+      save('monochrome', +monochrome);
+      applyMonochrome();
       break;
     case 'sound':
       sound = !sound;
