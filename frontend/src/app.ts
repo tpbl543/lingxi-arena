@@ -335,7 +335,7 @@ function applyMonochrome() {
   }
 }
 
-if (monochrome) refreshMonoWorkspace();
+if (monochrome) requestAnimationFrame(() => applyMonochrome());
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
     b.innerHTML = icon(sound ? 'sound' : 'mute');
