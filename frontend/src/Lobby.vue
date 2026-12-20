@@ -14,6 +14,7 @@ import { formats, preferences as prefs, modeTitle } from './lobby';
       <button data-action="notice" title="内测公告" aria-label="内测公告">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l12-5v16L8 15H3zM8 15l2 6H6l-2-6M8 9v6" /></svg>
       </button>
+      <button data-action="tutorial0" aria-label="新手教程">新手教程</button>
       <button data-action="help" aria-label="操作说明">
         <svg><use href="#help" /></svg>操作说明
       </button>
