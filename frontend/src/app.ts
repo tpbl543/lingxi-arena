@@ -234,6 +234,7 @@ let state = 'lobby',
   match: Battle | null = null,
   renderer: View,
   touchDevice = false;
+if (monochrome) refreshMonoWorkspace();
 function beep(kind: string) {
   if (!sound) return;
   try {
@@ -308,10 +309,7 @@ function applyMonochrome() {
     button.title = monochrome ? '关闭工作台主题' : '开启黑白工作台主题';
     button.setAttribute('aria-pressed', String(monochrome));
   });
-  if (monochrome) {
-    ensureMonoWorkspace();
-    refreshMonoWorkspace();
-  }
+  if (monochrome) ensureMonoWorkspace();
 }
 applyMonochrome();
 function showSound() {
