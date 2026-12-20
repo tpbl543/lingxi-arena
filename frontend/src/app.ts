@@ -510,7 +510,7 @@ function showTutorial(page = 0) {
       '<p><strong>记住：</strong>' + keyGroup('qer') + ' 不是点一下就结束，而是「按住预览 → 调整方向 → 松开释放」。每个角色的技能效果不同，可以点击大厅技能栏旁的「技能详解」查看当前角色说明。</p></div>',
     '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 04</div><div class="betaTitle">生存、闪避<br>与战场资源</div></div>' +
       '<p><strong>' + keyLabel('shift') + ' · 冲刺：</strong>移动时按住冲刺，加快移动速度，但会消耗体力。</p>' +
-      '<p><strong>空格 · 闪避：</strong>快速改变位置，躲避敌方攻击。原地闪避时朝瞄准方向移动。</p>' +
+      '<p><strong>' + keyLabel(' ') + ' · 闪避：</strong>快速改变位置，躲避敌方攻击。原地闪避时朝瞄准方向移动。</p>' +
       '<p><strong>' + keyLabel('t') + ' · 觉醒：</strong>能量充满后使用，重置技能冷却并获得短暂强化。</p>' +
       '<p><strong>补给：</strong>打破箱子获取补给；绿色十字恢复生命，蓝色闪电补充体力和觉醒能量。留意安全区提示，及时回到圈内。</p>' +
       '<p>练习目标：冲刺接近目标、闪避离开危险区域，收集补给，再等待能量充满使用觉醒。</p></div>',
@@ -518,7 +518,7 @@ function showTutorial(page = 0) {
       '<p><strong>' + keyLabel('f') + ' · 互动：</strong>根据模式执行安放/拆除装置、取件、验货、救援、送货、偷盗等操作；需要靠近对应目标，部分交互必须按住。</p>' +
       '<p><strong>' + keyLabel('g') + ' · 辅助交互：</strong>根据模式用于丢下炸药包、交接或开摊等操作。</p>' +
       '<p><strong>' + keyLabel('b') + ' · 装备商店：</strong>在团队玩法中打开或关闭装备商店。</p>' +
-      '<p><strong>1 / 2 / 3：</strong>爆破模式使用投掷道具；个人乱斗进化时用于选择升级。<strong>Tab：</strong>按住查看本局战绩。<strong>Esc：</strong>取消瞄准或打开菜单。</p>' +
+      '<p><strong>' + keyGroup('123') + '：</strong>爆破模式使用投掷道具；个人乱斗进化时用于选择升级。<strong>Tab：</strong>按住查看本局战绩。<strong>Esc：</strong>取消瞄准或打开菜单。</p>' +
       '<p>不同模式的交互规则不同，屏幕上的提示和操作说明会告诉你当前可以做什么。</p></div>',
     '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 06</div><div class="betaTitle">认识你的<br>八张地图</div></div>' +
       '<p>下面全部来自游戏内置地图数据，由游戏自己的地图绘制程序生成，不是外部示意图。选择地图时可以查看地图名称与介绍。</p>' +
