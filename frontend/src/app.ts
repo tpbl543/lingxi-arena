@@ -1125,7 +1125,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const { action = '', power, level, evolve } = el.dataset;
   if (/^bulletin\d+$/.test(action)) return showBulletin(Number(action.slice(8)));
-  if (/^tutorial\\d+$/.test(action)) return showTutorial(Number(action.slice(8)));
+  if (/^tutorial\d+$/.test(action)) return showTutorial(Number(action.slice(8)));
   if (el.dataset.bind !== undefined) {
     recording = keyOrder[Number(el.dataset.bind)];
     renderBindings('按下新的按键，按 Esc 取消');
