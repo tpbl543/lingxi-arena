@@ -2,7 +2,7 @@ import { validCard } from '../../shared/cards.ts';
 import type { Action, Score } from '../../shared/accounts.ts';
 import type { Database } from './database';
 import { POWERS } from '../../shared/powers.ts';
-type Player = { id: number; name: string; disabled: number; salt: string; verifier: string };
+type Player = { id: number; name: string; disabled: number; approved: number; salt: string; verifier: string };
 type Env = { DB: Database; ADMIN_PLAYER_NAME?: string; ADMIN_PLAYER_ID?: string };
 const json = (value: object, status = 200) => ({ value, status });
 const fail = (error: string, status = 400) => json({ error }, status);
@@ -50,13 +50,18 @@ async function manage(env: Env, body: Action) {
       );
       return json({ code, until });
     }
+    if (within(body.approval, 2)) {
+      if (target.approved !== 0) return fail('该申请已处理', 409);
+      db.run('UPDATE players SET approved=? WHERE id=? AND approved=0', body.approval, target.id);
+      return json({ ok: true });
+    }
     if (!within(body.disabled, 1)) return fail('无效请求');
     db.run('UPDATE players SET disabled=?,reset_hash=NULL,reset_until=NULL WHERE id=?', body.disabled, target.id);
     return json({ ok: true });
   }
   if (!within(body.cursor, Number.MAX_SAFE_INTEGER)) return fail('无效请求');
-  const results = db.many<Player>(
-    'SELECT id,name,disabled FROM players WHERE id>? ORDER BY id LIMIT 50',
+  const results = db.many<Player & { approved: number }>(
+    'SELECT id,name,disabled,approved FROM players WHERE id>? ORDER BY id LIMIT 50',
     body.cursor,
   );
   return json({ players: results.map((p) => (isManager(env, p) ? { ...p, manager: true } : p)) });
@@ -91,7 +96,7 @@ export async function profile(env: Env, body: Action, ip: string) {
     const salt = crypto.randomUUID(),
       proof = await verifyKey(key, salt);
     const added = db.one<Player>(
-      'INSERT INTO players(name,salt,verifier,created,recovery_hash) VALUES(?,?,?,?,?) ON CONFLICT(name) DO NOTHING RETURNING id',
+      'INSERT INTO players(name,salt,verifier,created,recovery_hash,approved) VALUES(?,?,?,?,?,0) ON CONFLICT(name) DO NOTHING RETURNING id',
       name,
       salt,
       proof,
@@ -99,6 +104,7 @@ export async function profile(env: Env, body: Action, ip: string) {
       await digest(recovery),
     );
     if (!added) return fail('昵称已被注册，请更换昵称或登录', 409);
+    return json({ pending: true });
   }
   let player = db.one<Player>('SELECT * FROM players WHERE name=?', name);
   if (action === 'reset' || action === 'change') {
@@ -119,6 +125,7 @@ export async function profile(env: Env, body: Action, ip: string) {
       const previous = await verifyKey(key, player?.salt || crypto.randomUUID());
       if (!player || !equal(previous, player.verifier) || player.disabled)
         return fail('当前密码不正确或账号已停用', 401);
+      if (!player.approved) return fail(player.approved === 2 ? '注册申请未获批准' : '账号正在等待管理员审批', 403);
       if (next === key) return fail('新密码不能和原密码相同');
       condition = 'verifier=?';
       values = [player.verifier];
@@ -139,6 +146,7 @@ export async function profile(env: Env, body: Action, ip: string) {
     const proof = await verifyKey(key, player?.salt || crypto.randomUUID());
     if (!player || !equal(proof, player.verifier) || player.disabled)
       return fail('昵称或密码不正确，或账号已停用', 401);
+    if (!player.approved) return fail(player.approved === 2 ? '注册申请未获批准' : '账号正在等待管理员审批', 403);
   }
   const id = player.id,
     manager = isManager(env, player);
