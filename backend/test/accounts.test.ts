@@ -15,11 +15,14 @@ const call = async (data: Parameters<typeof profile>[1], status = 200) => {
     recovery: string;
     mvp: number;
     silver: number;
+    pending?: boolean;
   };
 };
 const a = { name: '甲甲', key: 'a'.repeat(64) },
   b = { name: 'Player2', key: 'b'.repeat(64) };
-for (const account of [a, b]) assert.equal((await call({ ...account, action: 'register' })).games, 0);
+for (const account of [a, b]) assert.equal((await call({ ...account, action: 'register' })).pending, true);
+assert.equal((await call({ ...a, action: 'history' }, 403)).pending, undefined);
+sql.exec('UPDATE players SET approved=1');
 await call({ ...b, name: 'pLayer2', action: 'register' }, 409);
 const record = {
   uuid: 'c'.repeat(32),
@@ -41,7 +44,7 @@ assert.equal((await call({ ...a, action: 'history' })).games, 1);
 assert.equal((await call({ ...b, action: 'history', id: 1 })).history.length, 0);
 await call({ ...a, key: b.key, action: 'history' }, 401);
 const list = await call({ ...b, action: 'manage', cursor: 0 });
-assert.deepEqual(Object.keys(list.players[0]), ['id', 'name', 'disabled']);
+assert.deepEqual(Object.keys(list.players[0]), ['id', 'name', 'disabled', 'approved']);
 await call({ ...b, action: 'manage', id: 1, disabled: 1 });
 await call({ ...a, action: 'history' }, 401);
 await call({ ...b, action: 'manage', id: 1, disabled: 0 });
