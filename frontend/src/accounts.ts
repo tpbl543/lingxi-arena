@@ -224,7 +224,7 @@ const gameProfiles = (() => {
     show(
       '创建账号',
       close() +
-        '<p>每人一行，设置独立的游戏密码。创建后即可登录，已有账号会跳过。</p>' +
+        '<p>每人一行，设置独立的游戏密码。创建后仍需管理员审批，已有账号会跳过。</p>' +
         '<form id="batchForm" autocomplete="off"><div id="batchRows"></div>' +
         '<button type="button" class="secondary" id="addPlayer">＋ 再加一人</button>' +
         '<button class="primary" type="submit">创建账号</button></form>' +
@@ -272,7 +272,7 @@ const gameProfiles = (() => {
           row.querySelector<HTMLInputElement>('input[type=password]')!.value = '';
           row.remove();
           const item = document.createElement('div');
-          item.textContent = name + (created ? '　已创建，可直接登录' : '　已存在，未修改密码');
+          item.textContent = name + (created ? '　已创建，等待审批' : '　已存在，未修改密码');
           $('#batchResults').prepend(item);
         });
         if (active()) status.textContent = '处理完成，请私下告知本人账号密码。';
