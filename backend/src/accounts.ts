@@ -2,6 +2,7 @@ import { validCard } from '../../shared/cards.ts';
 import type { Action, Score } from '../../shared/accounts.ts';
 import type { Database } from './database';
 import { POWERS } from '../../shared/powers.ts';
+import { arenas } from '../../shared/maps.ts';
 type Player = { id: number; name: string; disabled: number; salt: string; verifier: string };
 type Env = { DB: Database; ADMIN_PLAYER_NAME?: string; ADMIN_PLAYER_ID?: string };
 const json = (value: object, status = 200) => ({ value, status });
@@ -70,7 +71,7 @@ export async function profile(env: Env, body: Action, ip: string) {
     !/^[一-鿿a-zA-Z0-9]{2,12}$/.test(name) ||
     typeof key !== 'string' ||
     !/^[a-f0-9]{64}$/.test(key) ||
-    !['register', 'history', 'save', 'manage', 'recovery', 'reset', 'change', 'publish', 'admit'].includes(action) ||
+    !['register', 'history', 'save', 'manage', 'recovery', 'reset', 'change', 'publish', 'admit', 'suggestion', 'suggestions'].includes(action) ||
     !within(cursor, Number.MAX_SAFE_INTEGER)
   )
     return fail('请检查昵称、密码和操作');
@@ -82,7 +83,7 @@ export async function profile(env: Env, body: Action, ip: string) {
     bucket,
     time + 120000,
   );
-  if (!hits || hits.count > (action === 'register' ? 60 : 45)) return fail('操作频繁，请一分钟后重试', 429);
+  if (!hits || hits.count > (action === 'register' ? 60 : action === 'suggestion' ? 5 : 45)) return fail('操作频繁，请一分钟后重试', 429);
   if (hits.count === 1)
     db.run('DELETE FROM throttle WHERE key IN (SELECT key FROM throttle WHERE expires<? LIMIT 200)', time);
   let recovery;
@@ -144,6 +145,30 @@ export async function profile(env: Env, body: Action, ip: string) {
     manager = isManager(env, player);
   if (action === 'admit') return json({ playerId: id });
   const cardEditor = manager && player.name === 'tpbl543';
+  if (action === 'suggestion') {
+    const s = body.suggestion;
+    if (
+      !s ||
+      !['玩法建议', '平衡性', 'Bug 反馈', '其他'].includes(s.category) ||
+      typeof s.title !== 'string' || s.title.trim().length < 2 || s.title.trim().length > 60 ||
+      typeof s.content !== 'string' || s.content.trim().length < 5 || s.content.trim().length > 1200 ||
+      !['solo', 'tower', 'bomb', 'spy', 'freight'].includes(s.mode) ||
+      !Number.isInteger(s.arena) || s.arena < 0 || s.arena >= arenas.length
+    ) return fail('请检查建议分类、标题和内容。');
+    db.run(
+      'INSERT INTO suggestions(player,category,title,content,mode,arena,created) VALUES(?,?,?,?,?,?,?)',
+      id, s.category, s.title.trim(), s.content.trim(), s.mode, s.arena, time,
+    );
+    const saved = db.one<{ id: number }>('SELECT last_insert_rowid() AS id');
+    return json({ ok: true, id: saved?.id ?? 0 });
+  }
+  if (action === 'suggestions') {
+    if (!manager) return fail('需要管理员权限', 403);
+    const items = db.many<{ id: number; name: string; category: string; title: string; content: string; mode: string; arena: number; created: number; status: string }>(
+      'SELECT s.id,p.name,s.category,s.title,s.content,s.mode,s.arena,s.created,s.status FROM suggestions s JOIN players p ON p.id=s.player ORDER BY s.id DESC LIMIT 100',
+    );
+    return json({ suggestions: items });
+  }
   if (action === 'publish') {
     if (!cardEditor) return fail('没有角色发布权限', 403);
     if (!validCard(body.card)) return fail('请检查头像和称呼');
