@@ -322,7 +322,7 @@ function applyMonochrome() {
   });
   if (monochrome) {
     ensureMonoWorkspace();
-    refreshMonoWorkspace();
+    requestAnimationFrame(() => refreshMonoWorkspace());
   } else {
     const shell = $('#monoShell'), lobby = $('#lobby'), game = $('#game'), modal = $('#modal');
     if (shell && lobby && game) {
