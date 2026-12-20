@@ -1467,7 +1467,17 @@ window.addEventListener('keydown', (e) => {
   if (!keyOrder.includes(key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (key === 'b') {
     e.preventDefault();
-    if (!e.repeat && match?.teamGame) showShop($('#store').hidden);
+    if (!e.repeat && match?.teamGame) {
+      const opening = $('#store').hidden;
+      showShop(opening);
+      if (tutorialPractice?.step === 6) {
+        if (opening) tutorialPractice.moved.add('opened');
+        else if (tutorialPractice.moved.has('opened')) {
+          tutorialPractice.complete = true;
+          renderTutorialPractice();
+        }
+      }
+    }
     return;
   }
   e.preventDefault();
@@ -1656,7 +1666,8 @@ function beginTutorialPractice() {
     match.me.energy = 100;
     match.me.charge = 100;
     match.me.cd.fill(0);
-    shoppingRound = match.round;
+    clock = 0;
+    shoppingRound = 0;
     showShop(false);
     for (const bot of match.fighters) {
       if (bot === match.me) continue;
