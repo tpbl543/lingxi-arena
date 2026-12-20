@@ -2900,3 +2900,6 @@ html.monochrome #monoCanvasSlot>#game #tutorialCoach h3{color:#222}
  html.monochrome #monoEditorStatus{font-size:9px;padding:0 6px}
  html.monochrome #monoFooter{grid-column:1;grid-row:3}
 }
+
+/* Keep native game dialogs above the monochrome workspace shell. */
+html.monochrome dialog[open]{position:fixed;z-index:60;}
