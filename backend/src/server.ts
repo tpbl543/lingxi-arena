@@ -38,7 +38,7 @@ export function createServer(options: { file: string; origins: string[]; adminId
     return reply.header('Cache-Control', 'no-store').send({ cards });
   });
   for (const path of ['/profile', '/cards']) {
-    app.post<{ Body: Parameters<typeof profile>[1] }>(path, { bodyLimit: path === '/cards' ? 222000 : 4096 }, async (req, reply) => {
+    app.post<{ Body: Parameters<typeof profile>[1] }>(path, { bodyLimit: path === '/cards' ? 222000 : 8192 }, async (req, reply) => {
       let body = req.body;
       if (typeof body === 'string') {
         try {
