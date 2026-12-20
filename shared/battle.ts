@@ -327,7 +327,7 @@ class Battle extends combat.tacticalRules({
     if (this.mode === 'spy') this.size = covert.sizes.includes(config.size ?? 0) ? config.size! : 8;
     this.score = [0, 0];
     this.winner = null;
-    this.map = config.map !== undefined && Number.isInteger(config.map) && arenas[config.map] ? config.map : 0;
+    this.map = config.map !== undefined && Number.isInteger(config.map) && arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
     if (!this.teamGame) this.loadMap();
     this.castList = cast;
     const reserved = new Set([power, ...(config.seats || []).map((s) => s?.p)]);
