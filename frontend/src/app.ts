@@ -486,6 +486,64 @@ function showBulletin(page?: number) {
       button('back', icon('cross') + '<span class="sr">关闭公告</span>', 'close'),
   );
 }
+function showTutorial(page = 0) {
+  state = 'help';
+  const maps = arenas.map((a, i) =>
+    '<article class="tutorialMapCard"><canvas data-tutorial-map="' + i + '" width="180" height="180"></canvas><strong>' +
+    a.name + '</strong><small>' + a.detail + '</small></article>',
+  ).join('');
+  const pages = [
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 01</div><div class="betaTitle">先认识<br>你的战场</div></div>' +
+      '<p>教学直接使用游戏内置地图、角色和操作配置。建议第一次先选择「个人乱斗」，难度选「入门」或「新手」，再点击「开始对战」。单人练习不需要注册，也不必等待其他玩家。</p>' +
+      '<div class="tutorialPreview"><canvas id="tutorialHero" width="220" height="220"></canvas><canvas data-tutorial-map="' + (chosenMap < 0 ? 0 : chosenMap) + '" width="320" height="320"></canvas></div>' +
+      '<p>左侧是你当前选择的角色，右侧是游戏中的真实地图预览。进入实战后，中央是战场，右上角小地图帮助你判断自己、敌人和安全区的位置。</p></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 02</div><div class="betaTitle">移动、瞄准<br>与普通攻击</div></div>' +
+      '<p><strong>移动：</strong> ' + keyLabel('w') + ' 向上，' + keyLabel('a') + ' 向左，' + keyLabel('s') + ' 向下，' + keyLabel('d') + ' 向右。可以同时按两个方向键斜向移动。</p>' +
+      '<p><strong>瞄准：</strong>移动鼠标改变瞄准方向；手机玩家使用右侧瞄准区域。</p>' +
+      '<p><strong>普通攻击：</strong>按住鼠标左键或 ' + keyLabel('j') + ' 连续攻击。练习时先移动，再对准目标持续攻击，熟悉边走边打。</p>' +
+      '<div class="tutorialKeyRow"><kbd>' + keyGroup('wasd') + '</kbd><span>移动</span><kbd>鼠标</kbd><span>瞄准</span><kbd>' + keyLabel('j') + '</kbd><span>普攻</span></div></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 03</div><div class="betaTitle">技能要领<br>按住瞄准，松开施放</div></div>' +
+      '<p><strong>' + keyLabel('q') + ' · 技能一：</strong>按住查看技能范围，移动鼠标调整落点，松开施放。</p>' +
+      '<p><strong>' + keyLabel('e') + ' · 技能二：</strong>同样按住瞄准，松开施放。注意技能的范围、体力消耗和冷却。</p>' +
+      '<p><strong>' + keyLabel('r') + ' · 大招：</strong>按住查看范围并瞄准，松开施放。大招需要蓄力，受到强控制可能被打断。</p>' +
+      '<p><strong>记住：</strong>' + keyGroup('qer') + ' 不是点一下就结束，而是「按住预览 → 调整方向 → 松开释放」。每个角色的技能效果不同，可以点击大厅技能栏旁的「技能详解」查看当前角色说明。</p></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 04</div><div class="betaTitle">生存、闪避<br>与战场资源</div></div>' +
+      '<p><strong>' + keyLabel('shift') + ' · 冲刺：</strong>移动时按住冲刺，加快移动速度，但会消耗体力。</p>' +
+      '<p><strong>空格 · 闪避：</strong>快速改变位置，躲避敌方攻击。原地闪避时朝瞄准方向移动。</p>' +
+      '<p><strong>' + keyLabel('t') + ' · 觉醒：</strong>能量充满后使用，重置技能冷却并获得短暂强化。</p>' +
+      '<p><strong>补给：</strong>打破箱子获取补给；绿色十字恢复生命，蓝色闪电补充体力和觉醒能量。留意安全区提示，及时回到圈内。</p>' +
+      '<p>练习目标：冲刺接近目标、闪避离开危险区域，收集补给，再等待能量充满使用觉醒。</p></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 05</div><div class="betaTitle">其他常用键<br>与模式交互</div></div>' +
+      '<p><strong>' + keyLabel('f') + ' · 互动：</strong>根据模式执行安放/拆除装置、取件、验货、救援、送货、偷盗等操作；需要靠近对应目标，部分交互必须按住。</p>' +
+      '<p><strong>' + keyLabel('g') + ' · 辅助交互：</strong>根据模式用于丢下炸药包、交接或开摊等操作。</p>' +
+      '<p><strong>' + keyLabel('b') + ' · 装备商店：</strong>在团队玩法中打开或关闭装备商店。</p>' +
+      '<p><strong>1 / 2 / 3：</strong>爆破模式使用投掷道具；个人乱斗进化时用于选择升级。<strong>Tab：</strong>按住查看本局战绩。<strong>Esc：</strong>取消瞄准或打开菜单。</p>' +
+      '<p>不同模式的交互规则不同，屏幕上的提示和操作说明会告诉你当前可以做什么。</p></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 06</div><div class="betaTitle">认识你的<br>八张地图</div></div>' +
+      '<p>下面全部来自游戏内置地图数据，由游戏自己的地图绘制程序生成，不是外部示意图。选择地图时可以查看地图名称与介绍。</p>' +
+      '<div class="tutorialMapGrid">' + maps + '</div>' +
+      '<p>个人乱斗：活到最后。爆破：进攻方安放装置，防守方拆除。推塔：配合兵线摧毁防御塔和水晶。卧底：辨别真假包裹并完成目标。亡命快递：不同阵营争夺货物与撤离。</p></div>',
+    '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　新手训练营 07</div><div class="betaTitle">准备好<br>和朋友开黑了吗？</div></div>' +
+      '<p><strong>联机：</strong>注册并登录游戏账号后，点击「联机房间」创建房间，把房间码或邀请链接发给朋友；也可以使用「快速匹配」。</p>' +
+      '<p><strong>断线：</strong>临时断网时先保留游戏页面，游戏会尝试重连；席位保留期间 AI 会暂时接管。</p>' +
+      '<p><strong>手机：</strong>建议横屏。左侧摇杆移动，右侧按键攻击、闪避、觉醒和施法。轻点技能键自动选敌，按住并拖动瞄准，松手施放。</p>' +
+      '<p>电脑玩家可以在大厅「键位」中自定义按键。本教程会跟随当前键位设置更新。随时可以回到大厅重新打开新手教程或顶部的「操作说明」。祝你玩得开心！</p></div>',
+  ];
+  page = Math.max(0, Math.min(pages.length - 1, page));
+  const prev = page > 0 ? button('tutorial' + (page - 1), '上一课', 'secondary') : '<span></span>';
+  const next = page < pages.length - 1 ? button('tutorial' + (page + 1), '下一课') : button('back', '完成教程');
+  show(
+    '新手教程 · ' + (page + 1) + '/' + pages.length,
+    '<div class="betaPages">' + pages[page] + '<div class="betaActions">' + prev + next + '</div></div>' +
+      button('back', icon('cross') + '<span class="sr">关闭教程</span>', 'close'),
+  );
+  const hero = modal.querySelector<HTMLCanvasElement>('#tutorialHero');
+  if (hero) fillCanvas(hero, cardFor(selected) || players[selected % players.length]);
+  modal.querySelectorAll<HTMLCanvasElement>('[data-tutorial-map]').forEach((tile) => {
+    const id = Number(tile.dataset.tutorialMap);
+    if (arenas[id]) mapPreview(tile, id, format);
+  });
+}
 async function copyGroup(btn: HTMLElement) {
   try {
     await navigator.clipboard.writeText(betaGroup);
@@ -1067,6 +1125,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const { action = '', power, level, evolve } = el.dataset;
   if (/^bulletin\d+$/.test(action)) return showBulletin(Number(action.slice(8)));
+  if (/^tutorial\\d+$/.test(action)) return showTutorial(Number(action.slice(8)));
   if (el.dataset.bind !== undefined) {
     recording = keyOrder[Number(el.dataset.bind)];
     renderBindings('按下新的按键，按 Esc 取消');
