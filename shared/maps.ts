@@ -5,7 +5,8 @@ const arenaData = (() => {
   const WORLD = 3888,
     HALF = WORLD / 2;
   const CENTER = { x: HALF, y: HALF };
-  const locations = [
+  type Location = { name: string; detail: string; color: string; floor: string; gap: number; sites: [number, number][]; freightOnly?: boolean };
+  const locations: Location[] = [
     {
       name: '迷宫市',
       detail: '交错街区 · 十字路口',
