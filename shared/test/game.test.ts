@@ -7,6 +7,7 @@ import { undercover } from '../undercover.ts';
 import { equipment } from '../tactics.ts';
 import { capacity, packInput, unpackInput, type Input } from '../protocol.ts';
 import { encodeWorld, fighterFields } from '../snapshot.ts';
+const standardMaps = arenas.map((_, i) => i).filter((i) => !arenas[i].freightOnly);
 function cleanInput(keys: string[]) {
   return unpackInput(
     packInput({ keys, casts: {}, mx: 0, my: 0, attack: false, sprint: false, interact: false, aim: null }),
@@ -471,7 +472,7 @@ test('八张大图的出生点和目标无障碍，不同地图独立生成掩�
   assert.ok(WORLD >= 3888 && arenas.length >= 8);
   for (const mode of ['solo', 'tower', 'bomb'] as const) {
     const shapes = new Set();
-    for (const map of arenas.keys()) {
+    for (const map of standardMaps) {
       const b = new Battle(0, 1, () => {}, CAST, { mode, map, size: 5 });
       const spec = layout(map, mode);
       assert.deepEqual(b.blocks, spec.blocks);
@@ -733,7 +734,7 @@ test('技能前摇可被击退打断，打断保留消耗，已释放的弹道�
   assert.ok(me.hp < hp);
 });
 test('八张地图均有可破坏掩体、草丛和六处野怪，草丛能隐藏未开火的敌人', () => {
-  for (let map = 0; map < arenas.length; map++) {
+  for (const map of standardMaps) {
     const { camps, brush } = layout(map, 'tower');
     assert.equal(camps.length, 6);
     assert.equal(camps.filter((u) => u.buff).length, 2);
