@@ -501,7 +501,7 @@ const gameProfiles = (() => {
           msg.textContent = tip;
         });
         if (!attached()) return;
-        if (signup && 'pending' in page && page.pending) {
+        if (signup && page.pending) {
           show('注册申请已提交', close() + '<p>你的账号已进入管理员审批队列。审批通过前不能登录、联机或使用账号功能。</p><p>请稍后再尝试登录；审批结果以登录时的提示为准。</p>' + button('back', '返回大厅', 'secondary'));
           return;
         }
