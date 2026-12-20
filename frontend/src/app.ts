@@ -224,7 +224,8 @@ function selectFormat() {
 selectFormat();
 let state = 'lobby',
   match: Battle | null = null,
-  renderer: View;
+  renderer: View,
+  touchDevice = false;
 function beep(kind: string) {
   if (!sound) return;
   try {
@@ -904,6 +905,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null) {
   $('#game').hidden = false;
   window.scrollTo(0, 0);
   if (!renderer) renderer = new View(canvas);
+  touchDevice = renderer.touch;
   const opts = config ? { ...config, client: true } : { mode: format, size, map: resolveMap(), firstSide: preferences.firstSide };
   match = new Battle(
     config ? config.seats[0]!.p! : selected,
@@ -1153,6 +1155,14 @@ document.addEventListener('click', async (e) => {
       break;
     case 'tutorialPracticeDrop':
       if (tutorialPractice?.step === 8) queue.push('g');
+      break;
+    case 'tutorialPracticeScore':
+      if (tutorialPractice?.step === 7) {
+        refreshBoard();
+        $('#liveBoard').hidden = false;
+        tutorialPractice.complete = true;
+        renderTutorialPractice();
+      }
       break;
     case 'moves':
       moveGuide();
@@ -1654,7 +1664,7 @@ function renderTutorialPractice() {
     '<button data-action="tutorialPracticeExit" aria-label="退出训练">×</button></div>' +
     '<h3>' + (done ? '训练完成！' : step.title) + '</h3>' +
     '<p>' + (done ? '这项操作已在真实对局中完成。点击下一项继续。' : step.task) + '</p>' +
-    '<small>' + (done ? '很好，继续保持。' : (tutorialPractice.step === 4 && renderer?.touch ? '手机上请使用右侧闪避按钮；当前触屏界面没有独立冲刺按钮。' : step.detail)) + '</small>' + movement +
+    '<small>' + (done ? '很好，继续保持。' : (tutorialPractice.step === 4 && touchDevice ? '手机上请使用右侧闪避按钮；当前触屏界面没有独立冲刺按钮。' : step.detail)) + '</small>' + movement +
     (tutorialPractice.step === 8 && renderer?.touch ? '<button data-action="tutorialPracticeDrop">触屏：丢下炸药包</button>' : '') +
     (tutorialPractice.step === 4 && renderer?.touch ? '<button id="tutorialSprintHold" type="button">按住冲刺练习</button>' : '') +
     '<div class="tutorialCoachActions">' +
