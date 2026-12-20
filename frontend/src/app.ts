@@ -1428,7 +1428,7 @@ window.addEventListener('keydown', (e) => {
       if (!e.repeat) {
         refreshBoard();
         $('#liveBoard').hidden = false;
-        if (tutorialPractice?.step === 6 && !tutorialPractice.complete) {
+        if (tutorialPractice?.step === 7 && !tutorialPractice.complete) {
           tutorialPractice.complete = true;
           renderTutorialPractice();
         }
@@ -1617,6 +1617,7 @@ const tutorialPracticeSteps = [
   { title: '技能二：' + keyLabel('e') + ' 与大招：' + keyLabel('r'), task: '分别成功施放技能二和大招。', detail: '每个技能都要完成按住瞄准、松开施放；大招可能需要蓄力。' },
   { title: '冲刺与闪避', task: '移动时按住 ' + keyLabel('shift') + ' 冲刺，再使用空格闪避。', detail: '需要观察角色实际移动；闪避会消耗体力并产生短暂位移。' },
   { title: '觉醒训练', task: '按下 ' + keyLabel('t') + ' 触发觉醒。', detail: '训练场已准备好觉醒能量。请亲自按键，观察角色的觉醒效果。' },
+  { title: '装备商店', task: '按 ' + keyLabel('b') + ' 打开装备商店，再按一次关闭。', detail: '训练场使用团队玩法，实际打开并关闭游戏内装备商店。' },
   { title: '战绩面板', task: '按住 Tab 打开本局战绩，再松开关闭。', detail: '观察真实战绩面板出现，并在松开 Tab 后自动收起。' },
 ];
 function renderTutorialPractice() {
@@ -1648,13 +1649,15 @@ function beginTutorialPractice() {
   if (room) return;
   const oldMode = preferences.mode, oldDifficulty = difficulty, oldSelected = selected;
   tutorialPractice = { step: 0, complete: false, moved: new Set(), oldMode, oldDifficulty, oldSelected };
-  preferences.mode = 'solo';
+  preferences.mode = 'tower';
   choose(0, 4);
   start();
   if (match) {
     match.me.energy = 100;
     match.me.charge = 100;
     match.me.cd.fill(0);
+    shoppingRound = match.round;
+    showShop(false);
     for (const bot of match.fighters) {
       if (bot === match.me) continue;
       bot.stun = 3600;
