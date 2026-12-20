@@ -648,6 +648,64 @@ function moveGuide() {
       button('back', '返回选人', 'secondary'),
   );
 }
+function suggestionMenu() {
+  state = 'help';
+  if (!gameProfiles.loggedIn()) {
+    show(
+      '玩家建议',
+      button('back', icon('cross') + '<span class="sr">关闭</span>', 'close') +
+        '<p>提交建议需要先登录游戏账号，以便我们减少重复和恶意提交。</p>' +
+        button('signIn', '登录 / 注册账号') +
+        button('back', '稍后再说', 'secondary'),
+    );
+    return;
+  }
+  const modeNames: Record<string, string> = {
+    solo: '个人乱斗', tower: '推塔', bomb: '爆破', spy: '卧底', freight: '亡命快递',
+  };
+  const mode = match?.mode || format;
+  const map = match ? arenas[match.map] : arenas[resolveMap()];
+  const context = modeNames[mode] + ' · ' + map.name + (match?.online ? ' · 联机' : '');
+  show(
+    '玩家建议',
+    button('back', icon('cross') + '<span class="sr">关闭</span>', 'close') +
+      '<p>告诉我们你希望灵犀竞技场如何改进。提交后会进入开发者建议箱。</p>' +
+      '<form id="suggestionForm" class="suggestionForm">' +
+      '<label for="suggestionCategory">建议类型</label><select id="suggestionCategory" required>' +
+      '<option>玩法建议</option><option>平衡性</option><option>Bug 反馈</option><option>其他</option></select>' +
+      '<label for="suggestionTitle">标题</label><input id="suggestionTitle" maxlength="60" minlength="2" required placeholder="用一句话概括你的建议">' +
+      '<label for="suggestionContent">详细说明</label><textarea id="suggestionContent" maxlength="1200" minlength="5" required rows="6" placeholder="尽量描述具体场景、复现步骤或你期待的改动。请勿填写密码等隐私信息。"></textarea>' +
+      '<p class="suggestionContext">自动附带当前环境：' + context + '</p>' +
+      '<p id="suggestionStatus" role="status"></p><button class="primary" type="submit">提交建议</button></form>',
+  );
+  const form = $('#suggestionForm') as HTMLFormElement;
+  const status = $('#suggestionStatus');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    if (submit.disabled) return;
+    const category = ($('#suggestionCategory') as HTMLSelectElement).value;
+    const title = ($('#suggestionTitle') as HTMLInputElement).value.trim();
+    const content = ($('#suggestionContent') as HTMLTextAreaElement).value.trim();
+    if (title.length < 2 || content.length < 5) {
+      status.textContent = '请填写标题和至少 5 个字的详细说明。';
+      return;
+    }
+    submit.disabled = true;
+    status.textContent = '正在提交…';
+    try {
+      const result = await gameProfiles.submitSuggestion({ category, title, content, mode, arena: match?.map ?? arenas.indexOf(map) });
+      if (!form.isConnected) return;
+      status.textContent = '提交成功！建议编号 #' + result.id + '，感谢你的反馈。';
+      ($('#suggestionTitle') as HTMLInputElement).value = '';
+      ($('#suggestionContent') as HTMLTextAreaElement).value = '';
+    } catch (error) {
+      if (form.isConnected) status.textContent = error instanceof Error ? error.message : '提交失败，请稍后重试。';
+    } finally {
+      if (form.isConnected) submit.disabled = false;
+    }
+  };
+}
 function mapMenu() {
   state = 'help';
   const rule = {
@@ -1194,6 +1252,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'logout':
       gameProfiles.logout();
+      break;
+    case 'suggestions':
+      suggestionMenu();
       break;
     case 'maps':
       mapMenu();
