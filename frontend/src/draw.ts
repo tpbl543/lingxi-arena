@@ -275,41 +275,42 @@ function terrain(c: CanvasRenderingContext2D, id: number) {
       for (const y of [620, HALF, WORLD - 620]) glow(c, x, y, 380, '#a7e94744');
     }
   } else if (id === 8) {
-    // 椎罗地宫：深紫岩层、同心祭坛、断裂石纹与幽蓝导光符文。
+    // 椎罗地宫：坍塌的宫殿石砖、断裂地纹、蔓生藤根与残存祭坛。
     for (let y = 0; y < WORLD; y += 108) {
       for (let x = 0; x < WORLD; x += 108) {
-        const shade = ((x / 108 + y / 108) % 2) ? '#302845' : '#29233e';
+        const shade = ((x / 108 + y / 108) % 2) ? '#48584a' : '#394b41';
         rect(c, x + 2, y + 2, 104, 104, shade);
-        path(c, [x + 8, y + 17, x + 44, y + 11, x + 90, y + 25], null, '#9b82c51c', 3);
+        path(c, [x + 8, y + 17, x + 44, y + 11, x + 90, y + 25], null, '#b7c79a38', 3);
+        path(c, [x + 18, y + 92, x + 36, y + 65, x + 54, y + 76, x + 84, y + 42], null, '#92c17a33', 4);
         if ((x * 3 + y) % 432 === 0) {
-          circle(c, x + 54, y + 54, 17, '#211b35', '#8f78bb55', 3);
-          circle(c, x + 54, y + 54, 5, '#9e83d655');
+          circle(c, x + 54, y + 54, 17, '#29392e', '#b4a77a88', 3);
+          circle(c, x + 54, y + 54, 5, '#c7b783aa');
         }
       }
     }
     c.save();
     c.translate(HALF, HALF);
     for (const r of [310, 680, 1080, 1510]) {
-      circle(c, 0, 0, r, null, '#c5a7ff30', 9);
-      circle(c, 0, 0, r - 18, null, '#11172d88', 3);
+      circle(c, 0, 0, r, null, '#d0c18b48', 9);
+      circle(c, 0, 0, r - 18, null, '#162a2377', 3);
       for (let j = 0; j < 24; j++) {
         const a = (j * TAU) / 24;
         const inner = r - 28, outer = r + 28;
-        path(c, [Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer], null, '#8ee9e044', 5);
+        path(c, [Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer], null, '#9bc58a66', 5);
       }
     }
     for (let j = 0; j < 12; j++) {
       const a = (j * TAU) / 12;
       const x = Math.cos(a) * 1740, y = Math.sin(a) * 1740;
-      circle(c, x, y, 54, '#19162c', '#a58bd366', 5);
-      circle(c, x, y, 12, '#8ee9e055');
+      circle(c, x, y, 54, '#28382d', '#c5b98b99', 5);
+      circle(c, x, y, 12, '#b7d69a88');
     }
     c.restore();
     for (let y = 420; y < WORLD; y += 390)
       for (let x = 420; x < WORLD; x += 390)
         if ((x + y) % 780 === 0) {
-          circle(c, x, y, 26, '#1c1a31', '#9b82c544', 4);
-          path(c, [x - 13, y, x, y - 17, x + 13, y, x, y + 17, x - 13, y], null, '#8ee9e055', 3);
+          circle(c, x, y, 26, '#263a2f', '#b7c79a88', 4);
+          path(c, [x - 13, y, x, y - 17, x + 13, y, x, y + 17, x - 13, y], null, '#b9d99b99', 3);
         }
   } else if (id >= 5) {
     for (let x = 0; x < WORLD; x += 216)
@@ -416,13 +417,13 @@ function themedBlock(c: CanvasRenderingContext2D, b: Entity, id: number) {
   panel(c, 0, -10, w, h - 3, arenas[id].floor, tint + 'bb');
   rect(c, 0, h - 15, w, 15, '#151727');
   if (id === 8) {
-    panel(c, 5, -6, w - 10, h - 16, '#51446c', tint);
+    panel(c, 5, -6, w - 10, h - 16, '#7a8062', tint);
     for (let i = 12; i < w - 12; i += 30) {
-      rect(c, i, 2, 3, h - 21, '#b9a2e655');
-      rect(c, i + 8, h - 13, 8, 3, '#8ee9e0aa');
+      rect(c, i, 2, 3, h - 21, '#344d3977');
+      rect(c, i + 8, h - 13, 8, 3, '#a5cf85aa');
     }
-    for (const x of [14, w - 14]) for (const y of [12, h - 22]) circle(c, x, y, 5, '#bba5df', '#211a35', 2);
-    path(c, [w / 2, 0, w / 2 + 8, h / 2, w / 2, h - 12], null, '#b8a1eb88', 3);
+    for (const x of [14, w - 14]) for (const y of [12, h - 22]) circle(c, x, y, 5, '#c7b783', '#3c4937', 2);
+    path(c, [w / 2, 0, w / 2 + 8, h / 2, w / 2, h - 12], null, '#a9c98a99', 3);
   } else if (id >= 5) {
     const roof = ['#426690', '#8f3848', '#36765c'][id - 5];
     panel(c, 5, -6, w - 10, h - 16, roof, tint);
