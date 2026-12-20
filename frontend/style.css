@@ -2903,3 +2903,7 @@ html.monochrome #monoCanvasSlot>#game #tutorialCoach h3{color:#222}
 
 /* Keep native game dialogs above the monochrome workspace shell. */
 html.monochrome dialog[open]{position:fixed;z-index:60;}
+
+/* Ensure fallback dialogs remain above the optional workspace shell. */
+html.monochrome .menuOpen #monoShell{pointer-events:none}
+html.monochrome .menuOpen dialog[open]{z-index:100;position:fixed}
