@@ -31,6 +31,7 @@ function valid(o: Options) {
     !!LEVELS[o.level] &&
     Number.isInteger(o.map) &&
     !!arenas[o.map] &&
+    (!arenas[o.map].freightOnly || o.mode === 'freight') &&
     (o.mode === 'spy' ? [5, 6, 7, 8, 9, 10] : o.mode === 'freight' ? [5] : [3, 5]).includes(o.size)
   );
 }
