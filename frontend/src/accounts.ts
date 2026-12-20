@@ -287,18 +287,50 @@ const gameProfiles = (() => {
       }
     };
   }
+  async function suggestionPage(u: Account) {
+    show(
+      '玩家建议箱',
+      close() + '<p id="suggestionInboxStatus" role="status">正在读取玩家建议…</p>' +
+        '<div id="suggestionInbox"></div>' +
+        button('manager', '返回账号管理', 'secondary'),
+    );
+    const status = $('#suggestionInboxStatus'), list = $('#suggestionInbox');
+    try {
+      const reply = await call(u, 'suggestions');
+      if (!list.isConnected || user !== u) return;
+      if (!('suggestions' in reply)) throw Error('无法读取建议列表。');
+      status.textContent = '最近 ' + reply.suggestions.length + ' 条建议';
+      for (const item of reply.suggestions) {
+        const card = document.createElement('article');
+        const heading = document.createElement('strong');
+        const meta = document.createElement('small');
+        const body = document.createElement('p');
+        heading.textContent = '#' + item.id + ' · ' + item.category + ' · ' + item.title;
+        const modeNames: Record<string, string> = { solo: '个人乱斗', tower: '推塔', bomb: '爆破', spy: '卧底', freight: '亡命快递' };
+        meta.textContent = item.name + ' · ' + modeNames[item.mode] + ' · ' + (arenas[item.arena]?.name || '未知地图') + ' · ' + new Date(item.created).toLocaleString('zh-CN') + ' · ' + item.status;
+        body.textContent = item.content;
+        card.append(heading, meta, body);
+        list.append(card);
+      }
+      if (!reply.suggestions.length) status.textContent = '暂时还没有玩家建议。';
+    } catch (caught) {
+      status.textContent = accountError(caught).message;
+    }
+  }
   async function managerPage(u: Account) {
     show(
       '账号管理',
       close() +
         '<p>核对本人身份后再重置。停用会暂停登录和同步，已同步战绩保留。</p>' +
         '<button id="batchCreate" class="primary" hidden>创建账号</button>' +
+        '<button id="suggestionInboxButton" class="secondary">查看玩家建议</button>' +
         '<div id="playerAdmin"></div><p id="adminMsg" role="status"></p><button id="adminMore" class="secondary">加载更多</button>' +
         button('accounts', '返回个人战绩', 'secondary'),
     );
     const list = $('#playerAdmin'),
       msg = $('#adminMsg'),
       more = $('#adminMore');
+    $('#suggestionInboxButton').onclick = () => suggestionPage(u);
     let cursor = 0;
     async function loadPlayers() {
       more.disabled = true;
