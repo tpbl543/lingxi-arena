@@ -1744,6 +1744,7 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; atta
   const f = match.me;
   const dx = f.x - before.x, dy = f.y - before.y;
   const step = p.step;
+  const previousProgress = p.moved.size;
   if (step === 0) {
     if (input.my < -0.1 && dy < -0.1) p.moved.add('w');
     if (input.mx < -0.1 && dx < -0.1) p.moved.add('a');
@@ -1770,7 +1771,7 @@ function tickTutorialPractice(input: Input, before: { x: number; y: number; atta
   } else if (step === 9 && match.mode === 'bomb' && input.interact && match.bomb.site >= 0) {
     p.complete = true;
   }
-  if (p.complete) renderTutorialPractice();
+  if (p.complete || p.moved.size !== previousProgress) renderTutorialPractice();
 }
 function frame(now: number) {
   requestAnimationFrame(frame);
