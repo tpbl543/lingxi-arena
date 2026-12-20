@@ -281,6 +281,7 @@ function applyMonochrome() {
     button.setAttribute('aria-pressed', String(monochrome));
   });
 }
+applyMonochrome();
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
     b.innerHTML = icon(sound ? 'sound' : 'mute');
