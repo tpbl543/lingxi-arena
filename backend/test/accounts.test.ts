@@ -22,7 +22,10 @@ const a = { name: '甲甲', key: 'a'.repeat(64) },
   b = { name: 'Player2', key: 'b'.repeat(64) };
 for (const account of [a, b]) assert.equal((await call({ ...account, action: 'register' })).pending, true);
 assert.equal((await call({ ...a, action: 'history' }, 403)).pending, undefined);
-sql.exec('UPDATE players SET approved=1');
+sql.exec("UPDATE players SET approved=1 WHERE name='Player2'");
+await call({ ...b, action: 'manage', id: 1, approval: 1 });
+assert.equal((await call({ ...a, action: 'history' })).games, 0);
+await call({ ...a, action: 'manage', id: 1, approval: 1 }, 403);
 await call({ ...b, name: 'pLayer2', action: 'register' }, 409);
 const record = {
   uuid: 'c'.repeat(32),
