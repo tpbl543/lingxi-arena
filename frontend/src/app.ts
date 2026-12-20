@@ -528,7 +528,8 @@ function showTutorial(page = 0) {
       '<p><strong>联机：</strong>注册并登录游戏账号后，点击「联机房间」创建房间，把房间码或邀请链接发给朋友；也可以使用「快速匹配」。</p>' +
       '<p><strong>断线：</strong>临时断网时先保留游戏页面，游戏会尝试重连；席位保留期间 AI 会暂时接管。</p>' +
       '<p><strong>手机：</strong>建议横屏。左侧摇杆移动，右侧按键攻击、闪避、觉醒和施法。轻点技能键自动选敌，按住并拖动瞄准，松手施放。</p>' +
-      '<p>电脑玩家可以在大厅「键位」中自定义按键。本教程会跟随当前键位设置更新。随时可以回到大厅重新打开新手教程或顶部的「操作说明」。祝你玩得开心！</p></div>',
+      '<p>电脑玩家可以在大厅「键位」中自定义按键。本教程会跟随当前键位设置更新。随时可以回到大厅重新打开新手教程或顶部的「操作说明」。祝你玩得开心！</p>' +
+      button('tutorialPracticeStart', '进入实地操作训练', 'primary') + '</div>',
   ];
   page = Math.max(0, Math.min(pages.length - 1, page));
   const prev = page > 0 ? button('tutorial' + (page - 1), '上一课', 'secondary') : '<span></span>';
@@ -1111,6 +1112,7 @@ function finish() {
   showMedal();
 }
 function back() {
+  stopTutorialPractice();
   closeRoom();
   if (match) void syncCards();
   $('#returnGame').hidden = !readReturn();
@@ -1140,6 +1142,15 @@ document.addEventListener('click', async (e) => {
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
   if (evolve !== undefined && state === 'evolve') pickUpgrade(+evolve);
   switch (action) {
+    case 'tutorialPracticeStart':
+      beginTutorialPractice();
+      break;
+    case 'tutorialPracticeNext':
+      nextTutorialPractice();
+      break;
+    case 'tutorialPracticeExit':
+      back();
+      break;
     case 'moves':
       moveGuide();
       break;
@@ -1586,6 +1597,111 @@ function updateMetrics(now: number) {
   pingNode.textContent = prefix + (ms == null ? '—' : ms + ' ms');
   pingNode.classList.toggle('slow', ms != null && ms >= 150);
 }
+type TutorialPractice = {
+  step: number;
+  complete: boolean;
+  moved: Set<string>;
+  oldMode: typeof preferences.mode;
+  oldDifficulty: number;
+  oldSelected: number;
+};
+let tutorialPractice: TutorialPractice | null = null;
+const tutorialPracticeSteps = [
+  { title: '移动训练', task: '实际移动角色向上、向下、向左、向右。', detail: '依次按下 ' + keyGroup('wasd') + '，让角色在原地图上朝四个方向移动。' },
+  { title: '普通攻击', task: '按住鼠标左键或 ' + keyLabel('j') + ' 发起攻击。', detail: '对准附近的敌人，持续攻击，直到游戏实际发出一次普攻。' },
+  { title: '技能一：' + keyLabel('q'), task: '按住 ' + keyLabel('q') + ' 瞄准，再松开施放。', detail: '观察真实技能范围，移动鼠标调整落点，然后松开按键。' },
+  { title: '技能二：' + keyLabel('e') + ' 与大招：' + keyLabel('r'), task: '分别成功施放技能二和大招。', detail: '每个技能都要完成按住瞄准、松开施放；大招可能需要蓄力。' },
+  { title: '冲刺与闪避', task: '移动时按住 ' + keyLabel('shift') + ' 冲刺，再使用空格闪避。', detail: '需要观察角色实际移动；闪避会消耗体力并产生短暂位移。' },
+  { title: '觉醒训练', task: '按下 ' + keyLabel('t') + ' 触发觉醒。', detail: '训练场已准备好觉醒能量。请亲自按键，观察角色的觉醒效果。' },
+];
+function renderTutorialPractice() {
+  if (!tutorialPractice) return;
+  let panel = document.querySelector<HTMLElement>('#tutorialCoach');
+  if (!panel) {
+    panel = document.createElement('aside');
+    panel.id = 'tutorialCoach';
+    panel.setAttribute('aria-live', 'polite');
+    $('#game').append(panel);
+  }
+  const step = tutorialPracticeSteps[tutorialPractice.step];
+  const done = tutorialPractice.complete;
+  const movement = tutorialPractice.step === 0
+    ? '<p class="tutorialProgress">' + ['w','a','s','d'].map((k) => '<span class="' + (tutorialPractice!.moved.has(k) ? 'done' : '') + '">' + keyLabel(k) + (tutorialPractice!.moved.has(k) ? ' ✓' : '') + '</span>').join('') + '</p>'
+    : '';
+  panel.innerHTML =
+    '<div class="tutorialCoachTop"><span>实地训练 · ' + (tutorialPractice.step + 1) + '/' + tutorialPracticeSteps.length + '</span>' +
+    '<button data-action="tutorialPracticeExit" aria-label="退出训练">×</button></div>' +
+    '<h3>' + (done ? '训练完成！' : step.title) + '</h3>' +
+    '<p>' + (done ? '这项操作已在真实对局中完成。点击下一项继续。' : step.task) + '</p>' +
+    '<small>' + (done ? '很好，继续保持。' : step.detail) + '</small>' + movement +
+    '<div class="tutorialCoachActions">' +
+    '<button data-action="tutorialPracticeNext" ' + (done ? '' : 'disabled') + '>' +
+    (tutorialPractice.step === tutorialPracticeSteps.length - 1 ? '完成训练' : '下一项') + '</button>' +
+    '<button data-action="tutorialPracticeExit" class="secondary">退出训练</button></div>';
+}
+function beginTutorialPractice() {
+  if (room) return;
+  const oldMode = preferences.mode, oldDifficulty = difficulty, oldSelected = selected;
+  tutorialPractice = { step: 0, complete: false, moved: new Set(), oldMode, oldDifficulty, oldSelected };
+  preferences.mode = 'solo';
+  choose(selected, 4);
+  start();
+  if (match) {
+    match.me.energy = 100;
+    match.me.charge = 100;
+    match.me.cd.fill(0);
+  }
+  renderTutorialPractice();
+}
+function stopTutorialPractice() {
+  if (!tutorialPractice) return;
+  const previous = tutorialPractice;
+  tutorialPractice = null;
+  document.querySelector('#tutorialCoach')?.remove();
+  preferences.mode = previous.oldMode;
+  choose(previous.oldSelected, previous.oldDifficulty);
+}
+function nextTutorialPractice() {
+  if (!tutorialPractice?.complete) return;
+  if (tutorialPractice.step === tutorialPracticeSteps.length - 1) {
+    stopTutorialPractice();
+    back();
+    show('训练完成', '<p>恭喜完成实地训练！你已经在真实战场中练习了移动、攻击、技能、冲刺、闪避和觉醒。</p>' +
+      button('tutorial0', '重新查看新手教程') + button('back', '返回大厅', 'secondary'));
+    return;
+  }
+  tutorialPractice.step++;
+  tutorialPractice.complete = false;
+  tutorialPractice.moved.clear();
+  renderTutorialPractice();
+}
+function tickTutorialPractice(input: Input, before: { x: number; y: number; shot: number; cd: number[]; dash: number }, keys: string[]) {
+  const p = tutorialPractice;
+  if (!p || !match || room || state !== 'battle' || clock > 0 || p.complete) return;
+  const f = match.me;
+  const dx = f.x - before.x, dy = f.y - before.y;
+  const step = p.step;
+  if (step === 0) {
+    if (input.my < -0.1 && dy < -0.1) p.moved.add('w');
+    if (input.mx < -0.1 && dx < -0.1) p.moved.add('a');
+    if (input.my > 0.1 && dy > 0.1) p.moved.add('s');
+    if (input.mx > 0.1 && dx > 0.1) p.moved.add('d');
+    if (p.moved.size === 4) p.complete = true;
+  } else if (step === 1) {
+    if (f.nextShot > before.shot) p.complete = true;
+  } else if (step === 2) {
+    if (f.cd[0] > before.cd[0] + 0.1) p.complete = true;
+  } else if (step === 3) {
+    if (f.cd[1] > before.cd[1] + 0.1 && f.cd[2] > before.cd[2] + 0.1) p.complete = true;
+  } else if (step === 4) {
+    if (input.sprint && f.sprint && Math.hypot(dx, dy) > 0.15) p.moved.add('shift');
+    if (f.dash > before.dash + 0.1) p.moved.add('space');
+    if (p.moved.has('shift') && p.moved.has('space')) p.complete = true;
+  } else if (step === 5 && f.awake > 0 && keys.includes('t')) {
+    p.complete = true;
+  }
+  if (p.complete) renderTutorialPractice();
+}
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (!match) return;
@@ -1595,6 +1711,8 @@ function frame(now: number) {
   let dt = Math.min(0.1, elapsed);
   lastTick = now;
   const aim = aimPoint();
+  const practiceBefore = tutorialPractice ? { x: match.me.x, y: match.me.y, shot: match.me.nextShot || 0, cd: match.me.cd.slice(), dash: match.me.dash || 0 } : null;
+  const practiceKeys = tutorialPractice ? [...queue] : [];
   if (clock > 0 || room) match.noticeTime -= dt;
   const input = {
     mx: +held.has('d') - +held.has('a') + stick.x,
@@ -1636,6 +1754,7 @@ function frame(now: number) {
       }
     }
   }
+  if (practiceBefore && tutorialPractice) tickTutorialPractice(input, practiceBefore, practiceKeys);
   if (match.me.dead || match.pauseRound) {
     previewKey = '';
     fingerAim = null;
