@@ -2611,3 +2611,111 @@ html.monochrome dialog{filter:grayscale(1);font-family:ui-monospace,SFMono-Regul
 html.monochrome #game .controls button[aria-pressed="true"],
 html.monochrome nav [data-action="monochrome"][aria-pressed="true"]{background:#eee;color:#111;border-color:#fff}
 @media(max-width:700px){html.monochrome #game .controls button[data-action="monochrome"]{font-size:11px;padding:5px 7px}}
+
+
+/* Reworked monochrome workspace: branded game dashboard, not a third-party OJ clone. */
+html.monochrome #game{
+  display:grid;
+  grid-template-columns:minmax(176px,218px) minmax(0,1fr) minmax(184px,218px);
+  grid-template-rows:44px minmax(0,1fr) 42px;
+  gap:10px;
+  padding:10px 14px;
+  background:#e9eaec;
+  color:#202124;
+  font-family:Arial,"Microsoft YaHei",sans-serif;
+}
+html.monochrome #field{
+  grid-column:2;
+  grid-row:2;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  border:1px solid #b9bbc0;
+  background:#fff;
+  filter:grayscale(1) contrast(1.06);
+}
+html.monochrome #monoTopbar{
+  grid-column:1/4;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  min-width:0;
+  padding:0 14px;
+  background:#fff;
+  border:1px solid #c9cbd0;
+  border-radius:5px;
+  color:#202124;
+  font-size:13px;
+}
+html.monochrome #monoTopbar strong{font-size:14px;white-space:nowrap}
+html.monochrome #monoMode{padding:3px 9px;border:1px solid #d2d4d8;border-radius:3px;color:#555}
+html.monochrome .monoTag{margin-left:auto;color:#777;font:11px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+html.monochrome #monoLeft,
+html.monochrome #monoRight{
+  display:block;
+  grid-row:2;
+  min-width:0;
+  overflow:auto;
+  padding:12px;
+  background:#fff;
+  border:1px solid #c9cbd0;
+  border-radius:5px;
+  color:#252525;
+}
+html.monochrome #monoLeft{grid-column:1}
+html.monochrome #monoRight{grid-column:3}
+html.monochrome .monoPanelTitle{padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid #dedfe2;font-size:13px;font-weight:700}
+html.monochrome .monoSection{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid #ececef}
+html.monochrome .monoSection small,
+html.monochrome .monoStat small{font-size:11px;color:#85878c}
+html.monochrome .monoSection b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+html.monochrome .monoSection span{font-size:11px;color:#777}
+html.monochrome .monoStat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid #ececef}
+html.monochrome .monoStat b{font:600 12px ui-monospace,Consolas,monospace;color:#242424}
+html.monochrome .monoNote{margin-top:14px;padding:9px;background:#f4f4f5;border-left:2px solid #888;color:#777;font-size:11px;line-height:1.55}
+html.monochrome #monoFooter{
+  grid-column:1/4;
+  grid-row:3;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  padding:0 12px;
+  background:#f8f8f9;
+  border:1px solid #c9cbd0;
+  border-radius:4px;
+  color:#666;
+  font:11px ui-monospace,Consolas,monospace;
+}
+html.monochrome #monoFooter span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.monochrome #game .controls{top:61px;right:calc(min(218px,18vw) + 22px);gap:5px}
+html.monochrome #game .controls button,
+html.monochrome #game #metrics{background:#fff;color:#333;border:1px solid #c9cbd0;border-radius:4px;box-shadow:none}
+html.monochrome #game #metrics{top:auto;right:auto;left:calc(min(218px,18vw) + 24px);bottom:61px}
+html.monochrome #game #liveBoard,
+html.monochrome #game #freightPanel,
+html.monochrome #game #casePanel,
+html.monochrome #game #debate,
+html.monochrome #game #chat,
+html.monochrome #game #store,
+html.monochrome #game #storyHud{filter:grayscale(1)}
+html.monochrome #game #tutorialCoach{background:#fff;color:#222;border:1px solid #aaa;border-radius:4px;box-shadow:0 4px 20px #0002;font-family:Arial,"Microsoft YaHei",sans-serif}
+html.monochrome #game #tutorialCoach h3{color:#222}
+html.monochrome #game .controls [data-action="monochrome"]{width:auto;padding:0 9px;font-size:11px}
+html.monochrome #game #monoLeft,
+html.monochrome #game #monoRight,
+html.monochrome #game #monoTopbar,
+html.monochrome #game #monoFooter{pointer-events:auto}
+html.monochrome #game #touch{filter:grayscale(1)}
+@media(max-width:760px){
+  html.monochrome #game{grid-template-columns:1fr;grid-template-rows:36px minmax(0,1fr) 34px;padding:6px;gap:6px}
+  html.monochrome #monoTopbar{grid-column:1;grid-row:1;padding:0 8px}
+  html.monochrome #monoLeft,html.monochrome #monoRight{display:none}
+  html.monochrome #field{grid-column:1;grid-row:2}
+  html.monochrome #monoFooter{grid-column:1;grid-row:3}
+  html.monochrome #game .controls{top:48px;right:12px}
+  html.monochrome #game #metrics{left:12px;bottom:46px}
+}
