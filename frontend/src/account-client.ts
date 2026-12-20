@@ -14,7 +14,7 @@ export function accountError(error: unknown): Error & { status?: number; tempora
 type Replies = {
   admit: { admission: string };
   publish: { revision: number };
-  register: HistoryPage;
+  register: HistoryPage | { pending: true };
   history: HistoryPage;
   manage: AdminReply;
   save: object;
@@ -80,6 +80,7 @@ export function createAccountClient(
       const result = await res.json();
       if (!res.ok || result.error)
         throw Object.assign(new Error(result.error || '同步失败'), { status: res.status });
+      if (action === 'register' && result.pending === true) return result;
       if ((action === 'register' || action === 'history') && result.name?.toLowerCase() !== u.name.toLowerCase())
         throw Error();
       return result;
@@ -119,7 +120,7 @@ export function createAccountClient(
         return await call(u, 'history');
       } catch (caught) {
         const check = accountError(caught);
-        if (!attached() || check.status === 429) throw check;
+        if (!attached() || check.status === 429 || check.status === 403) throw check;
         if (check.temporary) throw error;
       }
       return call(u, action);
