@@ -1,0 +1,1 @@
+ALTER TABLE players ADD COLUMN approved INTEGER NOT NULL DEFAULT 1 CHECK(approved IN (0,1,2));
