@@ -3,9 +3,10 @@ export const second = Date.parse('2026-12-31T00:00:00+08:00');
 export const midnight = Date.parse('2027-01-01T00:00:00+08:00');
 export const closing = Date.parse('2027-01-04T00:00:00+08:00');
 export const phase = (time: number) => time < opening || time >= closing ? 0 : time < second ? 1 : 2;
-export const frames = ['默认头像框','初雪来信','圣诞奇迹','午夜钟声','极光之夜','璀璨新纪元','零点永恒','焰心之冕','深海星环','黑曜圣翼'];
+export const frames = ['默认头像框','初雪来信','圣诞奇迹','午夜钟声','极光之夜','璀璨新纪元','零点永恒','焰心之冕','深海星环','黑曜圣翼','连续签到'];
 export const inks = ['默认昵称','冰川蓝','圣诞红','松林绿','星耀金','极光幻彩','跨年烟火','永恒零点','樱花落','苍穹流光','熔金之锋'];
-export const titles = ['隐藏称号','雪夜旅人','圣诞送礼人','零点猎手','冬夜奇迹','冰雪舞者','圣夜主宰','宿命之约','万象迎新','跨越星河','2027 · 新纪元见证者','逐星旅客','破晓领航员'];
+export const titles = ['隐藏称号','雪夜旅人','圣诞送礼人','零点猎手','冬夜奇迹','冰雪舞者','圣夜主宰','宿命之约','万象迎新','跨越星河','2027 · 新纪元见证者','逐星旅客','破晓领航员','风雨投递','一年的回信'];
+export const signAwards = [[30,'frame',10],[180,'title',13],[365,'title',14]] as const;
 export const collection = {frame:frames, ink:inks, title:titles};
 export type Slot = keyof typeof collection;
 export type Look = Record<Slot, number> & { skin?: number; trait?: number };
@@ -40,10 +41,12 @@ export function challenges(s:Stats) {
   ] as const;
 }
 export type Wallet = { coins:number; diamonds:number; owned:number[] };
-export type FestivalPage = Wallet & { now:number; look:Look; stats:Stats; points:number;
+export type FestivalPage = Wallet & { now:number; look:Look; stats:Stats; points:number; milestones?:number[];
   year:{games:number;kills:number;mvp:number;power?:number;peak:number;rival?:string;wins:number;losses:number} };
 export function unlocked(page:FestivalPage,slot:Slot,id:number) {
   if (!id) return true;
+  const award=signAwards.find(([,key,item])=>key===slot && item===id);
+  if (award) return page.milestones?.includes(award[0]) ?? false;
   if (page.owned.some(i=>shop[i]?.[0]===slot && shop[i][1]===id)) return true;
   if (slot==='title') {
     const task=challenges(page.stats)[id-1];
