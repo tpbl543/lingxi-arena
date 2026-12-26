@@ -83,3 +83,7 @@ Worker 的有效来源需同时包含 `https://tpbl543.github.io` 和 `https://l
 游戏后端和花生壳 HTTP 映射无需改动。需提高受限网络下的连通性时，可在靠近玩家、有公网地址的独立节点部署 [coturn](https://github.com/coturn/coturn)，或使用提供标准 WebRTC TURN 地址与凭据的服务。默认没有内置付费中继。
 
 按服务实际监听端口填写地址，例如 `turn:relay.example.org:3478?transport=udp`、`turn:relay.example.org:3478?transport=tcp` 或 `turns:relay.example.org:443?transport=tcp`。TLS 需要匹配域名的有效证书。除监听端口外还需放行服务设定的中继端口范围。启用认证，限制配额和可转发的目标，给玩家分发覆盖本局时长的临时凭据。不要把共享密钥、长期密码或服务商 API 密钥放进 Pages、邀请或公开配置。
+
+### 从 0024 升级角色收藏
+
+确认没有进行中的对局和待交结算，暂停写入并验证备份。按顺序执行 [0025 公告已读](../worker/migrations/0025_publication_reads.sql)、[0026 角色收藏](../worker/migrations/0026_collection.sql) 和 [0027 奖励收件箱](../worker/migrations/0027_reward_mail.sql)。核对旧星辉资格数量、账户余额和外键，再发布控制服务，重启家庭服并同步两个静态站点。发布页需要包含 looks 目录，核验时同时检查立绘和动作图集。
