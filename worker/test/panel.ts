@@ -164,6 +164,30 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       }
       await page.click('#pubNew');
       await page.fill('#pubTitle','本地发布'+kind);
+      if (kind === 'notice') {
+        await page.fill('#pubBody', '标题');
+        await page.locator('#pubBody').selectText();
+        await page.click('#pubFormats [aria-label=加粗]');
+        await page.locator('#pubMarkdown strong',{hasText:'标题'}).waitFor();
+        await page.fill('#pubBody', Array.from({length:60}, (_,i) => '## 章节 ' + i + '\n- 项目').join('\n'));
+        await page.locator('#pubMarkdown h2').last().waitFor();
+        await page.click('#pubExpand');
+        await page.locator('#pubEditor.expanded').waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('#pubEditor.expanded').waitFor({state:'detached'});
+        await page.locator('#pubBody').evaluate(el => el.scrollTop = el.scrollHeight);
+        await page.waitForFunction(() => {
+          const v = document.querySelector('#pubPreview')!;
+          return v.scrollTop > 0 && v.scrollHeight - v.clientHeight - v.scrollTop < 2;
+        });
+        await page.locator('#pubPreview').evaluate(el => el.scrollTop = 0);
+        await page.waitForFunction(() => document.querySelector('#pubBody')!.scrollTop === 0);
+        await page.uncheck('#pubSync');
+        await page.locator('#pubBody').evaluate(el => el.scrollTop = el.scrollHeight);
+        await page.waitForFunction(() => document.querySelector('#pubBody')!.scrollTop > 0);
+        assert.equal(await page.locator('#pubPreview').evaluate(el => el.scrollTop),0);
+        await page.check('#pubSync');
+      }
       await page.fill('#pubBody','**回归测试**<em>纯文本</em>');
       assert.equal(await page.isVisible('#pubPriority'),kind==='notice');
       await savePublication(1);
@@ -186,6 +210,9 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       await page.click('#pubHistory [data-revision="1"]');
       await page.locator('#pubSave',{hasText:'恢复此版本'}).waitFor();
       assert.equal(await page.inputValue('#pubTitle'),'本地发布'+kind);
+      assert.ok(await page.isDisabled('#pubFormats button:first-child'));
+      assert.equal(await page.innerText('#pubMarkdown strong'), '回归测试');
+      assert.equal(await page.locator('#pubMarkdown em').count(), 0);
       if (kind==='notice') {
         assert.ok(await page.isDisabled('#pubPriority [value=T0]'));
         assert.ok(await page.isChecked('#pubPriority [value=""]'));

@@ -20,7 +20,7 @@
         <p>密钥仅在本页使用。刷新页面后需重新输入。</p>
       </form>
       <div hidden id="panel">
-        <nav>
+        <nav aria-label="管理栏目">
           <button data-tab="rooms">在线对局</button>
           <button data-tab="monitor">服务器监控</button>
           <button data-tab="history">历史对局</button>
@@ -178,11 +178,12 @@
             <button id="pubReload">重新加载</button><button class="primary" id="pubNew">新增全服通知</button>
           </div>
           <div class="pubGrid">
-            <article><h2 id="pubListTitle">全服通知列表</h2><div id="pubList"></div></article>
+            <article><h2 id="pubListTitle">全服通知列表</h2>
+              <input id="pubSearch" type="search" placeholder="搜索标题" aria-label="搜索内容标题"><div id="pubList"></div></article>
             <article>
               <form id="pubForm">
                 <div class="bar"><h2 id="pubHeading"></h2><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
-                <label>标题<textarea id="pubTitle" rows="2" maxlength="100" required></textarea></label>
+                <label class="pubTitle">标题<textarea id="pubTitle" rows="1" maxlength="100" required></textarea></label>
                 <div id="pubNotice">
                   <div id="pubPriority" role="radiogroup" aria-label="通知级别" aria-describedby="pubDelivery">
                     <label><input type="radio" name="priority" value="" checked>基础通知</label>
@@ -197,9 +198,26 @@
                     <label id="pubGroupField">QQ 群号<input id="pubGroup" maxlength="12"></label>
                   </div>
                 </div>
-                <label id="pubIntroField">开场白（选填）<textarea id="pubIntro" rows="2" maxlength="1000"></textarea></label>
-                <label><span id="pubHint"></span><textarea id="pubBody" rows="6" required></textarea></label>
-                <label id="pubClosingField">结语（选填）<textarea id="pubClosing" rows="2" maxlength="1000"></textarea></label>
+                <label id="pubIntroField">开场白（选填）<textarea id="pubIntro" rows="1" maxlength="1000"></textarea></label>
+                <div id="pubEditor">
+                  <div class="editorTools">
+                    <strong>Markdown</strong>
+                    <div id="pubFormats" role="group" aria-label="正文格式"></div>
+                    <label><input type="checkbox" id="pubSync" checked> 同步滚动</label>
+                    <button id="pubExpand" type="button" aria-pressed="false">专注编辑</button>
+                  </div>
+                  <div class="editorColumns">
+                    <div class="editorSource">
+                      <textarea id="pubBody" aria-label="Markdown 正文" aria-describedby="pubHint" required></textarea>
+                      <div hidden id="pubMirror" aria-hidden="true"></div>
+                    </div>
+                    <div id="pubPreview" tabindex="0" aria-label="实时预览" role="region">
+                      <h2 id="pubPreviewTitle"></h2><div id="pubMarkdown"></div>
+                    </div>
+                  </div>
+                  <div class="editorFoot"><span id="pubHint"></span><span id="pubCount"></span></div>
+                </div>
+                <label id="pubClosingField">结语（选填）<textarea id="pubClosing" rows="1" maxlength="1000"></textarea></label>
                 <div class="bar"><button type="submit" class="primary" id="pubSave">保存并发布</button>
                   <button type="button" id="pubReset">舍弃修改</button></div>
               </form>

@@ -1,3 +1,4 @@
+import { publicationEditor } from './publication-editor';
 import {
   inWindow,
   noticeActions,
@@ -43,6 +44,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   const tabs = document.querySelectorAll<HTMLButtonElement>('#publications [data-kind]');
   for (const [key, label] of Object.entries(noticeActions)) action.add(new Option(label, key));
   let kind: PublicationKind = 'notice';
+  const editor = publicationEditor(form, () => kind);
   let current: Edition | undefined;
   let viewing: Edition | undefined;
   let dirty = false,
@@ -85,7 +87,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('Heading').textContent = (old ? '查看历史' : row ? '编辑' : '新增') + label();
     el('Notice').hidden = !notice;
     el('IntroField').hidden = el('ClosingField').hidden = notice;
-    el('Hint').textContent = notice ? '正文 · 每行一段，**文字** 加粗' : '更新条目 · 每行一条，自动编号';
+    el('Hint').textContent = notice ? '正文 · 实时预览' : '纯文本每行自动编号，分段或列表自定格式';
     input('Title').value = a?.title ?? '';
     input('Body').maxLength = notice ? 3000 : 12000;
     input('Body').value = a?.body ?? '';
@@ -100,6 +102,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     for (const field of form.querySelectorAll<HTMLTextAreaElement | HTMLInputElement | HTMLSelectElement>(
       'textarea,input,select',
     )) {
+      if (field.id === 'pubSync') continue;
       if (
         field instanceof HTMLSelectElement ||
         (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio'))
@@ -111,6 +114,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
       btn.setAttribute('aria-pressed', String(btn.dataset.revision === String(row?.revision)));
     el('Reset').textContent = old ? '返回当前版本' : '舍弃修改';
     dirty = false;
+    editor.reset();
     controls();
   }
   async function history(before?: number) {
@@ -146,8 +150,15 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     edit();
     await history();
   }
+  const search = input('Search');
+  search.oninput = () => {
+    const term = search.value.trim().toLowerCase();
+    for (const button of el('List').querySelectorAll('button'))
+      button.hidden = !button.title.toLowerCase().includes(term);
+  };
   async function load(next: PublicationKind, id?: number) {
     const rows = await request<IndexEntry[]>('publications?kind=' + next);
+    if (next !== kind) search.value = '';
     kind = next;
     for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     el('New').textContent = '新增' + label();
@@ -180,6 +191,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
       list.append(b);
     }
     if (!rows.length) list.textContent = '暂无内容';
+    search.dispatchEvent(new Event('input'));
     await select(id ?? rows.find((r) => r.visible && inWindow(r, now))?.id ?? rows[0]?.id);
     loaded = true;
   }
@@ -199,8 +211,13 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   el('Reset').onclick = () => {
     if (discard()) edit();
   };
-  form.oninput = () => {
+  window.addEventListener('beforeunload', event => {
+    if (dirty) event.preventDefault();
+  });
+  form.oninput = event => {
+    if (event.target === input('Sync')) return;
     dirty = true;
+    el('Status').textContent = '尚未保存';
     controls();
   };
   form.onsubmit = (event) => {

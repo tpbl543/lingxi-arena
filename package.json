@@ -33,6 +33,7 @@
     "typescript": "~5.9.3"
   },
   "dependencies": {
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "markdown-it": "^15.2.1"
   }
 }

@@ -112,3 +112,15 @@
   .readerItem strong { font-size: 13px; }
   .readerDetail :is(.primary,.secondary) { padding: 10px; font-size: 14px; }
 }
+
+:is(.notificationBody,.releaseBody,.priorityBody) { overflow-wrap:anywhere; line-height:1.75; user-select:text; }
+:is(.notificationBody,.releaseBody,.priorityBody) :is(h1,h2,h3:not(:first-child),h4,h5,h6) {
+  font:800 1.16em/1.45 var(--headline); color:white; margin:.9em 0 .4em; padding:0; border:0;
+}
+:is(.notificationBody,.releaseBody,.priorityBody) :is(h1,h2) { font-size:1.35em; }
+:is(.notificationBody,.releaseBody,.priorityBody) :is(ol,ul) { padding-left:1.55em; }
+:is(.notificationBody,.releaseBody,.priorityBody) a { color:#9fdaff; text-decoration:underline; }
+:is(.notificationBody,.releaseBody,.priorityBody) blockquote { margin:1em 0; border-left:3px solid #a7dcfa; padding-left:1em; }
+:is(.notificationBody,.releaseBody,.priorityBody) :is(pre,code) { white-space:pre-wrap; background:#0003; padding:.1em .35em; }
+:is(.notificationBody,.releaseBody,.priorityBody) pre { padding:.75em; }
+:is(.notificationBody,.releaseBody,.priorityBody) pre code { background:none; }

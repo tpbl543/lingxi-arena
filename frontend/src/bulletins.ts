@@ -1,3 +1,4 @@
+import { publicationBody } from '../../shared/publication-markdown';
 import { inWindow, validPublished, type PublishedArticle, type PublicationKind } from '../../shared/publications';
 import { current, endpoints } from './config';
 
@@ -59,15 +60,6 @@ export function releases() {
   return latest.release ?? fallback.release;
 }
 
-export function noticeText(value: string) {
-  const text = document.createElement('span');
-  text.textContent = value;
-  return text.innerHTML.replaceAll('\n', '<br>');
-}
-
 export function noticeBody(body: string) {
-  return body
-    .split('\n')
-    .map((line) => '<p>' + noticeText(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</p>')
-    .join('');
+  return publicationBody('notice', body);
 }

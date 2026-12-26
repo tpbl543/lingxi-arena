@@ -31,7 +31,16 @@ let token = '',
   cursor = 0,
   query = '',
   version = 0;
-async function request<T>(route: string, body?: object): Promise<T> {
+let pending = 0;
+async function request<T>(route: string, body?: object) {
+  if (++pending === 1) el('panel').setAttribute('aria-busy', 'true');
+  try {
+    return await fetchAdmin<T>(route, body);
+  } finally {
+    if (--pending === 0) el('panel').removeAttribute('aria-busy');
+  }
+}
+async function fetchAdmin<T>(route: string, body?: object): Promise<T> {
   const response = await fetch('api/' + route, {
     headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     method: body ? (route === 'origins' ? 'PUT' : 'POST') : 'GET',
@@ -44,10 +53,14 @@ async function request<T>(route: string, body?: object): Promise<T> {
   if (!response.ok) throw Object.assign(Error(value.error || '操作未完成，请重试。'), {status: response.status});
   return value;
 }
-function run(task: () => Promise<void>) {
-  message.textContent = '';
+function run(task: () => Promise<void>, background = false) {
+  if (background && pending) return;
+  if (!background) message.textContent = '';
+  const origin = tab;
   void task().catch((e) => {
-    message.textContent = e instanceof Error ? e.message : '连接失败，请重试。';
+    if (tab !== origin) return;
+    message.textContent = e instanceof Error && !(e instanceof DOMException || e instanceof TypeError)
+      ? e.message : '连接失败，请重试。';
   });
 }
 const duration = (seconds: number) =>
@@ -66,6 +79,7 @@ function empty(parent: HTMLElement, text: string, n: number) {
 let requestedMatch: string | undefined;
 function select(name: string) {
   version++;
+  if (name !== tab) window.scrollTo(0, 0);
   tab = name;
   requestedMatch = undefined;
   document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== tab));
@@ -184,18 +198,19 @@ async function refreshActivity() {
 }
 async function players(append = false) {
   const id = ++version;
-  if (!append) {
-    query = input('query').value.trim();
-    cursor = 0;
-    chosen.clear();
-    el('users').replaceChildren();
-    selection();
-  }
+  const term = append ? query : input('query').value.trim();
+  const offset = append ? cursor : 0;
   const data = await request<{ players: Player[]; more: boolean }>(
-    'players?' + new URLSearchParams({ offset: String(cursor), q: query, sort, dir }),
+    'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir }),
   );
   if (id !== version) return;
   const list = el('users');
+  if (!append) {
+    chosen.clear();
+    query = term;
+    cursor = 0;
+    list.replaceChildren();
+  }
   for (const p of data.players) {
     const tr = row(list, [
       '',
@@ -471,17 +486,17 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
       );
     }),
 );
+// Poll only the visible view, without overlapping a slow fetch or clearing manual feedback.
 setInterval(() => {
-  if (tab === 'rooms' && !document.hidden) run(() => overview(true));
+  if (!document.hidden && tab === 'rooms') run(() => overview(true), true);
 }, 5000);
-
 setInterval(() => {
-  if (!document.hidden && tab === 'monitor') run(monitor);
-  if(!document.hidden && tab==='network')run(()=>network(undefined,true));
-  if (!document.hidden && tab === 'audit') run(audit);
-  if (!document.hidden && tab === 'players') run(refreshActivity);
+  if (document.hidden) return;
+  if (tab === 'monitor') run(monitor, true);
+  if (tab === 'network') run(() => network(undefined, true), true);
+  if (tab === 'audit') run(audit, true);
+  if (tab === 'players') run(refreshActivity, true);
 }, 15000);
-
 setInterval(() => {
-  if (!document.hidden && tab === 'stats') run(stats);
+  if (!document.hidden && tab === 'stats') run(stats, true);
 }, 300000);
