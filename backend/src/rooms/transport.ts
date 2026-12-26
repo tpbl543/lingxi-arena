@@ -7,7 +7,7 @@ import { controlPacket, type GamePacket } from '../../../shared/game-route';
 import { gameRTC, type ServerRTC } from './game-rtc';
 import { routes } from '../../../shared/routes.ts';
 
-export type TrafficSource = { config: { mode: string } };
+export type TrafficSource = { config: { mode: string }; matchId: string };
 export interface NetworkObserver extends RoomMetrics {
   packet(kind: string, bytes: number, up: boolean, source?: TrafficSource): void;
   pong(ms: number): void;

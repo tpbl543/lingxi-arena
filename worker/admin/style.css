@@ -625,10 +625,23 @@ select {
 #trafficTrend i {background:#5357da}
 #trafficTrend i+i {background:#12a592}
 #trafficTrend small {border-top:1px solid #d6dcec;padding:5px}
-.trafficTables {display:grid;grid-template-columns:1fr .9fr 1.2fr;gap:12px;margin-top:18px}
-.trafficTables div {overflow:auto;max-height:440px}
-.trafficTables :is(td,th) {font-size:12px;padding:6px;text-align:right;font-variant-numeric:tabular-nums}
-.trafficTables :is(td,th):first-child {text-align:left}
+.trafficTables {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.75fr;
+  gap:12px;
+  margin-top:14px;
+  align-items:start;
+}
+.trafficTables>div {overflow:auto;max-height:414px;background:white;border:1px solid #dce2f0}
+.trafficTables :is(td,th) {padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.trafficTables th {position:sticky;top:0;background:#e5ebf7;color:#404f71}
+.trafficTables :is(td,th):first-child, #byRoom :is(td,th):nth-child(2) {text-align:left}
+.trafficTables tr:hover {background:#f4f6ff}
+.trafficTables td[colspan] {text-align:center;padding:24px}
+#byRoom td:nth-child(2) {color:#586685}
+#byRoom button {padding:0;border:0;color:#4149c7;background:none;margin:0}
+#byRoom button:hover {text-decoration:underline}
+.trafficNotes summary {color:#53618a}
 
 #historyFilters {
   gap:8px;

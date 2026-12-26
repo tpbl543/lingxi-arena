@@ -31,6 +31,7 @@ async function api(req: Request, env: Env) {
   const now = Date.now();
   const overview = async () =>
     (await lobby(env, '/overview')).json<{
+      rooms: GameHeartbeat['rooms'];
       traffic?: GameHeartbeat['traffic'];
       incidents: GameHeartbeat['incidents'];
     }>();
@@ -135,16 +136,18 @@ async function api(req: Request, env: Env) {
         dailyActivity: await dailyActivity(db, q.month),
       });
     }
-    case 'network':
+    case 'network': {
+      const { rooms, traffic } = await overview();
       return json({
-        ...(q.live === '1' ? {} : await trafficReport(db, now)),
+        ...(q.live === '1' ? {} : await trafficReport(db, now, rooms)),
         recent: zero(),
         peak: 0,
         p95: null,
         p99: null,
         rtt: null,
-        ...(await overview()).traffic,
+        ...traffic,
       });
+    }
     case 'incidents': {
       const live = (await overview()).incidents ?? [];
       const rows = await db.many<GameHeartbeat['incidents'][number] & { name: string }>(

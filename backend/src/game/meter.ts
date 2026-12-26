@@ -17,7 +17,6 @@ function percentile(samples: number[], q: number) {
   return sorted.length ? +sorted[Math.ceil(sorted.length * q) - 1].toFixed(3) : null;
 }
 export function meter() {
-  const roomIds = new WeakMap<TrafficSource, string>();
   const pending = new Map<string, Bucket>(),
     seconds = new Map<number, Traffic['recent']>();
   const frames: number[] = [],
@@ -28,9 +27,9 @@ export function meter() {
     const now = Date.now(),
       h = Math.floor(now / hour),
       s = Math.floor(now / 1000);
-    if (room && !roomIds.has(room)) roomIds.set(room, crypto.randomUUID().slice(0, 12));
+    // The server issues a new match ID for every round. Never meter by invitation code.
     const mode = room?.config.mode ?? '',
-      id = room ? roomIds.get(room)! : '',
+      id = room?.matchId ?? '',
       key = [h, kind, mode, id].join('/');
     const bucket = pending.get(key) ?? { hour: h, kind, mode, room: id, ...zero() };
     const delta = { up, down, rx, tx };

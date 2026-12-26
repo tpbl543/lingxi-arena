@@ -109,6 +109,8 @@ test('家庭服仅开放游戏连接，真实 WebSocket 验票、重连、断开
   await until(() => b.frames() > 0 && a.ws.readyState === 3);
   await until(() => beats.at(-1)?.directory[0]?.code === code);
   assert(!JSON.stringify(beats).includes(rosterTicket));
+  assert.equal(beats.at(-1)?.rooms[0].matchId, plan.matchId);
+  assert(beats.some((beat) => beat.traffic?.buckets.some((row) => row.room === plan.matchId)));
   const resources = beats.at(-1)?.resources;
   assert(resources && resources.total > 0 && resources.rss > 0 && resources.interval > 0);
   assert.deepEqual(await (await fetch(game + '/healthz')).json(), {ok:true});

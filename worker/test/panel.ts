@@ -36,6 +36,35 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#showWs');
     assert.equal(await page.getAttribute('#showWs', 'aria-pressed'), 'true');
     assert.doesNotMatch(await page.innerText('#usage'), /RTC 广播/);
+    // This isolated admin smoke test runs without live matches.
+    const match = crypto.randomUUID(), ended = Date.UTC(2027, 1, 8, 13, 45, 23);
+    const totals = { up: 1200, down: 300, rx: 20, tx: 2 };
+    await page.route('**/admin/api/network', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ json: {
+        ...await response.json(),
+        modes: [{ name: 'gift', ...totals }],
+        rooms: [
+          { room: match, mode: 'gift', firstHour: Math.floor(ended / 3600000), ended, status: null, ...totals },
+          { room: 'anonymous', mode: 'tower', firstHour: Math.floor(ended / 3600000), ended: null, status: null, ...totals },
+        ],
+      } });
+    }, { times: 1 });
+    await page.route(
+      (url) => url.pathname === '/admin/api/history' && url.searchParams.get('match') === match,
+      (route) => route.fulfill({ json: {
+        games: [{ uuid: match, ended, mode: 'gift', source: 'quick', seconds: 70, members: [] }],
+        more: false,
+      } }),
+      { times: 1 },
+    );
+    await page.click('#refreshTraffic');
+    await page.locator('#byMode', { hasText: '金币争夺战' }).waitFor();
+    assert.match(await page.innerText('#byRoom'), /02-08 21:45:23/);
+    assert.equal(await page.locator('#byRoom button').count(), 1);
+    await page.locator('#byRoom button', { hasText: '金币争夺战' }).click();
+    await page.locator('#historyRows details[open] .historyDetail', { hasText: match }).waitFor();
+    assert.equal(await page.inputValue('#historyFilters [name=q]'), match);
     await page.click('[data-tab=suggestions]');
     const suggestion = page.locator('#suggestionRows tr', { hasText: '改进大厅' });
     await suggestion.waitFor();

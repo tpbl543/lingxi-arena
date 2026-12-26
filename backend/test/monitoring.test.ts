@@ -5,14 +5,18 @@ import { meter } from '../src/game/meter';
 
 test('对局网络统计按房间、包类型和方向累计，发送后不重复计算', () => {
   const usage = meter();
-  const first = { config: { mode: 'tower' }, code: 'ABCDEFGH' };
+  const first = { matchId: crypto.randomUUID(), config: { mode: 'tower' }, code: 'ABCDEFGH' };
   usage.packet('WS 输入', 5, true, first);
   usage.packet('WS 输入', 7, true, first);
   usage.packet('WS 广播', 9, false, first);
-  usage.packet('WS 广播', 2, false, { config: { mode: 'tower' } });
+  const match = first.matchId;
+  first.matchId = crypto.randomUUID();
+  usage.packet('WS 广播', 2, false, first);
   const buckets = [...usage.pending.values()];
   assert.equal(buckets.length, 3);
   const [a, b, c] = buckets;
+  assert.equal(a.room, match);
+  assert.equal(c.room, first.matchId);
   assert.equal(a.room, b.room);
   assert.notEqual(a.room, c.room);
   assert.notEqual(a.room, first.code);
@@ -36,7 +40,7 @@ test('对局网络统计按房间、包类型和方向累计，发送后不重�
 test('最近十秒只将 WS 和协商消息计入隧道，RTC 直连独立累计', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 1) });
   const usage = meter();
-  const room = { config: { mode: 'tower' } };
+  const room = { matchId: crypto.randomUUID(), config: { mode: 'tower' } };
   usage.packet('WS RTC 协商', 200, true, room);
   usage.packet('RTC 输入', 9, true, room);
   usage.packet('RTC 广播', 50, false, room);

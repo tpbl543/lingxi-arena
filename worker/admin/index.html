@@ -103,8 +103,12 @@
           </div>
           <div id="trafficTrend"></div>
           <div class="trafficTables"><div id="usage"></div><div id="byMode"></div><div id="byRoom"></div></div>
-          <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
-          <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
+          <details class="trafficNotes">
+            <summary>统计口径与时间说明</summary>
+            <p>表格按本月收发总量排序，悬停可查看收发明细。蓝色模式名可打开对局。已归档的对局显示结束时间，其他行只标出本月首次计量的小时。旧版匿名记录无法关联对局。</p>
+            <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
+            <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
+          </details>
         </section>
         <section id="publications" hidden>
           <div class="bar">

@@ -83,7 +83,8 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   await call(api + 'monitor', undefined, 401, secret);
   assert.equal((await call(api + 'monitor')).current, null);
   const now = Date.now();
-  const bucket = { hour: Math.floor(now / 3600000), room: 'ABCDEFGH', mode: 'duel' };
+  const uuid = crypto.randomUUID();
+  const bucket = { hour: Math.floor(now / 3600000), room: uuid, mode: 'duel' };
   const direct = { up: 23, down: 1500000, rx: 3, tx: 4 };
   const beat = {
     rules,
@@ -92,7 +93,10 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
       cores:8, cpu:92, processCpu:123, loop:12, stall:14, interval:5000, total:10000, available:625,
       estimated:true, rss:3000, heap:50, heapLimit:500,
     },
-    rooms: [],
+    rooms: [{
+      matchId: uuid, code: 'ABCDEFGH', listed: true, quick: true, casual: false, mode: 'duel',
+      map: '测试', status: '对战中', seconds: 30, online: 0, away: 0, capacity: 2, players: [],
+    }],
     directory: [],
     incidents: [
       {
@@ -133,7 +137,9 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
     assert.equal(path.hours.length, 24);
     assert.equal(path.hours.reduce((n: number, row: { up: number }) => n + row.up, 0), path.total.up);
     assert.deepEqual(path.modes, [{ name: 'duel', ...path.total }]);
-    assert.deepEqual(path.rooms, [{ name: 'duel / ABCDEFGH', ...path.total }]);
+    assert.deepEqual(path.rooms, [{
+      room: uuid, mode: 'duel', firstHour: bucket.hour, status: '对战中', ended: null, ...path.total,
+    }]);
   }
   const sample = await call(api + 'network?live=1');
   assert.equal(sample.recent.up, 18);
@@ -163,8 +169,7 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   await call(path, grant);
   assert.equal((await call(path)).coins, 25);
   await call(path, { ...grant, coins: 100 }, 409);
-  const uuid = crypto.randomUUID(),
-    played = Date.now();
+  const played = Date.now();
   const result: Settlement = {
     uuid,
     played,
@@ -234,6 +239,13 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   }
   const { games } = await call(api + 'history?source=quick');
   assert.equal(games.length, 1);
+  const archived = await call(api + 'network');
+  for (const path of [archived, archived.rtc]) {
+    assert.equal(path.rooms[0].ended, played);
+    assert.equal(path.rooms[0].status, null);
+  }
+  assert.deepEqual((await call(api + 'history?match=' + uuid)).games, games);
+  assert.deepEqual((await call(api + 'history?match=' + uuid.slice(0, 12))).games, []);
   assert.deepEqual(
     games[0].members.map((m: { delta: number }) => m.delta),
     [40, 0],

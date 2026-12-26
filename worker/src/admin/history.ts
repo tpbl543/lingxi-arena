@@ -56,6 +56,10 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
   if (Object.values(q).some((v) => typeof v !== 'string' || v.length > 128)) invalid();
   const where: string[] = [],
     args: (string | number)[] = [];
+  if (q.match) {
+    where.push('h.uuid=?');
+    args.push(q.match);
+  }
   if (q.mode) {
     if (!isMode(q.mode)) invalid();
     where.push('h.mode=?');
