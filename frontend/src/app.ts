@@ -1345,6 +1345,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('keydown', (event) => {
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open]')) return;
   if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
 });
 modal.addEventListener('cancel', (e) => {
@@ -1482,6 +1483,7 @@ function refreshBoard() {
   }
 }
 window.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open]')) return;
   const key = gameKey(e);
   if (e.target === $('#chatInput')) {
     if (key === 'escape' && !e.isComposing) {

@@ -58,6 +58,18 @@ async function checkStartup() {
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
+  await startup.click('#openLooks');
+  const closet = startup.locator('#closet[open]');
+  assert.equal(await closet.locator('[aria-label=图鉴角色] option').count(), 25);
+  const tiers = closet.locator('#tierSelect button');
+  assert.equal(await tiers.count(), 5);
+  await tiers.nth(4).click();
+  await closet.locator('article', { hasText: '60,000' }).waitFor();
+  assert.equal(await closet.locator('article button.wearNow').count(), 0);
+  await closet.locator('img.wardPrint').evaluate((img: HTMLImageElement) => img.decode());
+  await startup.keyboard.press('Escape');
+  await startup.locator('#openLooks').waitFor();
+  await closet.waitFor({state:'hidden'});
   await startup.close();
 }
 
