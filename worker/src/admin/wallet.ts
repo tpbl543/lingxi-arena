@@ -68,9 +68,11 @@ export async function grantWallet(db: D1Database, grant: BatchGrant) {
       SELECT t.*,
         ?3 + (SELECT total(coins) FROM journeys WHERE player=t.id)
            + (SELECT total(coins) FROM wallet_grants WHERE player=t.id)
+           + (SELECT total(coins) FROM collection_ledger WHERE player=t.id)
            - (SELECT total(coins) FROM purchases WHERE player=t.id) gold,
         ?4 + (SELECT total(diamonds) FROM journeys WHERE player=t.id)
            + (SELECT total(diamonds) FROM wallet_grants WHERE player=t.id)
+           + (SELECT total(diamonds) FROM collection_ledger WHERE player=t.id)
            - (SELECT total(diamonds) FROM purchases WHERE player=t.id) gems
       FROM targets t
     )

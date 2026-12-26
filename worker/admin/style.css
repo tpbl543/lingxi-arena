@@ -749,3 +749,10 @@ select {
 #healthDetails dt { color:#657290; }
 #healthDetails dd { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
 #healthNote { margin:12px 0 0; color:#374670; }
+#rewardEditor .bar { flex-wrap:wrap; margin:10px 0 }
+#rewardEditor label { display:grid; gap:4px }
+#rewardEditor label.grow { flex:1 }
+#rewardEditor input[type=number] { width:126px }
+#deliveryAdmin td { max-width:290px; overflow-wrap:anywhere; white-space:pre-line }
+#deliveryAdmin [hidden] { display:none }
+nav { flex-wrap:wrap }

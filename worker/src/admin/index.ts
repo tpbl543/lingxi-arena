@@ -21,11 +21,13 @@ import { todayActivity, dailyActivity } from './activity';
 import { listPlayers, operate } from './players';
 import { trafficReport, zero, hour } from './network';
 import { wallet, grantWallet } from './wallet';
+import { adminRewards } from './rewards';
 
 async function api(req: Request, env: Env) {
   const url = new URL(req.url),
     path = url.pathname.slice('/admin/api/'.length);
   if (path === 'publications') return publications(req, env.DB);
+  if (path === 'rewards') return adminRewards(req, env.DB, env.ADMIN_NAME || '管理台');
   const q = Object.fromEntries(url.searchParams);
   const db = reader(env.DB);
   const now = Date.now();
