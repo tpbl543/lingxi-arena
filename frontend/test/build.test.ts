@@ -3,10 +3,30 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CAST } from '../../shared/powers.ts';
+import ts from 'typescript';
+
+// markdown-it uses a .md property. Ignore only parsed JS member names, so paths
+// in strings, HTML, attributes and comments still go through the same check.
+function withoutMarkdownMembers(html: string) {
+  return html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, start, script: string, end) => {
+    if (!/\.md\b/i.test(script)) return start + script + end;
+    const file = ts.createSourceFile('bundle.js', script, ts.ScriptTarget.Latest);
+    const members = new Set<number>();
+    function visit(node: ts.Node) {
+      if (ts.isPropertyAccessExpression(node) && node.name.text === 'md') members.add(node.name.getStart(file));
+      ts.forEachChild(node, visit);
+    }
+    visit(file);
+    return start + script.replace(/\.md\b/g, (text, i) => members.has(i + 1) ? '.parser' : text) + end;
+  });
+}
+
 // 压缩后的对象展开可能形如 {...Md(x)}，省略号不是文件扩展名。
 const projectDocs = /weread\.qq\.com|tieba\.baidu\.com|search\.dangdang\.com|\bdocs\/|(?<!\.)\.md\b/i;
 test('发布包检查区分文档路径和压缩后的展开运算符', () => {
   assert.doesNotMatch('garage:{...Md(t.map)}', projectDocs);
+  assert.doesNotMatch(withoutMarkdownMembers('<script>e.md=t; parse(e.md,e.md.inline)</script>'), projectDocs);
+  assert.match(withoutMarkdownMembers('<script>e.md="README.md"</script>'), projectDocs);
   for (const path of ['README.md', './玩法.MD#技能', 'docs/play.md', '/docs/']) assert.match(path, projectDocs);
 });
 test('离线包只包含游戏和必要的字体许可，项目文档留在 docs 目录', () => {
@@ -18,7 +38,7 @@ test('离线包只包含游戏和必要的字体许可，项目文档留在 docs
   assert.match(html, /键位设置/);
   assert.match(html, /高级设置/);
   assert.doesNotMatch(html, /原著对照|readingNotes|sourceList|data-action=["']source["']|读者讨论|持有者待核实/);
-  assert.doesNotMatch(html, projectDocs);
+  assert.doesNotMatch(withoutMarkdownMembers(html), projectDocs);
   for (const card of CAST) {
     assert.ok(!('note' in card || 'book' in card), card.ability);
   }
