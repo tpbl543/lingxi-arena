@@ -83,7 +83,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       </section>
       <div class="careerHeading"><strong>熟练度奖励</strong><small>点击等级预览</small></div><div class="milestones">${milestones.map(([n,t,r]) =>
         `<button data-preview="${n}" class="${level >= n ? 'lit' : ''}"><b><span>Lv.${n}</span> ${t}</b><small>${r}</small></button>`).join('')}</div>
-      <small class="previewTip">已解锁奖励自动穿戴，仅改变外观。</small>
+      <small class="previewTip">星辉需 100 级或旧版已解锁，请在皮肤图鉴中穿戴。</small>
       <div class="personalFeat ${row?.feat ? 'lit' : ''}" style="--hero:${c.color}"><b>${mark(p)}${row?.feat ? '已达成' : '待达成'}　·　${feat}</b><span>${desc}</span></div>
       <p>服务器正式对局每场 +10，获胜 +4，MVP +2。单机、直连、休闲和卧底不计入。</p>`;
   }

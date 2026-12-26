@@ -1,3 +1,4 @@
+import {skinIndex} from '../../shared/skins';
 import { refreshCards } from './card-cache';
 import { validCard, type Card } from '../../shared/cards.ts';
 import { endpoints } from './config.ts';
@@ -240,20 +241,25 @@ type Portrait = (typeof CAST)[number] & {
   cx: number;
   cy: number;
 };
+export const artUrl=(power:number,tier:number)=>'./looks/a'+skinIndex(power)+'-'+tier+'.jpg';
 const players: Portrait[] = CAST.map((data, index) => {
-  const url = printPortrait(index, data.color);
+  const url = artUrl(data.p,0);
   const image = new Image();
+  image.onerror = () => {image.onerror=null;image.src=printPortrait(index,data.color)};
   image.src = url;
   return { ...data, index, image, url, revision: 0, zoom: 1, cx: 50, cy: 50 };
 });
-const starCards = new Map<number, Portrait>();
-export function starCard(card: Portrait) {
-  const saved = starCards.get(card.p);
+const skinCards=new Map<number,Portrait>();
+export function skinCard(card: Portrait,tier=0) {
+  if (!tier) return card;
+  const key=card.p*5+tier;
+  const saved=skinCards.get(key);
   if (saved && saved.revision === card.revision) return saved;
-  const image = new Image();
-  image.src = printPortrait(card.index,card.color,true);
-  const skin = {...card,image,custom:false};
-  starCards.set(card.p,skin);
+  const image=new Image(),url=artUrl(card.p,tier);
+  image.onerror=()=>{image.onerror=null;image.src=printPortrait(card.index,card.color,tier===4)};
+  image.src=url;
+  const skin={...card,image,url,custom:false,zoom:1};
+  skinCards.set(key,skin);
   return skin;
 }
 function paintPortrait(
@@ -267,7 +273,7 @@ function paintPortrait(
 ) {
   const img = card.image;
   if (!img.naturalWidth) return;
-  const cut = card.custom ? 1 : closeUp ? 0.59 : 1;
+  const cut = card.custom ? 1 : closeUp ? 0.78 : 1;
   const sx = card.custom ? card.cx / 100 : 0.49,
     sy = card.custom ? card.cy / 100 : closeUp ? 0.31 : 0.38;
   const scale = (Math.min(img.naturalWidth / w, img.naturalHeight / h) * cut) / card.zoom;
@@ -283,8 +289,10 @@ function paintPortrait(
     h,
   );
 }
+const painted=new WeakMap<HTMLCanvasElement,Portrait>();
 function fillCanvas(canvas: HTMLCanvasElement, card: Portrait, closeUp = false) {
-  const render = () => paintPortrait(canvas.getContext('2d')!, card, 0, 0, canvas.width, canvas.height, closeUp);
+  painted.set(canvas,card);
+  const render = () => painted.get(canvas)===card && paintPortrait(canvas.getContext('2d')!, card, 0, 0, canvas.width, canvas.height, closeUp);
   if (card.image.complete) render();
   else card.image.addEventListener('load', render, { once: true });
 }

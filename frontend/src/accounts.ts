@@ -1,3 +1,4 @@
+import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
 import { loadControls } from './control-profile';
@@ -746,6 +747,15 @@ function profiles() {
     menu,
     restore,
     loggedIn: () => !!user,
+    accountName:()=>user?.name,
+    async collection(collection?: CollectionCommand):Promise<CollectionPage>{
+      if(!user)throw Error('请先登录');
+      return call(user,'collection',{collection});
+    },
+    async mail(action:'mail'|'claimChallenge', data:{id?:number;cursor?:number}){
+      if(!user)throw Error('请先登录');
+      return call(user,action,data);
+    },
     reportGame: tracker.update,
     station(p:number,play:()=>void,auto=false) {
       const current=user;

@@ -10,6 +10,9 @@ export function accountError(error: unknown): Error & { status?: number; tempora
   return error instanceof Error ? error : Error(String(error));
 }
 type Replies = {
+  collection: import('../../shared/collection').CollectionPage;
+  mail: import('../../shared/rewards').MailPage;
+  claimChallenge: import('../../shared/rewards').MailPage;
   festival: import('../../shared/festival.ts').FestivalPage;
   buy: import('../../shared/festival.ts').FestivalPage;
   equip: import('../../shared/festival.ts').FestivalPage;

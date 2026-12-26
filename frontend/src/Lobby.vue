@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Wardrobe from "./Wardrobe.vue";
 import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue';
 import { matchActivity, queueHint } from './match-activity';
 import {phase} from '../../shared/festival';
@@ -74,6 +75,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
   </header>
   <section ref="entry" class="entry" :hidden="nav.step === 'ready'">
     <Horizon />
+    <Wardrobe />
     <div class="modeMenu" :class="{ browsing: nav.step === 'servers' || nav.step === 'manual' }">
       <h1 v-if="nav.atHome"><span>超能力</span><span>大作战</span></h1>
       <div class="queueTypes" v-if="nav.atHome" role="group" aria-label="游戏类型">
@@ -111,12 +113,14 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       </div>
     </div>
     <footer class="entryLinks" :hidden="!nav.atHome">
+      <button id="dailySign">每日签到</button><button id="rewardInbox">收件箱</button>
       <button class="festLink" data-action="festival" aria-haspopup="dialog"><b>✦ 商店</b><small id="festTime">双旦限定</small></button>
       <button data-action="tutorialPracticeStart">新手教程</button>
       <a class="statusLink" :href="statusPage" target="_blank" rel="noopener noreferrer">服务状态 ↗</a>
     </footer>
   </section>
   <section class="poster" :hidden="nav.step !== 'ready'">
+    <section id="pickSkin"></section>
     <h1><span>超能力</span><span>大作战</span></h1>
     <div id="identity">
       <span id="profileIndex"></span>

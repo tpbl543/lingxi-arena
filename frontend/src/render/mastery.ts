@@ -5,7 +5,7 @@ import type { Config } from '../../../shared/protocol';
 import { basic } from './brush';
 import { sigil } from './power-effects';
 import { mark } from './honors';
-import { players, starCard, fillCanvas } from '../portraits';
+import { players, skinCard, fillCanvas } from '../portraits';
 
 // 无需把生涯状态写入模拟、装备、快照或校验和。
 let own:{look?:Look;name?:string;crystals?:number}={};
@@ -24,7 +24,7 @@ export function dress(b: Battle, config?: Config) {
 export function stage(b: Battle, f: Fighter) {
   return levels.get(b)?.[f.owner ?? f.id] ?? 1;
 }
-export function trim(face: HTMLElement, level: number, p: number, color: string) {
+export function trim(face: HTMLElement, level: number, p: number, color: string, tier=level>=100 ? 4 : 0) {
   face.classList.toggle('framed', level >= 3);
   face.classList.toggle('debut', level >= 7);
   face.classList.toggle('legend', level >= 10);
@@ -32,15 +32,8 @@ export function trim(face: HTMLElement, level: number, p: number, color: string)
   const base = players.find(c => c.p === p);
   const artCanvas = face.querySelector('canvas');
   if (base && artCanvas) {
-    const skin = level >= 10 ? starCard(base) : base;
-    const paint = () => {
-      if (face.classList.contains('legend') === (level >= 10) && skin.image.naturalWidth) {
-        fillCanvas(artCanvas,skin,true);
-        artCanvas.dataset.skin = level >= 10 ? 'star' : 'base';
-      }
-    };
-    if (skin.image.complete) paint();
-    else skin.image.addEventListener('load',paint,{once:true});
+    fillCanvas(artCanvas,skinCard(base,tier),true);
+    artCanvas.dataset.skin=tier===4?'star':tier?'outfit':'base';
   }
   face.style.setProperty('--tilt', (p % 2 ? 1 : -1) * (9 + p % 7) + 'deg');
   face.querySelector('.frameArt')?.remove();

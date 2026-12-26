@@ -1,3 +1,5 @@
+import {installRewards} from './rewards';
+import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
 import { giftSummary, giftCounts } from './gift-score';
 import { spectatorFocus } from './render/spectate';
 import {localSpeed,resetSpeed} from './fast-forward';
@@ -11,7 +13,7 @@ import { strikeVector, stop } from '../../shared/input';
 import './records.css';
 import { celebrate } from './render/victory';
 import { AttackSight, resolveAttack } from './attack';
-import { dress, stage } from './render/mastery';
+import { dress } from './render/mastery';
 import { series } from './render/honors';
 import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
@@ -38,7 +40,7 @@ import { UDON } from '../../shared/doubles.ts';
 import { CHARLOTTE, POWERS, LEVELS, skillNotes, schoolGuide } from '../../shared/powers.ts';
 import { Battle, type Fighter, shoppingSeconds, offset } from '../../shared/battle.ts';
 import { editor } from './card-editor.ts';
-import { players, fillCanvas, syncCards, starCard } from './portraits.ts';
+import { players, fillCanvas, syncCards, skinCard } from './portraits.ts';
 import { headline } from './render/feedback';
 import { mapPreview, View, timeText, LIME, TEAM_COLORS, WHITE } from './draw.ts';
 import {
@@ -53,6 +55,7 @@ import {
   onlineMenu,
   joinRoom,
   lockRole,
+  refreshDraft,
   copyRoom,
   switchTeam,
   smoothGuests,
@@ -273,7 +276,7 @@ function roster() {
     const img = document.createElement('canvas');
     img.width = 360;
     img.height = 315;
-    fillCanvas(img, card, true);
+    fillCanvas(img, skinCard(card,equipped(card.p).skin), true);
     const caption = document.createElement('span');
     btn.setAttribute('aria-label', card.alias + ' · ' + card.ability);
     caption.textContent = card.alias === '选手' + (card.index + 1) ? card.ability : card.alias;
@@ -283,7 +286,9 @@ function roster() {
 }
 function choose(p: number, l: number, refresh = false) {
   selected = cardFor(p) ? p : 0;
-  const hero = cardFor(selected);
+  selectedPower.value=selected;
+  const base = cardFor(selected);
+  const hero = base && skinCard(base,equipped(selected).skin);
   difficulty = LEVELS[l] ? l : 1;
   save('card', selected);
   save('level', difficulty);
@@ -764,6 +769,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   clearInput();
   mouse = null;
   state = 'battle';
+  document.querySelectorAll<HTMLDialogElement>("dialog.costumeDialog[open]").forEach(d=>d.close());
   lastTick = performance.now();
   $('#lobby').hidden = true;
   $('#game').hidden = false;
@@ -772,7 +778,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   const opts = config ? { ...config, client: true }
     : trial ? { mode: trial, size: trial === 'duel' ? 2 : trial === 'spy' ? 6 : 3, map: trial === 'freight' ? 8 : 0, firstSide: 0 }
     : practice ? { mode: practice, size: practice==='spy'?6:3, map: practice==='freight'?8:0,firstSide:0,openingCarrier:0 }
-    : { mode: format, size, map: resolveMap(), firstSide: preferences.firstSide };
+    : { mode: format, size, map: resolveMap(), firstSide: preferences.firstSide, loadout:equipped(selected) };
   const hosted = room?.direct?.host?.game;
   match = hosted ?? new Battle(
     config ? config.seats[0]!.p! : practice || trial ? 0 : selected,
@@ -828,6 +834,7 @@ function pauseMenu() {
 function resume() {
   clearInput();
   state = 'battle';
+  document.querySelectorAll<HTMLDialogElement>("dialog.costumeDialog[open]").forEach(d=>d.close());
   closeMenu();
   lastTick = performance.now();
   resetMetrics();
@@ -941,7 +948,7 @@ function finish() {
         art.width = 330;
         art.height = 300;
         art.setAttribute('aria-hidden', 'true');
-        fillCanvas(art, stage(finished,star) >= 10 ? starCard(portrait) : portrait, true);
+        fillCanvas(art, skinCard(portrait,star.skin), true);
         card.prepend(art);
         card.style.setProperty('--hero', portrait.color);
       }
@@ -1088,6 +1095,8 @@ document.addEventListener('click', async (e) => {
   const { action = '', power, level } = el.dataset;
   if (/^bulletin\d+$/.test(action)) return showBulletin(Number(action.slice(8)));
   if (action !== 'sound' && action !== 'start') beep('pick');
+  if(el.id==='draftWardrobe'){openLook.value?.(Number(power??selected),undefined,true);return;}
+  if(el.id==='dailySign'){openDaily.value?.();return;}
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
   if (['accounts', 'accountSettings', 'bindings', 'signIn', 'register', 'advanced', 'quick', 'online', 'presence', 'suggestions'].includes(action)) {
     const before = state;
@@ -1848,6 +1857,11 @@ function frame(now: number) {
   if (match.rank) finish();
 }
 function boot() {
+  bindCollection(()=>gameProfiles.accountName(),command=>gameProfiles.collection(command));
+  installRewards(()=>gameProfiles.accountName(),(action,data)=>gameProfiles.mail(action,data),()=>!!match, (power,tier)=>openLook.value?.(power,tier),()=>void refreshCollection());
+  window.addEventListener('loadout-change',refreshDraft);
+  window.addEventListener('loadout-change',()=>{if(!match)choose(selected,difficulty,true)});
+  window.addEventListener("wear-power",event=>choose((event as CustomEvent<number>).detail,difficulty,true));
   const refresh = () => choose(selected, difficulty, true);
   window.addEventListener('card-access', refresh);
   window.addEventListener('cards-updated', refresh);

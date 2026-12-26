@@ -61,14 +61,14 @@ try {
   }
   for (let power=0;power<25;power++) {
     await a.click('[data-character="'+power+'"]');
-    await a.click('[data-preview="10"]');
+    await a.click('[data-preview="100"]');
     await a.locator('.passArt canvas[data-skin=star]').waitFor();
   }
   await a.click('[data-character="23"]');
   if (process.env.CAREER_PREVIEW) await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW});
   await a.click('[data-preview="5"]');
   await a.locator('.stars').waitFor();
-  await a.click('[data-preview="10"]');
+  await a.click('[data-preview="100"]');
   await a.locator('.passArt.legend .featMark').waitFor();
   if (process.env.CAREER_PREVIEW) {
     await a.waitForTimeout(850);
