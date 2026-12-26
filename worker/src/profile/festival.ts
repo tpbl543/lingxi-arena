@@ -45,13 +45,14 @@ export async function progress(db: D1Database, id: number) {
   ]);
   return { ...stats.results[0], ...pairs.results[0] } as Stats;
 }
-const funds = `SELECT total(coins) coins, total(diamonds) diamonds FROM (
+export const funds = `SELECT total(coins) coins, total(diamonds) diamonds FROM (
   SELECT coins, diamonds FROM journeys WHERE player=?
   UNION ALL SELECT coins, diamonds FROM wallet_grants WHERE player=?
+  UNION ALL SELECT coins, diamonds FROM collection_ledger WHERE player=?
   UNION ALL SELECT -coins, -diamonds FROM purchases WHERE player=?
 )`;
 export async function balance(db: D1Database, id: number) {
-  return (await query(db, funds, id, id, id).first<Pick<Wallet, 'coins' | 'diamonds'>>())!;
+  return (await query(db, funds, id, id, id, id).first<Pick<Wallet, 'coins' | 'diamonds'>>())!;
 }
 export async function festival(db: D1Database, id: number, now: number): Promise<FestivalPage> {
   const [stats, look, wallet, owned, year, power, peak, rival] = await Promise.all([
@@ -110,6 +111,7 @@ export async function wardrobe(db: D1Database, id: number, now: number, item?: n
       now,
       coins,
       diamonds,
+      id,
       id,
       id,
       id,

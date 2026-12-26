@@ -13,7 +13,7 @@ export function validKey(value: unknown): value is string {
 export function allowsSession(action: string) {
   return [
     'history', 'training', 'controls', 'admit', 'direct', 'career', 'rewards', 'leaders', 'rivals', 'follow', 'unfollow',
-    'suggestion', 'festival', 'buy', 'equip',
+    'collection', 'mail', 'claimChallenge', 'suggestion', 'festival', 'buy', 'equip',
   ].includes(action);
 }
 
@@ -56,6 +56,7 @@ export type Action = {
   name: string;
   key: string;
   action: string;
+  collection?: import('./collection.ts').CollectionCommand;
   look?: import('./festival.ts').Look;
   login?: boolean;
   token?: string;

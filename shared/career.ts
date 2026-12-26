@@ -14,9 +14,14 @@ export function seasonDelta(
 }
 
 export const thresholds = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320];
+for (const [end, step] of [[20,88],[40,190],[60,400],[80,750],[90,1200],[100,2000]])
+  while (thresholds.length < end) thresholds.push(thresholds.at(-1)! + step);
+export const starXp = thresholds.at(-1)!;
 export const milestones = [
   [1, '初识', '角色名片'], [3, '熟练', '专属头像框'], [5, '精通', '击败特效'],
-  [7, '大师', '登场动画'], [10, '传说', '动态称号与星辉皮肤'],
+  [7, '大师', '登场动画'], [10, '传说', '动态称号'],
+  [20, '特使', '名片镶边'], [40, '信使', '专属表情'], [60, '领航', '头像框星纹'],
+  [80, '先驱', '动态名片'], [90, '逐星', '星辉登场预览'], [100, '星辉', '永久星辉皮肤与满级徽章'],
 ] as const;
 export const tiers = ['青铜', '白银', '黄金', '铂金', '钻石', '大师', '灵犀王者'];
 export const tier = (points: number) => tiers[Math.min(tiers.length - 1, Math.floor(points / 100))];
@@ -29,7 +34,7 @@ export type Rival = { name: string; wins: number; losses: number; streak: number
   duel?: import('./protocol').DuelScore };
 export type Career = {
   looks?: Record<string,import('./festival').Look>;
-  income?: {coins:number;diamonds:number;points:number};
+  income?: {coins:number;diamonds:number;points:number;details?:import('./collection').EarningDetail};
   invites?: { name: string; code: string }[];
   current: Season; seasons: Season[]; heroes: Mastery[]; rivals: Rival[];
   friends: (Season & { name: string })[];

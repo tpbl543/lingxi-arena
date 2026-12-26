@@ -16,7 +16,8 @@ function arrange(p: number) {
 test('所有角色各有独立成就，等级奖励和段位边界一致',() => {
   assert.equal(feats.length,POWERS.length);
   assert.equal(new Set(CAST.map(c => feats[c.p][0])).size,POWERS.length);
-  assert.deepEqual([0,25,70,140,320].map(levelOf),milestones.map(m=>m[0]));
+  assert.deepEqual([0,25,70,140,320,1200,5000,13000,28000,40000,60000].map(levelOf),milestones.map(m=>m[0]));
+  assert.deepEqual([59999,60000,60001].map(levelOf),[99,100,100]);
   assert.deepEqual(tiers.map((_,i)=>tier(i*100)),tiers);
   assert.equal(tier(10000),'灵犀王者');
 });

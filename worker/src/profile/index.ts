@@ -22,6 +22,8 @@ import { published } from '../publications';
 import { cards, publish } from './cards';
 import { career, leadersPage, rivalsPage, rewards } from './career';
 import { festival, wardrobe } from './festival';
+import { collection } from './collection';
+import { rewardRequest } from '../rewards';
 import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
 import { auditCredential } from './ip-audit';
@@ -110,6 +112,9 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
       'admit',
       'suggestion',
       'suggestions',
+      'collection',
+      'mail',
+      'claimChallenge',
       'festival',
       'equip',
       'buy',
@@ -131,6 +136,12 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   if (!(body.login === true && ['history', 'register', 'change', 'reset'].includes(action)))
     await recordActivity(db, player, time);
 
+  if (action === 'mail' || action === 'claimChallenge')
+    return rewardRequest(db, id, time, action, body.id, body.cursor);
+  if (action === 'collection') {
+    const page = await collection(db, id, time, body.collection);
+    return typeof page === 'string' ? fail(page) : json(page);
+  }
   if (action === 'festival') return json(await festival(db, id, time));
   if (action === 'equip' || action === 'buy') {
     const page =
