@@ -176,10 +176,12 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       tip.textContent = '预览 · ' + titleOf(level) + '　' + (level <= actual ? '已解锁' : '还需 ' +
         (thresholds[level-1] - (page.heroes.find(m => m.power === p)?.xp ?? 0)) + ' 熟练度');
       art.querySelector('.stars')?.remove();
-      art.classList.remove('debut');
+      art.classList.remove('debut','starEntry');
       void art.offsetWidth;
-      trim(art,level,p,c.color);
-      content.querySelector('.heroPass small')!.textContent = '预览　·　' + titleOf(level);
+      trim(art,level,p,c.color,level >= 90 ? 4 : 0);
+      if (level === 90) tip.textContent += '　仅预览登场，100 级获得永久星辉。';
+      const reward = milestones.find(([n]) => n === level)?.[2];
+      content.querySelector('.heroPass small')!.textContent = '预览　·　' + titleOf(level) + '　' + reward;
       if (level !== 5) return;
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 240;

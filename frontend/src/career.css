@@ -304,3 +304,17 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
   #career > nav {display:grid;grid-template-columns:repeat(3,1fr);gap:0}
   #career > nav button {min-height:32px;font-size:13px}
 }
+
+#career .heroPass:has(.edged) {box-shadow:inset 0 0 0 2px #ffdc8a,inset 0 0 0 5px #231832,inset 0 0 0 6px var(--hero)}
+.frameArt>i {position:absolute;z-index:1;white-space:nowrap;font-style:normal}
+.frameArt .heroEmote {bottom:7%;left:5%;background:#fff5ce;color:#291931;border:2px solid #241937;border-radius:12px 12px 12px 0;padding:2px 6px;font-weight:900;font-size:clamp(12px,1.6vw,20px)}
+.frameArt .starTrace {top:0;left:32%;color:#fff8ba;text-shadow:0 1px 2px #421b06,0 0 7px #ffad22;font-size:clamp(10px,1.5vw,20px)}
+.frameArt .masterBadge {bottom:4%;right:4%;display:grid;place-items:center;width:28%;aspect-ratio:1;color:#44244b;font:italic 1000 clamp(12px,1.6vw,23px) var(--headline);background:linear-gradient(135deg,#f39c4a,#fffcca 48%,#ffbb55 72%,#fff0a0);clip-path:polygon(0 13%,29% 21%,50% 0,71% 21%,100% 13%,88% 70%,50% 100%,12% 70%)}
+.playerFace .frameArt>i {font-size:clamp(8px,.85vw,14px)}
+#battleLine .frameArt>i {display:none}
+@media(prefers-reduced-motion:no-preference) {
+ #career .heroPass:has(.animatedCard)::before {content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff4c933 50%,transparent 62%);animation:cardShine 4.6s infinite}
+ #career .passArt.starEntry {animation:starArrival 1.15s ease-out}
+}
+@keyframes cardShine {0%,45% {transform:translateX(-100%)} 100% {transform:translateX(100%)}}
+@keyframes starArrival {from {opacity:0;transform:scale(.72) translateY(-22%);filter:brightness(2)} 52% {transform:scale(1.06);filter:brightness(1.4) drop-shadow(0 0 22px #ffe68b)} to {transform:none;filter:none}}

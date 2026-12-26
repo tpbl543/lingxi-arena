@@ -28,6 +28,9 @@ export function trim(face: HTMLElement, level: number, p: number, color: string,
   face.classList.toggle('framed', level >= 3);
   face.classList.toggle('debut', level >= 7);
   face.classList.toggle('legend', level >= 10);
+  face.classList.toggle('edged', level >= 20);
+  face.classList.toggle('animatedCard', level >= 80);
+  face.classList.toggle('starEntry', level >= 90 && tier === 4);
   face.style.setProperty('--aura', color);
   const base = players.find(c => c.p === p);
   const artCanvas = face.querySelector('canvas');
@@ -42,6 +45,16 @@ export function trim(face: HTMLElement, level: number, p: number, color: string,
     art.className = 'frameArt';
     art.setAttribute('aria-hidden','true');
     art.innerHTML = '<div>' + mark(p) + '</div>';
+    if (level >= 40 && face.classList.contains('passArt')) {
+      const emote = document.createElement('i');
+      emote.className = 'heroEmote';
+      const eyes = ['•','✧','◕','⌐','˃','◉'];
+      const eye = eyes[p % eyes.length];
+      emote.textContent = '(' + eye + ['ᴗ','ω','▽','‿','ᗜ'][Math.floor(p / eyes.length) % 5] + eye + ')';
+      art.append(emote);
+    }
+    if (level >= 60) art.insertAdjacentHTML('beforeend','<i class="starTrace">✧ ✦ ✧</i>');
+    if (level >= 100) art.insertAdjacentHTML('beforeend','<i class="masterBadge">100</i>');
     face.append(art);
   }
 }
