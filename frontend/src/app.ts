@@ -18,7 +18,10 @@ import { series } from './render/honors';
 import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindHandbook, rosterStats } from './handbook';
-import { bulletins, loadPublications, noticeBody, noticeText } from './bulletins';
+import { loadPublications } from './bulletins';
+import { groupInvite, renderNotifications } from './notifications';
+import { renderFeedback } from './feedback';
+import { installOrientationGuide } from './orientation-guide';
 import { alertActive, dailyBulletin, installBulletinGate, refreshAlerts } from './bulletin-gate';
 import { Course } from './course';
 import { Scenario } from './scenarios';
@@ -33,7 +36,6 @@ import { configReady, endpoints } from './config';
 import { recordLocal, localHistory } from './practice';
 import { pref, save } from './preferences';
 import { modeNames } from '../../shared/modes';
-import { suggestionCategories } from '../../shared/accounts';
 import { bindTouch, toggleScreen } from './mobile';
 import { isHelp, settingsView, bindServerSettings, serverSettings, type SettingsTab } from './settings';
 import { arenas, supportsMap, duel } from '../../shared/maps.ts';
@@ -365,49 +367,18 @@ function clearInput() {
 }
 const button = (action: string, txt: string, css = 'primary') =>
   '<button class="' + css + '" data-action="' + action + '">' + txt + '</button>';
-function groupInvite(betaGroup = bulletins().find(a => a.action === 'group')?.group) {
-  if (!betaGroup) return '';
-  return (
-    '<div class="groupInvite"><div><span>内测 QQ 群</span><strong>' +
-    betaGroup +
-    '</strong></div><button type="button" data-action="copyGroup" aria-live="polite">复制群号</button></div>'
-  );
-}
-function showBulletin(request?: number | 'welcome') {
-  const auto = request === 'welcome';
-  const pages = bulletins().filter(a => !auto || !a.priority);
-  if (!pages.length && auto) return back();
-  state = 'help';
-  if (!pages.length) return show('公告', '<p>暂无公告</p>' + button('back', '返回'));
-  const last = pages.length - 1;
-  const group = pages.findIndex(a => a.action === 'group');
-  const welcome = auto && group >= 0 && group !== last;
-  const page = welcome ? group : Math.max(0, Math.min(last, typeof request === 'number' ? request : last));
-  const { title, body, action, priority } = pages[page];
-  let links = '';
-  if (action === 'presence') links = button('presence', '在线人数', 'secondary');
-  if (action === 'changelog') links = button('changelog', '查看更新日志', 'secondary');
-  if (action === 'account' && !gameProfiles.loggedIn())
-    links = button('register', '注册账号', 'betaRegister') + button('signIn', '已有账号，登录');
-  const kind = priority === 'T0' ? '紧急公告' : priority ? '重要公告' : '公告';
-  const notice = '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　' + kind + ' ' +
-    (page + 1) + ' / ' + pages.length + '</div><div class="betaTitle">' + noticeText(title) + '</div></div>' +
-    (action === 'group' ? groupInvite(pages[page].group) : '') + noticeBody(body) +
-    (links ? '<div class="betaActions">' + links + '</div>' : '') + '</div>';
-  const prev = !auto && page > 0 ? button('bulletin' + (page - 1), '上一则', 'secondary') : '';
-  const next =
-    welcome ? button('notice', '查看最新公告' + icon('arrow')) :
-    page < last ? button('bulletin' + (page + 1), '下一则公告 →') : button('back', '进入游戏' + icon('arrow'));
-  show(
-    '灵犀宇宙公告 · ' + (page + 1) + '/' + pages.length,
-    '<div class="betaPages" data-page="' + page + '"' + (auto ? ' data-startup' : '') + (welcome ? ' data-welcome' : '') + '>' +
-      notice +
-      '<div class="betaActions">' +
-      prev +
-      next +
-      '</div></div>' +
-      button('back', icon('cross') + '<span class="sr">关闭公告</span>', 'close'),
-  );
+function showNotifications(startup = false) {
+  setState('help');
+  show('通知', button('back', icon('cross') + '<span class="sr">关闭通知</span>', 'close') +
+    '<div id="notificationPane" class="readerPane"></div>');
+  const root = $('#notificationPane');
+  if (startup) renderNotifications(root, gameProfiles, suggestionMenu, true);
+  else {
+    root.textContent = '正在读取通知…';
+    void configReady.then(() => Promise.all([restoring, refreshAlerts(false)])).then(() => {
+      if (root.isConnected && modal.open) renderNotifications(root, gameProfiles, suggestionMenu, false);
+    });
+  }
 }
 async function copyGroup(btn: HTMLElement) {
   try {
@@ -429,7 +400,8 @@ function show(title: string, html: string) {
   disposeSettings();
   clearInput();
   modal.innerHTML = '<h2 id="menuTitle">' + title + '</h2>' + html;
-  modal.classList.toggle('bulletin', !!modal.querySelector('.betaNotice'));
+  modal.classList.toggle('wideReader', !!modal.querySelector('.readerPane'));
+  modal.classList.toggle('bulletin', !!modal.querySelector('#notificationPane'));
   modal.classList.toggle('records', !!modal.querySelector('#matchHistory, .resultActions'));
   modal.classList.toggle('picker', !!modal.querySelector('.roomPanel'));
   modal.scrollTop = 0;
@@ -490,7 +462,7 @@ function moves(p: number) {
       .join('')
   );
 }
-function suggestionMenu() {
+function suggestionMenu(selectedId?: number) {
   const close = match ? 'resume' : 'back';
   const dismiss = button(close, icon('cross') + '<span class="sr">关闭建议栏</span>', 'close');
   if (match) {
@@ -500,7 +472,7 @@ function suggestionMenu() {
   } else state = 'help';
   if (!gameProfiles.loggedIn()) {
     show(
-      '玩家建议',
+      '建议反馈',
       dismiss + (match
         ? '<p>请在对局结束后返回主页面，登录游戏账号再提交建议。</p>' + button('resume', '继续对战')
         : '<p>登录游戏账号后就可以提交建议。</p>' + button('signIn', '登录 / 注册账号') +
@@ -509,53 +481,8 @@ function suggestionMenu() {
     return;
   }
   const context = match ? { mode: match.mode, arena: match.map } : { mode: 'lobby', arena: -1 } as const;
-  show(
-    '玩家建议',
-    dismiss + '<p>建议会连同你的昵称发给管理员，不会公开。请勿填写密码或找回码。</p>' +
-      '<form id="suggestionForm" class="suggestionForm">' +
-      '<label for="suggestionCategory">建议类型</label><select id="suggestionCategory" required>' +
-      suggestionCategories.map((category) => '<option>' + category + '</option>').join('') + '</select>' +
-      '<label for="suggestionTitle">标题（2–60 字）</label><input id="suggestionTitle" maxlength="60" minlength="2" required placeholder="用一句话概括你的建议">' +
-      '<label for="suggestionContent">详细说明（至少 5 字）<span id="suggestionCount">0 / 1200</span></label>' +
-      '<textarea id="suggestionContent" maxlength="1200" minlength="5" required rows="5" placeholder="遇到了什么问题？你希望怎样改进？"></textarea>' +
-      (match ? '<p class="suggestionContext">随建议附上 ' + modeNames[match.mode] + ' · ' +
-        arenas[match.map].name + (match.online ? '。联机对战仍在进行。' : '') + '</p>' : '') +
-      '<p id="suggestionStatus" role="status"></p><button class="primary" type="submit">提交建议</button></form>',
-  );
-  const form = $('#suggestionForm') as HTMLFormElement;
-  const status = $('#suggestionStatus');
-  const category = $('#suggestionCategory') as HTMLSelectElement;
-  const title = $('#suggestionTitle') as HTMLInputElement;
-  const content = $('#suggestionContent') as HTMLTextAreaElement;
-  const count = $('#suggestionCount');
-  const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-  const updateCount = () => { count.textContent = content.value.length + ' / ' + content.maxLength; };
-  form.oninput = () => {
-    updateCount();
-    status.textContent = '';
-  };
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    if (submit.disabled) return;
-    const suggestion = { category: category.value, title: title.value.trim(), content: content.value.trim(), ...context };
-    if (suggestion.title.length < title.minLength || suggestion.content.length < content.minLength) {
-      status.textContent = '去掉首尾空白后，标题至少 2 个字，详细说明至少 5 个字。';
-      return;
-    }
-    submit.disabled = category.disabled = title.readOnly = content.readOnly = true;
-    status.textContent = '正在提交…';
-    try {
-      const result = await gameProfiles.submitSuggestion(suggestion);
-      if (!form.isConnected) return;
-      status.textContent = '提交成功！建议编号 #' + result.id + '，感谢你的反馈。';
-      form.reset();
-      updateCount();
-    } catch (error) {
-      if (form.isConnected) status.textContent = error instanceof Error ? error.message : '提交失败，请稍后重试。';
-    } finally {
-      submit.disabled = category.disabled = title.readOnly = content.readOnly = false;
-    }
-  };
+  show('建议反馈', dismiss + '<div class="readerPane" id="feedbackPane"></div>');
+  renderFeedback($('#feedbackPane'), gameProfiles, context, !!match?.online, selectedId);
 }
 function mapMenu() {
   state = 'help';
@@ -1098,7 +1025,6 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('button');
   if (!el) return;
   const { action = '', power, level } = el.dataset;
-  if (/^bulletin\d+$/.test(action)) return showBulletin(Number(action.slice(8)));
   if (action !== 'sound' && action !== 'start') beep('pick');
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
   if (['accounts', 'accountSettings', 'bindings', 'signIn', 'register', 'advanced', 'quick', 'online', 'presence', 'suggestions'].includes(action)) {
@@ -1141,20 +1067,13 @@ document.addEventListener('click', async (e) => {
     case 'moves':
       openSettings('handbook', selected);
       break;
-    case 'notice': {
-      if (modal.open && modal.querySelector('.betaPages[data-welcome]')) return showBulletin();
-      setState('help');
-      show('公告', '<p id="loadingNotice">正在读取公告…</p>'+button('back','返回'));
-      const pending = $('#loadingNotice');
-      await configReady;
-      await refreshAlerts(false);
-      if (pending.isConnected && modal.open) showBulletin();
+    case 'notice':
+      showNotifications();
       break;
-    }
     case 'changelog': {
       setState('help');
       show('更新日志', button('back', icon('cross') + '<span class="sr">关闭更新日志</span>', 'close') +
-        '<div class="releaseLog"></div>');
+        '<div class="readerPane releaseLog"></div>');
       const log = $('.releaseLog');
       log.textContent = '正在读取更新日志…';
       await configReady;
@@ -1339,6 +1258,9 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
+});
+modal.addEventListener('close', () => {
+  if (!modal.open && modal.classList.contains('wideReader')) modal.replaceChildren();
 });
 modal.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -1868,7 +1790,13 @@ function frame(now: number) {
 }
 function boot() {
   const refresh = () => choose(selected, difficulty, true);
-  window.addEventListener('card-access', refresh);
+  window.addEventListener('card-access', () => {
+    refresh();
+    if (!gameProfiles.loggedIn() && modal.open && modal.querySelector('#notificationPane, #feedbackPane')) {
+      if (match) resume();
+      else back();
+    }
+  });
   window.addEventListener('cards-updated', refresh);
   const syncLobby = () => { if (!match && !room) void syncCards(); };
   document.addEventListener('visibilitychange', syncLobby);
@@ -1888,13 +1816,13 @@ function boot() {
     },
     battleHint: () => !match || state === 'end' ? '' : room ? '联机对局仍在进行' : '对局已暂停',
     refreshMenu() {
-      const page = modal.querySelector<HTMLElement>('.betaPages');
-      if (modal.open && page) showBulletin(page.hasAttribute('data-startup') ? 'welcome' : Number(page.dataset.page));
+      if (modal.open) modal.querySelector('#notificationPane')?.dispatchEvent(new Event('publications'));
     },
   });
 
   bindChat();
   initPresence();
+  installOrientationGuide();
   $('#bootStatus')?.remove();
   $('#lobby').hidden = false;
   installTheme(() => {
@@ -1941,7 +1869,7 @@ function boot() {
     if (!untouched || state !== 'lobby' || modal.open || offerReturn()) return notices;
     if (/^#room=[A-Z0-9]{8}$/.test(location.hash)) onlineMenu(location.hash.slice(6));
     await notices;
-    if (untouched && state === 'lobby' && !modal.open && navigation.step === 'home' && dailyBulletin()) showBulletin('welcome');
+    if (untouched && state === 'lobby' && !modal.open && navigation.step === 'home' && dailyBulletin()) showNotifications(true);
   }).finally(() => lobby.setAttribute('aria-busy', 'false'));
   window.addEventListener('pagehide', () => room?.server.close(false));
   window.addEventListener('pageshow', (e) => {

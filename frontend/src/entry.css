@@ -240,3 +240,22 @@
   .newsTools span { display:none; }
   #lobby:has(.newsTools) .entry { padding-top:60px; }
 }
+#lobby .noticeBell { position: relative; }
+.noticeBell b {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  min-width: 17px;
+  padding: 1px 4px;
+  background: #ff6057;
+  color: white;
+  border-radius: 12px;
+  font: bold 11px/15px system-ui;
+}
+@media (max-width: 410px) {
+  #lobby .entryBar:has(.noticeBell) { inset-inline: 2vw; }
+  #lobby .entryBar:has(.noticeBell) .brand { display: none; }
+  #lobby .entryBar:has(.noticeBell) .entryTools:not(.newsTools) { grid-column: 1/-1; justify-content: flex-end; }
+  #lobby .entryBar .noticeBell { margin-left: auto; }
+  #lobby .entryBar:has(.noticeBell) #accountBtn { max-width: min(7em, 29vw); overflow: hidden; }
+}

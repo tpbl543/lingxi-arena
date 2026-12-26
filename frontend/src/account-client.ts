@@ -1,6 +1,6 @@
 import type { Career } from '../../shared/career';
 import { routes } from '../../shared/routes';
-import { allowsSession, validKey, validName, type Action, type HistoryPage, type AdminReply, type InboxItem } from '../../shared/accounts.ts';
+import { allowsSession, validKey, validName, type Action, type HistoryPage, type AdminReply, type InboxItem, type NotificationPage, type SuggestionPage } from '../../shared/accounts.ts';
 type Credentials = Pick<Action, 'name' | 'key'>;
 type Entry = { name: string; pass: string };
 export type Account = Credentials & {
@@ -34,6 +34,9 @@ type Replies = {
   change: HistoryPage & { recovery: string };
   suggestion: { ok: true; id: number };
   suggestions: { suggestions: InboxItem[] };
+  mySuggestions: SuggestionPage;
+  notifications: NotificationPage;
+  readNotification: { ok: true };
 };
 export function createAccountClient(
   endpoint: string,
@@ -82,7 +85,7 @@ export function createAccountClient(
         ? active.token : undefined;
       const send = (proof: { key: string } | { token: string }) => request(target, {
         method: 'POST',
-        keepalive: action === 'direct' || action === 'readNotice',
+        keepalive: action === 'direct' || action === 'readNotice' || action === 'readNotification',
         redirect: 'error',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',

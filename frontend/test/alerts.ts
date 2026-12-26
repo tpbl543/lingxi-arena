@@ -64,6 +64,14 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.waitForTimeout(900);
   assert.equal(await notice.count(), 0);
   assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
+  await click('notice');
+  for (const article of [urgent, deferred]) {
+    const row = page.locator('#notificationPane .readerItem[data-priority=' + article.priority + ']');
+    await row.click();
+    assert.equal(await page.innerText('#notificationPane h3'), article.title);
+    assert.equal(await page.innerText('.notificationBody'), article.body);
+  }
+  await page.keyboard.press('Escape');
   await publish(urgent, now);
   await publish(deferred, later);
   await page.close();

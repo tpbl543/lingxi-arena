@@ -7,6 +7,7 @@ import { checkTheme } from './theme.ts';
 import { closeBulletin } from './bulletin.ts';
 import { checkTraining } from './training.ts';
 import { checkRuleSlider } from './rule-slider.ts';
+import { checkOrientation } from './orientation';
 import { checkTouch } from './touch.ts';
 import { checkTerrain } from './terrain';
 import { checkAlerts } from './alerts';
@@ -14,7 +15,7 @@ import { checkPanel } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
 import { CAST, CHARLOTTE, POWERS } from '../../shared/powers.ts';
 // Runs against the actual gh-pages build on a separate HTTP origin.
-import type { Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { startSite, html } from './site';
 import { Receiver } from '../../shared/lockstep/receiver.ts';
@@ -51,10 +52,10 @@ const notices = ['最新动态', '尽量保持在线', '游客不能进行快速
 async function checkStartup() {
   const startup = await browser.newPage();
   await startup.goto(url);
-  await startup.locator('#modal[open] .betaPages[data-welcome] .groupInvite').waitFor();
+  await startup.locator('#modal[open] #notificationPane .groupInvite').waitFor();
   assert.equal(await startup.locator('#serviceNotice').count(), 0);
-  await startup.getByRole('button', { name: '查看最新公告', exact: true }).click();
-  await startup.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
+  await startup.locator('#notificationPane .readerItem').first().click();
+  await startup.locator('#notificationPane h3', { hasText: /双旦更新|版本更新/ }).waitFor();
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
@@ -67,21 +68,22 @@ async function checkOffline() {
   await offline.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await offline.locator('#modal.bulletin[open]').count(), 0);
   await click(offline, 'notice');
-  await offline.locator('#modal.bulletin[open] .betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
-  const previous = offline.getByRole('button', { name: '上一则' });
-  const next = offline.getByRole('button', { name: '下一则公告' });
+  const titles = offline.locator('#notificationPane .readerItem');
+  const detail = offline.locator('#notificationPane .readerDetail');
+  await detail.locator('h3', { hasText: /双旦更新|版本更新/ }).waitFor();
+  assert.equal(await titles.count(), notices.length);
   for (let i = notices.length - 1; i >= 0; i--) {
-    const body = await offline.locator('.betaNotice').innerText();
+    const row = titles.nth(notices.length - 1 - i);
+    await row.click();
+    assert.equal(await row.getAttribute('aria-pressed'), 'true');
+    const body = await detail.innerText();
     assert.ok(body.includes(notices[i]));
-    assert.ok(body.includes('公告 ' + (i + 1) + ' / ' + notices.length));
     assert.doesNotMatch(body, /断线可重连|主线任务|高级设置/);
-    if (i === 2) assert.equal(await offline.locator('.betaNotice p').innerText(), '游客不能进行快速匹配。');
-    if (i) await previous.click();
+    if (i === 2) assert.equal(await detail.locator('p').innerText(), '游客不能进行快速匹配。');
   }
-  assert.equal(await previous.count(), 0);
-  assert.equal(await offline.locator('.betaNotice [data-action=copyGroup]').count(), 1);
-  await next.click();
-  await offline.locator('.betaNotice [data-action=presence]').click();
+  assert.equal(await detail.locator('[data-action=copyGroup]').count(), 1);
+  await titles.filter({ hasText: '在线人数' }).click();
+  await detail.locator('[data-action=presence]').click();
   const visibility = offline.locator('#presenceOptions');
   await visibility.locator('[data-visibility=online][aria-pressed=true]').waitFor();
   await visibility.getByText('隐身').click();
@@ -91,19 +93,31 @@ async function checkOffline() {
   await visibility.getByText('在线').click();
   await click(offline, 'closeSettings');
   await click(offline, 'notice');
-  await offline.locator('.betaNotice [data-action=changelog]').click();
-  await offline.locator('.releaseLog details[open]').waitFor();
+  await detail.locator('[data-action=changelog]').click();
+  const latest = offline.locator('.releaseLog .readerDetail');
+  await latest.locator('h3').waitFor();
   await offline.keyboard.press('Escape');
   await click(offline, 'notice');
-  await previous.click();
-  await next.click();
-  await offline.getByRole('button', { name: '进入游戏' }).click();
+  await titles.last().click();
+  await titles.first().click();
+  await offline.locator('#modal .close').click();
   await click(offline, 'notice');
-  assert.match(await offline.locator('.betaNotice').innerText(), /金币争夺战.*雪夜钟城/);
-  await offline.locator('.betaNotice [data-action=changelog]').click();
-  const latest = offline.locator('.releaseLog details[open]');
-  assert.equal(await latest.locator('summary').textContent(), '更新公告 7 [12.26 更新 / 1]');
-  assert.match(await latest.locator('summary + p').innerText(), /大家好，昨天晚上/);
+  await detail.locator('h3').waitFor();
+  assert.match(await detail.innerText(), /金币争夺战.*雪夜钟城/);
+  await detail.locator('[data-action=changelog]').click();
+  await latest.locator('h3').waitFor();
+  assert.equal(await latest.locator('h3').textContent(), '更新公告 7 [12.26 更新 / 1]');
+  assert.match(await latest.locator('h3 + p').innerText(), /大家好，昨天晚上/);
+  const releases = offline.locator('.releaseLog .readerItem');
+  assert.equal(await releases.count(), 7);
+  async function releasePage(title: string) {
+    const row = releases.filter({ hasText: title });
+    await row.click();
+    assert.equal(await row.getAttribute('aria-pressed'), 'true');
+    assert.equal(await latest.locator('h3').textContent(), title);
+    assert.equal(await latest.evaluate(n => n.scrollTop), 0);
+    return latest;
+  }
   const seventhNotes = await latest.locator('li').allTextContents();
   assert.equal(seventhNotes.length, 38);
   assert.match(seventhNotes[0], /重新设计了游戏主页面/);
@@ -116,15 +130,13 @@ async function checkOffline() {
     '如果看到有人孤零零地在等匹配，记得进去陪他打一局。',
     '最后仍然希望大家多多贡献日活，记得多玩。',
   ]);
-  const sixth = offline.locator('.releaseLog details').filter({ hasText: '更新公告 6 [12.25 更新 / 1]' });
-  await sixth.locator('summary').click();
+  const sixth = await releasePage('更新公告 6 [12.25 更新 / 1]');
   const currentNotes = await sixth.locator('li').allTextContents();
   assert.equal(currentNotes.length, 34);
   assert.match(currentNotes[2], /金币争夺战/);
   assert.match(currentNotes[12], /头像选择/);
   assert.match(currentNotes[33], /多多贡献日活/);
-  const fifth = offline.locator('.releaseLog details').filter({ hasText: '更新公告 5 [12.23 更新 / 2]' });
-  await fifth.locator('summary').click();
+  const fifth = await releasePage('更新公告 5 [12.23 更新 / 2]');
   const notes = await fifth.locator('li').allTextContents();
   assert.equal(notes.length, 6);
   assert.match(notes[0], /取消了快速匹配的最低真人数限制/);
@@ -133,35 +145,34 @@ async function checkOffline() {
   assert.match(notes[3], /公开房间和私密房间均支持中途加入/);
   assert.match(notes[4], /统一锁定为普通/);
   assert.equal(notes[5], '最后仍然希望大家多多贡献日活。');
-  const balance = offline.locator('.releaseLog details').filter({ hasText: '更新公告 4 [12.23 更新 / 1]' });
-  await balance.locator('summary').click();
+  const balance = await releasePage('更新公告 4 [12.23 更新 / 1]');
   assert.equal(await balance.locator('li').count(), 9);
   assert.match(await balance.locator('li').first().innerText(), /目前一共有 25 个角色/);
   assert.match(await balance.locator('li').nth(4).innerText(), /只有夏天和游侠/);
   assert.match(await balance.locator('li').nth(7).innerText(), /单人游戏和好友直连不受影响/);
   assert.equal(await balance.locator('li').last().textContent(), '最后仍然希望大家多多贡献日活，记得多玩。');
-  const third = offline.locator('.releaseLog details').filter({ hasText: '更新公告 3 [12.22 更新 / 3]' });
-  await third.locator('summary').click();
+  const third = await releasePage('更新公告 3 [12.22 更新 / 3]');
   assert.equal(await third.locator('li').count(), 7);
   assert.match(await third.locator('li').first().innerText(), /25 组角色与超能力/);
   assert.equal(await third.locator('li').nth(5).textContent(), '明天我们将会给这些超能力进行角色对应。');
   assert.equal(await third.locator('li').last().textContent(), '最后仍然希望大家多多贡献日活。');
-  const second = offline.locator('.releaseLog details').filter({ hasText: '更新公告 2 [12.22 更新 / 2]' });
-  await second.locator('summary').click();
+  const second = await releasePage('更新公告 2 [12.22 更新 / 2]');
   assert.equal(await second.locator('li').count(), 3);
   assert.match(await second.locator('li').first().innerText(), /从 86% 降到了 18%/);
   await offline.keyboard.press('Escape');
   await click(offline, 'changelog');
-  const release = offline.locator('.releaseLog details').filter({ hasText: '更新公告 1  [12.22 更新 / 1]' });
-  assert.equal(await offline.locator('.releaseLog details[open]').count(), 1);
-  assert.equal(await release.locator('ol').isVisible(), false);
-  await release.locator('summary').press('Enter');
+  await latest.locator('h3').waitFor();
+  assert.equal(await offline.locator('.releaseLog [aria-pressed=true]').count(), 1);
+  const first = releases.last();
+  assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  await first.press('Enter');
+  const release = latest;
+  assert.equal(await release.locator('h3').textContent(), '更新公告 1  [12.22 更新 / 1]');
   assert.equal(await release.locator('li').count(), 6);
   assert.match(await release.locator('li').nth(2).innerText(), /使用了国内节点协助建立直连。/);
-  await release.locator('summary').press('Enter');
-  assert.equal(await release.locator('ol').isVisible(), false);
-  await release.locator('summary').press('Enter');
-  assert.ok(await release.locator('ol').isVisible());
+  await releases.first().press('Enter');
+  assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
   assert.equal(await offline.locator('#formats button:visible').count(),6);
@@ -358,6 +369,7 @@ async function register(profile: Page) {
   await profile.locator('#recoveryCode').waitFor();
 }
 
+let playerStorage: Awaited<ReturnType<BrowserContext['storageState']>>;
 async function submitSuggestion(profile: Page) {
   await click(profile, 'suggestions');
   await profile.selectOption('#suggestionCategory', { label: '玩法建议' });
@@ -377,8 +389,18 @@ async function submitSuggestion(profile: Page) {
   await profile.unroute('**/profile');
   await profile.click('#suggestionForm [type=submit]');
   await profile.locator('#suggestionStatus', { hasText: '提交成功' }).waitFor();
+  const selected = profile.locator('#feedbackPane .readerItem[aria-pressed=true]');
+  await selected.waitFor();
+  assert.match(await selected.innerText(), /待处理.*改进大厅/s);
+  assert.equal(await profile.innerText('.suggestionOriginal p'), suggestionText);
+  await profile.click('#newSuggestion');
   assert.equal(await profile.inputValue('#suggestionContent'), '');
   assert.equal(await profile.innerText('#suggestionCount'), '0 / 1200');
+  await profile.fill('#suggestionTitle', '草稿');
+  await profile.click('#feedbackPane .readerItem');
+  await profile.click('#newSuggestion');
+  assert.equal(await profile.inputValue('#suggestionTitle'), '草稿');
+  playerStorage = await profile.context().storageState();
   await profile.click('#modal .close');
 }
 
@@ -416,10 +438,8 @@ async function checkAccount() {
   await profile.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await profile.locator('#modal.bulletin[open]').count(), 0);
   await click(profile, 'notice');
-  await profile.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
-  for (let i = 0; i < notices.length - 1 - notices.indexOf('游客不能进行快速匹配'); i++)
-    await profile.getByRole('button', { name: '上一则' }).click();
-  assert.match(await profile.innerText('.betaNotice'), /游客不能进行快速匹配/);
+  await profile.locator('#notificationPane .readerItem', {hasText:'快速匹配'}).click();
+  assert.match(await profile.innerText('.notificationBody'), /游客不能进行快速匹配/);
   assert.equal(await profile.locator('#modal [data-action=signIn]').count(), 0);
   await closeBulletin(profile);
   assert.equal(await profile.locator('[data-action=edit]').count(), 0);
@@ -560,6 +580,50 @@ async function checkAccount() {
   await profile.close();
 }
 
+async function checkPersonalInbox() {
+  const player = await browser.newPage({storageState: playerStorage, viewport:{width: 844, height: 390}, hasTouch:true});
+  player.setDefaultTimeout(12000);
+  player.on('pageerror', e => errors.push(e.message));
+  await player.goto(url);
+  await closeBulletin(player);
+  await player.locator('.noticeBell b', {hasText:'4'}).waitFor();
+  await player.tap('.noticeBell');
+  const list = player.locator('#notificationPane .readerItem');
+  const body = player.locator('.privateBody');
+  await body.waitFor();
+  assert.equal(await list.count(), 4);
+  assert.deepEqual(await list.locator('.noticePreview').allTextContents(), [
+    '组队活动 <b>明天</b> 开始。', '仅本地测试可见。', '已更新地图说明。', '收到 <em>建议</em>，已记录。',
+  ]);
+  assert.equal(await body.textContent(), '组队活动 <b>明天</b> 开始。');
+  assert.equal(await body.locator('b').count(), 0);
+  await player.locator('.noticeBell b', {hasText:'3'}).waitFor();
+  await list.filter({hasText:'个人提醒'}).tap();
+  assert.equal(await body.textContent(), '仅本地测试可见。');
+  await player.locator('.noticeBell b', {hasText:'2'}).waitFor();
+  await list.filter({hasText:'建议回复'}).first().tap();
+  await player.locator('.noticeBell b', {hasText:'1'}).waitFor();
+  await player.getByRole('button',{name:'查看原建议'}).tap();
+  const feedback = player.locator('#feedbackPane');
+  await feedback.locator('#suggestionDetail').waitFor();
+  assert.deepEqual(await feedback.locator('.suggestionReply p').allTextContents(),
+    ['已更新地图说明。','收到 <em>建议</em>，已记录。']);
+  assert.equal(await feedback.locator('.suggestionReply p em').count(),0);
+  assert.equal(await feedback.locator('.readerItem').count(),1);
+  assert.equal(await feedback.locator('.suggestionOriginal h3').textContent(), '改进大厅');
+  assert.equal(await feedback.evaluate(el => el.clientWidth >= el.scrollWidth &&
+    el.querySelector('.readerRail')!.getBoundingClientRect().right <=
+    el.querySelector('.readerDetail')!.getBoundingClientRect().left), true);
+  await player.reload();
+  await closeBulletin(player);
+  await player.locator('.noticeBell b', {hasText:'1'}).waitFor();
+  await player.tap('.noticeBell');
+  await body.waitFor();
+  assert.match(await body.innerText(), /已记录/);
+  await player.locator('.noticeBell b').waitFor({state:'detached'});
+  await player.close();
+}
+
 async function checkAdmin() {
   // The panel expects a regular player with a suggestion before the admin registers as #2.
   if (!ui.has('account')) {
@@ -578,14 +642,19 @@ async function checkAdmin() {
   await owner.locator('#recoveryCode').waitFor();
   await owner.locator('#modal [data-action=back]').last().click();
   await checkPanel(browser,backend,adminToken);
+  await checkPersonalInbox();
   await click(owner,'notice');
-  await owner.locator('.betaTitle',{hasText:'本地发布notice'}).waitFor();
-  assert.equal(await owner.innerText('.betaNotice p'),'回归测试<em>纯文本</em>');
-  assert.equal(await owner.locator('.betaNotice em').count(),0);
+  await owner.locator('.noticeTab', { hasText:'个人' }).click();
+  await owner.locator('.privateBody', {hasText:'组队活动'}).waitFor();
+  assert.equal(await owner.locator('#notificationPane .readerItem').count(), 1);
+  await owner.locator('.noticeTab', { hasText:'全服' }).click();
+  await owner.locator('#notificationPane h3',{hasText:'本地发布notice'}).waitFor();
+  assert.equal(await owner.innerText('.notificationBody p'),'回归测试<em>纯文本</em>');
+  assert.equal(await owner.locator('.notificationBody em').count(),0);
   await owner.keyboard.press('Escape');
   await click(owner,'changelog');
-  await owner.locator('.releaseLog details[open] summary',{hasText:'本地发布release'}).waitFor();
-  assert.equal(await owner.locator('.releaseLog em').count(),0);
+  await owner.locator('.releaseLog h3',{hasText:'本地发布release'}).waitFor();
+  assert.equal(await owner.locator('.releaseLog .readerDetail em').count(),0);
   await owner.keyboard.press('Escape');
   console.log('admin panel and publication history ok');
   await click(owner, 'single');
@@ -870,6 +939,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   theme: () => checkTheme(browser, html.href, url),
   training: () => checkTraining(browser, html.href),
   slider: () => checkRuleSlider(browser, url),
+  orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),
   terrain: () => checkTerrain(browser, url),
   offline: checkOffline,

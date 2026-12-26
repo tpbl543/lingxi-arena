@@ -164,7 +164,7 @@ export function installBulletinGate(hooks: Hooks) {
     hooks.interrupt();
     reading = new ReadingTime();
     dialog.dataset.priority = current.priority;
-    article.querySelector('header')!.textContent = current.priority === 'T0' ? '紧急公告' : '重要公告';
+    article.querySelector('header')!.textContent = current.priority === 'T0' ? '紧急通知' : '重要通知';
     article.querySelector('h2')!.textContent = current.title;
     article.querySelector('.priorityBody')!.innerHTML = noticeBody(current.body);
     article.scrollTop = 0;

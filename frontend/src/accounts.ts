@@ -12,9 +12,12 @@ import { crest, mark } from './render/honors';
 import { openCareer } from './career';
 import { cacheHeroes, cacheOutfit, localHero } from './render/mastery';
 import { pref, save } from './preferences';
-import { modeNames } from '../../shared/modes';
+import { isMode, modeNames } from '../../shared/modes';
 import { createAccountClient, accountError, type Account } from './account-client.ts';
-import { suggestionStatuses, validName, type HistoryPage, type Suggestion } from '../../shared/accounts.ts';
+import {
+  isSuggestionStatus, suggestionStatuses, validName, type HistoryPage, type NotificationPage,
+  type Suggestion, type SuggestionPage,
+} from '../../shared/accounts.ts';
 type AccountFields = HTMLFormControlsCollection &
   Record<'pass' | 'repeat' | 'nickname' | 'current' | 'code', HTMLInputElement>;
 import { $, selected, challengePlayer, button, icon, show, state, setState, groupInvite } from './app.ts';
@@ -23,26 +26,57 @@ import type { Card } from '../../shared/cards.ts';
 import { portrait } from './render/lineup';
 import { cardLabel, players, fillCanvas } from './portraits.ts';
 import { endpoints,configReady,credentialOrigin,storageScope } from './config.ts';
+const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
+function validSuggestions({ suggestions, more }: SuggestionPage) {
+  return typeof more === 'boolean' && Array.isArray(suggestions) && (!more || suggestions.length > 0) &&
+    suggestions.every(item => item && positive(item.id) && positive(item.created) &&
+      typeof item.title === 'string' && typeof item.content === 'string' && typeof item.category === 'string' &&
+      isSuggestionStatus(item.status) && (item.mode === 'lobby' || isMode(item.mode)) && Number.isInteger(item.arena) &&
+      (item.replies === undefined || (Array.isArray(item.replies) && item.replies.every(reply =>
+        reply && typeof reply.body === 'string' && positive(reply.created)))));
+}
+function validNotifications({ notifications, more, unread }: NotificationPage) {
+  return typeof more === 'boolean' && Number.isSafeInteger(unread) && unread >= 0 &&
+    Array.isArray(notifications) && (!more || notifications.length > 0) && notifications.every(item =>
+      item && positive(item.id) && positive(item.created) && typeof item.title === 'string' &&
+      typeof item.body === 'string' && typeof item.read === 'boolean' &&
+      (item.suggestionId === undefined || positive(item.suggestionId)));
+}
 function profiles() {
   const { credential, restoreAccount, nickname, call, enterAccount, registerBatch, batchEntries, random, hex } =
     createAccountClient(endpoints.profile,undefined,undefined,credentialOrigin);
   let look=plain();
   let session = '', timer = 0;
   let playerId: number | undefined;
+  let unread = 0;
+  const readIds = new Set<number>();
+  function notificationCount(count = 0) {
+    unread = positive(count) ? count : 0;
+    window.dispatchEvent(new CustomEvent<number>('notification-count', { detail: unread }));
+  }
+  function notificationSession(count?: number) {
+    readIds.clear();
+    notificationCount(count);
+  }
   const tracker = activityTracker(() => void pulse());
   let renewing = '';
   async function pulse(leave = false, token = session) {
     if (!token) return;
     const activity = leave ? undefined : tracker.pending();
+    const outstanding = unread;
     try {
       const res = await fetch(endpoints.profile, {
         method:'POST', credentials:'omit', redirect:'error', keepalive:leave,
         body: JSON.stringify({ action:'pulse', token, leave, activity }), signal:AbortSignal.timeout(10000),
       });
       if (leave || !res.ok) return;
-      const { ok } = await res.json();
+      const { ok, unreadNotifications } = await res.json();
       if (session !== token || !user) return;
-      if (ok) return tracker.acknowledge(activity);
+      if (ok) {
+        if (unread === outstanding && Number.isSafeInteger(unreadNotifications) && unreadNotifications !== unread)
+          notificationCount(unreadNotifications);
+        return tracker.acknowledge(activity);
+      }
       if (renewing === token) return;
       renewing = token;
       try {
@@ -52,6 +86,7 @@ function profiles() {
           return;
         }
         session = page.session || '';
+        notificationSession(page.unreadNotifications);
         tracker.newSession();
       } finally {
         if (renewing === token) renewing = '';
@@ -64,6 +99,7 @@ function profiles() {
         queue?.stop();
         queue=undefined;
         user = null;selectRoomAccount();loadControls();cacheOutfit();
+        notificationSession();
         cacheHeroes();
         window.dispatchEvent(new Event('card-access'));
         update();
@@ -87,6 +123,7 @@ function profiles() {
     if(session) timer=window.setInterval(()=>void pulse(),30000);
     u.manager = page.manager === true;
     user = u;
+    notificationSession(page.unreadNotifications);
     tracker.newSession();
     loadControls(page.controls, async controls => {
       if (user !== u || !(await call(u,'controls',{controls})).ok) throw Error('配置保存失败，请重试。');
@@ -788,7 +825,7 @@ function profiles() {
         id: playerId ? '#' + playerId : current.name.toLowerCase(),
         async reads() {
           const { read } = await call(current, 'noticeReads');
-          if (!Array.isArray(read) || !read.every(v => typeof v === 'string')) throw Error('公告状态无效');
+          if (!Array.isArray(read) || !read.every(v => typeof v === 'string')) throw Error('通知状态无效');
           return read;
         },
         async acknowledge(id: number, revision: number) {
@@ -808,9 +845,46 @@ function profiles() {
         },
       };
     },
-    submitSuggestion(suggestion: Suggestion) {
-      if (!user) throw Error('请先登录游戏账号。');
-      return call(user, 'suggestion', { suggestion });
+    async submitSuggestion(suggestion: Suggestion) {
+      const current = user;
+      if (!current) throw Error('请先登录游戏账号。');
+      const result = await call(current, 'suggestion', { suggestion });
+      if (current !== user || !result.ok || !positive(result.id)) throw Error('未能确认提交结果。内容已保留。');
+      return result;
+    },
+    async mySuggestions(cursor?: number, id?: number): Promise<SuggestionPage> {
+      const current = user;
+      if (!current) throw Error('请先登录游戏账号。');
+      const page = await call(current, 'mySuggestions', { cursor, id });
+      if (current !== user || !validSuggestions(page)) throw Error('无法读取建议列表。');
+      return page;
+    },
+    async notifications(cursor?: number): Promise<NotificationPage> {
+      const current = user;
+      if (!current) throw Error('请先登录游戏账号。');
+      const page = await call(current, 'notifications', { cursor });
+      if (current !== user || !validNotifications(page)) throw Error('无法读取通知列表。');
+      // A read confirmation may arrive before an earlier list request finishes.
+      for (const item of page.notifications) {
+        if (item.read) readIds.add(item.id);
+        else if (readIds.has(item.id)) {
+          item.read = true;
+          page.unread = Math.max(0, page.unread - 1);
+        }
+      }
+      notificationCount(page.unread);
+      return page;
+    },
+    async readNotification(id: number): Promise<void> {
+      const current = user;
+      if (!current) throw Error('请先登录游戏账号。');
+      if (readIds.has(id)) return;
+      const result = await call(current, 'readNotification', { id });
+      if (current !== user || !result.ok) throw Error('无法标记已读。');
+      if (!readIds.has(id)) {
+        readIds.add(id);
+        notificationCount(unread - 1);
+      }
     },
     async admission() {
       if (!user) throw Error('请先注册并登录游戏账号。');
@@ -828,6 +902,7 @@ function profiles() {
       stopTracking();
       cacheHeroes();
       user = null;selectRoomAccount();loadControls();cacheOutfit();
+      notificationSession();
       window.dispatchEvent(new Event('card-access'));
       try {
         sessionStorage.removeItem(sessionKey);

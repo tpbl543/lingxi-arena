@@ -8,19 +8,20 @@ export const pages = {
   theme: '线稿、观察和黑屏',
   training: '离线教程',
   slider: '人数和赛制滑条',
+  orientation: '手机横屏与全屏指引',
   touch: '手机摇杆和触控',
   terrain: '地图缓存与画布恢复',
-  offline: '离线公告、选角、帮助和暂停',
+  offline: '离线通知、选角、帮助和暂停',
   links: '登录与邀请链接',
   rooms: '房间目录、断线和恢复',
   account: '账号、战绩、匹配、切服和教程同步',
-  alerts: '分级公告、定时插播与阅读确认',
-  admin: '后台、建议、公告、角色编辑和账户管理',
+  alerts: '分级通知、定时插播与阅读确认',
+  admin: '后台、建议、通知、角色编辑和账户管理',
 };
 export type PageGroup = keyof typeof pages;
 const pageNames = Object.keys(pages) as PageGroup[];
 const modes = Object.keys(modeNames) as Mode[];
-const localOnly = new Set<PageGroup>(['default', 'training', 'slider', 'touch', 'terrain', 'offline']);
+const localOnly = new Set<PageGroup>(['default', 'training', 'slider', 'orientation', 'touch', 'terrain', 'offline']);
 
 export function selectGroups(args: string[], rtc = false) {
   const skipRematch = rtc && args.includes('--no-rematch');

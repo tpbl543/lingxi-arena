@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue';
+import { unreadCount } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
 import {phase} from '../../shared/festival';
 import RoomBrowser from './RoomBrowser.vue';
@@ -15,8 +16,7 @@ import { capacity, quickLevel } from '../../shared/protocol';
 import { modeNames, allowsQueue } from '../../shared/modes';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
 const shortcuts = [
-  {action:'suggestions', icon:'message', label:'玩家建议'},
-  {action:'notice', icon:'megaphone', label:'公告'},
+  {action:'suggestions', icon:'message', label:'建议反馈'},
   {action:'changelog', icon:'release', label:'更新日志'},
 ];
 const matching = computed(() => nav.multi && nav.intent === 'quick' && nav.step === 'home');
@@ -62,6 +62,11 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
     <div class="entryTools">
 
       <button :disabled="nav.multi && !nav.atHome && directory.status==='offline'" id="accountBtn"  data-action="accounts">注册 / 登录</button>
+      <button v-if="nav.atHome" class="noticeBell" data-action="notice" aria-label="通知" aria-haspopup="dialog"
+        :title="unreadCount ? '个人通知 · ' + unreadCount + ' 条未读' : '通知'">
+        <svg aria-hidden="true"><use href="#bell" /></svg>
+        <b v-if="unreadCount" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
+      </button>
       <button data-action="sound" aria-label="音效">
         <svg><use href="#sound" /></svg>
       </button>

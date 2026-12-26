@@ -1,0 +1,83 @@
+#orientationGuide {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 1.6vw, 14px);
+  margin: clamp(8px, 2svh, 18px) auto 0;
+  width: min(100%, 410px);
+  padding: 4px 6px;
+  border: 1px solid #c9ceff44;
+  border-inline-start: 3px solid var(--lime);
+  border-radius: 6px;
+  background: linear-gradient(105deg, #262749f5, #13162eef);
+  font-size: 14px;
+  line-height: 1.3;
+  animation: guideAppear .24s ease-out;
+}
+#orientationGuide.retiring {
+  opacity: 0;
+  transition: opacity .22s;
+  pointer-events: none;
+}
+#orientationGuide svg {
+  width: clamp(44px, 14vw, 62px);
+  height: 44px;
+  stroke-width: 2.3;
+  color: var(--lime);
+}
+#orientationGuide .guidePhone {
+  stroke: white;
+  fill: #ffffff12;
+  opacity: .55;
+  transform-origin: center;
+  transform: rotate(90deg);
+  animation: guideRotate 1.2s cubic-bezier(.4, 0, .2, 1);
+}
+#orientationGuide .guideTurn {
+  opacity: 0;
+  animation: guideArc 1.1s;
+}
+#orientationGuide .guideExpand {
+  transform-origin: center;
+  animation: guideExpand .65s 1.1s cubic-bezier(.2, .75, .3, 1) backwards;
+}
+#orientationGuide:has(.guideFull[hidden]) .guidePhone { opacity: 1; }
+#orientationGuide:has(.guideFull[hidden]) .guideExpand { display: none; }
+#orientationGuide div { margin-right: auto; }
+#orientationGuide strong { font: 800 15px/1.4 var(--headline); }
+#orientationGuide span { display: block; color: #d2d7ff; font-size: 12px; }
+#orientationGuide button { height: 40px; min-width: 40px; font-weight: 700; white-space: nowrap; }
+#orientationGuide .guideFull {
+  padding-inline: 10px;
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--lime);
+}
+@keyframes guideAppear {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes guideRotate {
+  0%, 25% { transform: rotate(0deg); opacity: 1; }
+  85% { transform: rotate(90deg); opacity: 1; }
+}
+@keyframes guideArc {
+  0%, 100% { opacity: 0; }
+  25%, 68% { opacity: 1; }
+}
+@keyframes guideExpand {
+  from { opacity: 0; transform: scale(.6); }
+}
+@media (orientation: landscape) {
+  #orientationGuide .guidePhone, #orientationGuide .guideTurn { animation: none; }
+  #orientationGuide .guideExpand { animation-delay: .25s; }
+}
+@media (max-width: 360px), (max-height: 360px) {
+  #orientationGuide { gap: 4px; margin-top: 6px; padding: 2px 4px; font-size: 13px; }
+  #orientationGuide svg { height: 40px; }
+  #orientationGuide .guideFull { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #orientationGuide, #orientationGuide svg :is(.guidePhone, .guideTurn, .guideExpand) {
+    animation: none;
+    transition: none;
+  }
+}

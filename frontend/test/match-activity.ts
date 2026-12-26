@@ -33,7 +33,8 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     await bomb.locator('.seekingCount').waitFor();
     assert.equal(await bomb.locator('.seekingCount b').innerText(),'3');
     assert.equal(await bomb.locator('.playingCount b').innerText(),'4');
-    assert.equal(await page.locator('.entryBar .newsTools button:visible').count(),3);
+    assert.equal(await page.locator('.entryBar .newsTools button:visible').count(),2);
+    assert.equal(await page.locator('.entryBar .noticeBell[aria-label=通知]:visible').count(),1);
     assert.equal(await page.locator('[data-action=profileHistory]').count(),0);
     for (const [width,height] of [[1360,820],[844,390],[390,844],[320,620],[568,320],[768,1024]]) {
       await page.setViewportSize({width,height});

@@ -1,0 +1,43 @@
+#notificationPane .readerTools {
+  display: flex;
+  gap: 3px;
+  background: #04091e55;
+  border-radius: 6px;
+  padding: 3px;
+}
+#notificationPane .noticeTab {
+  padding: 8px 1px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #c4cce8;
+  border-radius: 4px;
+}
+#notificationPane .noticeTab[aria-pressed=true] { background: #414e7a; color: white; }
+#notificationPane .readerItem[data-priority=T0] em { color: #ffa186; }
+#notificationPane .readerItem[data-priority=T1] em { color: #ffe180; }
+#notificationPane .noticePreview {
+  display: block;
+  margin-top: 3px;
+  color: #c5cde6;
+  font-size: 14px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#notificationPane .unread strong::before {
+  content: '';
+  display: inline-block;
+  background: #f8796e;
+  margin-right: .45em;
+  width: .6em;
+  height: .6em;
+  border-radius: 50%;
+}
+.notificationActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notificationActions button { margin-top: 6px; }
+.privateBody { white-space: pre-wrap; }
+@media (max-width: 510px) {
+  #notificationPane .readerTools, .notificationBody .groupInvite { flex-direction: column; }
+  .notificationBody .groupInvite strong { font-size: 18px; }
+}

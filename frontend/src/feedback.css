@@ -1,0 +1,58 @@
+#feedbackPane #newSuggestion {
+  margin: 0;
+  padding: 10px;
+  font-size: 15px;
+}
+#feedbackPane #newSuggestion[aria-pressed=false] { background: #303955; color: #ecf1ff; }
+#feedbackPane [role=status]:empty { display: none; }
+#feedbackPane [data-status] { color: #fdd382; font-style: normal; font-weight: 700; }
+#feedbackPane [data-status=planned] { color: #81dfff; }
+#feedbackPane [data-status=completed] { color: #aef979; }
+#feedbackPane [data-status=ignored] { color: #c3cce3; }
+#suggestionDetail { overflow-wrap: anywhere; }
+#suggestionDetail .suggestionHead, #suggestionDetail section {
+  display: flex;
+  gap: 8px 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+#suggestionDetail .suggestionHead { margin-bottom: 12px; }
+#suggestionDetail .suggestionHead em {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #bac7ff15;
+}
+#suggestionDetail :is(time, small, .suggestionHead span) { color: #bec8e6; font-size: 13px; }
+#suggestionDetail section { margin-top: 16px; }
+#suggestionDetail .suggestionReply {
+  padding: 14px 18px;
+  background: #8cb9fc12;
+  border-inline-start: 3px solid #75c8ff;
+}
+#suggestionDetail .suggestionReply strong { color: #95d9ff; }
+#suggestionDetail .suggestionOriginal {
+  border-top: 1px solid #c7d6ff30;
+  padding-top: 16px;
+}
+#suggestionDetail h3 { padding: 0; border-bottom: 0; width: 100%; font-size: clamp(18px, 2vw, 25px); margin: 0; }
+#suggestionDetail section p {
+  flex-basis: 100%;
+  margin: 0;
+  line-height: 1.7;
+  color: #e1e8fc;
+  font-size: 16px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+#feedbackPane .suggestionForm { margin-top: 0; }
+.suggestionFields, .suggestionFields > div { display: grid; min-width: 0; gap: inherit; }
+@media (min-width: 680px) {
+  .suggestionFields { grid-template-columns: minmax(128px, 28%) minmax(0, 1fr); gap: 5px 14px; }
+}
+#feedbackPane .suggestionForm p { margin-block: 0; }
+@media (max-height: 490px) {
+  #feedbackPane .suggestionForm { font-size: 14px; gap: 5px; }
+  #feedbackPane .suggestionForm :is(select, input, textarea) { padding: 7px; }
+  #feedbackPane .suggestionForm textarea { height: 80px; }
+  #suggestionDetail section p { font-size: 14px; }
+}

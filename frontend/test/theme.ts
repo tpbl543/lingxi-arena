@@ -111,7 +111,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.waitForSelector('#lobby[aria-busy=false]');
   assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
   await click('notice');
-  await page.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
+  await page.locator('#notificationPane h3', { hasText: /双旦更新|版本更新/ }).waitFor();
   await lens('Backslash', 200);
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
@@ -225,8 +225,15 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   assert.ok(center);
   const x=center.x+center.width/2, y=center.y+center.height/2;
   const drag=await touch.context().newCDPSession(touch);
-  for(const type of ['touchStart','touchMove','touchEnd'] as const)
-    await drag.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:type==='touchStart'?x:x+70,y:y-2}]});
+  // Set the handle down before lifting. A one-frame fling can swallow the next tap in Chrome.
+  await drag.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y - 2 }] });
+  for (const dx of [20, 45, 65, 70]) {
+    await touch.waitForTimeout(32);
+    await drag.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y - 2 }] });
+  }
+  await touch.waitForTimeout(120);
+  await drag.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await drag.detach();
   await touch.tap('#savePads');
   await touch.tap('#settingsPanel [data-action=bindings]');
   assert.equal(await touch.inputValue('#padSize'),'75');

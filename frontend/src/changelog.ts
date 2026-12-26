@@ -1,6 +1,6 @@
 import './changelog.css';
-
 import { releases } from './bulletins';
+import { reader, readerItem, selectItem } from './reader';
 
 function paragraph(content: string) {
   const p = document.createElement('p');
@@ -10,29 +10,29 @@ function paragraph(content: string) {
 
 export function renderChangelog(root: HTMLElement) {
   const entries = releases();
-  root.replaceChildren();
-  if (!entries.length) root.append(paragraph('暂无更新日志'));
+  const { list, detail } = reader(root);
+  if (!entries.length) detail.textContent = '暂无更新日志';
   for (const [index, release] of entries.entries()) {
-    const entry = document.createElement('details');
-    entry.open = index === 0;
-    const title = document.createElement('summary');
-    title.dataset.mode = 'changelog';
-    title.textContent = release.title;
-    const list = document.createElement('ol');
-    for (const note of release.body.split('\n').filter((line) => line.trim())) {
-      const item = document.createElement('li');
-      const text = document.createElement('p');
-      const lead = document.createElement('strong');
-      const split = note.indexOf('。') + 1;
-      lead.textContent = note.slice(0, split);
-      text.append(lead, note.slice(split));
-      item.append(text);
-      list.append(item);
-    }
-    entry.append(title);
-    if (release.intro) entry.append(paragraph(release.intro));
-    entry.append(list);
-    for (const line of release.closing?.split('\n').filter(Boolean) ?? []) entry.append(paragraph(line));
-    root.append(entry);
+    const item = readerItem(release.title, index === 0 ? '最新' : undefined);
+    const select = () => {
+      selectItem(item, detail, release.title);
+      if (release.intro) detail.append(paragraph(release.intro));
+      const notes = document.createElement('ol');
+      for (const note of release.body.split('\n').filter(line => line.trim())) {
+        const li = document.createElement('li');
+        const text = paragraph('');
+        const lead = document.createElement('strong');
+        const split = note.indexOf('。') + 1;
+        lead.textContent = note.slice(0, split);
+        text.append(lead, note.slice(split));
+        li.append(text);
+        notes.append(li);
+      }
+      detail.append(notes);
+      for (const line of release.closing?.split('\n').filter(Boolean) ?? []) detail.append(paragraph(line));
+    };
+    item.onclick = select;
+    list.append(item);
+    if (index === 0) select();
   }
 }
