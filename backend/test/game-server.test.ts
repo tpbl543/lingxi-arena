@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import WebSocket from 'ws';
 import { createGameServer } from '../src/game/server';
+import { session } from '../src/game/session';
+import { assemblyMs, holdMs, probeByte, type Notice } from '../../shared/protocol';
 import { Instance, validatePass } from '../src/game/instance';
 import { batchID } from '../../shared/lockstep/batch';
 
@@ -107,6 +109,9 @@ test('家庭服仅开放游戏连接，真实 WebSocket 验票、重连、断开
   await until(() => b.frames() > 0 && a.ws.readyState === 3);
   await until(() => beats.at(-1)?.directory[0]?.code === code);
   assert(!JSON.stringify(beats).includes(rosterTicket));
+  const resources = beats.at(-1)?.resources;
+  assert(resources && resources.total > 0 && resources.rss > 0 && resources.interval > 0);
+  assert.deepEqual(await (await fetch(game + '/healthz')).json(), {ok:true});
   const oldClosed = once(b.ws, 'close');
   const takeover = crypto.randomUUID();
   passes.set(takeover, { type: 'recover', code, player, leave: false });
@@ -180,7 +185,7 @@ test('家庭服仅开放游戏连接，真实 WebSocket 验票、重连、断开
   );
 });
 
-test('集合阶段轮换席位票，玩家永久退出后禁止延迟入场票重新开局', () => {
+test('集合阶段轮换席位票，永久退出只释放本人，其余玩家继续开局', () => {
   const plan = launch(2);
   const room = new Instance(code, plan);
   const { player, ticket } = plan.members[0];
@@ -196,6 +201,105 @@ test('集合阶段轮换席位票，玩家永久退出后禁止延迟入场票�
   assert.throws(() => room.enter(link, { type: 'resume', code, player, ticket }));
   room.release(player.id);
   assert.equal(room.members.size, 0);
-  assert.throws(() => room.enter(link, { ...start, player: plan.members[1].player }));
-  assert.equal(room.started, false);
+  assert.throws(() => room.enter(link, recover));
+  room.enter(link, { ...start, player: plan.members[1].player });
+  assert(room.started);
+  assert(!room.game?.fighters[0].human);
+  assert.equal(room.member(player.id), undefined);
+  assert.throws(() => room.enter(link, start));
+});
+
+test('等待其他玩家时回送探测，开战后才尝试游戏服 RTC', async () => {
+  const plan = launch(2);
+  const room = new Instance(code, plan);
+  const events: (string | number)[] = [];
+  const link = {
+    readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
+    send(data: string | Uint8Array) {
+      events.push(typeof data === 'string' ? JSON.parse(data).type : data[0]);
+    },
+  };
+  const start = { type: 'start', code, player: plan.members[0].player, launch: plan } as const;
+  const client = session(link, {
+    admit: async () => ({ room, pass: start }),
+    changed() {}, admitted() {}, report() {}, async released() {},
+    startRTC() { events.push('rtc'); },
+  });
+  client.message(JSON.stringify({ type: 'enter', ticket: crypto.randomUUID(), serverRTC: true }));
+  await until(() => events.length);
+  const now = performance.now();
+  for (let i = 1; i <= 4; i++) {
+    client.refresh(now + i * 5000);
+    client.message(Buffer.from([probeByte(i)]));
+  }
+  assert.deepEqual(events, ['assembly', ...[1, 2, 3, 4].map(probeByte)]);
+  room.enter({ ...link, send() {} }, { ...start, player: plan.members[1].player });
+  assert.equal(events[5], 'begin');
+  assert(!events.includes('rtc'));
+  client.refresh(now + 21000);
+  client.refresh(now + 22000);
+  assert.equal(events.filter(event => event === 'rtc').length, 1);
+});
+
+test('集合超时保留原角色及返房票，先到者继续开战，迟到者不计战绩', () => {
+  const plan = launch(8);
+  const room = new Instance(code, plan);
+  const messages: Notice[] = [];
+  const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
+    send(data: string | Uint8Array) {
+      if (typeof data === 'string') messages.push(JSON.parse(data));
+    },
+  };
+  const [{ player, ticket }, ...others] = plan.members;
+  for (const m of others) {
+    room.enter({ ...link }, { type: 'start', code, player: m.player, launch: plan });
+  }
+  const last = messages.at(-1);
+  assert(last?.type === 'assembly');
+  assert.equal(last.players.filter(p => p.online).length, 7);
+  assert.equal(last.ticket, others.at(-1)?.ticket);
+  assert(!JSON.stringify(messages).includes(ticket));
+  const now = performance.now();
+  assert(room.advance(now + 18_500));
+  assert(!room.started);
+  assert(room.advance(now + assemblyMs));
+  assert(room.started && room.game);
+  assert(!room.rated);
+  assert(!room.game.fighters[0].human);
+  assert.equal(room.game.fighters[0].p, plan.config.seats[0]?.p);
+  assert.equal(room.choices()[0], null);
+  assert.equal(room.result()?.roster.members.length, 7);
+  const resume = { type: 'resume', code, player, ticket } as const;
+  assert.throws(() => room.enter(link, { ...resume, ticket: 'invalid' }));
+  const late = room.enter(link, resume);
+  assert.equal(late.slot, 0);
+  assert(room.game.fighters[0].human);
+  assert(room.config.seats[0]?.takeover);
+  assert.equal(messages.at(-1)?.type, 'substitute');
+  room.game.rank = 1;
+  room.finished = performance.now();
+  const result = room.result()!;
+  assert.equal(result.rows.length, 7);
+  assert(result.rows.every(([id]) => id !== player.id));
+  assert(result.details.every(([, d]) => !d.rated));
+});
+
+test('临时掉线更新集合人数，不重置到齐期限，过期或全员离线时不再保留', () => {
+  for (const empty of [true, false]) {
+    const plan = launch(3);
+    const room = new Instance(code, plan);
+    const { player, ticket } = plan.members[0];
+    const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} };
+    const start = { type: 'start', code, player, launch: plan } as const;
+    const seat = room.enter(link, start);
+    if (!empty) room.enter({ ...link }, { ...start, player: plan.members[1].player });
+    room.drop(seat, false);
+    const now = performance.now() + assemblyMs;
+    assert.equal(room.advance(now), !empty);
+    assert.equal(room.started, !empty);
+    if (!empty) {
+      room.advance(now + holdMs + 1);
+      assert.throws(() => room.enter(link, { type: 'resume', code, player, ticket }));
+    }
+  }
 });

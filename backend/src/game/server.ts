@@ -6,6 +6,7 @@ import { listenLinks } from '../rooms/transport';
 import { Incidents } from '../anticheat/incidents';
 import { control, type GameOptions } from './control';
 import { Instance, validatePass } from './instance';
+import { resourceMonitor } from './resources';
 import { meter } from './meter';
 import { session } from './session';
 
@@ -13,6 +14,7 @@ export function createGameServer(options: GameOptions) {
   const remote = control(options);
   const origins = new Set<string>();
   const usage = meter();
+  const monitor = resourceMonitor();
   const rooms = new Map<string, Instance>();
   const clients = new Set<ReturnType<typeof session>>();
   const incidents = new Incidents();
@@ -47,10 +49,13 @@ export function createGameServer(options: GameOptions) {
   // Heartbeats only carry aggregate counters and public room metadata. A slow
   // or offline lobby cannot delay the fixed-step loop or mutate a running game.
   async function heartbeat() {
-    const waiting = releases.splice(0);
     posting = true;
+    const resources = await monitor.sample();
+    if (stopped) return;
+    const waiting = releases.splice(0);
     dirty = false;
     const beat: GameHeartbeat = {
+      resources,
       rules,
       uptime: Math.floor(process.uptime()),
       rooms: [],
@@ -138,15 +143,18 @@ export function createGameServer(options: GameOptions) {
     for (const client of clients) if (client.source() === room) client.kick();
     changed();
   }
+  const period = 10;
   const loop = setInterval(() => {
     const now = performance.now();
+    monitor.tick(now, period);
     for (const client of clients) client.refresh(now);
     for (const room of rooms.values()) {
       try {
         const ended = !!room.finished;
         const before = room.members.size;
+        const assembling = room.assembling;
         const keep = room.advance(now);
-        if (before !== room.members.size) changed();
+        if (before !== room.members.size || assembling !== room.assembling) changed();
         if (!ended && (room.finished || !keep)) {
           save(room);
           changed();
@@ -157,7 +165,7 @@ export function createGameServer(options: GameOptions) {
         remove(room);
       }
     }
-  }, 10);
+  }, period);
   const sync = setInterval(() => {
     if (!posting && (dirty || performance.now() >= next)) void heartbeat();
   }, 1000);

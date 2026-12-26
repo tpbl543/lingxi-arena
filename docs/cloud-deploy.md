@@ -88,6 +88,8 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 从 0020 升级时，依次应用 [0021 控制布局](../worker/migrations/0021_controls.sql)、[0022 凭据日志](../worker/migrations/0022_ip_audit.sql) 和 [0023 会话状态](../worker/migrations/0023_game_activity.sql)。前两项增加按需写入的表，最后一项给现有会话增加三个字段。无需重建账号，不回填历史 IP。核对备份权限和日志保留设置。暂停开新局，等旧局结束，再一起更新 Worker、游戏服和 Pages 前端，避免占用提示和接管协议版本不一致。
 
+从 0023 升级时，先应用 [0024 公告与更新日志](../worker/migrations/0024_publications.sql)，再依次发布 Worker 和网页。此次内容管理不需要更新家庭游戏服。迁移会将原公告（含两次定时切换）及 7 期更新日志写入 D1，建立每篇的初始版本。不要重复导入。首次迁移完成后，打开管理台「内容管理」核对公告、更新日志和 V1，再在网页上检查公开内容。日后修改直接在管理台保存，无需重新构建网页。
+
 ```sh
 npx wrangler d1 migrations apply DB --config "$cfg" --remote
 npx wrangler d1 migrations list DB --config "$cfg" --remote

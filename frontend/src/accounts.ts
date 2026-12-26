@@ -528,14 +528,14 @@ function profiles() {
       );
       return;
     }
+    const invite = groupInvite();
     show(
       '游戏账号',
       close() +
         '<div id="accountTabs" role="group" aria-label="账号操作">' +
         '<button data-action="register">注册新账号</button><button data-action="login">登录</button></div>' +
         '<div id="betaSignup">' +
-        groupInvite() +
-        '<p>无法注册时，可加群联系群主申请账号。</p></div>' +
+        (invite ? invite + '<p>无法注册时，可加群联系群主申请账号。</p>' : '') + '</div>' +
         '<form id="accountForm" novalidate><div class="accountLine"><label for="gameName">游戏昵称</label>' +
         '<button id="suggestName" type="button">随机昵称</button></div>' +
         '<input id="gameName" name="nickname" required placeholder="2–12 个汉字、字母或数字" autocomplete="username" autocapitalize="none" spellcheck="false">' +

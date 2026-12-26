@@ -2044,6 +2044,7 @@ dialog.bulletin {
 }
 .betaHero svg { width:48%; height:auto; position:absolute; right:1%; top:52%; transform:translateY(-50%); z-index:-1; }
 .betaTag { color:#e4ff77; font-size:13px; font-weight:800; letter-spacing:1.3px; margin-bottom:12px; }
+.betaTitle, .betaNotice p, .releaseLog { overflow-wrap:anywhere; }
 .betaTitle {
   font:900 clamp(32px,9.8vw,48px)/1.1 "PingFang SC","Microsoft YaHei",sans-serif; color:white;
   transform:skew(-8deg) rotate(-3deg); transform-origin:left;

@@ -26,6 +26,32 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
     'origins',
   ])
     await call(api + path);
+  const articles = api + 'publications';
+  await call(articles+'?kind=notice',undefined,401,secret);
+  for (const kind of ['notice','release']) {
+    const view = () => call('/profile?publications='+kind);
+    const original = await view();
+    assert.equal(original.length,kind==='notice'?4:7);
+    const content = { title: '首版', body: '原文', ...(kind==='notice'?{action:'none'}:{}) };
+    const draft = {kind,content,visible:false};
+    await call(articles,draft,401,secret);
+    await call(articles,{...draft,content:{...content,body:''}},400);
+    const first = await call(articles,draft);
+    assert.deepEqual(await view(),original);
+    const edit = { ...draft, ...first, visible:true, content:{...content,title:'新标题'} };
+    await call(articles,edit);
+    await call(articles,edit,409);
+    assert.deepEqual((await view())[0],edit.content);
+    const path = articles+'?id='+first.id;
+    await call(path+'&history',undefined,401,secret);
+    assert.deepEqual((await call(path+'&revision=1')).content,content);
+    await call(articles,{...draft,id:first.id,revision:2});
+    assert.deepEqual(await view(),original);
+    const history = await call(path+'&history');
+    assert.deepEqual(history.entries.map((e:{revision:number}) => e.revision),[3,2,1]);
+    assert.deepEqual((await call(path+'&revision=2')).content,edit.content);
+    assert.equal((await call(path+'&history&before=2')).entries.length,1);
+  }
   const inbox = api + 'suggestions';
   const [suggestion] = (await call(inbox + '?status=new')).suggestions;
   assert.equal(suggestion.status, 'new');
@@ -54,12 +80,18 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   assert.deepEqual([note.id,note.player,note.name,note.title,note.context],[added.id,null,'管理员','调整奖励','管理台']);
   assert.equal((await call(inbox + '?before=' + added.id)).suggestions[0].id, id);
   assert.equal((await call(api + 'overview')).serverOnline, false);
+  await call(api + 'monitor', undefined, 401, secret);
+  assert.equal((await call(api + 'monitor')).current, null);
   const now = Date.now();
   const bucket = { hour: Math.floor(now / 3600000), room: 'ABCDEFGH', mode: 'duel' };
   const direct = { up: 23, down: 1500000, rx: 3, tx: 4 };
   const beat = {
     rules,
     uptime: 5,
+    resources: {
+      cores:8, cpu:92, processCpu:123, loop:12, stall:14, interval:5000, total:10000, available:625,
+      estimated:true, rss:3000, heap:50, heapLimit:500,
+    },
     rooms: [],
     directory: [],
     incidents: [
@@ -87,6 +119,12 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   };
   await call('/internal/heartbeat', { ...beat, rules: rules - 1 }, 400, secret);
   await call('/internal/heartbeat', beat, 200, secret);
+  const monitor = await call(api+'monitor');
+  assert.deepEqual(monitor.current.resources,beat.resources);
+  assert(monitor.received>=now && monitor.received<=monitor.now);
+  assert.deepEqual(monitor.history,[{at:monitor.received,cpu:92,loop:12,memory:93.8}]);
+  assert.equal(monitor.current.p99,2);
+  assert(!('incidents' in monitor.current));
   const report = await call(api + 'network');
   assert.deepEqual(report.total, { up: 18, down: 5, rx: 3, tx: 1 });
   assert.deepEqual(report.rtc.total, direct);
@@ -104,6 +142,11 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   assert.equal('accounts' in await call(api + 'live'), false);
   await call(api + 'live', undefined, 401, secret);
   assert.equal((await call(api + 'incidents')).incidents[0].hits, 1);
+  await call('/internal/heartbeat',{...beat,resources:{...beat.resources,cpu:111},incidents:[],traffic:undefined},200,secret);
+  const missing = await call(api+'monitor');
+  assert.equal(missing.current.resources,undefined);
+  assert.deepEqual(missing.history,monitor.history);
+
   assert.ok((await call(api + 'players?q=测试账号')).players[0].until > now);
   await call(api + 'players', { id: 2, action: 'unban' });
   assert.equal((await call(api + 'players?q=测试账号')).players[0].until, 0);

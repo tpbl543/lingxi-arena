@@ -9,6 +9,13 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#login button');
     await page.waitForSelector('#total');
     assert.ok(Number(await page.innerText('#dau')) >= 1);
+    await page.click('[data-tab=monitor]');
+    await page.locator('#healthCards article',{hasText:'整机内存'}).waitFor();
+    assert.equal(await page.locator('#healthCards progress').count(),4);
+    await page.locator('#healthPoint',{hasText:'事件循环'}).waitFor();
+    assert.match(await page.innerText('#healthDetails'),/进程常驻内存/);
+    assert.match(await page.innerText('#healthTime'),/最近心跳/);
+    await page.click('#healthRefresh');
     await page.click('[data-tab=history]');
     await page.waitForSelector('#historyFilters');
     await page.selectOption('#historyFilters [name=mode]', 'duel');
@@ -80,6 +87,28 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       (v) => document.querySelector<HTMLTextAreaElement>('#list')?.value === v,
       original,
     );
+    await page.click('[data-tab=publications]');
+    await page.locator('#pubHistory button').first().waitFor();
+    for (const kind of ['notice','release']) {
+      if (kind==='release') {
+        await page.click('[data-kind=release]');
+        await page.locator('#pubHeading',{hasText:'编辑更新日志'}).waitFor();
+      }
+      await page.click('#pubNew');
+      await page.fill('#pubTitle','本地发布'+kind);
+      await page.fill('#pubBody','**回归测试**<em>纯文本</em>');
+      await page.click('#pubSave');
+      await page.locator('#pubStatus',{hasText:'已保存 V1'}).waitFor();
+      await page.fill('#pubTitle','改后标题');
+      await page.click('#pubSave');
+      await page.locator('#pubStatus',{hasText:'已保存 V2'}).waitFor();
+      await page.click('#pubHistory [data-revision="1"]');
+      await page.locator('#pubSave',{hasText:'恢复此版本'}).waitFor();
+      assert.equal(await page.inputValue('#pubTitle'),'本地发布'+kind);
+      await page.click('#pubSave');
+      await page.locator('#pubStatus',{hasText:'已保存 V3'}).waitFor();
+      assert.equal(await page.locator('#pubHistory button').count(),3);
+    }
     await page.click('[data-tab=players]');
     await page.waitForSelector('#users tr');
     assert.ok((await page.innerText('#users')).includes('本地测试'));

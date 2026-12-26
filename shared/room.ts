@@ -5,7 +5,7 @@ import { groupHistory } from './lockstep/history.ts';
 import { freightSide } from './freight.ts';
 import type { Battle } from './battle.ts';
 import {createGame,stepGame} from './simulation/kernel.ts';
-import {Timeline,initialClock} from './lockstep/timeline.ts';
+import {Timeline,initialClock,controls} from './lockstep/timeline.ts';
 import {
   capacity, lockMs, startMs, quickLevel, afterDuel,
   chatText,
@@ -130,7 +130,7 @@ export class ArenaRoom {
     this.roster();
     return seat;
   }
-  private connection(ws: RoomLink, slot: number) {
+  protected connection(ws: RoomLink | undefined, slot: number) {
     const seat: Seat = {
       ws,
       slot,
@@ -191,12 +191,10 @@ export class ArenaRoom {
     this.timeline = new Timeline(this.config, seed, relay, this.dedicated);
     if (!relay) {
       this.game = createGame(this.config,seed);
+      controls(this.game, this.timeline.initial);
       this.clock = initialClock(this.game);
     }
     this.next = performance.now();
-    for (const seat of this.members.values()) {
-      if (!seat.ws && this.game) this.game.fighters[seat.slot].human = false;
-    }
     for (const seat of this.members.values()) if (seat.ws) this.begin(seat);
     this.restarting = false;
   }

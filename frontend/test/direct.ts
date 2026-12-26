@@ -3,6 +3,9 @@ import { closeBulletin } from './bulletin.ts';
 import { chromium, type Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 
+import { smokePlan } from './groups';
+
+const { games, skipRematch } = smokePlan(true);
 const browser = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
@@ -111,7 +114,8 @@ async function handshake(a: Page, b: Page) {
   await a.waitForSelector('#exchange', { state: 'detached' });
 }
 try {
-  for (const mode of ['solo', 'bomb', 'tower', 'spy', 'freight', 'duel', 'gift']) {
+  for (const mode of games) {
+    console.time('RTC ' + mode);
     const a = await open(mode, true),
       b = await open(mode);
     await click(a, 'rtcHost');
@@ -167,7 +171,7 @@ try {
       const d = await open(mode);
       await handshakeResume(a, d);
     }
-    if (mode === 'duel') {
+    if (mode === 'duel' && !skipRematch) {
       await a.keyboard.down('j');
       const again = (p: Page) => p.locator('#modal.records[open] [data-action=rematch]');
       await Promise.all([a,b].map(p => again(p).waitFor({ timeout: 135000 })));
@@ -183,7 +187,7 @@ try {
       }
       assert.deepEqual(errors, []);
     }
-    console.log('Direct RTC', mode, 'ok');
+    console.timeEnd('RTC ' + mode);
     for (const c of browser.contexts()) await c.close();
   }
 } finally {

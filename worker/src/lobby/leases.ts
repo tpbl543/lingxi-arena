@@ -1,6 +1,8 @@
 import type { SyncKvStorage } from '@cloudflare/workers-types';
 import type { GameHeartbeat, GamePass, Launch } from '../../../shared/cloud';
 
+const lifetime = 90000;
+
 type Lease = { expires: number } & (
   | { kind: 'admit'; id: number }
   | { kind: 'pass'; pass: GamePass }
@@ -90,15 +92,18 @@ export class Leases {
     // Do not evict a later login for a command issued while the game server was offline.
     if (this.home) this.kv.put('kick', [...new Set([...(this.kv.get<number[]>('kick') ?? []), ...ids])]);
   }
-  beat(value: GameHeartbeat) {
+  beat(value: GameHeartbeat, now = Date.now()) {
     const wasOnline = !!this.home;
     if (value.traffic) value.traffic.buckets = [];
-    this.heartbeat = { expires: Date.now() + 90000, value };
+    this.heartbeat = { expires: now + lifetime, value };
     this.kv.put('heartbeat', this.heartbeat);
     for (const r of value.rooms) if (this.pending(r.code)) this.remove('lease:' + r.code);
     const kick = this.kv.get<number[]>('kick') ?? [];
     if (kick.length) this.kv.delete('kick');
     return wasOnline ? kick : [];
+  }
+  get received() {
+    return this.heartbeat ? this.heartbeat.expires - lifetime : null;
   }
   get home() {
     if (this.heartbeat && Date.now() < this.heartbeat.expires) return this.heartbeat.value;

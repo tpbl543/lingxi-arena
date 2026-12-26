@@ -26,7 +26,8 @@ async function route(req: Request, env: Env) {
       if (env.ADMIN_TOKEN === env.GAME_SECRET || !authorized(req, env.ADMIN_TOKEN))
         return error(401, '管理密钥无效');
       const length = req.headers.get('content-length');
-      if (req.method !== 'GET' && (!length || +length > 16384)) return error(413);
+      const max = path === '/admin/api/publications' ? 65536 : 16384;
+      if (req.method !== 'GET' && (!length || +length > max)) return error(413);
     }
     return admin(req, env);
   }
@@ -44,7 +45,8 @@ async function route(req: Request, env: Env) {
   if (path !== routes.rooms && path !== routes.profile && path !== routes.cards) return error(404);
   const origin = req.headers.get('origin');
   if (
-    !(req.method === 'GET' && !origin && path === routes.cards) &&
+    !(req.method === 'GET' && !origin && (path === routes.cards ||
+      (path === routes.profile && new URL(req.url).searchParams.has('publications')))) &&
     (!origin || !(await origins(env)).includes(origin))
   )
     return error(403);

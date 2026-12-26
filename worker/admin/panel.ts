@@ -1,3 +1,4 @@
+import { monitorPanel } from './monitor';
 import { historyPanel } from './history';
 import {renderTraffic} from './traffic';
 import { openWallet } from './wallet';
@@ -10,6 +11,7 @@ import type { PlayerRow as Player } from '../src/admin/players';
 import type { dailyActivity } from '../src/admin/activity';
 import type { GameHeartbeat } from '../../shared/cloud';
 import { renderRooms } from './rooms';
+import { publicationPanel } from './publications';
 import { suggestionPanel } from './suggestions';
 type Overview = Pick<GameHeartbeat,'rooms'> & {
   presence:number;
@@ -65,6 +67,7 @@ function select(name: string) {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     b.setAttribute('aria-current', String(tab === b.dataset.tab));
 }
+const monitor = monitorPanel(request);
 const history = historyPanel(request, run);
 let loading = false;
 let nextTotals = 0;
@@ -327,6 +330,7 @@ async function stats() {
   input('nextMonth').disabled = input('thisMonth').disabled = month === currentMonth;
 }
 input('hours').onchange = () => run(stats);
+const publications = publicationPanel(request, run);
 const suggestions = suggestionPanel(request, run);
 async function audit() {
   const v = ++version;
@@ -377,6 +381,7 @@ async function network(body?:{mb:number}, live = false){
 }
 el('refreshTraffic').onclick=()=>run(()=>network());
 el('saveBudget').onclick=()=>run(()=>network({mb:input('budget').valueAsNumber}));
+el('healthRefresh').onclick = () => run(monitor);
 el('refresh').onclick = () => run(overview);
 el('search').onsubmit = (e) => {
   e.preventDefault();
@@ -398,7 +403,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
   (b) =>
     (b.onclick = () => {
       select(b.dataset.tab!);
+      if (tab === 'monitor') return run(monitor);
       if (tab === 'history') return run(history);
+      if (tab === 'publications') return run(publications);
       if (tab === 'suggestions') return run(suggestions);
       run(() =>
         tab === 'rooms'
@@ -418,6 +425,7 @@ setInterval(() => {
 }, 5000);
 
 setInterval(() => {
+  if (!document.hidden && tab === 'monitor') run(monitor);
   if(!document.hidden && tab==='network')run(()=>network(undefined,true));
   if (!document.hidden && tab === 'audit') run(audit);
   if (!document.hidden && tab === 'players') run(refreshActivity);

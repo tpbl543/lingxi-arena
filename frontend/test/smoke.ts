@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { isProbe } from '../../shared/protocol.ts';
 import { basicReach } from '../../shared/ballistics';
 import { checkDefaultServer } from './default-server';
@@ -16,7 +17,15 @@ import assert from 'node:assert/strict';
 import { startSite, html } from './site';
 import { Receiver } from '../../shared/lockstep/receiver.ts';
 
-const site = await startSite({ adminName: '本地管理', adminId: '2' });
+import { smokePlan, type PageGroup } from './groups';
+
+const { ui, games, staticOnly } = smokePlan();
+if (!staticOnly) {
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/prepare.ts'], {
+    cwd: new URL('../../worker/', import.meta.url), stdio: 'inherit',
+  });
+}
+const site = await startSite({ adminName: '本地管理', adminId: '2' }, staticOnly);
 const { browser, backend, url, adminToken } = site;
 const errors: string[] = [];
 const click = (p: Page, a: string) =>
@@ -35,30 +44,22 @@ async function open(address: string) {
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
-async function checkPages() {
-  await checkDefaultServer(browser);
-  console.log('Pages Worker default, custom server and reset ok');
+const notices = ['最新动态', '尽量保持在线', '游客不能进行快速匹配', '金币争夺战'];
+
+async function checkStartup() {
   const startup = await browser.newPage();
   await startup.goto(url);
   await startup.locator('#modal[open] .betaPages[data-welcome] .groupInvite').waitFor();
   assert.equal(await startup.locator('#serviceNotice').count(), 0);
   await startup.close();
-  await checkMatchActivity(browser,url);
-  console.log('competitive and casual activity ok');
-  await checkTheme(browser, html.href, url);
-  console.log('wire theme and blackout ok');
-  await checkTraining(browser, html.href);
-  console.log('guided training ok');
-  await checkRuleSlider(browser, url);
-  console.log('lobby rule slider ok');
-  await checkTouch(browser, url);
-  console.log('mobile touch controls ok');
+}
+
+async function checkOffline() {
   const offline = await open(html.href);
   await offline.reload();
   await offline.locator('.betaPages[data-welcome] .groupInvite').waitFor();
   await offline.getByRole('button', { name: '查看最新公告', exact: true }).click();
   await offline.locator('#modal.bulletin[open] .betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
-  const notices = ['最新动态', '尽量保持在线', '游客不能进行快速匹配', '金币争夺战'];
   const previous = offline.getByRole('button', { name: '上一则' });
   const next = offline.getByRole('button', { name: '下一则公告' });
   for (let i = notices.length - 1; i >= 0; i--) {
@@ -284,6 +285,9 @@ async function checkPages() {
   await offline.keyboard.press('Escape');
   await offline.waitForSelector('#modal', { state: 'hidden' });
   await offline.close();
+}
+
+async function checkLinks() {
   for (const [hash, target] of [
     ['#login', '#accountForm'],
     ['#register', '#accountForm'],
@@ -295,6 +299,9 @@ async function checkPages() {
     await linked.close();
   }
   console.log('startup bulletin and direct links ok');
+}
+
+async function checkRooms() {
   const directory = await open(url);
   await click(directory, 'single');
   // Lose the server with a public room configured. Reconnecting must preserve private direct play.
@@ -327,6 +334,41 @@ async function checkPages() {
   assert.equal(await directory.getAttribute('[data-policy=direct]', 'aria-pressed'), 'true');
   await directory.close();
   console.log('server outage and recovery ok');
+}
+
+async function register(profile: Page) {
+  await click(profile, 'accounts');
+  await profile.fill('#gameName', '本地测试');
+  await profile.fill('#gamePass', 'smoke-' + Date.now());
+  await profile.click('#accountForm [type=submit]');
+  await profile.locator('#recoveryCode').waitFor();
+}
+
+async function submitSuggestion(profile: Page) {
+  await click(profile, 'suggestions');
+  await profile.selectOption('#suggestionCategory', { label: '玩法建议' });
+  await profile.fill('#suggestionTitle', '改进大厅');
+  await profile.fill('#suggestionContent', '     ');
+  await profile.click('#suggestionForm [type=submit]');
+  await profile.locator('#suggestionStatus', { hasText: '去掉首尾空白' }).waitFor();
+  const suggestionText = '希望能直接查看地图。\n保留 <b>原文</b>';
+  await profile.fill('#suggestionContent', suggestionText);
+  assert.equal(await profile.innerText('#suggestionCount'), suggestionText.length + ' / 1200');
+  await profile.route('**/profile', route =>
+    route.request().postDataJSON()?.action === 'suggestion' ? route.abort() : route.continue(),
+  );
+  await profile.click('#suggestionForm [type=submit]');
+  await profile.locator('#suggestionStatus', { hasText: '内容已保留' }).waitFor();
+  assert.equal(await profile.inputValue('#suggestionContent'), suggestionText);
+  await profile.unroute('**/profile');
+  await profile.click('#suggestionForm [type=submit]');
+  await profile.locator('#suggestionStatus', { hasText: '提交成功' }).waitFor();
+  assert.equal(await profile.inputValue('#suggestionContent'), '');
+  assert.equal(await profile.innerText('#suggestionCount'), '0 / 1200');
+  await profile.click('#modal .close');
+}
+
+async function checkAccount() {
   const profile = await open(url);
   const statusPage = 'https://stats.uptimerobot.com/Fe71FWAEh6';
   const statusLink = profile.locator('.entryLinks .statusLink');
@@ -353,11 +395,7 @@ async function checkPages() {
   await click(profile, 'quick');
   assert.match(await profile.locator('#modal').innerText(), /联机对战需要登录/);
   await click(profile, 'back');
-  await click(profile, 'accounts');
-  await profile.fill('#gameName', '本地测试');
-  await profile.fill('#gamePass', 'smoke-' + Date.now());
-  await profile.click('#accountForm [type=submit]');
-  await profile.locator('#recoveryCode').waitFor();
+  await register(profile);
   await profile.evaluate(() => localStorage.setItem('lx.autoRTC','1'));
   await profile.reload();
   await profile.locator('#accountBtn', { hasText: '本地测试' }).waitFor();
@@ -392,27 +430,7 @@ async function checkPages() {
   await profile.locator('#performanceCharts button').nth(2).click();
   assert.equal(await profile.locator('.pickRow b').textContent(),'100%');
   await profile.click('#modal .close');
-  await click(profile, 'suggestions');
-  await profile.selectOption('#suggestionCategory', { label: '玩法建议' });
-  await profile.fill('#suggestionTitle', '改进大厅');
-  await profile.fill('#suggestionContent', '     ');
-  await profile.click('#suggestionForm [type=submit]');
-  await profile.locator('#suggestionStatus', { hasText: '去掉首尾空白' }).waitFor();
-  const suggestionText = '希望能直接查看地图。\n保留 <b>原文</b>';
-  await profile.fill('#suggestionContent', suggestionText);
-  assert.equal(await profile.innerText('#suggestionCount'), suggestionText.length + ' / 1200');
-  await profile.route('**/profile', route =>
-    route.request().postDataJSON()?.action === 'suggestion' ? route.abort() : route.continue(),
-  );
-  await profile.click('#suggestionForm [type=submit]');
-  await profile.locator('#suggestionStatus', { hasText: '内容已保留' }).waitFor();
-  assert.equal(await profile.inputValue('#suggestionContent'), suggestionText);
-  await profile.unroute('**/profile');
-  await profile.click('#suggestionForm [type=submit]');
-  await profile.locator('#suggestionStatus', { hasText: '提交成功' }).waitFor();
-  assert.equal(await profile.inputValue('#suggestionContent'), '');
-  assert.equal(await profile.innerText('#suggestionCount'), '0 / 1200');
-  await profile.click('#modal .close');
+  await submitSuggestion(profile);
   await click(profile, 'competitive');
   await profile.click('[data-format=solo]');
   await click(profile, 'quick');
@@ -526,6 +544,17 @@ async function checkPages() {
   await profile.locator('#tutorialCoach strong',{hasText:'打开通路'}).waitFor();
   console.log('backend override, account isolation, training sync and reset ok');
   await profile.close();
+}
+
+async function checkAdmin() {
+  // The panel expects a regular player with a suggestion before the admin registers as #2.
+  if (!ui.has('account')) {
+    const profile = await open(url);
+    await register(profile);
+    await profile.locator('#modal [data-action=back]').last().click();
+    await submitSuggestion(profile);
+    await profile.close();
+  }
   const owner = await open(url);
   await click(owner, 'accounts');
   await owner.fill('#gameName', '本地管理');
@@ -535,7 +564,16 @@ async function checkPages() {
   await owner.locator('#recoveryCode').waitFor();
   await owner.locator('#modal [data-action=back]').last().click();
   await checkPanel(browser,backend,adminToken);
-  console.log('admin panel ok');
+  await click(owner,'notice');
+  await owner.locator('.betaTitle',{hasText:'本地发布notice'}).waitFor();
+  assert.equal(await owner.innerText('.betaNotice p'),'回归测试<em>纯文本</em>');
+  assert.equal(await owner.locator('.betaNotice em').count(),0);
+  await owner.keyboard.press('Escape');
+  await click(owner,'changelog');
+  await owner.locator('.releaseLog details[open] summary',{hasText:'本地发布release'}).waitFor();
+  assert.equal(await owner.locator('.releaseLog em').count(),0);
+  await owner.keyboard.press('Escape');
+  console.log('admin panel and publication history ok');
   await click(owner, 'single');
   await owner.click('[data-format=solo]');
   await owner.click('[data-power="0"]');
@@ -624,7 +662,8 @@ async function checkPages() {
 }
 
 async function checkGames() {
-  for (const mode of ['solo', 'bomb', 'tower', 'spy', 'freight', 'duel', 'gift']) {
+  for (const mode of games) {
+    console.time(mode);
     const a = await open(url + '?debug=1'),
       b = await open(url);
     let frames = 0,
@@ -802,16 +841,36 @@ async function checkGames() {
     await b.keyboard.press(mode === 'solo' ? 'q' : 'e');
     await b.waitForTimeout(200);
     assert.deepEqual(errors, []);
-    console.log(mode, 'ok');
+    console.timeEnd(mode);
     await b.close();
   }
 }
 
+const checks: Record<PageGroup, () => Promise<void>> = {
+  default: () => checkDefaultServer(browser),
+  startup: checkStartup,
+  activity: () => checkMatchActivity(browser, url),
+  theme: () => checkTheme(browser, html.href, url),
+  training: () => checkTraining(browser, html.href),
+  slider: () => checkRuleSlider(browser, url),
+  touch: () => checkTouch(browser, url),
+  offline: checkOffline,
+  links: checkLinks,
+  rooms: checkRooms,
+  account: checkAccount,
+  admin: checkAdmin,
+};
+
 try {
-  const part = process.argv[2];
-  if (part && part !== '--games' && part !== '--ui') throw Error('请选择 --games 或 --ui');
-  if (part !== '--games') await checkPages();
-  if (part !== '--ui') await checkGames();
+  // Keep fixture order stable, particularly player registration before admin and games.
+  for (const name of Object.keys(checks) as PageGroup[]) {
+    if (!ui.has(name)) continue;
+    console.time(name);
+    await checks[name]();
+    assert.deepEqual(errors, []);
+    console.timeEnd(name);
+  }
+  await checkGames();
 } finally {
   await site.stop();
 }

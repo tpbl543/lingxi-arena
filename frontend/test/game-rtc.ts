@@ -59,6 +59,7 @@ async function player(name: string, disableRTC: boolean) {
   const observer = new Receiver();
   page.on('websocket', (socket) => {
     if (socket.url() !== site.game) return;
+    let began = false;
     socket.on('framesent', ({ payload }) => {
       if (typeof payload === 'string') {
         if (!controlPacket(payload) && JSON.parse(payload).type === 'enter') wire.entries++;
@@ -66,7 +67,11 @@ async function player(name: string, disableRTC: boolean) {
     });
     socket.on('framereceived', ({ payload }) => {
       if (typeof payload === 'string') {
-        if (!controlPacket(payload) && JSON.parse(payload).type === 'begin') wire.starts++;
+        if (controlPacket(payload)) assert(began, 'Wait for WebSocket admission and begin before RTC');
+        else if (JSON.parse(payload).type === 'begin') {
+          began = true;
+          wire.starts++;
+        }
       } else if (disableRTC && !isProbe(payload)) observer.decode(payload);
     });
   });

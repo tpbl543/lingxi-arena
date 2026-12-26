@@ -70,9 +70,9 @@
 
 使用 Node.js 22.18 及以上版本。在仓库根目录执行命令，首次安装或锁文件变化时运行 `npm ci`。
 
-1. 修改代码后运行 `npm run check`。新增功能或修复缺陷时在所属模块补回归测试。
-2. 运行 `npm run build` 后再运行 `npm test`。构建包含类型检查，测试会比对当前源码与发布页。
-3. 涉及页面、输入、账号或联机流程时运行 `npm run smoke`。涉及好友直连、共享房间或协议时另运行 `npm run smoke:rtc`。同步协议或性能改动运行 `npm run bench`。平衡改动运行相应模式的模拟，例如 `npm run balance -- solo 240 1`。
+1. 按改动范围选测试。纯文档改动检查差异和链接即可。代码改动运行 `npm run check` 或已包含类型检查的 `npm run build`，避免重复。为新功能和缺陷补回归测试。
+2. 日常开发和合并优先跑相关单测与浏览器分组。用 `npm run test:unit -- gift spectate` 按文件名前缀选单测，用 `npm run smoke -- touch` 或 `npm run smoke -- gift` 选页面或常驻服玩法，好友直连用 `npm run smoke:rtc -- gift`。支持多个组，用 `--list` 查组名，详见 [测试分组](docs/development.md#测试分组)。浏览器读取发布页，修改前端或它使用的共享代码后先构建前端。只改测试脚本可复用现有发布页。失败时单独复测失败组，保留原断言和超时，避免同时启动多套浏览器争用资源。
+3. 发布前运行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。跨模式公共逻辑、协议或无法界定影响范围时，扩大到所影响路径的全套测试。同步协议或性能改动运行 `npm run bench`。平衡改动运行相应模式的模拟，例如 `npm run balance -- solo 240 1`。
 4. 只修改源文件。前端构建到 `gh-pages/`，随源码核对并更新发布内容。后端构建到 `backend/dist/`，由构建流程生成。禁止在产物目录手改逻辑。
 5. 交付前核对变更清单和测试结果，说明未验证的范围，保留与本次任务无关的工作区改动。
 

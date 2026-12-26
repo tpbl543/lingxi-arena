@@ -11,6 +11,7 @@ export const html = new URL('../../gh-pages/index.html', import.meta.url);
 // Every test gets fresh D1, DO and outbox databases, including server switches.
 export async function startSite(
   options?: Pick<Parameters<typeof startLocal>[0], 'adminName' | 'adminId' | 'serverRTC'>,
+  staticOnly = false,
 ) {
   const adminToken = crypto.randomUUID();
   let backend = '';
@@ -28,14 +29,18 @@ export async function startSite(
     web.listen(0, '127.0.0.1');
     await once(web, 'listening');
     const url = 'http://127.0.0.1:' + (web.address() as AddressInfo).port;
-    const primary = await startLocal({ origin: url, admin: adminToken, ...options });
-    servers.push(primary);
-    backend = primary.endpoint;
+    let game = '';
+    if (!staticOnly) {
+      const primary = await startLocal({ origin: url, admin: adminToken, ...options });
+      servers.push(primary);
+      backend = primary.endpoint;
+      game = primary.game;
+    }
     const browser = await chromium.launch(process.env.CHROME_PATH
       ? { executablePath: process.env.CHROME_PATH }
       : { channel: process.env.CHROME_CHANNEL || 'chrome' });
     return {
-      browser, url, adminToken, backend, game: primary.game,
+      browser, url, adminToken, backend, game,
       async alternative() {
         const other = await startLocal({ origin: url, admin: crypto.randomUUID() });
         servers.push(other);

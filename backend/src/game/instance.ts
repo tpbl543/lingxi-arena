@@ -1,8 +1,8 @@
 import { levelOf } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, GamePass, Launch, Settlement } from '../../../shared/cloud';
 import { arenas } from '../../../shared/maps';
-import { afterDuel, capacity } from '../../../shared/protocol';
-import { valid, power, type RoomLink } from '../../../shared/room';
+import { afterDuel, assemblyMs, capacity, holdMs, type Notice } from '../../../shared/protocol';
+import { valid, power, type RoomLink, type Seat } from '../../../shared/room';
 import { BattleRoom } from '../rooms/host';
 import { calculate } from './calculate';
 
@@ -57,7 +57,7 @@ export function validatePass(pass: GamePass) {
 export class Instance extends BattleRoom {
   private readonly profiles = new Map<number, CloudPlayer>();
   private readonly reservations = new Map<number, Launch['members'][number]>();
-  private arrivalsUntil = performance.now() + 30000;
+  private arrivalsUntil = performance.now() + assemblyMs;
   get assembling() {
     return this.arrivalsUntil > 0;
   }
@@ -97,21 +97,80 @@ export class Instance extends BattleRoom {
     return [...this.members.values()].find((s) => s.playerId === id);
   }
 
+  private progress(event: string, slot?: number) {
+    console.info('game.assembly', {
+      match: this.matchId, event, slot, expected: this.reservations.size,
+      connected: [...this.members.values()].filter(s => s.ws?.readyState === 1).length,
+      elapsedMs: Math.round(performance.now() - this.arrivalsUntil + assemblyMs),
+    });
+  }
+
+  private updateAssembly() {
+    const players = Array.from(this.reservations.values(), ({ slot, player }) => ({
+      slot, p: this.config.seats[slot]!.p!, name: player.name,
+      online: this.members.get(slot)?.ws?.readyState === 1,
+    }));
+    if (players.length && players.every((p) => p.online)) {
+      this.kickoff(performance.now());
+      return;
+    }
+    const remaining = Math.max(0, this.arrivalsUntil - performance.now());
+    for (const { ws, slot, ticket } of this.members.values()) {
+      if (ws?.readyState !== 1) continue;
+      const notice: Notice = { type: 'assembly', code: this.code, quick: this.quick, slot, ticket, players, remaining };
+      ws.send(JSON.stringify(notice));
+    }
+  }
+
+  private kickoff(now: number) {
+    const waiting: Seat[] = [];
+    for (const { slot, player, ticket } of this.reservations.values()) {
+      if (this.members.get(slot)?.ws?.readyState === 1) continue;
+      this.members.delete(slot);
+      this.config.seats[slot] = { p: this.config.seats[slot]!.p, away: true };
+      const seat = this.connection(undefined, slot);
+      Object.assign(seat, { ticket, playerId: player.id, expires: now + holdMs });
+      waiting.push(seat);
+    }
+    if (!this.members.size) {
+      this.progress('empty');
+      return false;
+    }
+    this.progress(waiting.length ? 'timeout' : 'ready');
+    // Keep the locked powers for deterministic replay, including seat zero.
+    // Only connected players count for the opening roster and rating.
+    if (this.members.size < 2) delete this.config.opponent;
+    this.arrivalsUntil = 0;
+    this.launch();
+    this.reservations.clear();
+    for (const seat of waiting) this.members.set(seat.slot, seat);
+    return this.started;
+  }
+
+  override drop(seat: Seat, leave: boolean) {
+    if (!this.assembling) return super.drop(seat, leave);
+    if (leave) return this.release(seat.playerId!);
+    seat.ws = undefined;
+    this.progress('disconnected', seat.slot);
+    this.updateAssembly();
+  }
+
   release(id: number) {
     if (this.assembling) {
-      if (!this.reservations.has(id)) throw Error('Missing reservation');
-      // Cancel the incomplete launch. Keep the empty reservation until the
-      // original transfer timeout so an in-flight start cannot recreate it.
-      this.reservations.clear();
-      this.finished = performance.now();
-      for (const seat of this.members.values()) {
+      const reserved = this.reservations.get(id);
+      if (!reserved) throw Error('Missing reservation');
+      const { slot } = reserved;
+      const seat = this.members.get(slot);
+      this.reservations.delete(id);
+      this.members.delete(slot);
+      this.config.seats[slot] = { p: this.config.seats[slot]!.p, away: true };
+      if (seat) {
         const old = seat.ws;
         seat.ws = undefined;
-        if (seat.playerId !== id && old?.readyState === 1)
-          old.send(JSON.stringify({ type: 'error', message: '有玩家退出，开局已取消。' }));
-        old?.close(seat.playerId === id ? 4001 : 4000);
+        old?.close(4001);
       }
-      this.members.clear();
+      this.progress('left', slot);
+      this.updateAssembly();
       return;
     }
     const seat = this.member(id);
@@ -136,7 +195,21 @@ export class Instance extends BattleRoom {
     // Rotate before the roster or begin message goes out. A displaced tab
     // cannot use its cached ticket to win back the seat on automatic retry.
     if (pass.type === 'recover' || existing?.ws) owner.ticket = crypto.randomUUID();
-    if (!this.assembling) return this.resume(ws, owner.ticket, id, pass.type === 'resume' ? pass.since : 0);
+    if (!this.assembling) {
+      const { slot } = owner;
+      const late = this.started && !this.players.has(slot);
+      if (late) {
+        if (this.finished || !existing || existing.expires <= performance.now()) throw Error('Expired seat');
+        const pick = this.config.seats[slot]!;
+        Object.assign(pick, this.honors?.(id, pick.p!), { name: pass.player.name, takeover: true });
+      }
+      const seat = this.resume(ws, owner.ticket, id, pass.type === 'resume' ? pass.since : 0);
+      if (late) {
+        this.players.set(slot, id);
+        this.announceSubstitute(seat, pass.player.name);
+      }
+      return seat;
+    }
     const { slot, ticket } = owner;
     const draft = this.config.seats[slot]!;
     const old = existing?.ws;
@@ -145,13 +218,8 @@ export class Instance extends BattleRoom {
     const seat = this.assign(ws, slot, draft.p);
     this.config.seats[slot] = draft;
     Object.assign(seat, { playerId: id, ticket });
-    if (
-      this.members.size === this.reservations.size &&
-      [...this.members.values()].every((s) => s.ws?.readyState === 1)
-    ) {
-      this.arrivalsUntil = 0;
-      this.launch();
-    }
+    this.progress('arrived', slot);
+    this.updateAssembly();
     return seat;
   }
 
@@ -161,7 +229,7 @@ export class Instance extends BattleRoom {
   }
 
   override advance(now: number) {
-    if (this.assembling) return now < this.arrivalsUntil;
+    if (this.assembling) return now < this.arrivalsUntil || this.kickoff(now);
     return super.advance(now);
   }
 

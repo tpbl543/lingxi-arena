@@ -17,7 +17,7 @@
 | `npm run test:cloud` | 隔离的 Wrangler、游戏服与浏览器回归，含迁移演练 |
 | `npm run budget` | 测量本地 D1 读写和 workerd 进程开销，见[额度样本](measurements/cloud.md) |
 | `npm test` | 测试战斗、账号、真实 WebSocket 连接和协议。测试会在内存中重新构建并比对发布页，先构建再测试 |
-| `npm run smoke` | 用本机 Chrome 和 Playwright 测试发布版。临时启动静态站和两个独立的测试后端，验证黑白线稿、观察圆边界、F8 恢复、教程分支解锁、跳章续学、清空本地缓存后的账号进度恢复、六种体验赛、公开房间加入、断线切换直连与恢复、手机双指移动与普攻、取消施法、触控中断、全屏降级、管理台、自定义地址、恢复默认服务器、账号隔离、延迟入场、注册和会话恢复、六种模式开局、刷新返房和建房者离开后的战局推进 |
+| `npm run smoke` | 用本机 Chrome 和 Playwright 测试发布版。临时启动静态站和两个独立的测试后端，验证黑白线稿、观察圆边界、F8 恢复、教程分支解锁、跳章续学、清空本地缓存后的账号进度恢复、六种体验赛、公开房间加入、断线切换直连与恢复、手机双指移动与普攻、取消施法、触控中断、全屏降级、管理台、自定义地址、恢复默认服务器、账号隔离、延迟入场、注册和会话恢复、七种模式开局、刷新返房和建房者离开后的战局推进 |
 | `npx tsx frontend/test/auto-rtc.ts` | 用两个独立浏览器上下文验证休闲 RTC 自动建房和匹配、AI 补位、自建房协商失败回退、续局和双方战绩同步。可加 `--assisted` 单测辅助直连，或用 `--quick` 单测常驻服结算后立即重新匹配 |
 | `node --import tsx frontend/test/game-rtc.ts` | 真实 Chrome、Wrangler 和本地 Node 家庭服。关闭公共 STUN，验证一人直连、一人 WS 同局、断路切回及刷新恢复。加 `--outage` 模拟连接仍在、上行静默丢失。 |
 | `npm run smoke:rtc` | 直接打开发布版 HTML，关闭公共 STUN，检查没有 HTTP 或 WebSocket 请求，覆盖七种玩法、错误回执、房主黑屏时的聊天转发、三人房间与掉线返房 |
@@ -26,6 +26,27 @@
 | `npm run balance -- duel 1 1` | 单挑实战每轮遍历 25 种能力的 600 个有序配对，双方交换出生位时使用相同地图和种子，每秒 60 步，单列超时和平局 |
 | `npm run balance -- spy 160 1 6 1000` | 普通难度 6 人房，从第 1000 局起模拟 160 局。省略人数和起始局号时，分别测试 5–10 人房，每组从第 0 局起跑 |
 | `node --import tsx shared/test/freight-balance.ts 512 3000 1` | 普通难度从第 3000 局起模拟 512 局亡命快递。胜场依次是快递员、盗贼、灰色超市，另计尝试偷盗、成功偷盗、交易、采样、发车、超时和总时长 |
+
+## 测试分组
+
+改动玩法或界面时，先用 `npm run build -w frontend` 更新浏览器实际读取的发布页。改测试本身可复用上次构建。以下命令可以单独运行，适合开发时快速验证。
+
+| 修改范围 | 运行命令 |
+| --- | --- |
+| 金币统计、观战逻辑 | `npm run test:unit -- gift spectate` |
+| 家庭服开局集合和重连 | `npm run test:unit -- game-server recovery` |
+| 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |
+| 手机摇杆和人数滑条 | `npm run smoke -- touch slider` |
+| 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
+| 直连单挑开战，跳过打到结算再来一局 | `npm run smoke:rtc -- duel --no-rematch` |
+| 验证直连再来一局 | `npm run smoke:rtc -- duel` |
+
+单测按文件名前缀匹配，可用 `frontend/gift` 限定模块。多个参数取并集并去重。`npm run test:unit -- --list`、`npm run smoke -- --list`、`npm run smoke:rtc -- --list` 列出可选项。未知组会直接报错。运行 `npm test` 可覆盖全部单测。
+
+- **离线页面**可选 `default`、`training`、`slider`、`touch`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
+- **联调页面**可选 `startup`、`activity`、`theme`、`links`、`rooms`、`account`、`admin`。单跑后台会自动准备普通账号和玩家建议。组合执行时复用测试环境。
+- **常驻服和好友直连**都能按 `solo bomb tower spy freight duel gift` 选玩法。常驻服用 `npm run smoke -- gift`，好友直连用 `npm run smoke:rtc -- gift`。每组输出耗时，服务启动时间另计。
+- `npm run smoke -- --ui` 跑全部页面，`npm run smoke -- --games` 跑全部常驻服模式。无参数的两个 smoke 命令保留完整覆盖。只跑指定组时在交付说明中标明范围。
 
 用 `node --import tsx shared/test/udon-balance.ts duel 240 6000 1` 复测乌冬。参数依次为模式、轮数、起始局号、难度。单挑每轮打遍其他 24 种能力，按每秒 60 步模拟，双方交替出生在左右两侧，初距轮换 130、290、450。移除地形、草丛与初始补给，使用原乱斗结算，最多运行 210 秒。超时单列。输出按对手分组，胜率按总胜场除以总场数计算。模式改成 `solo`、`bomb`、`tower`、`spy` 或 `freight` 时第二个参数表示实战局数，恢复地图和全员 AI。多人结果按乌冬所在阵营统计，不能直接套用单挑目标。
 

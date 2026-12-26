@@ -29,6 +29,7 @@ import {
   type Draft,
   type Member,
 } from './draft';
+import { ResourceHistory } from './monitor';
 import { Leases } from './leases';
 import { signal } from './signals';
 
@@ -53,6 +54,7 @@ function code() {
 export class Lobby {
   private drafts: Map<string, Draft>;
   private leases: Leases;
+  private monitor: ResourceHistory;
   private seats = new Map<number, WebSocket>();
   private presence = new Set<WebSocket>();
   private browsers = new Set<WebSocket>();
@@ -67,6 +69,7 @@ export class Lobby {
     const kv = ctx.storage.kv;
     this.drafts = new Map(Array.from(kv.list<Draft>({ prefix: 'draft:' }), ([, r]) => [r.code, r]));
     this.leases = new Leases(kv);
+    this.monitor = new ResourceHistory(kv);
     this.directory = kv.get<PublicRoom[]>('directory') ?? [];
     this.version = kv.get<number>('version') ?? 0;
     for (const ws of ctx.getWebSockets()) {
@@ -123,6 +126,8 @@ export class Lobby {
       this.ctx.acceptWebSocket(pair[1]);
       return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
     }
+    if (path === '/monitor')
+      return Response.json(this.monitor.report(this.leases.home, this.leases.received, Date.now()));
     if (path === '/overview') {
       const home = this.leases.home;
       return Response.json({
@@ -139,7 +144,9 @@ export class Lobby {
       const heartbeat: GameHeartbeat = await request.json();
       if (![heartbeat?.rooms, heartbeat?.directory, heartbeat?.incidents].every(Array.isArray))
         return new Response(null, { status: 400 });
-      const kick = this.leases.beat(heartbeat);
+      const now = Date.now();
+      const kick = this.leases.beat(heartbeat, now);
+      this.monitor.record(heartbeat, now);
       this.schedule();
       this.publish();
       return Response.json({ kick });
@@ -387,6 +394,7 @@ export class Lobby {
     } else this.startHome(r, plan);
   }
   private startHome(r: Draft, plan: Launch) {
+    console.info('lobby.transfer', { match: plan.matchId, expected: plan.members.length });
     if (this.leases.home && this.env.GAME_URL) this.leases.launch(r.code, plan);
     for (const { player } of r.members) {
       const ws = this.seats.get(player.id);

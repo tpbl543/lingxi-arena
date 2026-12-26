@@ -96,3 +96,13 @@ html[data-wire] #game.spectating::before {background:black;}
   border-radius:8px;white-space:nowrap;font-size:14px;
 }
 #retryRoom button {padding:8px;width:auto;margin:0;font-size:14px}
+
+.assemblyHead {display:flex;align-items:center;gap:.6em;font-variant-numeric:tabular-nums}
+#assemblyCount {font-size:1.35em;color:var(--lime)}
+#assemblyTime {margin-left:auto}
+#arrivalSeats {display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:16px}
+#arrivalSeats .playerFace {width:100%;max-width:100px;justify-self:center;text-align:center;min-width:0}
+#arrivalSeats .playerFace canvas {width:min(100%,12svh);height:auto}
+#arrivalSeats small {color:var(--lime);font-size:12px}
+#arrivalSeats .waiting canvas {filter:grayscale(1);opacity:.5}
+#arrivalSeats .waiting small {color:#bec6db}

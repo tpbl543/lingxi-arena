@@ -54,6 +54,8 @@ export type Notice =
   | { type: 'directory'; version:number; rooms: PublicRoom[] }
   | { type: 'directoryDelta'; version:number; rooms:PublicRoom[]; removed:string[] }
   | { type: 'liveChoices'; available: (number | null)[]; remaining: number }
+  | { type: 'assembly'; quick: boolean; code: string; ticket: string; slot: number; remaining: number;
+      players: { slot: number; p: number; name: string; online: boolean }[] }
   | { type: 'roster'; lockRemaining: number; rematch?: boolean; quick: boolean; code: string; ticket: string; slot: number; config: Config; remaining: number }
   | { type: 'votes'; swap?: boolean; ready: number; total: number; mine: boolean }
   | { type: 'substitute'; slot: number; name: string }
@@ -72,6 +74,7 @@ export const chatText = (s: unknown) =>
     : '';
 export const lockMs = 60_000, startMs = 5_000;
 export const quickLevel = 1;
+export const assemblyMs = 30_000;
 export const holdMs = 180_000;
 
 // Numbered inputs are at least two bytes. Probes have an independent 7-bit nonce.

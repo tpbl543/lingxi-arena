@@ -1,3 +1,4 @@
+import { offlinePublications } from './scripts/offline-publications';
 import { backendOrigin } from './src/backend-address';
 import { routes } from '../shared/routes.ts';
 import { defineConfig } from 'vite';
@@ -16,6 +17,7 @@ const api = 'http://127.0.0.1:8787';
 export default defineConfig({
   base: './',
   define: {
+    'import.meta.env.ARENA_OFFLINE': JSON.stringify(offlinePublications()),
     'import.meta.env.ARENA_BACKEND': JSON.stringify(backend),
     'import.meta.env.ARENA_WORKER_ORIGIN': JSON.stringify(workerOrigin),
     'import.meta.env.ARENA_CREDENTIAL_ORIGIN': JSON.stringify(credentialOrigin),

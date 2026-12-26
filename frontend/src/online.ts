@@ -51,7 +51,7 @@ import { DirectSession } from './rtc/session';
 import { suspendPresence } from './presence-ui';
 import { Session, readReturn, heldRoom, rememberRoom, type Events } from './network.ts';
 import { quickLevel, chatText as cleanChat } from '../../shared/protocol.ts';
-import type { Config, Input, Options, Mode, Frame } from '../../shared/protocol.ts';
+import type { Config, Input, Options, Mode, Frame, Notice } from '../../shared/protocol.ts';
 import { isWorldFrame } from '../../shared/snapshot.ts';
 import { predictWalk, type Motion } from './prediction.ts';
 type ClientRoom = Motion & {
@@ -286,6 +286,37 @@ function joinRoom() {
   }
   connectRoom(code, false, null, undefined, !!document.querySelector<HTMLInputElement>('#codeRTC')?.checked);
 }
+function showAssembly(r: ClientRoom, m: Extract<Notice, { type: 'assembly' }>) {
+  if (r.active || r.direct) return;
+  rememberRoom();
+  Object.assign(r, { ready: true, quick: m.quick, code: m.code, slot: m.slot });
+  clearInterval(r.countdown);
+  if (!$('#assemblyCount')) {
+    if ($('#castPicks')) $('#game').append($('#chat'));
+    show('正在集合',
+      '<div class="assemblyHead">已连接 <strong id="assemblyCount" role="status"></strong><span id="assemblyTime"></span></div>' +
+      '<div id="arrivalSeats"></div><p>到齐立即开战，超时未到的玩家由 AI 暂代。</p>' +
+      button('back', '退出房间', 'secondary'));
+  }
+  $('#assemblyCount').textContent = m.players.filter(p => p.online).length + ' / ' + m.players.length;
+  $('#arrivalSeats').replaceChildren(...m.players.map(p => {
+    const face = portrait(p.p, p.name);
+    face.classList.toggle('waiting', !p.online);
+    const status = document.createElement('small');
+    status.textContent = p.online ? '✓ 已连接' : '连接中…';
+    face.append(status);
+    return face;
+  }));
+  const until = performance.now() + m.remaining;
+  const time = $('#assemblyTime');
+  const update = () => {
+    const seconds = Math.ceil((until - performance.now()) / 1000);
+    time.textContent = seconds > 0 ? '最多等待 ' + seconds + ' 秒' : '正在开战…';
+  };
+  update();
+  r.countdown = window.setInterval(update, 250);
+}
+
 function clearRetry() {
   document.getElementById('retryRoom')?.remove();
 }
@@ -451,6 +482,8 @@ function connectRoom(
           catch { pending.cancel(); netFail('直连已中断，请重新进入房间。'); }
           return;
         }
+        case 'assembly':
+          return showAssembly(r, m);
         case 'liveChoices':
           showLiveChoices(r,m.available,m.remaining);
           return;
@@ -494,12 +527,15 @@ function connectRoom(
         case 'substitute': {
           const { slot, name } = m;
           if (r.direct || !r.active || !match || !r.config || !validName(name) ||
-              !Number.isInteger(slot) || r.config.seats[slot] !== null) return;
+              !Number.isInteger(slot) || !match.fighters[slot]) return;
+          const pick = r.config.seats[slot];
+          if (pick && (!pick.away || pick.name)) return;
           r.config.seats[slot] = { p: match.fighters[slot].p, name, takeover: true };
           dress(match, r.config);
           break;
         }
         case 'begin':
+          clearInterval(r.countdown);
           if(!r.direct)rememberRoom();
           r.spectator = !!m.spectator;
           r.privateRoom = !!m.privateRoom;

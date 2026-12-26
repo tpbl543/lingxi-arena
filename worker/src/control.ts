@@ -1,3 +1,4 @@
+import { validResources } from '../../shared/monitor';
 import { rules } from '../../shared/simulation/version';
 import type { Env } from './env';
 import type { GameHeartbeat } from '../../shared/cloud';
@@ -40,6 +41,7 @@ export async function heartbeat(env: Env, data: GameHeartbeat) {
     data.rooms.length > 200
   )
     return Response.json({ error: '无效的游戏服心跳' }, { status: 400 });
+  if (!data.resources || !validResources(data.resources)) delete data.resources;
   const db = env.DB,
     batch = [];
   const buckets = data.traffic?.buckets ?? [];

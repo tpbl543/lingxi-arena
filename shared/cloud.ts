@@ -26,6 +26,7 @@ export type GamePass = { code: string; player: CloudPlayer } & (
 );
 export type TrafficTotals = { up: number; down: number; rx: number; tx: number };
 export type GameHeartbeat = {
+  resources?: import('./monitor').Resources;
   rules: number;
   uptime: number;
   rooms: {

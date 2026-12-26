@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bulletins } from '../src/bulletins';
+import { offlinePublications } from '../scripts/offline-publications';
+import { inWindow } from '../../shared/publications';
 
 test('周末约战及双旦活动按北京时间结束，保留常驻模式与更新日志入口', () => {
-  const latest = (date: string) => bulletins(Date.parse(date + '+08:00')).at(-1)!;
+  const seed = offlinePublications();
+  const latest = (date: string) => seed.notice.find(a => inWindow(a,Date.parse(date + '+08:00')))!;
   assert.match(latest('2026-12-27T21:59:59').body, /周末约战/);
   assert.doesNotMatch(latest('2026-12-27T22:00:00').body, /周末约战/);
   assert.match(latest('2027-01-03T23:59:59').body, /星雪结晶/);

@@ -15,10 +15,11 @@
     "check": "vue-tsc --noEmit",
     "start": "npm start -w backend",
     "test": "tsx --test frontend/test/*.test.ts backend/test/*.test.ts shared/test/*.test.ts",
+    "test:unit": "tsx shared/test/select.ts",
     "balance": "tsx shared/test/balance.ts",
     "bench": "tsx backend/test/command-bench.ts && tsx backend/test/traffic-bench.ts --check",
     "smoke:rtc": "tsx frontend/test/direct.ts",
-    "smoke": "npm run build -w worker && tsx frontend/test/smoke.ts",
+    "smoke": "tsx frontend/test/smoke.ts",
     "cloud": "npm run migrate -w worker && npm run dev -w worker",
     "test:cloud": "npm run build -w worker && tsx worker/test/run.ts",
     "budget": "npm run build -w worker && tsx worker/test/usage.ts"

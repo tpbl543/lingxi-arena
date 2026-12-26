@@ -16,6 +16,7 @@ export function session(ws: RoomLink, hooks: Hooks) {
   let room: Instance | undefined, player: CloudPlayer | undefined, seat: Seat | undefined;
   let spectator = false,
     authorizing = false,
+    pendingRTC = false,
     faults = 0,
     serial = 0;
   let last = performance.now(),
@@ -32,9 +33,12 @@ export function session(ws: RoomLink, hooks: Hooks) {
   }
   async function enter(ticket: string, direct: boolean) {
     authorizing = true;
+    const began = performance.now();
+    let stage = 'ticket';
     try {
       const admission = await hooks.admit(ticket, ws);
       if (ws.readyState !== 1) return;
+      stage = 'seat';
       const pass = admission.pass;
       if (pass.type === 'recover' && pass.leave) {
         admission.room.release(pass.player.id);
@@ -52,8 +56,11 @@ export function session(ws: RoomLink, hooks: Hooks) {
         hooks.changed();
       }
       hooks.admitted(player.id, room);
-      if (direct && ws.readyState === 1) hooks.startRTC?.();
+      pendingRTC = direct;
+      console.info('game.admit', { match: room.matchId, action: pass.type, slot: seat?.slot,
+        elapsedMs: Math.round(performance.now() - began) });
     } catch {
+      console.warn('game.admit.failed', { stage, elapsedMs: Math.round(performance.now() - began) });
       if (ws.readyState === 1) fail('对局连接已失效，请重新加入。');
     }
   }
@@ -126,10 +133,7 @@ export function session(ws: RoomLink, hooks: Hooks) {
   function drop(leave: boolean) {
     if (!room || !seat || seat.ws !== ws) return;
     if (spectator) room.watchers.delete(seat);
-    else if (room.assembling) {
-      if (leave && seat.playerId) room.release(seat.playerId);
-      else seat.ws = undefined;
-    } else room.drop(seat, leave);
+    else room.drop(seat, leave);
     hooks.changed();
   }
   function leave() {
@@ -149,7 +153,17 @@ export function session(ws: RoomLink, hooks: Hooks) {
     kick: leave,
     closed: () => drop(false),
     refresh(now: number) {
-      if (ws.readyState !== 1 || !room || seat) return;
+      if (ws.readyState !== 1 || !room) return;
+      // Begin and the initial command history always go over the WebSocket.
+      if (pendingRTC && room.started && seat?.ws === ws) {
+        pendingRTC = false;
+        try {
+          hooks.startRTC?.();
+        } catch {
+          console.warn('game.rtc.unavailable', { match: room.matchId, slot: seat.slot });
+        }
+      }
+      if (seat) return;
       if (now >= expires || room.finished || !room.started)
         return fail(room.finished ? '对局已结束' : '选角超时，已退出房间。');
       if (now < next) return;

@@ -5,6 +5,7 @@ import { InputStream } from './network/input';
 import { Playback } from './network/playback';
 import { rules } from '../../shared/simulation/kernel';
 import {
+  assemblyMs,
   holdMs,
   probeByte,
   isProbe,
@@ -143,6 +144,7 @@ export class Session {
         : { ...hello, rules, admission: token, rtcOptIn: this.rtcOptIn };
       ws.send(JSON.stringify(message));
     };
+    let assemblyUntil = 0;
     const deliver = (data: GamePacket) => {
       if (this.ws !== ws) return;
       this.lastSeen = performance.now();
@@ -168,7 +170,11 @@ export class Session {
           !m ||
           typeof m.type !== 'string' ||
           ((m.type==='occupied' || m.type==='released') && !/^[A-Z2-9]{8}$/.test(m.code)) ||
-          ((m.type === 'roster' || m.type === 'begin') &&
+          (m.type === 'assembly' && (!transfer || !Number.isFinite(m.remaining) || m.remaining < 0 ||
+            m.remaining > assemblyMs || !Array.isArray(m.players) || !m.players.length ||
+            m.players.length > 32 || m.players.some(p => !p || typeof p.name !== 'string' ||
+              !Number.isInteger(p.p) || typeof p.online !== 'boolean'))) ||
+          ((m.type === 'assembly' || m.type === 'roster' || m.type === 'begin') &&
             (!/^[A-Z2-9]{8}$/.test(m.code) || typeof m.ticket !== 'string' || typeof m.quick !== 'boolean'))
         )
           throw Error();
@@ -198,19 +204,17 @@ export class Session {
         }
         return this.events.error(m.message);
       }
-      if (m.type === 'begin' || m.type === 'roster') {
+      if (m.type === 'liveChoices' || m.type === 'assembly' || m.type === 'begin' || m.type === 'roster') {
+        this.admitted = true;
+        this.deadline = 0;
+        assemblyUntil = m.type === 'assembly' ? performance.now() + m.remaining + 5000 : 0;
         this.battling = m.type === 'begin';
         if (this.battling) this.stream = new InputStream();
-      }
-      if (m.type === 'liveChoices' || (m.type === 'begin' && m.spectator)) {
-        this.admitted = true;
-        this.deadline = 0;
-      } else if (m.type === 'roster' || m.type === 'begin') {
-        this.admitted = true;
-        this.deadline = 0;
-        this.ticket = { code: m.code, ticket: m.ticket, expires: 0, quick: m.quick, rtcOptIn: this.rtcOptIn };
-        this.save();
-        this.events.status(false);
+        if (m.type !== 'liveChoices' && !(m.type === 'begin' && m.spectator)) {
+          this.ticket = { code: m.code, ticket: m.ticket, expires: 0, quick: m.quick, rtcOptIn: this.rtcOptIn };
+          this.save();
+          this.events.status(false);
+        }
       }
       this.events.notice(m);
     };
@@ -226,7 +230,8 @@ export class Session {
     };
     this.timer = window.setInterval(() => {
       const now = performance.now();
-      if (now - this.lastSeen > (this.admitted ? 12000 : 18000)) {
+      // Confirmed seats use normal probes while waiting. A missing begin still has a hard deadline.
+      if ((assemblyUntil && now > assemblyUntil) || now - this.lastSeen > (this.admitted ? 12000 : 18000)) {
         ws.close();
         this.disconnected(0);
         return;
