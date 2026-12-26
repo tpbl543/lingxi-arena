@@ -133,15 +133,22 @@ export function rise(c: Brush, e: Entity, p: number) {
   c.restore();
 }
 
-export function sigil(c: Brush, e: Entity, progress: number) {
+export function sigil(c: Brush, e: Entity, progress: number, tier = 0) {
   if (basic(c)) return;
   const p = Math.floor(e.msg / 3), slot = e.msg % 3, ult = slot === 2;
-  const extent = [38, 50, 78][slot], count = [5, 7, 10][slot];
+  const extent = [38, 50, 78][slot], count = [5, 7, 10][slot] + tier;
   const t = Math.sqrt(progress), spin = (p === 16 || slot === 1 ? -1 : 1) * t;
   const inward = p === 0 || p === 6 || p === 18;
   c.save();
   c.translate(e.x, e.y);
   glow(c, 0, 0, extent, e.color + '88');
+  if (tier >= 3) {
+    for (let i = 0; i < tier; i++) {
+      const phase = i * tau / tier - spin;
+      arc(c, extent * (0.4 + 0.58 * t), phase, 0.65, e.color, 2);
+      if (tier === 4) arc(c, extent * (0.5 + 0.5 * t), phase + 0.3, 0.35, WHITE, 1.5);
+    }
+  }
   for (let i = 0; i < count; i++) {
     const a = (i + 0.5) * tau / count + spin * (inward ? 2.4 : 0.48);
     const r = 21 + extent * (inward ? 1 - t : t) * (0.68 + (i % 3) * 0.16);

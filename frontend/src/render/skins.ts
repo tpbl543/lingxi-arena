@@ -66,6 +66,10 @@ function courier(c:CanvasRenderingContext2D,img:HTMLImageElement,index:number,t:
 }
 
 const glints=['#ffbf4f','#bf96ff','#ffa448','#aeecff','#fce87f','#ffdc95','#fcf89a','#ffcb67','#ffda9c','#ffbe51','#9ed5ff','#f8e8be','#ff8433','#8eb1ff','#fff28f','#ffca68','#8bcaff','#ffdd77','#a99aff','#bbbaff','#ffc576','#ffda71','#b990ff','#ffdf78','#f5c8ff']
+// Keep the grade accent identical on the wardrobe stage and visible casts.
+export function castAccent(id: number, tier: number) {
+  return tier === 4 ? glints[id] : ['','#95e6c9','#bda6ff','#ffbd74'][tier];
+}
 const lightCenter=[[0,0],[.78,.26],[.82,.26],[.64,.27],[.85,.25],[.78,.15],[.84,.25],[.81,.19],[.8,.17],[.8,.23],[.86,.25],[.77,.26],[.8,.23],[.74,.22],[.76,.2],[.81,.18],[.84,.2],[.83,.29],[.82,.27],[.84,.23],[.76,.24],[.83,.35],[.84,.26],[.82,.29],[.84,.25]]
 const cache=new Map<number,HTMLImageElement>()
 function sheetId(id:number,tier:number){return tier===4 ? 25+Math.ceil(id/4) : id}
@@ -227,7 +231,7 @@ export function previewSkin(c:CanvasRenderingContext2D,power:number,tier:number,
   drawOriented(c,id,tier,frame,t,390,heading,phase,walking,casting?Math.max(0,1-t%1*7):0);
   if(casting){
     c.translate(102,-237);c.scale(1.5,1.5);
-    sigil(c,{x:0,y:0,msg:power*3+mode-3,color:glints[id]},t%1);
+    sigil(c,{x:0,y:0,msg:power*3+mode-3,color:castAccent(id,tier)||glints[id]},t%1,tier);
   }
   c.restore();
   if(mode===0){

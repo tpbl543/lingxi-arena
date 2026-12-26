@@ -1,4 +1,4 @@
-import {motion,drawFighter,battleSkin,spriteFor} from './render/skins';
+import {motion,drawFighter,battleSkin,spriteFor,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
 import { markViewer } from './render/spectator-hud';
@@ -783,14 +783,17 @@ function area(c: CanvasRenderingContext2D, z: Entity, t: number) {
   } else fieldTexture(c, z, t);
   c.restore();
 }
-function effect(c: CanvasRenderingContext2D, e: Entity, now: number) {
+function effect(c: CanvasRenderingContext2D, e: Entity, now: number, look?: ReturnType<typeof battleSkin>) {
   if (basic(c) && ['shards', 'text', 'burst'].includes(e.type)) return;
   const life = lifeLeft(e, now);
   if (life <= 0) return;
   const p = 1 - life / e.d;
   c.save();
   c.globalAlpha = 1 - p * p;
-  if (e.type === 'sigil') sigil(c, e, p);
+  if (e.type === 'sigil') {
+    const accent = look && castAccent(look.id, look.tier);
+    sigil(c, accent ? { ...e, color: accent } : e, p, look?.tier);
+  }
   if (e.type === 'rise') rise(c, e, p);
   if (e.type === 'elimination') elimination(c, e, p);
   if (e.type === 'impact' || e.type === 'heavy') strike(c, e, p);
@@ -1594,7 +1597,9 @@ class View {
         finishStars(c,b,e.x,e.y,clamp(1-lifeLeft(e,now)/e.d,0,1));
       if(!this.reduced.matches && (e.type==='sigil'||e.type==='perfect'||e.type==='elimination'||e.type==='reversal'))
         solstice(c,e,clamp(1-lifeLeft(e,now)/e.d,0,1),outfit(b,e.attacker??(e.personal?b.me.id:-1))?.crystals);
-      effect(c, e, now);
+      const caster = e.type === 'sigil' && !basic(c) && !this.reduced.matches
+        ? this.actors.find(f => f.id === e.subject) : undefined;
+      effect(c, e, now, caster && battleSkin(b, caster));
     }
     if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
 
