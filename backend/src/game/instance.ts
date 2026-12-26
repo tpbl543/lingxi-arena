@@ -1,3 +1,4 @@
+import { validSelection, withSelection } from '../../../shared/traits';
 import { levelOf } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, GamePass, Launch, Settlement } from '../../../shared/cloud';
 import { arenas } from '../../../shared/maps';
@@ -6,11 +7,19 @@ import { valid, power, type RoomLink, type Seat } from '../../../shared/room';
 import { BattleRoom } from '../rooms/host';
 import { calculate } from './calculate';
 
+function validLoadouts(rows: NonNullable<CloudPlayer['loadouts']>) {
+  return !!rows && typeof rows === 'object' && !Array.isArray(rows) &&
+    Object.entries(rows).every(([key, row]) => String(+key) === key && power(+key) &&
+      validSelection(row) && row.skin !== undefined && row.trait !== undefined &&
+      (row.expires === undefined || Number.isSafeInteger(row.expires)));
+}
+
 function playerValid(player: CloudPlayer) {
   return (
     Number.isSafeInteger(player.id) &&
     player.id > 0 &&
     typeof player.name === 'string' &&
+    (player.loadouts === undefined || validLoadouts(player.loadouts)) &&
     Array.isArray(player.mastery)
   );
 }
@@ -80,7 +89,8 @@ export class Instance extends BattleRoom {
         mastery: levelOf(row?.xp ?? 0),
         points: profile.points,
         feat: !!row?.feat,
-        look: profile.look,
+        // A mid-round substitute inherits the original AI slot exactly.
+        look: withSelection(profile.look, this.started ? undefined : profile.loadouts?.[p], Date.now()),
         crystals: profile.crystals,
       };
     };
@@ -92,6 +102,11 @@ export class Instance extends BattleRoom {
     };
   }
   private nextScore: () => void;
+
+  updateLoadouts(id: number, rows: NonNullable<CloudPlayer['loadouts']>) {
+    const profile = this.profiles.get(id);
+    if (profile && !this.started && validLoadouts(rows)) profile.loadouts = rows;
+  }
 
   member(id: number) {
     return [...this.members.values()].find((s) => s.playerId === id);

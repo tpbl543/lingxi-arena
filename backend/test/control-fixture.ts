@@ -69,6 +69,9 @@ export async function localControl() {
     if (req.url === '/internal/heartbeat') {
       beats.push(body);
       res.end(JSON.stringify({ kick: [], origins: [origin] }));
+    } else if (req.url === '/internal/loadouts') {
+      assert.ok(Number.isSafeInteger(body) && body > 0);
+      res.end('{}');
     } else if (req.url === '/internal/redeem') {
       const pass = passes.get(body.ticket);
       passes.delete(body.ticket);

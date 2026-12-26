@@ -1,3 +1,5 @@
+import { withSelection } from '../../../shared/traits';
+import { loadouts } from '../profile/collection';
 import type { DurableObjectState, WebSocket } from '@cloudflare/workers-types';
 import { validName } from '../../../shared/accounts';
 import type { CloudPlayer, GameHeartbeat, GamePass, Launch } from '../../../shared/cloud';
@@ -522,8 +524,12 @@ export class Lobby {
           if (r.config.seats.some((s) => s?.p === cmd.p))
             return send(ws, { type: 'taken', message: '该能力已被选择，请另选一个。' });
           pick.p = cmd.p;
-        } else if (cmd.type === 'lock' && pick.p !== null) pick.locked = true;
-        else if (cmd.type === 'swap') swap(r, sender);
+          pick.look = sender.player.look;
+        } else if (cmd.type === 'lock' && pick.p !== null) {
+          sender.player.loadouts = await loadouts(this.env.DB, sender.player.id);
+          pick.look = withSelection(sender.player.look, sender.player.loadouts[pick.p], Date.now());
+          pick.locked = true;
+        } else if (cmd.type === 'swap') swap(r, sender);
         else return;
         this.roster(r);
       } catch {

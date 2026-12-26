@@ -1,6 +1,6 @@
 import { rules } from '../../shared/simulation/version';
 import assert from 'node:assert/strict';
-import { opening } from '../../shared/festival';
+import { emptyPrize, type MailPage } from '../../shared/rewards';
 import type { Settlement } from '../../shared/cloud';
 
 export async function testAdmin(endpoint: string, admin: string, secret: string) {
@@ -211,10 +211,10 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   await call('/internal/settle', result, 403);
   await call('/internal/settle', { ...result, mode: 'spy' }, 400, secret);
   await Promise.all([1, 2].map(() => call('/internal/settle', result, 200, secret)));
-  if (played >= opening) {
+   {
     const wallet = await call(path);
-    assert.equal(wallet.coins, 45);
-    assert.equal(wallet.diamonds, 9);
+    assert.equal(wallet.coins, 38);
+    assert.equal(wallet.diamonds, 5);
   }
   const payouts = api + 'players/wallet';
   const people = (await call(api + 'players')).players.slice(0,2).map(({id,name}:{id:number;name:string}) => ({id,name}));
@@ -265,7 +265,62 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   late.rows.shift();
   late.details.shift();
   await settle({ ...late, duel }, 400);
+  const rewardsPath = api + 'rewards';
+  await call(rewardsPath, undefined, 401, secret);
+  const origin = (await call(api + 'origins')).origins[0];
+  async function mail(action = 'mail', id?: number, status = 200): Promise<MailPage> {
+    const reply = await fetch(endpoint + '/profile', {
+      method: 'POST', headers: { origin },
+      body: JSON.stringify({ name: '测试账号', key: 'b'.repeat(64), action, id }),
+    });
+    assert.equal(reply.status,status);
+    return reply.json();
+  }
+  const initialMail = await mail();
+  assert.equal(initialMail.unread,2);
+  assert.deepEqual(initialMail.events,[]);
+  assert.deepEqual(initialMail.messages.map(m => [m.coins,m.coinsAfter,m.diamondsAfter]),[[11,49,10],[25,25,4]]);
+  assert.equal((await mail('mail',initialMail.messages[0].id)).unread,0);
+  const prize = { ...emptyPrize(), coins:15, fragments:2, power:0, skin:1 };
+  const delivery = { ids:[2], prize, reason:'活动回信', note:'内部说明', request:crypto.randomUUID() };
+  await call(rewardsPath,{...delivery,action:'preview',prize:{...prize,skin:4}},400);
+  const preview = await call(rewardsPath,{...delivery,action:'preview'});
+  assert.equal(preview.recipients,1);
+  const send = {...delivery,action:'send',confirmSkin:true,fingerprint:preview.fingerprint};
+  await call(rewardsPath,{...send,ids:[1,2]},409);
+  await Promise.all([1,2].map(()=>call(rewardsPath,send)));
+  const received = await mail();
+  assert.equal(received.unread,1);
+  assert.equal(received.messages[0].coinsAfter,64);
+  assert.equal(received.messages[0].skin,1);
+  assert.equal(received.messages[0].badge,0);
+  assert(!JSON.stringify(received).includes('内部说明'));
+  await call(rewardsPath,{...send,request:crypto.randomUUID()});
+  assert.equal((await mail()).messages[0].badge,1);
+  const start = Date.now()-55000;
+  const event = {
+    title:'一封回信', mode:'duel', games:1, wins:0, gifts:0, hero:2, stock:1,
+    starts:start, ends:start+1200000, deadline:start+2400000,
+    prize:{ ...emptyPrize(),power:2,skin:2,days:3,diamonds:2 },
+  };
+  const publish = { action:'publish',request:crypto.randomUUID(),event,ids:[2] };
+  const eventId = (await call(rewardsPath,publish)).id;
+  assert.equal((await call(rewardsPath,publish)).id,eventId);
+  await mail('claimChallenge',eventId,409);
+  late.seconds = 45;
+  late.played = Date.now();
+  late.rows[0][1].played = late.played;
   await settle(late, 200);
+  const earned = (await mail()).events[0];
+  assert.deepEqual([earned.played,earned.reserved,earned.remaining],[1,1,0]);
+  await call(rewardsPath,{action:'pause',id:eventId,pause:true});
+  const claimed = await Promise.all([1,2].map(()=>mail('claimChallenge',eventId)));
+  for (const page of claimed) {
+    assert.equal(page.messages.filter(m=>m.reason===event.title).length,1);
+    assert.equal(page.messages[0].days,3);
+    assert.equal(page.messages[0].diamondsAfter,12);
+  }
+  assert.equal((await call(rewardsPath)).events[0].paid,1);
   const [archive] = (await call(api + 'history?q=' + late.uuid)).games;
   assert.equal(archive.participants, 2);
   assert.deepEqual(archive.members.map((m: { takeover: number; rank: number | null }) => [m.takeover, m.rank]), [

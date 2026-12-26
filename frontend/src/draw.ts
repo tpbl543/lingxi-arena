@@ -1,3 +1,4 @@
+import {motion,drawFighter,battleSkin,spriteFor,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
 import { markViewer } from './render/spectator-hud';
@@ -34,8 +35,8 @@ import {
   touchRect,
 } from '../../shared/battle.ts';
 import { undercover } from '../../shared/undercover.ts';
-import { paintPortrait, players, starCard } from './portraits.ts';
-import { finishStars, stage } from './render/mastery';
+import { paintPortrait, players, skinCard } from './portraits.ts';
+import { finishStars } from './render/mastery';
 import { windupSeconds, equipment } from '../../shared/tactics.ts';
 import { keyLabel, $, keyGroup } from './app.ts';
 import { POWERS, LEVELS } from '../../shared/powers.ts';
@@ -529,7 +530,7 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number) {
   }
   c.restore();
 }
-function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback, reduced: boolean) {
+function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback, reduced: boolean, previewAngle?:number) {
   const unit = f;
   const hunted = marked(b, f.id, b.me.team);
   if (hunted) prey(c, f);
@@ -555,11 +556,14 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   aura(c, f, t);
   c.save();
   c.scale(1, 0.45);
-  if (!basic(c)) circle(c, 0, 10, 29, '#070d2688');
+  const {id,tier}=battleSkin(b,unit);
+  const step=motion(b,unit,previewAngle);
+  const dressed=!basic(c)&&id>=0&&spriteFor(id,tier).naturalWidth>0;
+  if (!basic(c)&&!dressed) circle(c, 0, 10, 29, '#070d2688');
   c.restore();
   if (self || f.awake) {
     glow(c, 0, 0, 47, (f.awake ? LIME : color) + '77');
-    circle(c, 0, 0, 26 + Math.cos(t * 6) * 2, null, fr, 2);
+    if(!dressed) circle(c, 0, 0, 26 + Math.cos(t * 6) * 2, null, fr, 2);
   }
   if (f.regenTime) circle(c, 0, 0, 32, null, '#6fff84', 2);
   if (f.absorb || f.block || f.ghost || f.counter) {
@@ -571,7 +575,9 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   const moving = Math.hypot(f.vx, f.vy) > 1,
     wave = Math.sin(t * 16 + f.id) * (moving ? 5 : 0);
   if (basic(c)) {
-    figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark);
+    figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark,step.heading);
+  } else if(dressed){
+    drawFighter(c,f,t,id,tier,fr,moving,reduced,step);
   } else {
     circle(c, 0, -5, 24, INK, '#080b19', 3);
     circle(c, 0, -5, 23, null, self ? '#8fff98' : fr, 2);
@@ -597,8 +603,8 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       circle(c, 0, 0, 20);
       c.clip();
       const portrait = players.find(card => card.p === f.profile.p);
-      const legend = !basic(c) && stage(b,f) >= 10;
-      const skin = legend && portrait?.image ? starCard(portrait!) : undefined;
+      const legend = tier === 4;
+      const skin = tier && portrait?.image ? skinCard(portrait,tier) : undefined;
       if (portrait) paintPortrait(c, skin?.image.naturalWidth ? skin : portrait, -20, -20, 40, 40, true);
       c.restore();
       if (legend) {
@@ -674,7 +680,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       3,
     );
   }
-  const y = f.y - 39;
+  const y = f.y - (dressed ? 82 : 39);
   const tag = (self ? '▼ ' : mark ? (ally ? '◇ ' : '识破 · ') : '') + (b.teamGame ? f.level + ' · ' : '') + f.name;
   if (f.windup) {
     circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
@@ -777,14 +783,17 @@ function area(c: CanvasRenderingContext2D, z: Entity, t: number) {
   } else fieldTexture(c, z, t);
   c.restore();
 }
-function effect(c: CanvasRenderingContext2D, e: Entity, now: number) {
+function effect(c: CanvasRenderingContext2D, e: Entity, now: number, look?: ReturnType<typeof battleSkin>) {
   if (basic(c) && ['shards', 'text', 'burst'].includes(e.type)) return;
   const life = lifeLeft(e, now);
   if (life <= 0) return;
   const p = 1 - life / e.d;
   c.save();
   c.globalAlpha = 1 - p * p;
-  if (e.type === 'sigil') sigil(c, e, p);
+  if (e.type === 'sigil') {
+    const accent = look && castAccent(look.id, look.tier);
+    sigil(c, accent ? { ...e, color: accent } : e, p, look?.tier);
+  }
   if (e.type === 'rise') rise(c, e, p);
   if (e.type === 'elimination') elimination(c, e, p);
   if (e.type === 'impact' || e.type === 'heavy') strike(c, e, p);
@@ -1575,7 +1584,11 @@ class View {
       if (life > 0) spell(c, e, clamp(1 - life / e.d, 0, 1));
     }
     drawUtility(c, b);
-    for (const f of this.actors) actor(c, f, t, b, this.health, this.reduced.matches);
+    if (sight && preview < 0) drawSight(c,b,sight,s);
+    for (const f of this.actors) {
+      const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
+      actor(c, f, t, b, this.health, this.reduced.matches,heading);
+    }
     if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
       markViewer(c, this.viewer);
     for (const q of b.shots) comet(c, q);
@@ -1584,10 +1597,12 @@ class View {
         finishStars(c,b,e.x,e.y,clamp(1-lifeLeft(e,now)/e.d,0,1));
       if(!this.reduced.matches && (e.type==='sigil'||e.type==='perfect'||e.type==='elimination'||e.type==='reversal'))
         solstice(c,e,clamp(1-lifeLeft(e,now)/e.d,0,1),outfit(b,e.attacker??(e.personal?b.me.id:-1))?.crystals);
-      effect(c, e, now);
+      const caster = e.type === 'sigil' && !basic(c) && !this.reduced.matches
+        ? this.actors.find(f => f.id === e.subject) : undefined;
+      effect(c, e, now, caster && battleSkin(b, caster));
     }
     if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
-    else if (sight && preview < 0) drawSight(c, b, sight, s);
+
     c.restore();
     if (!b.pauseRound && !b.me.dead && (b.me.flash || distance(b.me, CENTER) > b.radius)) {
       if (basic(c)) {

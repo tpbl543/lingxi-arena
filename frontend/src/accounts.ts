@@ -1,3 +1,4 @@
+import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
 import { loadControls } from './control-profile';
@@ -783,6 +784,15 @@ function profiles() {
     menu,
     restore,
     loggedIn: () => !!user,
+    accountName:()=>user?.name,
+    async collection(collection?: CollectionCommand):Promise<CollectionPage>{
+      if(!user)throw Error('请先登录');
+      return call(user,'collection',{collection});
+    },
+    async mail(action:'mail'|'claimChallenge', data:{id?:number;cursor?:number}){
+      if(!user)throw Error('请先登录');
+      return call(user,action,data);
+    },
     reportGame: tracker.update,
     station(p:number,play:()=>void,auto=false) {
       const current=user;
@@ -813,6 +823,8 @@ function profiles() {
           (level > previous ? '升级！' : '') + titleOf(level) + ' Lv.' + level + '　熟练度 +' + last.xp,
           reward && '解锁' + reward[2],
           data.income && '+'+data.income.coins+' 金币　+'+data.income.diamonds+' 钻石　✧ '+data.income.points+' 结晶',
+          data.income?.details && earningBreakdown(data.income.details),
+          !data.income && '本局未达到有效对局奖励条件',
           last.feat && !old?.feat ? '解锁成就 · ' + feats[power][0] : '',
         ].filter(Boolean).join('　·　');
       } catch { panel.textContent = '结算同步暂不可用，可稍后在「个人战绩」查看。'; }
@@ -915,3 +927,8 @@ function profiles() {
 let gameProfiles=profiles();
 void configReady.then(()=>{gameProfiles=profiles()});
 export { gameProfiles };
+
+function earningBreakdown(d:import('../../shared/collection').EarningDetail){
+  return '基础 '+d.base+'　胜利 +'+d.win+'　奖牌 +'+d.medal+'　送达 +'+d.delivery+'　首局 +'+d.first+
+    '　签到 +'+d.signPercent+'%　外观 +'+d.skinPercent+'%　上限扣减 '+d.capped+'　今日剩余 '+(100-d.dailyCoins);
+}

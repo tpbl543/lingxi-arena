@@ -25,6 +25,7 @@
           <button data-tab="monitor">服务器监控</button>
           <button data-tab="history">历史对局</button>
           <button data-tab="players">账号管理</button>
+          <button data-tab="deliveryAdmin">发奖与挑战</button>
           <button data-tab="publications">内容管理</button>
           <button data-tab="suggestions">玩家建议</button>
           <button data-tab="stats">统计信息</button>
@@ -109,6 +110,65 @@
             <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
             <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
           </details>
+        </section>
+        <section id="deliveryAdmin" hidden>
+          <div class="bar"><h1>发奖与限时挑战</h1><span></span><button id="refreshRewards">刷新</button></div>
+          <article>
+            <form id="rewardEditor" autocomplete="off">
+              <div class="bar">
+                <label>操作<select name="type"><option value="grant">直接发放</option><option value="event">限时挑战</option></select></label>
+                <label>接收范围<select name="scope"><option value="ids">指定账号</option><option value="all">全部启用账号</option></select></label>
+                <label class="grow">账号编号，多个用空格隔开<input name="ids" placeholder="例如 12 25 39，最多 500 人"></label>
+                <label id="templates" hidden>活动模板<select name="template"><option>雪夜运送</option><option>一封回信</option><option>限时纪念</option></select></label>
+              </div>
+              <div id="challengeRules" hidden>
+                <div class="bar">
+                  <label>活动名称<input name="title" maxlength="60"></label>
+                  <label>开始（北京）<input type="datetime-local" name="starts"></label>
+                  <label>截止（北京）<input type="datetime-local" name="ends"></label>
+                  <label>领取截止（北京）<input type="datetime-local" name="deadline"></label>
+                </div>
+                <div class="bar">
+                  <label>玩法<select name="mode"><option value="">任意有效对局</option></select></label>
+                  <label>要求角色<select name="hero"><option value="">不限</option></select></label>
+                  <label>完成场次<input type="number" name="games" min="0" max="10000"></label>
+                  <label>获胜场次<input type="number" name="wins" min="0" max="10000"></label>
+                  <label>送回枚数<input type="number" name="gifts" min="0" max="100000"></label>
+                  <label>奖励名额<input type="number" name="stock" min="1" max="1000000"></label>
+                </div>
+                <small>全部条件都需满足，填 0 表示不限。仅统计活动期间新开局并完赛的有效对局，每账号一次。达标时锁定名额，暂停期间停止累计。</small>
+              </div>
+              <div class="bar">
+                <label>每人金币<input name="coins" type="number" min="0" max="100000000"></label>
+                <label>每人钻石<input name="diamonds" type="number" min="0" max="100000000"></label>
+                <label>每人碎片<input name="fragments" type="number" min="0" max="1000000"></label>
+                <label>奖励角色<select name="power"></select></label>
+                <label>奖励皮肤<select name="skin"></select></label>
+                <label>体验天数，永久填 0<input type="number" name="days" min="0" max="30" value="0"></label>
+              </div>
+              <div id="grantReason" class="bar">
+                <label class="grow">公开原因<input name="reason" maxlength="120" placeholder="将随奖励一同展示给玩家"></label>
+                <label class="grow">内部备注<input name="note" maxlength="240"></label>
+                <label>关联补发的原收件编号<input name="correction" type="number" min="1"></label>
+              </div>
+              <div class="bar">
+                <button class="primary" type="submit">预览并确认</button>
+                <button type="button" id="retryReward" hidden>重试同一笔</button>
+                <output role="status"></output>
+              </div>
+            </form>
+          </article>
+          <h2>限时挑战</h2>
+          <div class="scroll"><table>
+            <thead><tr><th>编号与名称</th><th>条件</th><th>奖励</th><th>开始 / 截止 / 领取截止</th><th>已领 / 预留 / 限额</th><th>操作</th></tr></thead>
+            <tbody id="rewardEvents"></tbody>
+          </table></div>
+          <h2>到账明细</h2>
+          <div class="scroll"><table>
+            <thead><tr><th>收件编号 / 时间</th><th>账号</th><th>到账</th><th>公开原因</th><th>经办 / 内部备注</th><th>批次或活动</th></tr></thead>
+            <tbody id="rewardLog"></tbody>
+          </table></div>
+          <button id="moreRewards" hidden>加载更早记录</button>
         </section>
         <section id="publications" hidden>
           <div class="bar">

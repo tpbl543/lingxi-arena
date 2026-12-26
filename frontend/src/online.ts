@@ -1,3 +1,6 @@
+import { equipped } from './loadout';
+import { skinFor, traitText } from '../../shared/skins';
+import { selectedTrait } from '../../shared/traits';
 import { validName } from '../../shared/accounts';
 import { dress } from './render/mastery';
 import { portrait, updateLineup } from './render/lineup';
@@ -6,7 +9,7 @@ import './draft.css';
 import { readPack } from '../../shared/beasts.ts';
 import { readDoubles } from '../../shared/doubles.ts';
 import { POWERS, LEVELS } from '../../shared/powers.ts';
-import { players, fillCanvas, cardLabel as abilityLabel } from './portraits.ts';
+import { players, fillCanvas, skinCard, cardLabel as abilityLabel } from './portraits.ts';
 import {
   format,
   setState,
@@ -622,7 +625,12 @@ function pickInRoom(p: number) {
   if (room?.ready && !room.active) room.server.send({ type: 'pick', p });
 }
 function lockRole() {
-  if (room?.ready && !room.active) room.server.send({ type:'lock' });
+  if (!room?.ready || room.active) return;
+  const power = room.config?.seats[room.slot]?.p;
+  if (power == null) return;
+  const {skin, trait} = equipped(power);
+  // Only manual RTC accepts the peer's selection. Server rooms read their own signed-in profile.
+  room.server.send(room.direct ? {type:'lock', loadout:{skin,trait}} : {type:'lock'});
 }
 
 function showLiveChoices(r: ClientRoom, available: (number|null)[], remaining: number) {
@@ -672,6 +680,7 @@ function buildPicker(r: ClientRoom) {
       '<div class="roomFooter"><div><strong id="myPick"></strong><div id="netStatus" role="status"></div></div>' +
       (r.quick ? button('back', '取消匹配', 'secondary') :
         r.slot !== 0 && !['solo','spy','duel'].includes(conf.mode) ? button('switchTeam','切换阵营','secondary') : '') +
+      '<button type="button" id="draftWardrobe">换装</button>' +
       button('lockRole','锁定角色') +
       '</div></div>',
   );
@@ -688,7 +697,7 @@ function buildPicker(r: ClientRoom) {
     const img = document.createElement('canvas');
     img.width = 256;
     img.height = 190;
-    fillCanvas(img, card, true);
+    fillCanvas(img, skinCard(card, equipped(p).skin), true);
     const name = document.createElement('span');
     name.textContent = card.alias;
     const ability = document.createElement('span');
@@ -736,14 +745,17 @@ function showSeats() {
   });
   const preview = $('#pickPreview');
   const card = players.find(c=>c.p===(mine ?? selected));
-  if (card && preview.dataset.id !== String(card.p)) {
-    preview.dataset.id = String(card.p);
+  const own = conf.seats[r.slot]!;
+  const outfit = (own.locked && own.look) || equipped(mine ?? selected);
+  const previewKey = card?.p + '/' + outfit.skin + '/' + outfit.trait;
+  if (card && preview.dataset.id !== previewKey) {
+    preview.dataset.id = previewKey;
     preview.style.setProperty('--hero',card.color);
     preview.innerHTML = `<canvas width="460" height="460"></canvas><div><h3></h3>
       ${rosterStats(card.p,conf.mode)}<div class="pickedSkills">${POWERS[card.p].skills.map(([n,d],i)=>
         `<span title="${d}"><kbd>${keyLabel('qer'[i])}</kbd> ${n}</span>`).join('')}</div></div>`;
     preview.querySelector('h3')!.textContent = card.alias+' · '+card.ability;
-    fillCanvas(preview.querySelector('canvas')!,card);
+    fillCanvas(preview.querySelector('canvas')!,skinCard(card,outfit.skin));
   }
   for (const btn of modal.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
     const owner = conf.seats.findIndex((s) => s?.p === Number(btn.dataset.pick));
@@ -758,6 +770,14 @@ function showSeats() {
     '　' +
     (mine === null ? '请选择角色' : abilityLabel(mine) + ' · ' + baseHealth(mine, conf.mode) + ' HP');
   const locked = !!conf.seats[r.slot]?.locked;
+  const wardrobe = document.querySelector<HTMLButtonElement>('#draftWardrobe')!;
+  wardrobe.dataset.power = String(mine ?? selected);
+  wardrobe.disabled = locked;
+  const slot = selectedTrait(outfit);
+  if (mine !== null && slot !== undefined) {
+    const trait = skinFor(mine, slot + 1)?.trait;
+    if (trait) $('#myPick').textContent += ' · ' + trait + ' ' + traitText[trait];
+  }
   const lock = $('[data-action=lockRole]');
   lock.disabled = mine === null || locked;
   lock.textContent = locked ? '✓ 已锁定' : '锁定角色';
@@ -766,6 +786,14 @@ function showSeats() {
   if (conf.opponent && count < 2) $('#netStatus').textContent = '等待 ' + conf.opponent + ' 在「个人战绩」中应战。';
   const swap = $('[data-action=switchTeam]');
   if (swap) swap.disabled = locked || !conf.seats.some((s, i) => !s && team(i) !== team(r.slot));
+}
+export function refreshDraft() {
+  if (!room?.ready || room.active || !$('#castPicks')) return;
+  for (const card of players) {
+    const image = document.querySelector<HTMLCanvasElement>('[data-pick="' + card.p + '"] canvas');
+    if (image) fillCanvas(image, skinCard(card, equipped(card.p).skin), true);
+  }
+  showSeats();
 }
 function switchTeam() {
   if (room && room.slot !== 0 && !room.active) room.server.send({ type: 'swap' });

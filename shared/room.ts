@@ -1,3 +1,5 @@
+import { plain } from './festival.ts';
+import { validSelection, withSelection } from './traits.ts';
 import {heldInput,inputTimeoutMs,mergeInput} from './input.ts';
 import { Delivery, type RoomLink, type RoomMetrics } from './lockstep/delivery.ts';
 import { batchSteps } from './lockstep/schedule.ts';
@@ -304,6 +306,11 @@ export class ArenaRoom {
     const draft = this.config.seats[s.slot];
     if (!draft || draft.locked || !s.ws || now >= s.lockUntil) return;
     if (m.type === 'lock' && draft.p !== null) {
+      if (!this.dedicated) {
+        if (m.loadout !== undefined && !validSelection(m.loadout)) return;
+        const { skin, trait } = m.loadout ?? {};
+        draft.look = withSelection(draft.look ?? plain(), { skin, trait });
+      }
       draft.locked = true;
       this.roster(now);
       return;

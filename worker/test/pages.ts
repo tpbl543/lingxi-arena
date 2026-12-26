@@ -18,6 +18,8 @@ export async function testPages() {
     assert.equal(incoming.pop(), request);
   }
   assert.equal(await (await pages.fetch(new Request(base), env)).text(), 'game');
+  assert.equal(await (await pages.fetch(new Request(base+'/looks/32.webp'), env)).text(), 'game');
+  assert.equal((await pages.fetch(new Request(base+'/looks/secret.json'), env)).status, 404);
   for (const url of [base + '/internal/settle', base + '/unknown', 'https://preview.pages.dev/profile']) {
     assert.equal((await pages.fetch(new Request(url), env)).status, 404);
   }

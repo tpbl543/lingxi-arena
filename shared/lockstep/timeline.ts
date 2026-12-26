@@ -1,3 +1,5 @@
+import { plain } from '../festival.ts';
+import { withSelection, validSelection } from '../traits.ts';
 import { batchSteps, checkpointSteps, schedule } from './schedule.ts';
 import { shoppingSeconds, type Battle } from '../battle.ts';
 import { capacity, type Config } from '../protocol.ts';
@@ -44,7 +46,11 @@ export class Timeline {
       online: true,
       firstSide: config.firstSide,
       rotation: config.rotation,
-      seats: config.seats.map((s) => (s ? { p: s.p } : null)),
+      seats: config.seats.map((s) => (s ? {
+        p: s.p,
+        // Do not expose names or account cosmetics in the simulation header.
+        look: s.look?.trait != null || s.look?.skin ? withSelection(plain(), s.look) : undefined,
+      } : null)),
     };
     this.initial = config.seats.reduce((m, s, i) => (s && !s.away ? m | (1 << i) : m), 0);
     this.commands = new Commands(this.initial);
@@ -142,7 +148,7 @@ export class Replica {
       !Array.isArray(config.seats) ||
       config.seats.length !== capacity(config) ||
       !config.seats[0] ||
-      config.seats.some((s) => s !== null && (s.p == null || !power(s.p))) ||
+      config.seats.some((s) => s !== null && (s.p == null || !power(s.p) || (s.look !== undefined && !validSelection(s.look)))) ||
       !Number.isInteger(mask) ||
       mask < 0 ||
       mask >= 1 << config.seats.length ||

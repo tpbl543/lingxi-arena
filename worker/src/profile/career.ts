@@ -1,3 +1,6 @@
+import { seasonAt } from './attendance';
+import { loadouts } from './collection';
+import type { EarningDetail } from '../../../shared/collection';
 import { crystals } from '../../../shared/festival';
 import { progress, costume } from './festival';
 import type { Career, Mastery, Rival, Season } from '../../../shared/career.ts';
@@ -18,10 +21,7 @@ export async function duelScore(db: D1Database, first: number, second: number): 
   return { wins: first < second ? [r.won, r.lost] : [r.lost, r.won], draws: r.draws };
 }
 
-export function seasonAt(time: number) {
-  const date = new Date(time + 8 * 3600000);
-  return date.getUTCFullYear() + ' · S' + (1 + Math.floor(date.getUTCMonth() / 3));
-}
+export { seasonAt } from './attendance';
 
 const xp = '(10 + 4*m.won + 2*m.mvp)';
 export const masteryTotals =
@@ -148,7 +148,10 @@ export async function rewards(db: D1Database, id: number, now: number) {
       coins: number;
       diamonds: number;
     }>());
-  const income = earned ? { ...earned, points: crystals(await progress(db, id)) } : undefined;
+  const details = last && earned && await query(db,
+    'SELECT base,win,medal,delivery,first,signPercent,skinPercent,carryIn,carryOut,capped,dailyCoins FROM journey_details WHERE player=? AND uuid=?',
+    id, last.uuid).first<EarningDetail>();
+  const income = earned ? { ...earned, points: crystals(await progress(db, id)), details: details ?? undefined } : undefined;
 
   return { current, heroes: await mastery(db, id), last, income };
 }
@@ -196,6 +199,6 @@ export async function playerInfo(db: D1Database, id: number): Promise<CloudPlaye
     now,
   ).first<{ name: string; points: number }>();
   if (!row) return;
-  const [look, stats, heroes] = await Promise.all([costume(db, id), progress(db, id), mastery(db, id)]);
-  return { id, ...row, look, crystals: crystals(stats), mastery: heroes };
+  const [look, stats, heroes, gear] = await Promise.all([costume(db, id), progress(db, id), mastery(db, id), loadouts(db, id, now)]);
+  return { id, ...row, look, loadouts: gear, crystals: crystals(stats), mastery: heroes };
 }

@@ -1,3 +1,4 @@
+import { rewardsPanel } from './rewards';
 import { monitorPanel } from './monitor';
 import { historyPanel } from './history';
 import { renderTraffic, renderRates } from './traffic';
@@ -348,6 +349,7 @@ async function stats() {
 }
 input('hours').onchange = () => run(stats);
 const publications = publicationPanel(request, run);
+const rewards = rewardsPanel(request, run);
 const suggestions = suggestionPanel(request, run);
 async function audit() {
   const v = ++version;
@@ -434,6 +436,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
       if (tab === 'monitor') return run(monitor);
       if (tab === 'history') return run(history);
       if (tab === 'publications') return run(publications);
+      if (tab === 'deliveryAdmin') return run(rewards);
       if (tab === 'suggestions') return run(suggestions);
       run(() =>
         tab === 'rooms'

@@ -17,7 +17,7 @@ export default {
       return env.CONTROL.fetch(request);
     }
     if ((request.method === 'GET' || request.method === 'HEAD') &&
-        (path === '/' || path === '/index.html' || path === '/config.json')) {
+        (path === '/' || path === '/index.html' || path === '/config.json' || /^\/looks\/([0-9]+\.webp|a[0-9]+-[0-4]\.jpg)$/.test(path))) {
       return env.ASSETS.fetch(request);
     }
     return new Response(null, { status: 404 });

@@ -45,20 +45,25 @@ export async function progress(db: D1Database, id: number) {
   ]);
   return { ...stats.results[0], ...pairs.results[0] } as Stats;
 }
-const funds = `SELECT total(coins) coins, total(diamonds) diamonds FROM (
+export const funds = `SELECT total(coins) coins, total(diamonds) diamonds FROM (
   SELECT coins, diamonds FROM journeys WHERE player=?
   UNION ALL SELECT coins, diamonds FROM wallet_grants WHERE player=?
+  UNION ALL SELECT coins, diamonds FROM collection_ledger WHERE player=?
   UNION ALL SELECT -coins, -diamonds FROM purchases WHERE player=?
 )`;
 export async function balance(db: D1Database, id: number) {
-  return (await query(db, funds, id, id, id).first<Pick<Wallet, 'coins' | 'diamonds'>>())!;
+  return (await query(db, funds, id, id, id, id).first<Pick<Wallet, 'coins' | 'diamonds'>>())!;
 }
 export async function festival(db: D1Database, id: number, now: number): Promise<FestivalPage> {
-  const [stats, look, wallet, owned, year, power, peak, rival] = await Promise.all([
+  const [stats, look, wallet, owned, milestones, year, power, peak, rival] = await Promise.all([
     progress(db, id),
     costume(db, id),
     balance(db, id),
     many<{ item: number }>(db, 'SELECT item FROM purchases WHERE player=?', id),
+    many<{ days: number }>(db,
+      "SELECT CAST(substr(source,11) AS INTEGER) days FROM collection_ledger WHERE player=? AND source GLOB 'milestone:*'",
+      id,
+    ),
     query(
       db,
       `SELECT total(games) games,total(kills) kills,total(mvp) mvp
@@ -93,6 +98,7 @@ export async function festival(db: D1Database, id: number, now: number): Promise
     stats,
     ...wallet,
     owned: owned.map((i) => i.item),
+    milestones: milestones.map(m => m.days),
     year: { ...year!, power: power ?? undefined, peak: peak!, wins: 0, losses: 0, ...rival },
   };
 }
@@ -110,6 +116,7 @@ export async function wardrobe(db: D1Database, id: number, now: number, item?: n
       now,
       coins,
       diamonds,
+      id,
       id,
       id,
       id,

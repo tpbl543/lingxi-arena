@@ -13,9 +13,9 @@ export function marker(c: Brush, x: number, y: number, r: number, self: boolean,
   }
 }
 
-export function figure(c: Brush, f: Fighter, self: boolean, ally: boolean, marked: boolean) {
+export function figure(c: Brush, f: Fighter, self: boolean, ally: boolean, marked: boolean, heading=f.angle) {
   c.save();
-  c.rotate(f.angle);
+  c.rotate(heading);
   marker(c, 0, 0, 19, self, ally);
   path(c, [23, -5, 34, 0, 23, 5], WHITE);
   if (f.attack > 0.23) circle(c, 39, 0, 2, WHITE);

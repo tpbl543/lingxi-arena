@@ -53,7 +53,7 @@ export function calculate(
     const rank = game.teamGame ? (game.winner === f.team ? 1 : 2) : f.rank;
     const journey =
       f.human && seconds >= 45 && (f.total > 0 || f.delivered)
-        ? { gifts: f.delivered ?? 0, dodges: f.dodges ?? 0, reversals: f.reversals ?? 0 }
+        ? { ...(f.skin ? { skin: f.skin } : {}), gifts: f.delivered ?? 0, dodges: f.dodges ?? 0, reversals: f.reversals ?? 0 }
         : undefined;
     details.set(id, {
       journey,

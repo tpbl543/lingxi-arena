@@ -94,7 +94,9 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 0025 对应版本还调整了观战快进，联机规则升级到 **8**。等旧局结束后，在同一维护窗口更新 Worker、家庭游戏服和 Pages，提示仍使用旧版的玩家刷新页面。网页更新后再启用 T0 或 T1。新游戏服产生的网络记录可关联到具体对局，历史匿名计量数据无法补齐此关联。
 
-从 0025 升级时，先应用 [0026 私人通知与建议回复](../worker/migrations/0026_personal_notifications.sql)，再更新 Worker 和 Pages。新增的 `personal_notifications` 表按收件账号保存通知与已读状态。建议回复直接关联原建议，旧建议无需回填，管理台代录且无关联玩家的建议仍保留原状。此项更新无需调整家庭游戏服。数据库备份含私人消息，按账号数据保护。
+从 0025 升级时，先应用 [0026 角色收藏](../worker/migrations/0026_collection.sql)、[0027 奖励收件箱](../worker/migrations/0027_reward_mail.sql) 和下述 0028。角色收藏启用第 **9** 版联机规则。按[联合升级步骤](deployment.md#从-0024-升级角色收藏)确认停局、备份和静态资源，在同一维护窗口更新 Worker、家庭游戏服和 Pages。
+
+从 0027 升级时，先应用 [0028 私人通知与建议回复](../worker/migrations/0028_personal_notifications.sql)，再更新 Worker 和 Pages。新增的 `personal_notifications` 表按收件账号保存通知与已读状态。建议回复直接关联原建议，旧建议无需回填，管理台代录且无关联玩家的建议仍保留原状。此项更新无需调整家庭游戏服。数据库备份含私人消息，按账号数据保护。
 
 ```sh
 npx wrangler d1 migrations apply DB --config "$cfg" --remote
@@ -168,7 +170,7 @@ curl -i https://13xd40rk12307.vicp.fun/healthz
 1. 先通过同版本测试页的「设置 → 高级设置」手动指定 Worker 来源，确保测试页来源已获允许。验证注册、重新登录、创建房间和加入。若导入了旧账号，验证旧密码必须用下述可信静态配置。
 2. 在浏览器网络面板确认等待阶段连接 Worker 的 `/rooms`，常驻服开战后切到花生壳的 `/rooms`。验证重连、战斗、对局归档和正式战绩各写入一次。另试一局辅助直连，确认交换信令后由房主主持。
 3. 确认可切换后，修改 [frontend/public/config.json](../frontend/public/config.json) 为 `{"backend":"https://lingxi-control.example.workers.dev"}`，换成真实来源。**仅导入旧账号时**增加 `credentialOrigin`，写原账号服务的 HTTPS 来源以保持原密码派生。切勿把密钥放入这个公开文件。构建时会把默认入口和账号迁移来源写入 HTML。仅更新线上 `config.json` 不会改变新版网页的默认值。
-4. 在根目录执行 `npm run build`、`npm test` 和 `npm run smoke`。核对 `gh-pages/config.json` 和 `gh-pages/index.html`，按[GitHub Pages 发布流程](GITHUB.md)上线。推送包含 `gh-pages/**` 的改动到 main 会触发工作流。上线后用新浏览器配置或恢复默认服务器复测，避免手动地址掩盖默认配置错误。
+4. 在根目录执行 `npm run build`、`npm test` 和 `npm run smoke`。核对 `gh-pages/config.json`、`gh-pages/index.html` 和 `gh-pages/looks/`，按[GitHub Pages 发布流程](GITHUB.md)上线。推送包含 `gh-pages/**` 的改动到 main 会触发工作流。上线后用新浏览器配置或恢复默认服务器复测，避免手动地址掩盖默认配置错误。
 
 ## 常见故障与回退
 

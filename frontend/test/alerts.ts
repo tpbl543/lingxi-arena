@@ -74,6 +74,19 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.keyboard.press('Escape');
   await publish(urgent, now);
   await publish(deferred, later);
+  // The wardrobe is a separate modal. T1 should wait until it closes.
+  await page.click('#openLooks');
+  await page.locator('#closet[open]').waitFor();
+  const refresh = received();
+  const afterCloset = { ...deferred, title: '试穿结束后查看' };
+  const pending = await publish(afterCloset);
+  await refresh;
+  await page.waitForTimeout(750);
+  assert.equal(await notice.count(), 0);
+  await page.keyboard.press('Escape');
+  await notice.locator('h2', { hasText: afterCloset.title }).waitFor();
+  await publish(afterCloset, pending);
+  await notice.waitFor({ state: 'hidden' });
   await page.close();
   assert.deepEqual(errors, []);
 }

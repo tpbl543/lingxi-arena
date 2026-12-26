@@ -1,6 +1,6 @@
 import type { Battle } from '../../../shared/battle';
 import type { Config } from '../../../shared/protocol';
-import { players, fillCanvas } from '../portraits';
+import { players, skinCard, fillCanvas } from '../portraits';
 import { modeTitle } from '../lobby';
 import './lineup.css';
 import { frameArt, tint as applyInk } from './regalia';
@@ -17,7 +17,7 @@ export function portrait(p: number | null, name: string, color?: string, look?: 
   face.style.setProperty('--side', color || card?.color || '#a6acbf');
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 160;
-  if (card) fillCanvas(canvas, card, true);
+  if (card) fillCanvas(canvas, skinCard(card,look?.skin), true);
   const label = document.createElement('span');
   label.textContent = name;
   face.title = [name, card?.alias].filter(Boolean).join(' · ');
@@ -95,7 +95,7 @@ function build(b: Battle, config?: Config) {
     const tint = versus ? colors[f.team] : card?.color;
     const face = portrait(f.p, name, tint, costume?.look);
     const level = b.caseFile ? 1 : stage(b, f);
-    trim(face, level, f.p, card?.color || f.color);
+    trim(face, level, f.p, card?.color || f.color,b.caseFile?0:f.skin??0);
     face.classList.toggle('mine', f === b.me && !spectating);
     if (versus && bar.lastElementChild && bar.lastElementChild.getAttribute('data-team') !== String(f.team))
       face.classList.add('newSide');
@@ -112,7 +112,7 @@ function build(b: Battle, config?: Config) {
       banner.append(marker);
     }
     if ((costume?.crystals ?? 0) >= 420) banner.classList.add('starArrival');
-    trim(banner, level, f.p, card?.color || f.color);
+    trim(banner, level, f.p, card?.color || f.color,b.caseFile?0:f.skin??0);
     const caption = document.createElement('small');
     caption.className = 'heroName';
     caption.textContent = card?.alias || card?.ability || f.name;

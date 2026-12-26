@@ -1,0 +1,32 @@
+#rewardInbox.unread { color:#ffdf83; border-color:#ffdf83 }
+#grantAlert {
+  position:fixed; inset:max(12px,env(safe-area-inset-top)) auto auto 50%; translate:-50%;
+  z-index:1100; width:max-content; max-width:86vw; height:auto; padding:11px 18px;
+  font:700 15px/1.5 system-ui,sans-serif; color:#ffe5a1; background:#141f3c;
+  border:1px solid #efcd84; border-radius:10px; box-shadow:0 5px 20px #0006;
+  cursor:pointer; white-space:normal; text-align:center;
+}
+#grantAlert.passive { pointer-events:none; font-size:12px; top:18%; opacity:.9; padding:5px 10px }
+#receiptBook {
+  box-sizing:border-box; width:min(530px,95vw); max-height:87svh; margin:auto;
+  padding:0 16px 16px; overflow:auto; touch-action:pan-y; overscroll-behavior:contain;
+  background:#101b33; color:#e6edff; border:1px solid #557196; border-radius:14px;
+  font:14px/1.55 system-ui,sans-serif; text-align:left;
+}
+#receiptBook::backdrop { background:#030a1bbe }
+#receiptBook header {
+  position:sticky; top:0; display:flex; align-items:center; justify-content:space-between;
+  padding:14px 0 10px; background:#101b33; font-size:21px; z-index:1;
+}
+#receiptBook :is(small,output) { display:block; color:#b0c2df; font:13px/1.5 system-ui,sans-serif }
+#receiptBook article { margin-top:12px; padding:14px; border-radius:10px; background:#1e3051; overflow-wrap:anywhere }
+#receiptBook .events article { border:1px solid #887956 }
+#receiptBook b { color:#ffda79 }
+#receiptBook :is(h3,p) { color:inherit; margin:4px 0; font:inherit }
+#receiptBook h3 { font-size:17px; font-weight:700 }
+#receiptBook button {
+  width:auto; height:auto; padding:7px 14px; cursor:pointer; background:#ffdc91; color:#121c36;
+  font:700 14px/1.5 system-ui,sans-serif; border:0; border-radius:6px; margin:0;
+}
+#receiptBook article button, #receiptBook .older { margin-top:10px }
+#receiptBook button:disabled { opacity:.6 }

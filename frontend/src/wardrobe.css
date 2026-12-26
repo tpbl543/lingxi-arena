@@ -1,0 +1,104 @@
+#skinWall{position:absolute;inset:0 0 0 42%;z-index:-1;overflow:hidden}
+#skinWall>img{width:100%;height:100%;object-fit:cover;object-position:50% 26%;mask-image:linear-gradient(to right,transparent,#000 30%)}
+#skinWall:after{position:absolute;content:'';inset:0;background:linear-gradient(0deg,#0a1126,transparent 45%,transparent 75%,#0a112695);pointer-events:none}
+#openLooks{position:absolute;right:8%;bottom:15%;display:grid;justify-items:end;text-shadow:0 2px 8px #000;gap:6px;z-index:1}
+#openLooks b{font:italic 900 clamp(28px,4vw,76px)/1.1 var(--headline);color:#fff}
+#openLooks small{font-weight:800;color:#ffeab1}
+#openLooks span,#signReminder{border-radius:6px;background:var(--lime);color:#0a1126;padding:9px 16px;font-weight:800;text-shadow:none}
+#signReminder{position:absolute;top:17%;right:8%;background:#101832ef;color:#ffdfa0;border:1px solid;padding:0;z-index:2}
+#signReminder button{padding:10px}
+#dailySign{color:var(--lime)}
+#rewardInbox{white-space:nowrap}
+#pickSkin{order:5;grid-column:1/-1;width:100%;min-width:0;pointer-events:auto;position:relative;z-index:4}
+.pickLabel{display:flex;justify-content:space-between;align-items:center;font:700 clamp(12px,1.1vw,17px) system-ui;color:#fff;margin-bottom:6px;text-shadow:0 1px 5px #05051c}
+.pickLabel small{color:var(--lime)}
+.skinChoices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#pickSkin button,#tierSelect button{position:relative;padding:0;overflow:hidden;height:clamp(46px,10svh,96px);border:1px solid #bbc6e079;border-radius:5px 10px 5px 5px;background:#111b38}
+.skinChoices img{width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+.skinChoices span{position:absolute;inset:auto 0 0;display:block;color:white;background:linear-gradient(transparent,#070921f2);font-size:clamp(11px,1.05vw,16px);font-weight:800;padding:14px 0 4px;text-shadow:0 1px 3px black}
+#pickSkin button[aria-pressed=true],#tierSelect button[aria-pressed=true]{border:2px solid var(--lime)}
+.skinChoices button[aria-pressed=true] span{color:var(--lime)}
+.skinChoices button[aria-pressed=true]:after{content:'✓';position:absolute;top:0;right:0;font:bold 12px system-ui;background:var(--lime);color:#10142b;padding:1px 5px;border-bottom-left-radius:8px}
+.costumeDialog{font:500 clamp(13px,1vw,17px)/1.45 system-ui,sans-serif;max-height:94svh;width:min(1150px,96vw);padding:16px;max-width:96vw;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 40% 45%,#303f62,#0c152c 70%);border:1px solid #7892cc80;pointer-events:auto}
+.costumeDialog :is(button,select){color:white;background:#0d182e;border:1px solid #b3d1ff55;border-radius:6px;font:700 1em system-ui;padding:7px 10px;cursor:pointer;min-width:0;width:auto}
+.costumeDialog :is(button,select):is(:hover,:focus-visible){border-color:#ffe2a4}
+.costumeDialog button:disabled{opacity:.64;cursor:default}
+.costumeDialog button[aria-pressed=true],.costumeDialog .wearNow{background:#ffdfa2;color:#121a31}
+.wardBar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.wardBar strong{font-size:1.45em;letter-spacing:.08em;margin-right:auto;color:#ffe2a4}
+.wardBar span{margin-inline:10px}
+.wardBody{display:grid;grid-template-columns:24% 42% 34%;align-items:center;background:#07143144;border-radius:10px;overflow:hidden;border:1px solid #eaf3ff29;margin-bottom:12px}
+.wardPrint{width:100%;object-fit:contain;max-height:52svh;background:#07102c}
+.wardModel{text-align:center;padding:8px;min-width:0}
+.wardModel canvas{display:block;position:static;transform:none;touch-action:none;cursor:crosshair;max-height:43svh;width:100%;height:auto;object-fit:contain}
+#poseSelect{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#poseSelect button{font-size:.91em;padding:5px 7px}
+.wardBody article{padding:14px 16px;min-width:0}
+.wardBody article :is(select,button){margin:4px 5px 0 0;max-width:100%}
+.wardBody article select{display:block;width:100%}
+.wardBody :is(b,small),.costumeDialog [role=status]{color:#ffdf9a}
+.wardBody h2{margin:4px 0 8px;font:900 clamp(23px,2.3vw,37px)/1.2 system-ui}
+.wardBody p:empty{display:none}
+.costumeDialog summary{cursor:pointer;padding-top:10px}
+.costumeDialog details :is(select,button){margin:6px 5px 0 0}
+#dailyDiary{width:min(680px,94vw);padding:22px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:.9em}
+.week b{border:1px solid #a1c4ff55;border-radius:8px;text-align:center;padding:10px 0}
+.week .lit{color:#ffdf9a;background:#f9c4671f}
+@media(prefers-reduced-motion:no-preference){.wardPrint.rare{animation:lookBreath 4s ease-in-out infinite alternate}@keyframes lookBreath{to{filter:brightness(1.15) saturate(1.13)}}}
+@media(min-width:701px) and (orientation:landscape){
+ #lobby.characterMode .poster{bottom:3svh;gap:1svh 1vw;grid-template-columns:minmax(0,1fr) 56%;width:46vw}
+ #lobby.characterMode #signature{font-size:1.55vw}
+ #lobby.characterMode #callSign{font-size:min(5vw,9vh)}
+ #lobby.characterMode #identity{gap:6px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #lobby:has(#skinWall) .modeMenu{--menu-width:51vw}
+ #lobby:has(#skinWall) #formats button{font-size:clamp(12px,1.9vw,18px);padding-inline:4%}
+ #lobby:has(#skinWall) .queueTypes button{font-size:12px}
+ #lobby.characterMode .poster #detail{font-size:10px;gap:4px}
+ #lobby.characterMode .poster .mode{font-size:11px}
+ #skinWall{left:53%}
+ #pickSkin button,#tierSelect button{height:46px}
+ .costumeDialog{padding:9px;font-size:12px}
+ .costumeDialog :is(button,select){padding:4px 5px}
+ .wardBody{grid-template-columns:23% 39% 38%;margin-bottom:6px}
+ .wardBody article{padding:6px}
+ .wardBody p{margin:4px 0}
+ #poseSelect button{font-size:11px;padding:4px}
+}
+@media(max-aspect-ratio:1/1){
+ #lobby:has(#skinWall) .entry{padding:43svh 6vw 100px}
+ #skinWall{inset:0 0 auto;height:42svh}
+ #skinWall>img{mask-image:none;object-position:50% 25%}
+ #openLooks{bottom:6%;right:6%}
+ #openLooks b{font-size:24px}
+ #openLooks span{padding:6px 10px}
+ #signReminder{top:auto;bottom:7%;left:4%;right:auto;font-size:12px}
+ #lobby:has(#skinWall) .modeMenu h1{display:none}
+ #lobby:has(#skinWall) #formats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lobby:has(#skinWall) #formats button{height:clamp(42px,7.1svh,68px);font-size:clamp(14px,4.3vw,19px);padding-inline:4%}
+ #lobby:has(#skinWall) #formats small{font-size:10px}
+ #lobby .entryLinks{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;bottom:1svh}
+ #pickSkin button{height:55px}
+ .wardBody{grid-template-columns:34% 66%}
+ .wardBody article{grid-column:1/-1;padding:10px}
+ .wardModel canvas{max-height:25svh}
+ .wardBar{flex-wrap:wrap}
+ .wardBar span{order:5;width:100%}
+ .wardBar strong{font-size:14px}
+ .costumeDialog{padding:9px;font-size:12px}
+ .costumeDialog :is(button,select){padding:6px}
+ .wardBody p{margin:4px 0}
+ #poseSelect button{padding:4px;font-size:11px}
+ .week{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-aspect-ratio:1/1),(max-height:540px) and (orientation:landscape){
+ #lobby:has(#skinWall) #formats button{display:grid;grid-template-columns:1fr auto;padding:0 5px;gap:2px;letter-spacing:0}
+ #lobby:has(#skinWall) #formats button>:is(i,svg){display:none}
+ #lobby:has(#skinWall) #formats .matchCount{font-size:10px;gap:0;flex-direction:column}
+ #lobby:has(#skinWall) #formats button small{font-size:9px}
+}
+.souvenir{display:flex;align-items:center;gap:12px;color:#ffe2a4}
+.souvenir img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px double currentColor}
+.souvenir b{padding:5px;border:2px dashed currentColor;transform:rotate(-5deg)}

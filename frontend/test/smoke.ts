@@ -1,3 +1,7 @@
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { isProbe } from '../../shared/protocol.ts';
 import { basicReach } from '../../shared/ballistics';
@@ -59,11 +63,60 @@ async function checkStartup() {
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
+  await startup.click('#openLooks');
+  const closet = startup.locator('#closet[open]');
+  assert.equal(await closet.locator('[aria-label=图鉴角色] option').count(), 25);
+  const tiers = closet.locator('#tierSelect button');
+  assert.equal(await tiers.count(), 5);
+  await tiers.nth(4).click();
+  await closet.locator('article', { hasText: '60,000' }).waitFor();
+  assert.equal(await closet.locator('article button.wearNow').count(), 0);
+  await closet.locator('img.wardPrint').evaluate((img: HTMLImageElement) => img.decode());
+  await startup.keyboard.press('Escape');
+  await startup.locator('#openLooks').waitFor();
+  await closet.waitFor({state:'hidden'});
   await startup.close();
 }
 
 async function checkOffline() {
-  const offline = await open(html.href);
+  // A downloaded HTML file has no looks folder. Exercise the built-in prints
+  // independently of local JPEGs, which file: treats as opaque origins.
+  const dir = mkdtempSync(join(tmpdir(), 'lingxi-single-'));
+  try {
+    const file = join(dir, 'index.html');
+    copyFileSync(html, file);
+    await checkSingleFile(pathToFileURL(file).href);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // Decode all 25 published base portraits and verify 25 distinct painted cards.
+  const gallery = await open(url);
+  await click(gallery, 'single');
+  await gallery.click('[data-format=solo]');
+  await gallery.locator('.portrait[data-power] canvas').first().waitFor();
+  await gallery.evaluate(async () => {
+    await Promise.all(Array.from({length:25}, async (_,i) => {
+      const img = new Image();
+      img.src = './looks/a' + i + '-0.jpg';
+      await img.decode();
+    }));
+  });
+  const portraits = await gallery.locator('.portrait[data-power] canvas').evaluateAll(nodes => {
+    const signatures = new Set<string>();
+    for (const node of nodes) {
+      const canvas = node as HTMLCanvasElement;
+      const pixels = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;
+      if (!pixels.some((value,i) => i % 4 === 3 && value > 0)) return 0;
+      signatures.add(canvas.toDataURL());
+    }
+    return signatures.size;
+  });
+  assert.equal(portraits, CAST.length);
+  await gallery.close();
+}
+
+async function checkSingleFile(address: string) {
+  const offline = await open(address);
   await offline.reload();
   await offline.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await offline.locator('#modal.bulletin[open]').count(), 0);
@@ -500,6 +553,7 @@ async function checkAccount() {
   console.log('quick match draft ok');
   const other = await site.alternative();
   const requests: string[] = [];
+  const background: {action: string; token: unknown}[] = [];
   profile.on('request', request => {
     if (!request.url().endsWith('/profile')) return;
     // A renewal or pagehide may reach the original server during navigation.
@@ -516,6 +570,12 @@ async function checkAccount() {
           assert.deepEqual(Object.keys(game).sort(), ['kind', 'mode', 'power']);
         }
       } else assert.deepEqual(Object.keys(body).sort(), ['action', 'leave', 'token']);
+      return;
+    }
+    if (request.url() === other + '/profile' && requests[0] === request.url() &&
+        (body?.action === 'collection' || body?.action === 'mail')) {
+      assert.deepEqual(Object.keys(body).sort(), ['action', 'name', 'token']);
+      background.push({action: body.action, token: body.token});
       return;
     }
     requests.push(request.url());
@@ -549,9 +609,15 @@ async function checkAccount() {
   await click(profile, 'accounts');
   await profile.fill('#gameName', '本地测试');
   await profile.fill('#gamePass', 'another-test-' + Date.now());
+  const registration = profile.waitForResponse(res => res.url() === other + '/profile' &&
+    res.request().postDataJSON()?.action === 'register');
   await profile.click('#accountForm [type=submit]');
   await profile.locator('#recoveryCode').waitFor();
+  const {session} = await (await registration).json();
   assert.deepEqual(requests, [other + '/profile']);
+  assert.deepEqual(background.map(r => r.action).sort(), ['collection','mail']);
+  assert.ok(typeof session === 'string' && session && background.every(r => r.token === session),
+    '收藏和收件箱必须只使用新服务器刚签发的会话');
   await click(profile, 'back');
   await click(profile, 'settings');
   await click(profile, 'advanced');

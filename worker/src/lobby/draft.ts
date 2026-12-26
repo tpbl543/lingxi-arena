@@ -1,3 +1,4 @@
+import { withSelection } from '../../../shared/traits';
 import { levelOf } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, Launch } from '../../../shared/cloud';
 import { freightSide } from '../../../shared/freight';
@@ -134,7 +135,7 @@ export function launch(r: Draft, matchId: string): Launch {
       mastery: levelOf(mastery?.xp ?? 0),
       points: player.points,
       feat: !!mastery?.feat,
-      look: player.look,
+      look: withSelection(player.look, player.loadouts?.[seat.p!], Date.now()),
       crystals: player.crystals,
     });
     return { slot, player, ticket };

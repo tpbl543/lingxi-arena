@@ -1,5 +1,5 @@
 import {heroPicker} from './hero-picker';
-import {challenges,collection,crystals,effects,emptyStats,frames,midnight,missions,pass,phase,plain,shop,titles,unlocked,
+import {challenges,collection,crystals,effects,emptyStats,frames,midnight,missions,pass,phase,plain,shop,signAwards,titles,unlocked,
   type FestivalPage,type Look,type Slot} from '../../shared/festival';
 import {festiveCast,winterStyles} from './render/solstice';
 import {spell} from './render/spells';
@@ -177,7 +177,9 @@ export async function station(box:HTMLElement,name:string,power:number,load:Load
       k==='effect'?`<div class="prize"><b class="gilt">✦ ${effects[i]}</b><small>${page.points>=v?'已生效':v+' 结晶'}</small></div>`:tile(k,i,v+' 结晶')).join('')}</div>`;
     if(tab===1) html=`<p>登录后完成联机计战绩对局，至少 45 秒并造成伤害或送回礼物。单机与休闲不计。圣诞任务可补做。</p>${missions(page.stats).map(([s,v,t,p])=>`<div class="errand"><b>${s}</b><span>${t?Math.min(v,t)+' / '+t:v+' 次'}</span><em>✧ +${p}${t?'':' / 次'}</em></div>`).join('')}`;
     if(tab===2) html='<div class="crate">'+challenges(page.stats).map(([s,v,t],i)=>tile('title',i+1,s+' '+Math.min(v,t)+'/'+t)).join('')+'</div>';
-    if(tab===3) html=`<p>常驻兑换　·　每局 20 金币，胜利再加 10，每份送达 +2（上限 20）。每日首局 5 钻石，此后每局 1 钻石。</p><div class="crate">${shop.map(([k,i,c,d],idx)=>tile(k,i,[c?c+' 金币':'',d?d+' 钻石':''].filter(Boolean).join(' + '),idx)).join('')}</div>`;
+    if(tab===0 || tab===2) html='<p>签到纪念 · 解锁后永久保留</p><div class="crate">'+
+      signAwards.filter(([,key])=>key===(tab===0?'frame':'title')).map(([days,key,id])=>tile(key,id,'连续签到 '+days+' 天')).join('')+'</div>'+html;
+    if(tab===3) html=`<p>常驻兑换　·　有效对局 8 金币，胜利 +4，金牌 +3 或银牌 +1，送达最多 +5，首局 +5。每日对局最多 100 金币。</p><div class="crate">${shop.map(([k,i,c,d],idx)=>tile(k,i,[c?c+' 金币':'',d?d+' 钻石':''].filter(Boolean).join(' + '),idx)).join('')}</div>`;
     if(tab===4) html='<canvas class="postcard" width="960" height="540"></canvas><button data-save>保存年度回忆 PNG</button>';
     if(tab===5)html='<div class="festSkills"><aside class="heroPicker"></aside><h3></h3><div></div></div>';
     body.innerHTML=html+'<div class="defaults"><button data-clear="frame">默认头像框</button><button data-clear="ink">默认昵称</button><button data-clear="title">隐藏称号</button></div>';

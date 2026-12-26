@@ -3,7 +3,8 @@ import type { Settlement } from '../../shared/cloud';
 import { isMode } from '../../shared/modes';
 import { supportsMap } from '../../shared/maps';
 import { power } from '../../shared/validation/config';
-import { opening } from '../../shared/festival';
+import { skinFor } from '../../shared/skins';
+import { earnings } from './profile/earnings';
 import { seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
 
@@ -91,7 +92,8 @@ function valid(s: Settlement) {
             s.participants === r.capacity &&
             !r.members.some((p) => p.takeover))) &&
         (!d.journey ||
-          (s.seconds >= 45 &&
+          (s.seconds >= 45 && !d.disconnected &&
+            (d.journey.skin === undefined || !!skinFor(row.power,d.journey.skin)) &&
             [d.journey.gifts, d.journey.dodges, d.journey.reversals].every(natural)))
       );
     })
@@ -108,7 +110,6 @@ export async function settle(db: D1Database, s: Settlement) {
   const r = s.roster,
     t = s.played,
     season = seasonAt(t);
-  const start = Math.floor((t + 28800000) / 86400000) * 86400000 - 28800000;
   const sql = (text: string, ...params: (string | number | null)[]) => db.prepare(text).bind(...params);
   const batch = [
     sql(
@@ -190,28 +191,14 @@ export async function settle(db: D1Database, s: Settlement) {
           delta,
         ),
       );
-    if (j && t >= opening)
-      batch.push(
-        sql(
-          `INSERT INTO journeys VALUES(?,?,?,?,?,?,?,?,?,?,?,?,
-      CASE WHEN EXISTS(SELECT 1 FROM journeys WHERE player=? AND played>=? AND played<?) THEN 1 ELSE 5 END)`,
-          id,
-          s.uuid,
-          t,
-          row.power,
-          row.won,
-          row.kills,
-          row.mvp,
-          +(r.arena === 9),
-          j.gifts,
-          j.dodges,
-          j.reversals,
-          20 + 10 * row.won + Math.min(20, j.gifts * 2),
-          id,
-          start,
-          start + 86400000,
-        ),
-      );
+    if (j) {
+      batch.push(...earnings(db, id, row, j));
+      if (d.feat)
+        batch.push(sql(
+          "INSERT OR IGNORE INTO collection_ledger(player,source,created,diamonds) VALUES(?,?,?,1)",
+          id, 'feat:' + row.power, t,
+        ));
+    }
   }
   try {
     await db.batch(batch);

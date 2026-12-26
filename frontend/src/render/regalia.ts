@@ -14,6 +14,7 @@ const gems=[
   ['#93b3d9','#435d82','#fff'],['#c8f8ff','#4087ca','#fcffff'],['#ffbd51','#107068','#ff3855'],
   ['#ffce77','#644024','#fff4d8'],['#7afff4','#7451dd','#ff96fb'],['#ffda69','#552840','#fff3b1'],
   ['#ffda74','#775026','#49dcff'],['#ff8c45','#982531','#ffea84'],['#83fafa','#1940b5','#62aaff'],['#e2b9ff','#442268','#fe76e9'],
+  ['#8bffeb','#166873','#ffd598'],
 ];
 export function frameArt(i:number) {
   const id='gem'+(++sequence),[a,b,c]=gems[i]||gems[0];
@@ -30,6 +31,8 @@ export function frameArt(i:number) {
     `<path class="hand" d="M-2 -37L0 -49 2 -37Z" fill="${c}"/>`:
     i===4||i===8?repeat(3,'turn',()=>`<path d="M-44 6Q-47 -70 38 -27Q-34 -52 -44 6" fill="${c}"/><g transform="translate(0 -45)">${star}</g>`):
     i===5?repeat(5,'',()=>`<g transform="translate(0 -45)" class="sparkle">${repeat(10,'',()=>`<path stroke="${a}" stroke-width="1.2" d="M0 -3V-11"/>`)}${star}</g>`):
+    i===10?repeat(30,'',n=>`<circle cy="-43" r="${n%5===0?2.6:1.4}" fill="${n%5===0?c:a}"/>`)+
+      `<g transform="translate(0 45)"><rect x="-16" y="-9" width="32" height="19" rx="3" fill="${b}" stroke="${a}"/><path d="M-15 -8L0 3 15 -8" fill="none" stroke="${c}" stroke-width="2"/></g>`:
     repeat(12,'',()=>`<path d="M-8 -42L0 -53 7 -42 0 -46Z" fill="url(#${id})"/>`);
   if(!i)return '';
   return `<svg viewBox="-76 -65 152 130" class="regalia" aria-hidden="true"><defs>

@@ -1,3 +1,4 @@
+import { loadouts } from './profile/collection';
 import { routes } from '../../shared/routes';
 import { profileRequest } from './profile';
 import { admin } from './admin';
@@ -39,6 +40,10 @@ async function route(req: Request, env: Env) {
     const data = await req.json();
     if (path === '/internal/heartbeat') return heartbeat(env, data);
     if (path === '/internal/redeem') return lobby(env, path, data);
+    if (path === '/internal/loadouts') {
+      if (typeof data !== 'number' || !Number.isSafeInteger(data) || data < 1) return error(400);
+      return Response.json(await loadouts(env.DB, data));
+    }
     if (path === '/internal/settle') return settle(env.DB, data);
     return error(404);
   }

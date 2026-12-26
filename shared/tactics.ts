@@ -1,3 +1,4 @@
+import { extraHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import type { Mode } from './protocol.ts';
 import type { Battle, Point, Entity, Fighter, Tower } from './battle.ts';
@@ -169,7 +170,7 @@ function tacticalRules({
       );
     }
     resetLoadout(this: Battle, f: Fighter) {
-      f.max = baseHealth(f.p, this.mode) + 5 * (f.level - 1) + Math.round(35 * gearPower(f, 10));
+      f.max = baseHealth(f.p, this.mode) + extraHealth(f) + 5 * (f.level - 1) + Math.round(35 * gearPower(f, 10));
       f.regen = 1 + 0.25 * gearPower(f, 11);
       f.dmg = (1 + 0.021 * (f.level - 1)) * (1 + 0.12 * gearPower(f, 0));
       f.cooling = 1 - 0.14 * gearPower(f, 3);

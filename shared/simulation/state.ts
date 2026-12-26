@@ -37,7 +37,7 @@ export function canonical(root: unknown) {
         .sort()
         .filter(
           (k) =>
-            !['healPopup', 'profile', 'name', 'color'].includes(k) && Reflect.get(value, k) !== undefined,
+            !['healPopup', 'profile', 'name', 'color', 'skin'].includes(k) && Reflect.get(value, k) !== undefined,
         )
         .map((k) => [k, visit(Reflect.get(value, k))]),
     );

@@ -10,6 +10,8 @@ import { noticeReads, published, readNotice } from '../publications';
 import { cards, publish } from './cards';
 import { career, leadersPage, rivalsPage, rewards } from './career';
 import { festival, wardrobe } from './festival';
+import { collection } from './collection';
+import { rewardRequest } from '../rewards';
 import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
 import { auditCredential } from './ip-audit';
@@ -74,6 +76,9 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
       'notifications',
       'readNotification',
       'suggestions',
+      'collection',
+      'mail',
+      'claimChallenge',
       'festival',
       'equip',
       'buy',
@@ -98,6 +103,12 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   if (action === 'mySuggestions') return mySuggestions(db, id, cursor, body.id);
   if (action === 'notifications') return notifications(db, id, cursor);
   if (action === 'readNotification') return readNotification(db, id, body.id);
+  if (action === 'mail' || action === 'claimChallenge')
+    return rewardRequest(db, id, time, action, body.id, body.cursor);
+  if (action === 'collection') {
+    const page = await collection(db, id, time, body.collection);
+    return typeof page === 'string' ? fail(page) : json(page);
+  }
   if (action === 'noticeReads') return noticeReads(db, id);
   if (action === 'readNotice') return readNotice(db, id, body.id, body.revision);
   if (action === 'festival') return json(await festival(db, id, time));
