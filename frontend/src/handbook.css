@@ -43,8 +43,8 @@
 .heroGallery .heroName { font-size: clamp(14px,1.6vw,18px); text-shadow: 0 1px 5px black; }
 .heroAbility { color: var(--hero); }
 .heroGallery .heroAbility { font-size: 12px; margin-top: 2px; }
-#galleryBack { font-weight: 800; padding: 8px 12px; background: #ffffff12; margin-bottom: 12px; }
-#galleryBack:hover { color: var(--lime); }
+.galleryBack { font-weight: 800; padding: 8px 12px; background: #ffffff12; margin-bottom: 12px; }
+.galleryBack:hover { color: var(--lime); }
 .heroBanner {
   display: grid;
   grid-template-columns: 31% 1fr;
@@ -78,4 +78,35 @@
   .heroBanner canvas { float:right; width: 30%; height: 85px; }
   .heroStats { clear: both; }
   .heroSheet .moveNote small { float: none; display:block; }
+}
+
+body { -webkit-touch-callout:none; }
+:is(input,textarea,select,[contenteditable],a[href],.gameAddress,.groupInvite strong,.readerDetail) {
+  -webkit-touch-callout:default;
+}
+[data-inspect] { -webkit-user-select:none; user-select:none; }
+.inspectTip { color:#bbc8e5; font:500 12px/1.4 system-ui,sans-serif; }
+#heroInspect { text-align:left; overscroll-behavior:contain; touch-action:pan-y; }
+#heroInspect.inspectSheet {
+  width:min(94vw,820px); max-height:94dvh; padding:0 clamp(14px,3vw,28px) 20px;
+  border-radius:9px; background:linear-gradient(125deg,#222b48fa,#0c1126fc);
+}
+#heroInspect.inspectSheet::backdrop { background:#08080895; }
+#heroInspect .galleryBack {
+  position:sticky; top:0; z-index:2; padding-block:12px; margin:0 0 10px;
+  color:var(--lime); background:#151b33; border-radius:0 0 5px 5px;
+}
+#heroInspect.inspectActions {
+  position:fixed; inset:auto; margin:0; padding:6px; border-radius:6px;
+  width:min(215px,95vw); background:#121932; border:1px solid #7183b2;
+}
+#heroInspect.inspectActions::backdrop { background:transparent; backdrop-filter:none; }
+.inspectActions strong { display:block; color:#bfd0ed; padding:8px 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inspectActions button { width:100%; padding:10px; justify-content:start; border-radius:3px; font-weight:700; }
+.inspectActions button:is(:hover,:focus-visible) { background:#354369; color:#e1ff6d; }
+.touchScreen #liveBoard small { display:none; }
+#liveBoard .silenced td:first-child::after { content:' · 已屏蔽'; color:#ffbb8f; font-size:.85em; }
+@media (any-pointer:fine) {
+  #liveBoard #liveRows { pointer-events:auto; }
+  #liveBoard #liveRows tr:hover { outline:1px solid #d9e7ff96; outline-offset:-1px; cursor:context-menu; }
 }

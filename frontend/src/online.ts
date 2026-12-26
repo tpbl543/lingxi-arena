@@ -132,11 +132,44 @@ function updateQueue(r: ClientRoom) {
 const chatInterval = 800;
 // 单机记录独立于网络房间，不会进入匹配、存档或联机传输。
 let localChat: LocalChat | null = null;
+// Local to this match. A replacement in the same seat must not inherit a mute.
+const mutedSpeakers = new Map<number, string>();
+const unreadSpeakers = new Set<number>();
+function readChat() {
+  unreadSpeakers.clear();
+  $('#chatToggle').classList.remove('unread');
+}
+export function speakerMuted(slot: number) {
+  return mutedSpeakers.get(slot) === (room?.config?.seats[slot]?.name ?? '');
+}
+export function speakerControl(slot: number) {
+  const current = room;
+  const seat = current?.config?.seats[slot];
+  if (!current || !seat || (slot === current.slot && !current.spectator)) return;
+  const name = seat.name ?? '';
+  return {
+    active: speakerMuted(slot),
+    toggle() {
+      if (room !== current || room.config?.seats[slot] !== seat) return;
+      if (speakerMuted(slot)) {
+        mutedSpeakers.delete(slot);
+        return;
+      }
+      mutedSpeakers.set(slot, name);
+      for (const row of document.querySelectorAll('#chatLog [data-sender], #messageFeed [data-sender]')) {
+        if ((row as HTMLElement).dataset.sender === String(slot)) row.remove();
+      }
+      unreadSpeakers.delete(slot);
+      if (!unreadSpeakers.size) readChat();
+    },
+  };
+}
 function resetChat() {
+  mutedSpeakers.clear();
   localChat = null;
   $('#game').append($('#chat'));
   $('#chat').hidden = $('#chatToggle').hidden = true;
-  $('#chatToggle').classList.remove('unread');
+  readChat();
   $('#chatToggle').setAttribute('aria-expanded', 'false');
   $('#chatInput').value = '';
   $('#chatLog').textContent = '';
@@ -167,9 +200,10 @@ function localTip(mode: Mode) {
 }
 function displayChat(r: ClientRoom | LocalChat, slot: number, text: string, secret = false) {
   if (!r.config) return;
-  if (r.muted && slot !== r.slot) return;
+  if ((r.muted && slot !== r.slot) || (!r.local && speakerMuted(slot))) return;
   const log = $('#chatLog');
   const row = document.createElement('div');
+  row.dataset.sender = String(slot);
   const sender = document.createElement('b');
   sender.textContent = (secret ? '[密聊] ' : '') + (slot === r.slot ? '你 · ' : '') + 'P' + (slot + 1);
   if (r.local) sender.textContent = slot === 0 ? '你' : '对战提示';
@@ -188,6 +222,7 @@ function displayChat(r: ClientRoom | LocalChat, slot: number, text: string, secr
   if (log.childElementCount > 40) log.firstChild?.remove();
   log.scrollTop = log.scrollHeight;
   if ($('#chat').hidden) {
+    unreadSpeakers.add(slot);
     $('#chatToggle').classList.add('unread');
     if (state === 'battle') {
       const feed = $('#messageFeed');
@@ -206,7 +241,7 @@ function toggleChat(open: boolean) {
   $('#chatToggle').setAttribute('aria-expanded', String(open));
   if (open) {
     $('#messageFeed').replaceChildren();
-    $('#chatToggle').classList.remove('unread');
+    readChat();
     $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
     $('#chatInput').focus();
   } else if ($('#game').contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
@@ -224,6 +259,7 @@ function bindChat() {
     $('#muteChat').setAttribute('aria-pressed', String(room.muted));
     $('#muteChat').textContent = room.muted ? '恢复消息' : '屏蔽消息';
     if (room.muted) {
+      readChat();
       $('#chatLog').textContent = '';
       $('#messageFeed').replaceChildren();
     }
@@ -533,6 +569,7 @@ function connectRoom(
               !Number.isInteger(slot) || !match.fighters[slot]) return;
           const pick = r.config.seats[slot];
           if (pick && (!pick.away || pick.name)) return;
+          mutedSpeakers.delete(slot);
           r.config.seats[slot] = { p: match.fighters[slot].p, name, takeover: true };
           dress(match, r.config);
           break;
@@ -638,7 +675,7 @@ function showLiveChoices(r: ClientRoom, available: (number|null)[], remaining: n
   if (!$('#liveChoices')) {
     show('对战进行中', button('back',icon('cross'),'close') +
       '<p>接管存活的 AI 会沿用其当前状态，本局不计个人战绩。旁观期间不能发言或操作。</p>' +
-      '<div id="liveChoices"></div><p id="netStatus"></p>' + button('watch','仅旁观','secondary'));
+      '<p class="inspectTip">右键或长按角色查看图鉴</p><div id="liveChoices"></div><p id="netStatus"></p>' + button('watch','仅旁观','secondary'));
     modal.querySelector<HTMLButtonElement>('[data-action=watch]')!.onclick = () => r.server.send({type:'watch'});
     r.countdown = window.setInterval(() => {
       if ($('#liveChoices')) $('#menuTitle').textContent = '对战进行中 · ' + Math.max(0,Math.ceil((end-performance.now())/1000)) + ' 秒';
@@ -650,6 +687,7 @@ function showLiveChoices(r: ClientRoom, available: (number|null)[], remaining: n
     if (p === null || !validPower(p)) return;
     const btn = document.createElement('button');
     btn.dataset.takeover = String(slot);
+    btn.dataset.inspect = String(p);
     btn.append(portrait(p,'AI · P'+(slot+1)), '接管 · '+abilityLabel(p));
     btn.onclick = () => r.server.send({type:'takeover',slot});
     list.append(btn);
@@ -676,7 +714,7 @@ function buildPicker(r: ClientRoom) {
       ' · AI 难度 ' + LEVELS[conf.level].name + ' · ' + arenas[conf.map].name +
       '<strong id="queueStatus"></strong><span id="roomCount"></span></div>' +
       '<div class="draft"><section class="teamList"><div id="pickPreview"></div></section>' +
-      '<section><h3>选择出战角色</h3><div id="castPicks"></div></section></div>' +
+      '<section><h3>选择出战角色 <small class="inspectTip">右键或长按查看图鉴</small></h3><div id="castPicks"></div></section></div>' +
       '<div class="roomFooter"><div><strong id="myPick"></strong><div id="netStatus" role="status"></div></div>' +
       (r.quick ? button('back', '取消匹配', 'secondary') :
         r.slot !== 0 && !['solo','spy','duel'].includes(conf.mode) ? button('switchTeam','切换阵营','secondary') : '') +
@@ -692,6 +730,7 @@ function buildPicker(r: ClientRoom) {
     const p = card.p;
     const btn = document.createElement('button');
     btn.dataset.pick = String(p);
+    btn.dataset.inspect = String(p);
     btn.style.setProperty('--tint', card.color);
     btn.title = POWERS[p].skills.map(([n, d], i) => keyLabel('qer'[i]) + ' ' + n + ' · ' + d).join('\n');
     const img = document.createElement('canvas');
@@ -730,6 +769,7 @@ function showSeats() {
     if (!s) return;
     const face = portrait(s.p, s.name || seatName(i), solo ? undefined : TEAM_COLORS[team(i)],s.look);
     face.classList.add('seat');
+    if (s.p !== null) face.dataset.inspect = String(s.p);
     face.classList.toggle('current',i===r.slot);
     face.dataset.slot = s.away ? 'away' : s.locked ? 'ready' : s.p===null ? 'picking' : 'preview';
     const tag = document.createElement('small');
@@ -750,6 +790,7 @@ function showSeats() {
   const previewKey = card?.p + '/' + outfit.skin + '/' + outfit.trait;
   if (card && preview.dataset.id !== previewKey) {
     preview.dataset.id = previewKey;
+    preview.dataset.inspect = String(card.p);
     preview.style.setProperty('--hero',card.color);
     preview.innerHTML = `<canvas width="460" height="460"></canvas><div><h3></h3>
       ${rosterStats(card.p,conf.mode)}<div class="pickedSkills">${POWERS[card.p].skills.map(([n,d],i)=>

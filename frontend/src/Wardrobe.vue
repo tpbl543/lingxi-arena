@@ -39,6 +39,7 @@ function draw(now:number){
   frame=requestAnimationFrame(draw);
 }
 function turn(e:PointerEvent){
+  if(e.type==='pointerdown' && e.button!==0)return;
   const el=stage.value!;
   if(e.type==='pointerdown')el.setPointerCapture(e.pointerId);
   if(!el.hasPointerCapture(e.pointerId))return;
@@ -125,8 +126,8 @@ const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
     <button @click="closet?.close()">返回</button>
   </div>
   <div class="wardBody">
-    <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :class="{rare:skin>=3}">
-    <div class="wardModel"><canvas ref="stage" width="560" height="510" aria-label="拖动查看八个朝向" @pointerdown="turn" @pointermove="turn"></canvas>
+    <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :data-inspect="power" draggable="false" :class="{rare:skin>=3}">
+    <div class="wardModel"><canvas ref="stage" :data-inspect="power" width="560" height="510" aria-label="拖动查看八个朝向" @pointerdown="turn" @pointermove="turn"></canvas>
      <div id="poseSelect"><button v-for="(label,i) in choices" :key="i" :aria-pressed="pose===i" @click="pose=i;reset()">{{label}}</button></div>
     </div>
     <article><small>{{hero.alias}}　/　{{grades[skin]}} {{complete?'　✦ 签名卡':''}}</small>
@@ -159,7 +160,7 @@ const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
   <details v-if="!inRoom"><summary>全部款式　·　按品质、价格和拥有状态筛选</summary>
     <select aria-label="筛选品质" v-model.number="filter"><option :value="-1">全部品质</option><option v-for="(label,i) in grades" :key="i" :value="i">{{label}}</option></select>
     <select aria-label="筛选或排序" v-model="order"><option value="all">全部</option><option value="owned">可穿戴</option><option value="missing">未拥有</option><option value="low">钻石从低到高</option><option value="high">钻石从高到低</option></select>
-    <button v-for="r in rows" :key="r.power*5+r.t" @click="choose(r.power,r.t);closet?.scrollTo(0,0)">{{r.alias}} · {{r.name}} {{r.diamonds?r.diamonds+' 钻':''}}</button>
+    <button v-for="r in rows" :data-inspect="r.power" :key="r.power*5+r.t" @click="choose(r.power,r.t);closet?.scrollTo(0,0)">{{r.alias}} · {{r.name}} {{r.diamonds?r.diamonds+' 钻':''}}</button>
   </details>
  </dialog>
  <dialog ref="daily" id="dailyDiary" class="costumeDialog" aria-label="每日签到">

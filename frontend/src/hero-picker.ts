@@ -8,6 +8,7 @@ export function heroPicker(root: HTMLElement, initial: number, choose: (power: n
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.character = String(card.p);
+    button.dataset.inspect = String(card.p);
     button.style.setProperty('--accent', card.color);
     button.setAttribute('aria-label', card.alias + ' · ' + card.ability);
     button.setAttribute('aria-pressed', String(card.p === initial));

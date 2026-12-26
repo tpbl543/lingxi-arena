@@ -70,10 +70,10 @@ export function bindHandbook(panel: HTMLElement, moves: (p: number) => string, i
   panel.replaceChildren(gallery);
 }
 
-function showHero(panel: HTMLElement, hero: Hero, skills: string, returnLabel: string, onBack: () => void) {
+export function showHero(panel: HTMLElement, hero: Hero, skills: string, returnLabel: string, onBack: () => void, quick = false) {
   const sheet = document.createElement('div');
   sheet.className = 'heroSheet';
-  sheet.innerHTML = `<button id="galleryBack">‹　${returnLabel}</button>
+  sheet.innerHTML = `<button class="galleryBack">‹　${returnLabel}</button>
     <div class="heroBanner">
       <canvas width="360" height="420" aria-hidden="true"></canvas>
       <div><b></b><h3 class="heroName"></h3><span class="heroAbility"></span> · ${hero.role}
@@ -87,6 +87,7 @@ function showHero(panel: HTMLElement, hero: Hero, skills: string, returnLabel: s
     </div>${skills}`;
   artwork(hero, sheet);
   const back = sheet.querySelector('button')!;
+  if (!quick) back.id = 'galleryBack';
   back.onclick = onBack;
   panel.replaceChildren(sheet);
   panel.scrollTop = 0;

@@ -19,6 +19,7 @@ import { dress } from './render/mastery';
 import { series } from './render/honors';
 import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
+import { bindInspect, closeInspect } from './hero-inspect';
 import { bindHandbook, rosterStats } from './handbook';
 import { loadPublications } from './bulletins';
 import { groupInvite, renderNotifications } from './notifications';
@@ -51,6 +52,7 @@ import { mapPreview, View, timeText, LIME, TEAM_COLORS, WHITE } from './draw.ts'
 import {
   toggleChat,directMenu,inviteFriend,
   room,
+  speakerMuted, speakerControl,
   startBattleChat,
 
   closeRoom,
@@ -276,6 +278,7 @@ function roster() {
   for (const card of players) {
     const btn = document.createElement('button');
     btn.dataset.power = String(card.p);
+    btn.dataset.inspect = String(card.p);
     btn.className = 'power portrait';
     btn.style.setProperty('--tint', card.color);
     btn.title = [card.alias, card.ability, card.role].filter(Boolean).join(' · ');
@@ -322,6 +325,8 @@ function choose(p: number, l: number, refresh = false) {
     $('#callSign').classList.toggle('long', hero.alias.length > 4);
     $('#signature').textContent = hero.ability;
   }
+  $('#detail').dataset.inspect = String(selected);
+  $('#identity').dataset.inspect = String(selected);
   $('#skillType').textContent = power.type;
   $('#detail .skills').innerHTML = power.skills
     .map(([name], i) => `<span><kbd>${keyLabel('qer'[i])}</kbd>${name}</span>`)
@@ -360,6 +365,7 @@ let queue: string[] = [],
   clock = 0,
   lastTick = 0;
 function clearInput() {
+  closeInspect();
   resetSpeed();
   $('#liveBoard').hidden = true;
   held.clear();
@@ -1264,7 +1270,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open], #heroInspect[open]')) return;
   if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
 });
 modal.addEventListener('close', () => {
@@ -1369,43 +1375,45 @@ function refreshBoard() {
   $('#liveAmount').textContent = b.gifts ? '携带' : '伤害';
   $('#liveExtra').textContent = b.gifts ? '送达分' : tower ? '攻城伤害' : bomb || b.freight ? '目标分' : '状态';
   const rows = $('#liveRows');
-  rows.replaceChildren();
   const order = b.fighters.slice();
+  while (rows.rows.length > order.length) rows.deleteRow(-1);
   if (b.teamGame) order.sort((a, z) => a.team - z.team);
   else if (!b.caseFile) order.sort((a, z) => z.kills - a.kills || z.total - a.total);
-  for (const f of order) {
-    const row = rows.insertRow();
+  for (const [index, f] of order.entries()) {
+    const row = rows.rows[index] ?? rows.insertRow();
+    if (row.dataset.slot !== String(f.id)) row.dataset.slot = String(f.id);
+    if (!row.cells.length) for (let i = 0; i < 4; i++) row.insertCell();
+    const cell = (i: number, text: string) => {
+      if (row.cells[i].textContent !== text) row.cells[i].textContent = text;
+    };
     const mine = f === b.me && !room?.spectator;
-    if (mine) row.className = 'mine';
+    row.classList.toggle('mine', mine);
+    row.classList.toggle('silenced', speakerMuted(f.id));
     row.classList.toggle('out', !!f.dead);
-    if (b.teamGame) row.dataset.team = String(f.team);
+    if (b.teamGame) {
+      if (row.dataset.team !== String(f.team)) row.dataset.team = String(f.team);
+    } else if (row.dataset.team) delete row.dataset.team;
     const nickname = room ? room.config?.seats[f.id]?.name : outfit(b, f.id)?.name;
     const name = b.caseFile
       ? 'P' + (f.id + 1) + (nickname ? ' · ' + nickname : '')
       : nickname || (f.name === '你' ? POWERS[f.p].name : f.name);
-    row.insertCell().textContent = (mine ? '你 · ' : '') + (b.freight ? factions[f.team] + ' · ' : '') + name;
+    cell(0, (mine ? '你 · ' : '') + (b.freight ? factions[f.team] + ' · ' : '') + name);
     if (b.gifts) {
       const masked = !b.rank && f.team !== b.me.team && !room?.spectator;
-      row.insertCell().textContent = masked ? '—' : giftCounts(b, f);
-      row.insertCell().textContent = masked ? '—' : String(b.gifts.counts[f.id]);
-      row.insertCell().textContent = masked ? '—' : String(f.objectives);
+      cell(1, masked ? '—' : giftCounts(b, f));
+      cell(2, masked ? '—' : String(b.gifts.counts[f.id]));
+      cell(3, masked ? '—' : String(f.objectives));
       continue;
     }
-    row.insertCell().textContent = [f.kills, f.deaths, f.assists].join(' / ');
-    row.insertCell().textContent = String(Math.round(f.total));
-    row.insertCell().textContent = tower
-      ? String(Math.round(f.siegeDamage))
-      : bomb || b.freight
-        ? String(f.objectives)
-        : b.caseFile?.down[f.id]
-          ? '倒地'
-          : f.dead
-            ? '出局'
-            : '存活';
+    cell(1, [f.kills, f.deaths, f.assists].join(' / '));
+    cell(2, String(Math.round(f.total)));
+    cell(3, tower ? String(Math.round(f.siegeDamage))
+      : bomb || b.freight ? String(f.objectives)
+      : b.caseFile?.down[f.id] ? '倒地' : f.dead ? '出局' : '存活');
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open], #heroInspect[open]')) return;
   const key = gameKey(e);
   if (e.target === $('#chatInput')) {
     if (key === 'escape' && !e.isComposing) {
@@ -1522,7 +1530,6 @@ canvas.addEventListener('pointerdown', (e) => {
   mouse = { x: e.clientX, y: e.clientY };
   clickPending = shooting = true;
 });
-canvas.oncontextmenu = (e) => e.preventDefault();
 window.addEventListener('mouseup', (e) => {
   if (e.button === 0) shooting = false;
 });
@@ -1835,6 +1842,12 @@ function boot() {
     },
   });
 
+  bindInspect(moves, slot => {
+    const fighter = match?.fighters[slot];
+    if (!fighter || state !== 'battle') return;
+    const name = $('#liveRows').querySelector('[data-slot="' + slot + '"] td')?.textContent;
+    return { name: name || 'P' + (slot + 1), power: fighter.p, mute: speakerControl(slot) };
+  });
   bindChat();
   initPresence();
   installOrientationGuide();

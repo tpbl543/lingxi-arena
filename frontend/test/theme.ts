@@ -131,6 +131,12 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('maps');
   await mono();
   await page.click('[data-map="1"]');
+  await page.locator('[data-power="24"]').click({ button: 'right' });
+  await page.locator('#heroInspect[open] .heroName').waitFor();
+  await mono();
+  await lens('Backslash', 200);
+  await page.keyboard.press('Escape');
+  await page.locator('#heroInspect').waitFor({state:'hidden'});
   await page.click('[data-power="24"]');
   assert.equal(await page.textContent('#signature'), '君临百兽');
   await mono();

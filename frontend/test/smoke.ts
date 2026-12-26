@@ -281,6 +281,12 @@ async function checkSingleFile(address: string) {
   });
   await offline.click('[data-power="23"]');
   assert.equal(await offline.locator('#callSign').innerText(), '乌冬');
+  await offline.locator('[data-power="0"]').click({button:'right'});
+  await offline.locator('#heroInspect[open] .heroName').waitFor();
+  assert.equal(await offline.locator('#heroInspect .moveNote').count(),3);
+  await offline.keyboard.press('Escape');
+  await offline.locator('#heroInspect').waitFor({state:'hidden'});
+  assert.equal(await offline.locator('#callSign').innerText(), '乌冬');
   assert.match(await offline.locator('#detail').innerText(), /千人千面/);
   await offline.click('#detail');
   assert.equal(await offline.textContent('.heroSheet h3'), '乌冬');
@@ -307,7 +313,12 @@ async function checkSingleFile(address: string) {
   assert.ok(await offline.locator('#liveBoard header').evaluate((header) =>
     header.getBoundingClientRect().bottom <= document.querySelector('#liveBoard table')!.getBoundingClientRect().top));
   assert.match(await offline.locator('#liveBoard').evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
+  await offline.locator('#liveRows tr.mine td').first().click({button:'right'});
   await offline.keyboard.up('Tab');
+  assert.equal(await offline.locator('#heroInspect button').count(),1);
+  await offline.locator('#heroInspect button').click();
+  assert.equal(await offline.innerText('#heroInspect .heroName'),'乌冬');
+  await offline.keyboard.press('Escape');
   await offline.waitForSelector('#liveBoard', { state: 'hidden' });
   await offline.keyboard.press('Escape');
   await offline.waitForSelector('#modal[open]');
@@ -900,10 +911,21 @@ async function checkGames() {
       assert.equal(await b.locator('[data-action=switchTeam]').count(), 0);
       assert.equal(await a.locator('.seats .seat').count(), 2);
     }
+    if (mode === 'tower') {
+      await b.locator('[data-pick="4"]').click({button:'right'});
+      await b.locator('#heroInspect .heroName').waitFor();
+      await b.keyboard.press('Escape');
+      assert.ok(await b.isVisible('#castPicks'));
+    }
     await a.click('[data-pick="0"]');
     await b.click('[data-pick="' + (mode === 'solo' ? CHARLOTTE : 23) + '"]');
     await click(a,'lockRole');
     await b.locator('.seat[data-slot=ready] b').waitFor();
+    if (mode === 'tower') {
+      await b.locator('[data-pick="0"]:disabled canvas').click({button:'right',force:true});
+      await b.locator('#heroInspect[open] .heroName').waitFor();
+      await b.keyboard.press('Escape');
+    }
     await click(b,'lockRole');
     await b.locator('#queueStatus',{hasText:'秒后自动开战'}).waitFor();
     await b.locator('#game').waitFor();
@@ -951,6 +973,10 @@ async function checkGames() {
         await extra.keyboard.press('Enter');
         assert.ok(await extra.locator('#chat').isHidden());
       } else {
+        await extra.locator('[data-takeover]').first().click({button:'right'});
+        await extra.locator('#heroInspect .heroName').waitFor();
+        await extra.locator('#heroInspect .galleryBack').click();
+        assert.ok(await extra.isVisible('#liveChoices'));
         await extra.locator('[data-takeover]').first().click();
         await extra.locator('#game').waitFor();
         async function checkBoard(page: typeof b, mine: number) {
@@ -961,6 +987,25 @@ async function checkGames() {
           await page.keyboard.up('Tab');
         }
         await checkBoard(b, 1);
+        async function mute(label: string) {
+          await b.keyboard.down('Tab');
+          await b.locator('#liveRows td',{hasText:'tower0'}).click({button:'right'});
+          await b.keyboard.up('Tab');
+          await b.locator('#heroInspect button',{hasText:label}).click();
+        }
+        await mute('本局屏蔽发言');
+        await a.keyboard.press('Enter');
+        await a.fill('#chatInput','仅自己可见');
+        await a.press('#chatInput','Enter');
+        await a.locator('#chatLog',{hasText:'仅自己可见'}).waitFor({state:'attached'});
+        await a.waitForTimeout(900);
+        assert.doesNotMatch(await b.innerText('#chatLog'),/仅自己可见/);
+        assert.doesNotMatch(await b.innerText('#messageFeed'),/仅自己可见/);
+        await mute('取消屏蔽发言');
+        await a.fill('#chatInput','恢复可见');
+        await a.press('#chatInput','Enter');
+        await b.locator('#messageFeed',{hasText:'恢复可见'}).waitFor();
+        assert.match(await b.innerText('#chatLog'),/恢复可见/);
         await extra.reload();
         await extra.locator('#game').waitFor();
         await checkBoard(extra, 2);

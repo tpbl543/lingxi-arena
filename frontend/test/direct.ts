@@ -166,6 +166,11 @@ try {
         .first()
         .waitFor({ state: 'attached' });
       await a.keyboard.press('F8');
+      await a.keyboard.down('Tab');
+      await a.locator('#liveRows [data-slot="1"] td').first().click({button:'right'});
+      await a.keyboard.up('Tab');
+      await a.locator('#heroInspect button',{hasText:'本局屏蔽发言'}).click();
+      assert.doesNotMatch(await a.textContent('#chatLog') ?? '',/房主黑屏时转发/);
       await b.close();
       await a.keyboard.press('Escape');
       const d = await open(mode);

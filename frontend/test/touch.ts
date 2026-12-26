@@ -29,6 +29,22 @@ export async function checkTouch(browser: Browser, url: string) {
     assert.equal(await page.locator('#trainingHalo, .trainingHidden').count(), 0);
     await page.tap('[data-action=single]');
     await page.tap('[data-format=solo]');
+    const cdp = await page.context().newCDPSession(page);
+    const card = page.locator('[data-power="1"]');
+    await card.scrollIntoViewIfNeeded();
+    const rect = await card.boundingBox();
+    assert.ok(rect);
+    const hold = {x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, id: 7};
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[hold]});
+    await page.locator('#heroInspect[open] .heroSheet').waitFor();
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+    await page.tap('#heroInspect .galleryBack');
+    assert.equal(await card.getAttribute('aria-pressed'), 'false');
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[hold]});
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchMove',touchPoints:[{...hold,x:hold.x+35}]});
+    await page.waitForTimeout(550);
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]});
+    assert.equal(await page.isVisible('#heroInspect'),false);
     await page.tap('[data-power="0"]');
     await page.tap('[data-action=start]');
     await page.waitForSelector('#stick');
@@ -39,7 +55,6 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.tap('#gameFull');
     await page.waitForSelector('#screenNotice');
     assert.equal(await page.isVisible('#modal'), false);
-    const cdp = await page.context().newCDPSession(page);
     async function center(selector: string, id: number) {
       const box = await page.locator(selector).boundingBox();
       assert.ok(box, selector);
