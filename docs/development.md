@@ -33,6 +33,7 @@
 
 | 修改范围 | 运行命令 |
 | --- | --- |
+| 人机验证 | `npm run smoke -- turnstile` 在浏览器模拟验证组件，覆盖旧账号、取消及重试。`npm run test:cloud` 在本地 Wrangler 测权限、开关和登录凭证，Siteverify 返回值用隔离样本验证 |
 | 金币统计、观战逻辑 | `npm run test:unit -- gift spectate` |
 | 家庭服开局集合和重连 | `npm run test:unit -- game-server recovery` |
 | 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |

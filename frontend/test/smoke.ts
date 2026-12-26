@@ -1,3 +1,4 @@
+import { checkTurnstile } from './turnstile';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -1013,6 +1014,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   rooms: checkRooms,
   account: checkAccount,
   admin: checkAdmin,
+  turnstile: () => checkTurnstile(browser, url),
   alerts: () => checkAlerts(browser, url, backend, adminToken),
 };
 

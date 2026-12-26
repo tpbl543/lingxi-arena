@@ -17,6 +17,7 @@ export const pages = {
   account: '账号、战绩、匹配、切服和教程同步',
   alerts: '分级通知、定时插播与阅读确认',
   admin: '后台、建议、通知、角色编辑和账户管理',
+  turnstile: "人机验证、自动恢复和反馈重试",
 };
 export type PageGroup = keyof typeof pages;
 const pageNames = Object.keys(pages) as PageGroup[];

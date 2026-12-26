@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import type { Browser } from 'playwright-core';
+import { closeBulletin } from './bulletin';
+
+// Mock the third-party widget and a challenge response at the browser boundary.
+// All subsequent requests use the local test account service.
+export async function checkTurnstile(browser: Browser, url: string) {
+  const page = await browser.newPage({viewport:{width:844,height:390}, hasTouch:true});
+  const errors: string[] = [];
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', e => errors.push(e.message));
+  let scripts = 0;
+  const completed: string[] = [];
+  await page.route('https://challenges.cloudflare.com/**', route => {
+    scripts++;
+    return route.fulfill({ contentType:'text/javascript', body:`
+      window.turnstile = {
+        render(el, options) {
+          const next = document.createElement('button');
+          next.textContent = options.action;
+          next.onclick = () => options.callback('local-' + options.action);
+          el.append(next);
+          return "test";
+        },
+        remove() {}
+      };` });
+  });
+  await page.route('**/profile', async route => {
+    const req = route.request();
+    if (req.method() !== 'POST') return route.continue();
+    const data = req.postDataJSON();
+    const action = data.action === 'history' && data.login ? 'login' : data.action;
+    if (!['login','register','suggestion'].includes(action) || data.trust === 'remembered')
+      return route.continue();
+    if (!data.turnstile) return route.fulfill({
+      status:428, headers:{'Access-Control-Allow-Origin': url},
+      json:{error:'需要人机验证',challenge:{sitekey:'local-test', action}},
+    });
+    assert.equal(data.turnstile,'local-' + action);
+    completed.push(action);
+    const response = await route.fetch();
+    if (action === 'suggestion') return route.fulfill({response});
+    return route.fulfill({response,json:{...await response.json(),trust:'remembered'}});
+  });
+  try {
+    await page.goto(url);
+    await closeBulletin(page);
+    assert.equal(scripts,0);
+    await page.tap('#accountBtn');
+    await page.fill('#gameName','验证专用玩家');
+    await page.fill('#gamePass','test-' + Date.now());
+    await page.tap('#accountForm [type=submit]');
+    await page.getByRole('button',{name:'register',exact:true}).tap();
+    await page.locator('#recoveryCode').waitFor();
+    await page.reload();
+    await closeBulletin(page);
+    await page.locator('#accountBtn',{hasText:'验证专用玩家'}).waitFor();
+    assert.equal(scripts,1);
+    await page.evaluate(() => {
+      for (const storage of [localStorage,sessionStorage]) {
+        const key = Object.keys(storage).find(k => k.startsWith('lx.account.v3.'))!;
+        const saved = JSON.parse(storage.getItem(key)!);
+        delete saved.trust;
+        storage.setItem(key,JSON.stringify(saved));
+      }
+    });
+    await page.reload();
+    await closeBulletin(page);
+    await page.locator('#accountBtn',{hasText:'验证并登录'}).tap();
+    await page.getByRole('button',{name:'login',exact:true}).tap();
+    await page.locator('#accountBtn',{hasText:'验证专用玩家'}).waitFor();
+    await page.tap('.newsTools [data-action=suggestions]');
+    await page.fill('#suggestionTitle','验证反馈');
+    await page.fill('#suggestionContent','取消后保留草稿');
+    await page.tap('#suggestionForm [type=submit]');
+    await page.tap('#humanCheck .secondary');
+    assert.equal(await page.inputValue('#suggestionContent'),'取消后保留草稿');
+    await page.tap('#suggestionForm [type=submit]');
+    await page.getByRole('button',{name:'suggestion',exact:true}).tap();
+    await page.locator('#suggestionDetail').waitFor();
+    assert.deepEqual(completed,['register','login','suggestion']);
+    assert.deepEqual(errors,[]);
+  } finally {
+    await page.close();
+  }
+}

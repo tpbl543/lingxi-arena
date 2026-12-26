@@ -1,7 +1,8 @@
+import { checkFor, type Check } from '../../shared/turnstile';
 import type { Career } from '../../shared/career';
 import { routes } from '../../shared/routes';
 import { allowsSession, validKey, validName, type Action, type HistoryPage, type AdminReply, type InboxItem, type NotificationPage, type SuggestionPage } from '../../shared/accounts.ts';
-type Credentials = Pick<Action, 'name' | 'key'>;
+type Credentials = Pick<Action, 'name' | 'key' | 'trust'>;
 type Entry = { name: string; pass: string };
 export type Account = Credentials & {
   manager: boolean;
@@ -46,6 +47,7 @@ export function createAccountClient(
   request: typeof fetch = fetch,
   wait = () => new Promise<void>((resolve) => setTimeout(resolve, 800)),
   credentialOrigin?: string,
+  human?: (sitekey: string, action: Check) => Promise<string>,
 ) {
   // The short-lived session is scoped to this endpoint and credential, never persisted.
   let active: (Credentials & { token: string }) | undefined;
@@ -53,8 +55,9 @@ export function createAccountClient(
   const hex = (bytes: Uint8Array) => Array.from(bytes, (n) => n.toString(16).padStart(2, '0')).join('');
   function restoreAccount(saved: unknown): Account | null {
     if (!saved || typeof saved !== 'object') return null;
-    const {name,key}=saved as Partial<Account>;
-    return validName(name)&&validKey(key) ? {name,key,manager:false} : null;
+    const {name,key,trust}=saved as Partial<Account>;
+    return validName(name)&&validKey(key)
+      ? {name,key,manager:false,trust: typeof trust === 'string' ? trust : undefined} : null;
   }
   async function credential(name: string, pass: string): Promise<Account> {
     const enc = new TextEncoder();
@@ -78,23 +81,38 @@ export function createAccountClient(
   async function call<K extends keyof Replies>(
     u: Credentials,
     action: K,
-    data: Omit<Action, 'name' | 'key' | 'action'> = {},
+    data: Omit<Action, 'name' | 'key' | 'action' | 'turnstile' | 'trust'> = {},
+    interactive: (() => boolean) | undefined = undefined,
   ): Promise<Replies[K]> {
     const target = action === 'publish' ? new URL(routes.cards, endpoint).href : endpoint;
-    const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 15000);
     try {
       const token = !data.login && allowsSession(action) && active?.name === u.name && active.key === u.key
         ? active.token : undefined;
-      const send = (proof: { key: string } | { token: string }) => request(target, {
-        method: 'POST',
-        keepalive: action === 'direct' || action === 'readNotice' || action === 'readNotification',
-        redirect: 'error',
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        body: JSON.stringify({ action, name: u.name, ...data, ...proof }),
-        signal: controller.signal,
-      });
+      async function send(proof: { key: string } | { token: string }) {
+        const post = (turnstile?: string) => request(target, {
+          method: 'POST',
+          keepalive: action === 'direct' || action === 'readNotice' || action === 'readNotification',
+          redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
+          body: JSON.stringify({ action, name: u.name, ...data, ...proof,
+            trust: 'key' in proof ? u.trust : undefined, turnstile }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const response = await post();
+        if (response.status !== 428 || !human || !interactive?.()) return response;
+        // A challenge is a pre-auth rejection. Never replay an ambiguous write.
+        const { challenge } = await response.json();
+        if (!challenge || challenge.action !== checkFor(action) ||
+            typeof challenge.sitekey !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(challenge.sitekey))
+          throw Object.assign(Error('验证配置有误，请联系管理员。'), { status: 428 });
+        let value: string;
+        try {
+          value = await human(challenge.sitekey, challenge.action);
+          if (!value || !interactive()) throw Error('操作已取消。');
+        } catch (err) {
+          throw Object.assign(accountError(err), { status: 428 });
+        }
+        return post(value);
+      }
       let res = await send(token ? { token } : { key: u.key });
       // Retry only an explicit pre-auth rejection. A network error may follow a committed write.
       if (token && res.status === 401 && res.headers.get('content-type')?.includes('application/json')) {
@@ -129,8 +147,6 @@ export function createAccountClient(
         ),
         { temporary: true },
       );
-    } finally {
-      clearTimeout(timer);
     }
   }
   // 注册回包丢失时，先用刚才输入的凭据确认是否已经创建。避免重试后把成功注册误报成重名。
@@ -142,22 +158,22 @@ export function createAccountClient(
   ) {
     const action = signup ? 'register' : 'history';
     try {
-      return await call(u, action, { login: true });
+      return await call(u, action, { login: true }, attached);
     } catch (caught) {
       const error = accountError(caught);
       if (!error.temporary || !attached() || navigator.onLine === false) throw error;
       notify(signup ? '连接中断，正在确认注册结果…' : '连接中断，正在重新登录…');
       await wait();
       if (!attached()) throw error;
-      if (!signup) return call(u, action, { login: true });
+      if (!signup) return call(u, action, { login: true }, attached);
       try {
-        return await call(u, 'history', { login: true });
+        return await call(u, 'history', { login: true }, attached);
       } catch (caught) {
         const check = accountError(caught);
-        if (!attached() || check.status === 429) throw check;
+        if (!attached() || check.status === 429 || check.status === 428 || check.status === 424 || check.status === 422) throw check;
         if (check.temporary) throw error;
       }
-      return call(u, action, { login: true });
+      return call(u, action, { login: true }, attached);
     }
   }
   function batchEntries(rows: Entry[]) {
@@ -186,7 +202,7 @@ export function createAccountClient(
       if (!active()) return;
       let created = true;
       try {
-        await call(player, 'register');
+        await call(player, 'register', {}, active);
       } catch (caught) {
         const e = accountError(caught);
         if (e.temporary) throw Error('未能确认「' + name + '」的结果，请先用刚才的账号密码尝试登录。');

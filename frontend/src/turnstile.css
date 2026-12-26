@@ -1,0 +1,9 @@
+#humanCheck {
+  width: min(400px, 96vw);
+  padding: clamp(12px, 3vw, 24px);
+  background: #151b36;
+}
+#humanCheck h2 { margin-bottom: 10px; font-size: 22px; }
+#humanCheck p { margin: 0 0 10px; font-size: 14px; }
+#humanCheck > div { display: flex; justify-content: center; }
+#humanCheck button { min-height: 40px; margin-top: 14px; }

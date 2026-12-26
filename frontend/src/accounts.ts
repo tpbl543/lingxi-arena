@@ -14,6 +14,7 @@ import { openCareer } from './career';
 import { cacheHeroes, cacheOutfit, localHero } from './render/mastery';
 import { pref, save } from './preferences';
 import { isMode, modeNames } from '../../shared/modes';
+import { verifyHuman } from './turnstile';
 import { createAccountClient, accountError, type Account } from './account-client.ts';
 import {
   isSuggestionStatus, suggestionStatuses, validName, type HistoryPage, type NotificationPage,
@@ -45,7 +46,7 @@ function validNotifications({ notifications, more, unread }: NotificationPage) {
 }
 function profiles() {
   const { credential, restoreAccount, nickname, call, enterAccount, registerBatch, batchEntries, random, hex } =
-    createAccountClient(endpoints.profile,undefined,undefined,credentialOrigin);
+    createAccountClient(endpoints.profile,undefined,undefined,credentialOrigin,verifyHuman);
   let look=plain();
   let session = '', timer = 0;
   let playerId: number | undefined;
@@ -94,7 +95,7 @@ function profiles() {
       }
     } catch (caught) {
       const { status } = accountError(caught);
-      if (session === token && (status === 401 || status === 403)) {
+      if (session === token && (status === 401 || status === 403 || status === 428)) {
         clearInterval(timer);
         session = '';
         queue?.stop();
@@ -117,6 +118,7 @@ function profiles() {
   }
   function signedIn(u: Account, page: HistoryPage) {
     stopTracking();
+    if (page.trust) u.trust = page.trust;
     playerId = page.playerId;
     selectRoomAccount(playerId,page.roomCode);
     window.addEventListener('pagehide', stopTracking);
@@ -140,12 +142,12 @@ function profiles() {
   const sessionKey = 'lx.account.v3.' + storageScope.profile;
   const knownAccount = 'hasAccount.' + storageScope.profile;
   function remember(u: Account) {
-    const session = JSON.stringify({ name: u.name, key: u.key });
+    const session = JSON.stringify({ name: u.name, key: u.key, trust: u.trust });
     try { localStorage.setItem(sessionKey, session); } catch {}
     try { sessionStorage.setItem(sessionKey, session); } catch {}
     save(knownAccount, '1');
   }
-  async function restore() {
+  async function restore(interactive = false) {
     if (!endpoints.profile) return false;
     let saved;
     try {
@@ -165,13 +167,15 @@ function profiles() {
         return false;
       }
       try {
-        const page = await call(u, 'history', { login: true });
+        const page = await call(u, 'history', { login: true }, interactive ? () => state === 'lobby' && !user : undefined);
         signedIn(u, page);
+        if (page.trust) remember(u);
         update();
         return true;
       } catch (caught) {
         const e = accountError(caught);
         lastError = e;
+        if (e.status === 428 || e.status === 422 || e.status === 424) break;
         if (e.status === 401 || e.status === 403) {
           try {
             sessionStorage.removeItem(sessionKey);
@@ -183,12 +187,13 @@ function profiles() {
       }
     }
     if (btn) {
-      btn.textContent = '恢复登录失败 · 点击重试';
+      btn.textContent = lastError?.status === 428 ? '验证并登录' : '恢复登录失败 · 点击重试';
       btn.title = lastError?.message || '账号服务暂时不可用';
-      btn.onclick = async () => {
+      btn.onclick = async event => {
+        event.stopPropagation();
         btn.onclick = null;
         btn.textContent = '正在恢复登录…';
-        const ok = await restore();
+        const ok = await restore(true);
         if (!ok) {
           btn.textContent = '注册 / 登录';
           btn.onclick = null;
@@ -199,6 +204,7 @@ function profiles() {
   }
   function update() {
     const btn = $('#accountBtn');
+    btn.onclick = null;
     tint(btn,user?look:undefined);
     btn.textContent = user ? user.name : '注册 / 登录';
     if (user && look.frame) {
@@ -278,8 +284,8 @@ function profiles() {
         const next = await credential(name, pass);
         if (!form.isConnected || state !== 'help') return;
         const page = u
-          ? await call(u, 'change', { nextKey: next.key, login:true })
-          : await call(next, 'reset', { code: fields.code.value.trim(), login:true });
+          ? await call(u, 'change', { nextKey: next.key, login:true }, () => form.isConnected)
+          : await call(next, 'reset', { code: fields.code.value.trim(), login:true }, () => form.isConnected);
         if (!form.isConnected || state !== 'help') return;
         next.name = page.name;
         signedIn(next, page);
@@ -860,7 +866,9 @@ function profiles() {
     async submitSuggestion(suggestion: Suggestion) {
       const current = user;
       if (!current) throw Error('请先登录游戏账号。');
-      const result = await call(current, 'suggestion', { suggestion });
+      const form = document.querySelector('#suggestionForm');
+      const result = await call(current, 'suggestion', { suggestion }, () =>
+        current === user && !!form?.isConnected && !!form.closest('[open]'));
       if (current !== user || !result.ok || !positive(result.id)) throw Error('未能确认提交结果。内容已保留。');
       return result;
     },
