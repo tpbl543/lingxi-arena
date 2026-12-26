@@ -70,6 +70,8 @@ export type Score = Record<Stat, number> & {
   towers?: number;
 };
 export type Action = {
+  turnstile?: string;
+  trust?: string;
   name: string;
   key: string;
   action: string;
@@ -97,6 +99,7 @@ export type Action = {
 
 export type PerformanceRow = Pick<Score,'mode'|'power'|'kills'|'deaths'|'assists'|'damage'> & {games:number;wins:number};
 export type HistoryPage = {
+  trust?: string;
   unreadNotifications?: number;
   roomCode?: string;
   controls?: import('./controls').Controls[];

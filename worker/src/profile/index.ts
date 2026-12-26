@@ -5,7 +5,7 @@ import { loadControls, saveControls } from './controls';
 import { validProgress } from '../../../shared/training';
 import { invites, lobby } from '../control';
 import type { Env } from '../env';
-import { authenticate, digest, fail, isManager, json, manage, newCode, within } from './auth';
+import { authenticate, digest, fail, isManager, json, manage, newCode, throttle, within } from './auth';
 import { noticeReads, published, readNotice } from '../publications';
 import { cards, publish } from './cards';
 import { career, leadersPage, rivalsPage, rewards } from './career';
@@ -14,6 +14,7 @@ import { collection } from './collection';
 import { rewardRequest } from '../rewards';
 import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
+import { challenge, receipt } from './turnstile';
 import { auditCredential } from './ip-audit';
 import { mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
 import { query } from './sql';
@@ -92,7 +93,19 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   )
     return fail('请检查昵称、密码和操作');
   const time = Date.now();
-  const result = await authenticate(env, body, request.headers.get('cf-connecting-ip') || 'local', time);
+  // A 428 prompt has no effect on submission limits. Count the actual attempt
+  // once, before calling Siteverify or the password verifier.
+  const ip = request.headers.get('cf-connecting-ip') || 'local';
+  const limit = () => throttle(env, body, ip, time);
+  const denied = body.turnstile && await limit();
+  if (denied) return denied;
+  const verified = await challenge(request, env, body, time);
+  if (verified instanceof Response) return verified;
+  if (!body.turnstile) {
+    const limited = await limit();
+    if (limited) return limited;
+  }
+  const result = await authenticate(env, body, time);
   if (result instanceof Response) return result;
   const { player, recovery } = result;
   const id = player.id,
@@ -208,6 +221,8 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   else if (session) await auditCredential(db, request, id, 'login');
   return json({
     ...page,
+    trust: session && verified
+      ? await receipt(env.TURNSTILE_TRUST_KEY!, request.headers.get('origin')!, body, time) : undefined,
     roomCode: session ? await roomCode(env, id) : undefined,
     controls: session ? await loadControls(db, id) : undefined,
     name: player.name,

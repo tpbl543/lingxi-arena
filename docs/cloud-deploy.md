@@ -140,6 +140,13 @@ curl -i -X OPTIONS "$control/profile" -H 'Origin: https://tpbl543.github.io'
 
 替换示例地址。预期首个请求返回 `{"ok":true}`，第二个返回 204 且 `Access-Control-Allow-Origin` 与网页来源一致。打开 `/admin/` 用 `ADMIN_TOKEN` 登录，验证可读取账号列表与建议。若曾在管理台保存 CORS 覆盖值，修改 `FRONTEND_ORIGINS` 后还需在管理台更新或重置。
 
+### Turnstile 人机验证
+
+1. 在 Cloudflare 建立 Managed 组件。将实际托管游戏页面的主机名加入 [Hostname Management](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/)，例如 `tpbl543.github.io` 和 `lingxi-arena.pages.dev`。自定义托管也需要加入并配置 Worker 的 CORS 来源。
+2. 在生产配置的 `vars` 里增加 `TURNSTILE_SITE_KEY`。开发服省略该项时不加载验证。密钥放入部署机上仅本人可读的配置文件。将组件的 Secret Key 作为 `TURNSTILE_SECRET`，另用 `openssl rand -hex 32` 生成独立的 `TURNSTILE_TRUST_KEY`。使用上述 `--secrets-file` 随 Worker 版本注入，两项密钥均不得写入前端、日志或仓库。
+3. 首次启用前先更新两个站点的页面，确认支持验证提示。站点键已设置而缺密钥时，受保护请求会拒绝服务。使用相同密钥进行常规升级，轮换信任密钥后玩家需要重新验证。
+4. 在「访问设置」按需调整登录、注册、找回密码、提交建议。首次配置默认四项开启。验证服务异常时，管理员可以临时停用受影响的项目，恢复后再启用。管理台使用独立密钥，不依赖人机验证。登录页和建议表单使用 [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)。验证失败保留用户输入，刷新页面前先保存草稿。
+
 ## 5. 启动家庭服与花生壳
 
 在家庭服机器上使用同一提交和 Node.js 22.18+。若与发布机不同，在项目根目录执行 `npm ci` 和 `npm run build -w backend`。从 `worker/` 返回根目录可用 `cd ..`。

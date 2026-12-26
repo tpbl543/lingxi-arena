@@ -30,7 +30,7 @@
           <button data-tab="suggestions">玩家建议</button>
           <button data-tab="stats">统计信息</button>
           <button data-tab="network">网络统计</button><button data-tab="audit">反作弊</button>
-          <button data-tab="origins">CORS 来源</button>
+          <button data-tab="origins">访问设置</button>
         </nav>
         <section id="rooms">
           <div class="bar">
@@ -367,7 +367,21 @@
           <p>点击列名排序。当前对局由玩家端上报，每 15 秒刷新。时间按北京时间显示，累计在线从统计上线时开始计算。停用会断开对局，保留账号数据。</p>
         </section>
         <section id="origins" hidden>
-          <h1>CORS 来源</h1>
+          <h1>访问设置</h1>
+          <article>
+            <h2>Turnstile 人机验证</h2>
+            <form id="verificationPolicy">
+              <fieldset disabled>
+                <label><input type="checkbox" name="login"> 登录</label>
+                <label><input type="checkbox" name="register"> 注册</label>
+                <label><input type="checkbox" name="reset"> 找回密码</label>
+                <label><input type="checkbox" name="suggestion"> 提交建议</label>
+                <button class="primary">保存验证设置</button>
+              </fieldset>
+              <output></output>
+            </form>
+          </article>
+          <h2>CORS 来源</h2>
           <article>
             <label
               >允许访问游戏的网页来源，每行一项

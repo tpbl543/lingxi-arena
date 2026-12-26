@@ -1,3 +1,4 @@
+import type { VerificationPolicy } from '../../shared/turnstile';
 import { rewardsPanel } from './rewards';
 import { monitorPanel } from './monitor';
 import { historyPanel } from './history';
@@ -364,6 +365,25 @@ async function audit() {
   empty(incidents, '暂无异常', 5);
 }
 const list = el('list') as HTMLTextAreaElement;
+const verification = el('verificationPolicy') as HTMLFormElement;
+async function turnstile(save = false) {
+  const box = verification.querySelector('fieldset')!;
+  const output = verification.querySelector('output')!;
+  const body = save ? { enabled: Array.from(new FormData(verification).keys()) } : undefined;
+  box.disabled = true;
+  output.textContent = save ? '正在保存…' : '读取中…';
+  const policy = await request<VerificationPolicy>('turnstile', body);
+  for (const key of verification.querySelectorAll('input')) {
+    key.checked = policy.enabled.some(name => name === key.name);
+  }
+  box.disabled = !policy.configured;
+  output.textContent = !policy.configured ? '此服务器未配置 Turnstile' :
+    !policy.enabled.length ? '已关闭全部人机验证' : save ? '设置已生效' : '';
+}
+verification.onsubmit = event => {
+  event.preventDefault();
+  run(() => turnstile(true));
+};
 async function origins(body?: object) {
   const id = ++version;
   list.disabled = true;
@@ -447,7 +467,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
               ? stats()
               : tab === 'network' ? network() : tab === 'audit'
                 ? audit()
-                : origins(),
+                : Promise.all([origins(), turnstile()]).then(() => {}),
       );
     }),
 );

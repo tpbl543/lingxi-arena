@@ -92,9 +92,8 @@ export async function manage(env: Env, body: Pick<Action, 'id' | 'cursor' | 'dis
   });
 }
 
-// Re-check the verifier after hashing. A concurrent disable/reset must retire the old password.
-export async function authenticate(env: Env, body: Action, ip: string, time: number) {
-  const { action, name, key } = body;
+export async function throttle(env: Env, body: Action, ip: string, time: number) {
+  const { action, name } = body;
   const db = env.DB,
     period = Math.floor(time / 60000);
   const scope =
@@ -119,6 +118,12 @@ export async function authenticate(env: Env, body: Action, ip: string, time: num
       time,
     ).run();
 
+}
+
+// Re-check the verifier after hashing. A concurrent disable/reset must retire the old password.
+export async function authenticate(env: Env, body: Action, time: number) {
+  const { action, name, key } = body;
+  const db = env.DB;
   if (body.token) {
     const player = await query(
       db,

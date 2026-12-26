@@ -45,6 +45,7 @@ export async function startLocal({
   adminName = '',
   deferGame = false,
   measure = false,
+  verify = false,
   serverRTC = false,
 }: {
   origin: string;
@@ -53,6 +54,7 @@ export async function startLocal({
   adminName?: string;
   deferGame?: boolean;
   measure?: boolean;
+  verify?: boolean;
   serverRTC?: boolean;
 }) {
   const dir = mkdtempSync(join(tmpdir(), 'lingxi-wrangler-'));
@@ -68,6 +70,11 @@ export async function startLocal({
     ADMIN_NAME: adminName,
     GAME_URL: game,
     FRONTEND_ORIGINS: origin,
+    ...(verify ? {
+      TURNSTILE_SITE_KEY: 'local-test',
+      TURNSTILE_SECRET: crypto.randomUUID(),
+      TURNSTILE_TRUST_KEY: crypto.randomUUID(),
+    } : {}),
   };
   let child: ReturnType<typeof spawn> | undefined;
   let server: Server | undefined;

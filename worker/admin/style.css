@@ -805,3 +805,8 @@ select {
 #deliveryAdmin td { max-width:290px; overflow-wrap:anywhere; white-space:pre-line }
 #deliveryAdmin [hidden] { display:none }
 nav { flex-wrap:wrap }
+
+#verificationPolicy fieldset { display:flex; align-items:center; gap:22px; border:none; padding:0; margin:12px 0; }
+#verificationPolicy label { display:flex; align-items:center; gap:6px; margin:0; }
+#verificationPolicy input { width:16px; height:16px; margin:0; }
+#verificationPolicy output { color:#92cce9; }

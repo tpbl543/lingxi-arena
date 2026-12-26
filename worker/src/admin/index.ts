@@ -22,11 +22,13 @@ import { todayActivity, dailyActivity } from './activity';
 import { listPlayers, operate } from './players';
 import { trafficReport, zero, hour } from './network';
 import { wallet, grantWallet } from './wallet';
+import { editPolicy } from '../profile/turnstile';
 import { adminRewards } from './rewards';
 
 async function api(req: Request, env: Env) {
   const url = new URL(req.url),
     path = url.pathname.slice('/admin/api/'.length);
+  if (path === 'turnstile') return editPolicy(req, env);
   if (path === 'rewards') return adminRewards(req, env.DB, env.ADMIN_NAME || '管理台');
   if (path === 'publications')
     return publications(req, env.DB, async () => {

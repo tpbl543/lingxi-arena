@@ -1,3 +1,4 @@
+import { testTurnstile } from './turnstile';
 import { serveLook } from '../../frontend/test/looks';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -31,6 +32,8 @@ let endpoint = '';
 let instance: Awaited<ReturnType<typeof startLocal>> | undefined;
 try {
   await testPages();
+  await testTurnstile(origin);
+  console.log('Turnstile policy, account proofs, hostname and action checks OK');
   console.log('Pages service binding and route isolation OK');
   testBackup(join(dir, 'backup.sqlite'));
   console.log('SQLite backup to isolated Wrangler D1 OK');

@@ -1,9 +1,22 @@
+import type { DurableObjectState } from '@cloudflare/workers-types';
+import { checks, validChecks, type Check } from '../../../shared/turnstile';
 import { validKey } from '../../../shared/accounts';
 
-// Accessible only through the AUTH binding. One stateless DO keeps PBKDF2 off
+// Accessible only through the AUTH binding. One DO keeps PBKDF2 off
 // the HTTP Worker's CPU budget. No credential is put in the URL or storage.
 export class Auth {
+  constructor(private readonly ctx: DurableObjectState) {}
+
   async fetch(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname === '/turnstile') {
+      const storage = this.ctx.storage.kv;
+      if (request.method === 'POST') {
+        const value = await request.json();
+        if (!validChecks(value)) return new Response(null, {status: 400});
+        storage.put('turnstile', value);
+      }
+      return Response.json(storage.get<Check[]>('turnstile') ?? checks);
+    }
     if (request.method !== 'POST' || new URL(request.url).pathname !== '/derive')
       return new Response(null, { status: 404 });
     const body = await request.json().catch(() => null);
