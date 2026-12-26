@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Instance } from '../src/game/instance.ts';
+import { launch } from './control-fixture.ts';
+import { Receiver } from '../../shared/lockstep/receiver.ts';
+
+test('家庭服仅接受已验证装配，过期后下场退回原皮，账号奖励沿用本场开局外观', () => {
+  const plan = launch(1);
+  const { player } = plan.members[0];
+  player.loadouts = {0:{skin:2,trait:1,expires:Date.now()+60000}};
+  const code='ABCDEFGH', room = new Instance(code,plan);
+  const link={readyState:1, bufferedAmount:0, send(){}, close(){}, terminate(){}};
+  const first=room.enter(link,{type:'start',code,player,launch:plan});
+  assert.equal(room.game?.me.skin,2);
+  assert.equal(room.game?.me.trait,'迅捷');
+  assert.equal(room.config.seats[0]?.look?.skin,2);
+  room.command(first,{type:'lock',loadout:{skin:4,trait:0}},performance.now());
+  player.loadouts[0].expires=1;
+  const replica = new Receiver();
+  for (const data of room.timeline!.recover(0)) replica.decode(data);
+  assert.equal(replica.replica.game?.me.skin,2);
+  assert.equal(replica.replica.game?.me.trait,'迅捷');
+  room.tick = 60*50;
+  room.game!.me.total=3;
+  room.game!.rank=1;
+  room.finished=performance.now();
+  assert.equal(room.result()?.details[0][1].journey?.skin,2);
+  room.command(first,{type:'rematch',ready:true},performance.now());
+  room.updateLoadouts(player.id,{0:{skin:9,trait:0}});
+  room.command(first,{type:'lock',loadout:{skin:4,trait:0}},performance.now());
+  room.advance(room.deadline);
+  assert.equal(room.game?.me.skin,undefined);
+  assert.equal(room.game?.me.trait,'迅捷');
+  assert.equal(room.config.seats[0]?.look?.skin,0);
+});

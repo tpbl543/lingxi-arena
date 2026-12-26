@@ -10,6 +10,7 @@ type Hooks = {
   admitted(id: number, target: Instance): void;
   released(): Promise<void>;
   startRTC?(): void;
+  loadouts?(id: number): Promise<NonNullable<CloudPlayer['loadouts']>>;
 };
 
 export function session(ws: RoomLink, hooks: Hooks) {
@@ -17,6 +18,7 @@ export function session(ws: RoomLink, hooks: Hooks) {
   let spectator = false,
     authorizing = false,
     pendingRTC = false,
+    locking = false,
     faults = 0,
     serial = 0;
   let last = performance.now(),
@@ -125,6 +127,24 @@ export function session(ws: RoomLink, hooks: Hooks) {
       if (m.type === 'summary') return room.summary(seat, m, now);
       if (!['chat', 'resync', 'ping', 'pick', 'lock', 'swap', 'rematch'].includes(m.type))
         return fault('无效房间指令');
+      if (locking && ['pick', 'lock', 'swap'].includes(m.type)) return;
+      if (m.type === 'lock' && !room.started && hooks.loadouts) {
+        const draft = room.config.seats[seat.slot];
+        if (!draft || draft.locked || draft.p === null || now >= seat.lockUntil) return;
+        // Only same-room rematches lock on this server. The initial lock belongs to the lobby.
+        const target = room, owner = seat, id = player.id;
+        locking = true;
+        void hooks.loadouts(id).then((rows) => {
+          if (owner.ws === ws && !target.started) target.updateLoadouts(id, rows);
+        }).catch(() => {
+          // A temporary control outage must not strand the room. Use the previous verified selection.
+        }).finally(() => {
+          locking = false;
+          if (owner.ws === ws && target.members.get(owner.slot) === owner && !target.started)
+            target.command(owner, m, performance.now());
+        });
+        return;
+      }
       room.command(seat, m, now);
     } catch {
       fault('消息格式异常', true);

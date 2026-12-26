@@ -72,6 +72,7 @@ export function control({ url, secret, outbox }: GameOptions) {
     }
   }
   return {
+    loadouts: (id: number) => post<NonNullable<GamePass['player']['loadouts']>>('loadouts', id),
     redeem: (ticket: string) => post<GamePass>('redeem', { ticket }),
     async heartbeat(beat: GameHeartbeat) {
       const reply = await post<{ kick: number[]; origins: string[] }>('heartbeat', beat);

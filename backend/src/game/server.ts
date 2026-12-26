@@ -85,6 +85,7 @@ export function createGameServer(options: GameOptions) {
   const stopLinks = listenLinks(server, origins, usage, (ws, startRTC) => {
     const client = session(ws, {
       startRTC,
+      loadouts: remote.loadouts,
       changed,
       admitted(id, target) {
         // Only a successful admission may retire old visitors or result screens.

@@ -41,7 +41,8 @@ export type Command =
   | { type: 'rematch'; ready: boolean; swap?: boolean }
   | { type: 'pick'; p: number }
   | { type: 'takeover'; slot: number }
-  | { type: 'watch' | 'lock' | 'swap' | 'leave' | 'resync' }
+  | { type: 'lock'; loadout?: import('./traits.ts').Selection }
+  | { type: 'watch' | 'swap' | 'leave' | 'resync' }
   | { type: 'ping'; stamp: number }
   | { type: 'chat'; text: string; secret: boolean };
 export type Notice =

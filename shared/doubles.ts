@@ -1,3 +1,4 @@
+import { summonHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import { type Battle, type Fighter, type Point, angle, closest, distance, offset, timers, touchRect } from './battle.ts';
 
@@ -38,7 +39,9 @@ export function dismiss(b: Battle, f: Fighter) {
 // Only combat and drawing see doubles. Their negative IDs can never be player slots.
 function spawn(b: Battle, f: Fighter, at: Point, a: number, hp: number, seconds: number,
                style: Double['style'], side: number) {
+  hp = summonHealth(f, hp);
   const v: Double = {
+    skin: f.skin,
     ...b.newSummon(f, at), id: --b.summonId, owner: f.id, team: f.team, name: f.name,
     color: f.color, profile: f.profile, level: f.level, hp, max: hp, style, direction: side,
     angle: a, heading: a, expires: b.time + seconds, fireAt: b.time + 0.32,
@@ -191,7 +194,7 @@ export function readDoubles(b: Battle, rows: DoubleView[], moving: boolean) {
     const count = (counts.get(row.owner) ?? 0) + 1;
     if (!f || !Number.isInteger(row.owner) || !Number.isSafeInteger(row.id) || row.id >= 0 ||
         ids.has(row.id) || count > 2 || !['', '安放', '拆除', '取件', '验货'].includes(row.feint) ||
-        ![35, 45].includes(row.max) || row.hp < 0 || row.hp > row.max ||
+        ![35, 45].some(hp => summonHealth(f, hp) === row.max) || row.hp < 0 || row.hp > row.max ||
         ![row.hp, row.x, row.y, row.vx, row.vy, row.angle, row.attack, row.flash, row.root, row.stun,
           row.slow, row.action, row.swapSpeed].every(Number.isFinite)) throw Error('Invalid double');
     counts.set(row.owner, count);
@@ -199,7 +202,7 @@ export function readDoubles(b: Battle, rows: DoubleView[], moving: boolean) {
     const last = b.doubles.find(o => o.id === row.id);
     const from = moving && last && distance(last, row) < 100 ? { x: last.x, y: last.y } : null;
     return {
-      ...b.newSummon(f, {x: row.x, y: row.y}), ...row, level: f.level, team: f.team, profile: f.profile,
+      ...b.newSummon(f, {x: row.x, y: row.y}), ...row, skin: f.skin, level: f.level, team: f.team, profile: f.profile,
       color: f.color, name: f.name, windup: f.windup, style: 'decoy', expires: 0, heading: 0, fireAt: 0,
       from, to: { x: row.x, y: row.y },
     };

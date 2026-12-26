@@ -7,6 +7,7 @@ export type CloudPlayer = {
   id: number;
   name: string;
   look: Look;
+  loadouts?: Record<number, import('./collection').Loadout>;
   crystals: number;
   points: number;
   mastery: Mastery[];
@@ -86,7 +87,7 @@ export type Settlement = {
   details: [
     number,
     {
-      journey?: { gifts: number; dodges: number; reversals: number };
+      journey?: { skin?: number; gifts: number; dodges: number; reversals: number };
       team: number;
       feat: boolean;
       rated: boolean;

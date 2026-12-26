@@ -1,3 +1,4 @@
+import { summonHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import { type Battle, type Fighter, type Point, angle, closest, distance, offset, timers, touchRect } from './battle.ts';
 import { CHARLOTTE, POWERS } from './powers.ts';
@@ -27,12 +28,15 @@ export function clearPack(b: Battle, f: Fighter) {
   for (const v of b.beasts) if (v.owner === f.id) removeBeast(b, v);
   b.hunts = b.hunts.filter(m => m.target !== f.id);
 }
+function packHealth(f: Fighter, kind: Beast['beast']) {
+  return kind === 'wolf' ? summonHealth(f, pack.wolf) : pack.tame;
+}
 function summon(b: Battle, f: Fighter, beast: Beast['beast'], at: Point) {
   const wolf = beast === 'wolf';
   const active = b.beasts.filter(v => v.owner === f.id && v.beast === beast);
   if (!wolf && active.length >= 2) return;
   if (wolf && active.length) removeBeast(b, active[0]);
-  const hp = pack[beast];
+  const hp = packHealth(f, beast);
   const v: Beast = {
     ...b.newSummon(f, {x: at.x, y: at.y}), id: --b.summonId, team: f.team, owner: f.id,
     name: wolf ? '狼王' : '驯兽', beast, hp, max: hp, color: wolf ? pack.gold : pack.green,
@@ -148,7 +152,7 @@ export function readPack(b: Battle, rows: BeastView[], hunts: Hunt[], moving: bo
     const key = String(owner) + beast, count = (counts.get(key) ?? 0) + 1;
     if (!Number.isInteger(owner) || !f || (f.p !== CHARLOTTE && f.p !== 7) ||
         !(beast === 'wolf' || beast === 'tame') || count > (beast === 'wolf' ? 1 : 2) ||
-        !Number.isSafeInteger(id) || id >= 0 || ids.has(id) || hp < 0 || hp > pack[beast] ||
+        !Number.isSafeInteger(id) || id >= 0 || ids.has(id) || hp < 0 || hp > packHealth(f, beast) ||
         ![hp,x,y,vx,vy,angle,attack,frenzy,expires,stun,root,slow,flash].every(Number.isFinite))
       throw Error('Invalid beast');
     ids.add(id);
@@ -157,7 +161,7 @@ export function readPack(b: Battle, rows: BeastView[], hunts: Hunt[], moving: bo
     const from = moving && old && distance(old, row) < 100 ? { x: old.x, y: old.y } : null;
     return {
       ...b.newSummon(f, { x, y }), owner, beast, id, hp, vx, vy, angle, attack, frenzy, expires, stun, root, slow, flash,
-      max: pack[beast], team: f.team, color: beast === 'wolf' ? pack.gold : pack.green,
+      max: packHealth(f, beast), team: f.team, color: beast === 'wolf' ? pack.gold : pack.green,
       name: beast === 'wolf' ? '狼王' : '驯兽', pounced: false, from, to: { x, y },
     };
   });

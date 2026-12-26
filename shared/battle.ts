@@ -1,3 +1,4 @@
+import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import { Streams } from './simulation/random.ts';
 import { chainWindow, checkDodge, checkProjectile, defeat, type KillNews } from './feedback.ts';
@@ -27,6 +28,9 @@ type Tower = Point & {
 };
 export type { Point, Card, DynamicEntity, Tower, Entity, Fighter, MatchOptions };
 type Fighter = Entity & {
+  // Public opening selection. Trait affects simulation, skin only display and settlement.
+  trait?: import('./skins.ts').Trait;
+  skin?: number;
   delivered?: number;
   dodges?: number;
   reversals?: number;
@@ -88,6 +92,7 @@ type Fighter = Entity & {
 };
 type MatchOptions = Partial<Omit<Config, 'online'>> & {
   online?: boolean;
+  loadout?: import('./traits.ts').Selection;
   openingCarrier?: number;
   client?: boolean;
   seed?: number;
@@ -392,6 +397,7 @@ class Battle extends combat.tacticalRules({
           ability = pool.splice(Math.floor(this.rng.next() * pool.length), 1)[0];
         }
         const p = fighter(this.rng, i, ability, pos, this.mode);
+        dressFighter(p, choice?.look ?? (!i && !this.online ? config.loadout : undefined));
         p.team = this.mode === 'freight' ? freightSide(i, config.firstSide, config.rotation)
           : this.teamGame ? (i + (config.rotation ?? 0)) % 2 : i;
         p.human = !i || !!choice;
@@ -868,7 +874,7 @@ class Battle extends combat.tacticalRules({
         if ((f.respawn -= dt) <= 0) this.revive(f);
         continue;
       }
-      if (distance(f, this.core(f.team)) < 172) f.hp = Math.min(f.max, f.hp + dt * 28);
+      if (distance(f, this.core(f.team)) < 172) f.hp = Math.min(f.max, f.hp + healing(f, dt * 28));
     }
     for (const u of [...this.towers, ...this.minions]) {
       if (!u.hp) continue;
@@ -1494,8 +1500,8 @@ class Battle extends combat.tacticalRules({
     if (b.type !== 'ice' && (b.type === 'box' || this.rng.next() < 0.42))
       this.drop(b, this.rng.next() < 0.54 ? 'hp' : 'energy');
   }
-  heal(f: Fighter, n: number) {
-    const amount = Math.min(n, f.max - f.hp);
+  heal(f: Fighter, n: number, cap = Infinity) {
+    const amount = Math.min(healing(f, n), cap, f.max - f.hp);
     if (amount > 0 && !f.dead) {
       f.hp += amount;
       if (this.mode === 'tower' ? amount >= 0.5 : amount > 3) {
@@ -1548,6 +1554,8 @@ class Battle extends combat.tacticalRules({
         v.ky += sim.sin(a) * knock;
       }
       if (f.red) amount *= 1.15;
+      const reflected = !!projectile?.reflected || projectile?.type === 'return';
+      amount *= heroDamage(f, v, reflected);
       if (image && !v.beast && projectile && !projectile.pierce) {
         const owner = this.fighters[v.owner];
         const x = owner.x - projectile.x, y = owner.y - projectile.y;
@@ -1558,7 +1566,7 @@ class Battle extends combat.tacticalRules({
           (x * vy - y * vx) ** 2 < speed2 * (19 + projectile.r) ** 2 && this.clearLine(v, owner);
         const weak = owner.hp < owner.max * 0.35;
         const resist = (1 - 0.14 * combat.gearPower(owner, 1)) * (weak ? 1 - 0.15 * combat.gearPower(owner, 18) : 1);
-        const lethal = amount * (weak ? 1 + 0.15 * combat.gearPower(f, 17) : 1) *
+        const lethal = amount * heroDamage(f, owner, reflected) * (weak ? 1 + 0.15 * combat.gearPower(f, 17) : 1) *
           Math.max(0.35, resist * (owner.block ? 0.44 : owner.fury ? 0.72 : 1));
         if (owner.p === UDON && !owner.dead && owner.hp <= lethal && !(this.freight && f.team === 1) &&
             (v.swapSpeed || v.style === 'decoy' || (inPath && !owner.ghost))) owner.feat = true;
@@ -1787,7 +1795,7 @@ class Battle extends combat.tacticalRules({
   }
   fire(f: Fighter, a: number) {
     if (f.owner != null || f.attack || f.dead || f.stun || f.windup) return;
-    f.attack = (basicInterval(f.p) * (f.rapid ? 0.145 / 0.3 : 1) * (f.awake ? 0.74 : 1)) / (1 + 0.2 * combat.gearPower(f, 9));
+    f.attack = (basicInterval(f.p) / attackRate(f) * (f.rapid ? 0.145 / 0.3 : 1) * (f.awake ? 0.74 : 1)) / (1 + 0.2 * combat.gearPower(f, 9));
     if (melee(f.p)) this.martialStrike(f, a, basicRange(f.p), basicDamage(f.p) + 3 * combat.gearPower(f, 21), 'punch');
     else
       this.shoot(
@@ -1862,7 +1870,7 @@ class Battle extends combat.tacticalRules({
     }
     if (released === null) {
       if (!this.spend(f, skill[2] * (f.awake ? 0.65 : 1))) return false;
-      const rate = f.cooling * (f.awake ? 0.65 : 1) * (f.blue ? 0.8 : 1);
+      const rate = (f.trait === '专注' ? 0.97 : 1) * f.cooling * (f.awake ? 0.65 : 1) * (f.blue ? 0.8 : 1);
       // 限制防御和恢复技能叠满冷却装备后的连续覆盖。
       const guarded = [13, 16, 18, 31, 32, 37, 38, 48, 50, 61, 62].includes(code);
       f.cd[i] = skill[3] * Math.max(guarded ? 0.6 : 0, rate);
@@ -2145,7 +2153,7 @@ class Battle extends combat.tacticalRules({
           f.x = then.x;
           f.y = then.y;
           this.free(f);
-          this.heal(f, Math.min(f.max * 0.25, Math.max(0, then.hp - f.hp) * 0.65));
+          this.heal(f, Math.max(0, then.hp - f.hp) * 0.65, f.max * 0.25);
         }
         f.ghost = 0.5;
         f.root = 0;
@@ -2364,6 +2372,7 @@ class Battle extends combat.tacticalRules({
       if (reflector) {
         const vel = polar(angle(b, b.f), 650);
         b.f = reflector;
+        b.reflected = true;
         b.fromSkill = undefined;
         b.color = reflector.color;
         b.vx = vel.x;
@@ -2678,10 +2687,10 @@ class Battle extends combat.tacticalRules({
   botShot(f: Fighter) {
     this.fire(f, f.angle);
     const rate = this.ai.rate + 0.12 * this.combatAI.offense;
-    f.nextShot = this.time + basicInterval(f.p) * (f.rapid ? 0.16 : 0.34) / 0.3 / rate / (1 + 0.2 * combat.gearPower(f, 9));
+    f.nextShot = this.time + basicInterval(f.p) / attackRate(f) * (f.rapid ? 0.16 : 0.34) / 0.3 / rate / (1 + 0.2 * combat.gearPower(f, 9));
   }
   walkSpeed(f: Fighter) {
-    let speed = baseMoveSpeed(f.p) * (f.boost ? 1.55 : 1) * (f.slow ? 0.43 : 1) * (f.awake ? 1.18 : 1);
+    let speed = baseMoveSpeed(f.p) * (f.trait === '迅捷' ? 1.02 : 1) * (f.boost ? 1.55 : 1) * (f.slow ? 0.43 : 1) * (f.awake ? 1.18 : 1);
     if (f.beast) speed *= f.beast === 'wolf' ? 1.45 : 1.15;
     if (f.swapSpeed) speed *= 1.2;
     if (this.gifts && Math.abs(f.y-HALF)<92) speed*=1.18;
@@ -2845,7 +2854,7 @@ class Battle extends combat.tacticalRules({
       for (const k of timers) f[k] = Math.max(0, f[k] - dt);
       for (let i = 0; i < 3; i++) f.cd[i] = Math.max(0, f.cd[i] - dt);
       this.tickCasting(f, dt);
-      if (!f.wait) f.energy = Math.min(100, f.energy + dt * (f.blue ? 16 : 10) * f.regen);
+      if (!f.wait) f.energy = Math.min(100, f.energy + dt * (f.blue ? 16 : 10) * f.regen * (f.trait === '灵能' ? 1.05 : 1));
       if (!f.awake) f.charge = Math.min(100, f.charge + dt * 0.95);
       if (f.human) this.control(f, f.id ? remote[f.id] || {} : input);
       else if (this.freight) freightBot(this, f, dt);

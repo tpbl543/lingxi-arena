@@ -45,7 +45,13 @@ dialog[open].picker {
 .pickedSkills kbd {color:var(--hero);}
 .picker #chat {margin-top:8px;}
 .picker #chatLog {height:clamp(30px,7svh,86px);}
-.picker .roomFooter {flex:none;padding-top:8px;}
+.picker .roomFooter {flex:none;padding-top:8px;gap:clamp(4px,1vw,12px);}
+.picker .roomFooter>div {min-width:0;flex:1;}
+.picker .roomFooter button {width:auto;white-space:nowrap;}
+@media(max-width:480px) {
+  .picker .roomFooter {flex-wrap:wrap;}
+  .picker .roomFooter>div {flex-basis:100%;font-size:11px;}
+}
 @media(max-width:900px), (max-height:620px) {
   .picker #roomRoute {display:none;}
   .picker #castPicks {grid-template-rows:repeat(5,70px);}
