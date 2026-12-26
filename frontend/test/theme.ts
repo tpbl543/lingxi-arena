@@ -108,11 +108,11 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.press('#themeRadius', 'End');
   await page.reload();
   await page.waitForSelector('#wireUI', { state: 'attached' });
-  await page.waitForSelector('#modal.bulletin[open]');
-  await page.locator('.betaPages[data-welcome] .groupInvite').waitFor();
-  await lens('Backslash', 200);
-  await page.keyboard.press('Escape');
+  await page.waitForSelector('#lobby[aria-busy=false]');
+  assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
+  await click('notice');
   await page.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
+  await lens('Backslash', 200);
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await mono();

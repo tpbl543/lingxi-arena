@@ -319,6 +319,7 @@ export class Instance extends BattleRoom {
     const online = players.filter((p) => p.online).length;
     const status = this.finished ? '已结束' : !this.started ? '等待中' : online ? '对战中' : '暂停';
     beat.rooms.push({
+      matchId: this.matchId,
       code,
       listed,
       quick,

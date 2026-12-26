@@ -1,5 +1,7 @@
 import {motion,drawFighter,battleSkin,spriteFor} from './render/skins';
+import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
+import { markViewer } from './render/spectator-hud';
 import { HealthFeedback, healthBar, impact } from './render/health';
 import {solstice} from './render/solstice';
 import {outfit} from './render/mastery';
@@ -11,7 +13,7 @@ import { aura, comet, fieldTexture, rise, sigil, skillEdge } from './render/powe
 import { accent, afterimage, broadcast, chainMeter, elimination, floatingText, HitMotion, lifeLeft, strike } from './render/feedback';
 import type { Sight } from './attack';
 import { placementRange } from '../../shared/ballistics';
-import { basic, monoCaption, configure, standard, wire, paintPath, options } from './render/brush';
+import { basic, monoCaption, configure, standard, wire, paintPath } from './render/brush';
 import { dial, dots, figure, marker, meter, stipple } from './render/basic';
 import { display } from './render/display';
 import { lesson, Lesson } from './training';
@@ -27,7 +29,6 @@ import {
   clamp,
   towerPack,
   distance,
-  spectatorSpeed,
   minionRules,
   angle,
   closest,
@@ -285,7 +286,7 @@ function terrain(c: CanvasRenderingContext2D, id: number) {
     emblem(c, id, p.x, p.y, 102);
   }
 }
-function paintFloor(c: CanvasRenderingContext2D, id: number, mode: Mode) {
+function paintFloor(c: CanvasRenderingContext2D, id: number, mode: Mode, simple = false) {
   if (basic(c)) {
     rect(c, 0, 0, WORLD, WORLD, INK);
     c.strokeStyle = '#fff';
@@ -298,8 +299,9 @@ function paintFloor(c: CanvasRenderingContext2D, id: number, mode: Mode) {
     }
     return;
   }
-  if(id===9)return winterFloor(c);
-  if (id) terrain(c, id);
+  if (id === 9) return winterFloor(c, simple);
+  if (simple) rect(c, 0, 0, WORLD, WORLD, arenas[id].floor);
+  else if (id) terrain(c, id);
   else city(c);
   if (mode === 'tower') {
     c.lineJoin = 'round';
@@ -1151,13 +1153,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
       ' · ' +
       Math.ceil(b.pauseRound) +
       ' 秒后换边';
-  else if (m.dead)
-    tip =
-      b.mode === 'tower'
-        ? (b.fastForward ? spectatorSpeed + '× · ' : '') + Math.ceil(m.respawn) + ' 秒后复活'
-        : b.fastForward
-          ? '回合结算中'
-          : '已阵亡 · 观战中';
+  else if (m.dead) return;
   else if (b.mode === 'bomb') {
     const a = b.attacking === m.team,
       q = b.bomb;
@@ -1394,14 +1390,18 @@ function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim
 
 class View {
   canvas: HTMLCanvasElement;
-  c: CanvasRenderingContext2D;
+  private readonly primary: CanvasRenderingContext2D | null;
+  private c!: CanvasRenderingContext2D;
   private health = new HealthFeedback();
-  private floors = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
-  private lens?: CanvasRenderingContext2D;
+  private readonly surfaces: BattleSurfaces;
+  private nextSample = 0;
+  private sampleRevision = -1;
+  private lens?: CanvasRenderingContext2D | null;
   private readonly motion = new HitMotion();
 
   private actors: Fighter[] = [];
   private readonly reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  guest = false;
   touch: boolean;
   w!: number;
   h!: number;
@@ -1410,21 +1410,31 @@ class View {
   x!: number;
   y!: number;
   viewer!: import('../../shared/battle.ts').Battle['me'];
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, redraw: () => void) {
     this.canvas = canvas;
-    this.c = canvas.getContext('2d', { alpha: false })!;
+    this.primary = canvas.getContext('2d', { alpha: false });
+    this.surfaces = new BattleSurfaces(redraw);
+    if (this.primary) this.surfaces.watch(this.primary);
+    if (this.backdrop) this.surfaces.watch(this.backdrop);
     this.touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
     document.documentElement.classList.toggle('touchScreen', this.touch);
   }
-  camera(b: Battle) {
+  release() {
+    this.surfaces.release();
+    this.nextSample = 0;
+    this.canvas.width = 0;
+    if (this.lens) this.lens.canvas.width = 0;
+    else this.lens = undefined;
+    if (this.backdrop) this.backdrop.canvas.width = 0;
+  }
+  private camera(b: Battle) {
     const rect = this.canvas.getBoundingClientRect(),
       w = (this.w = Math.max(1, rect.width)),
       h = (this.h = Math.max(1, rect.height)),
-      dpr = Math.min(2, devicePixelRatio || 1);
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-    }
+      dpr = this.c === this.primary
+        ? pixelRatio(w, h, devicePixelRatio, this.touch, this.surfaces.limited)
+        : Math.min(1, 1280 / Math.max(w, h), Math.sqrt(1280 * 720 / (w * h)));
+    resizeSurface(this.c.canvas, Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
     this.dpr = dpr;
     this.s = clamp(Math.max(w / viewWidth, h / viewHeight), 0.64, 2.5);
     const focus = spectatorFocus(b, this.viewer);
@@ -1441,34 +1451,43 @@ class View {
   }
   draw(b: Battle, aim: Point | null, countdown: number, preview = -1, sight?: Sight) {
     if (display.black) return;
+    const field = this.surfaces.target(this.canvas, this.primary);
+    if (!field) return;
+    this.c = field;
     this.camera(b);
     const now = performance.now();
     this.health.begin(now);
     const enabled = !this.reduced.matches && !countdown && !b.rank && !b.pauseRound &&
-      !b.me.dead && !b.caseFile?.poll && !b.fastForward;
+      !b.me.dead && !b.caseFile?.poll;
     const hit = enabled ? b.fx.find(e => e.type === 'heavy' && this.visibleEffect(e, b) &&
       e.d - lifeLeft(e, now) < 0.1 && (e.personal || e.attacker === b.me.id || e.subject === b.me.id)) : undefined;
-    const surface = [this.canvas.width, this.canvas.height, display.wire, display.observing, b.round].join('/');
+    const surface = [field.canvas.width, field.canvas.height, field === this.primary, display.wire, display.observing, b.round, this.surfaces.revision].join('/');
     const { hold, dx, dy } = this.motion.sample(b, now, surface, enabled, hit);
     if (hold) return;
     this.actors = b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
     for(const f of this.actors) this.health.track(f);
-    const field = this.c;
     configure(field, display.wire ? wire : standard);
     this.paint(b, aim, countdown, preview, dx, dy, now, sight);
-    if (!display.observing) return;
+    if (!display.observing || this.lens === null) return;
     if (!this.lens) {
       const layer = document.createElement('canvas');
       layer.id = 'detailField';
       layer.setAttribute('aria-hidden', 'true');
-      this.canvas.after(layer);
-      this.lens = layer.getContext('2d', { alpha: false })!;
+      field.canvas.after(layer);
+      this.lens = layer.getContext('2d', { alpha: false });
+      if (!this.lens) {
+        layer.remove();
+        return;
+      }
+      this.surfaces.watch(this.lens);
     }
     const layer = this.lens.canvas;
-    if (layer.width !== this.canvas.width || layer.height !== this.canvas.height) {
-      layer.width = this.canvas.width;
-      layer.height = this.canvas.height;
+    if (!this.surfaces.available(this.lens)) {
+      layer.hidden = true;
+      return;
     }
+    layer.hidden = false;
+    resizeSurface(layer, field.canvas.width, field.canvas.height);
     // Both passes have the exact same camera, shake and interpolation time.
     this.c = this.lens;
     try {
@@ -1477,6 +1496,10 @@ class View {
       this.c = field;
     }
   }
+  // Use the current spectator camera and leave room for hit shake. Never cull the minimap.
+  private readonly inView = (x: number, y: number, radius: number) =>
+    Math.abs(x - this.x) <= this.w / (2 * this.s) + radius + 8 &&
+    Math.abs(y - this.y) <= this.h / (2 * this.s) + radius + 8;
   private visibleEffect(e: Entity, b: Battle) {
     if (e.subject == null || b.screened) return true;
     const f = e.subject < 0 ? b.combatants().find(v => v.id === e.subject) : b.fighters[e.subject];
@@ -1487,35 +1510,13 @@ class View {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.lineJoin = 'round';
     rect(c, 0, 0, w, h, INK);
-    if (b.fastForward && (b.mode === 'bomb' || b.caseFile)) {
-      // 残局按固定子步结算，避免在镜头内高速播放多个 AI 的移动。
-      dial(c, w / 2, h / 2 - 32, 16, (now % 900) / 900);
-      label(c, b.caseFile ? '对局结算中' : '回合结算中', w / 2, h / 2 + 15, 18, WHITE);
-      return;
-    }
     c.save();
     c.translate(w / 2 + dx, h / 2 + dy);
     c.scale(s, s);
     c.translate(-x, -y);
-    const policy = options(c);
-    const slot = policy.quality + policy.palette;
-    const key = b.map + b.mode;
-    let ground = this.floors.get(slot);
-    if (!ground || ground.key !== key) {
-      const n = basic(c) ? 1536 : this.touch ? 2160 : 3024;
-      const canvas = ground?.canvas ?? document.createElement('canvas');
-      canvas.width = canvas.height = n;
-      const floor = canvas.getContext('2d')!;
-      configure(floor, policy);
-      floor.scale(n / WORLD, n / WORLD);
-      paintFloor(floor, b.map, b.mode);
-      if (!basic(floor)) rect(floor, 0, 0, WORLD, WORLD, '#060c202b');
-      ground = { canvas, key };
-      this.floors.set(slot, ground);
-    }
-    c.drawImage(ground.canvas, 0, 0, WORLD, WORLD);
+    this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
     drawWilderness(c, b, t);
-    if(b.gifts)town(c,b,this.actors,this.reduced.matches);
+    if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
     const q = b.delivery;
     if (!q.done) {
       const stop = b.stations[q.to];
@@ -1546,7 +1547,7 @@ class View {
       return;
     }
     if (b.caseFile) paintCase(c, b);
-    else if(b.gifts)treasures(c,b);
+    else if (b.gifts) treasures(c, b, 1, this.inView);
     else if (b.freight) paintFreight(c, b);
     else if (b.teamGame) drawObjectives(c, b, this.viewer);
     else {
@@ -1585,6 +1586,8 @@ class View {
       const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
       actor(c, f, t, b, this.health, this.reduced.matches,heading);
     }
+    if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
+      markViewer(c, this.viewer);
     for (const q of b.shots) comet(c, q);
     for (const e of b.fx) if (e.type !== 'spell' && this.visibleEffect(e, b)) {
       if (e.type === 'elimination' && (e.personal || e.attacker === b.me.id) && !this.reduced.matches)
@@ -1634,7 +1637,7 @@ class View {
     }
     if (!b.rank && !b.pauseRound && !countdown && b.me.ultTime != null)
       ultimateFrame(c, b.me, t - b.me.ultTime, w, h, this.reduced.matches);
-    this.hud(b, preview);
+    this.hud(b, preview, now);
     if (countdown > 0 && (w >= 1150 || !b.teamGame || $('#store').hidden)) {
       if (basic(c)) {
         dial(c, w / 2, h / 2 - 99, 24, countdown % 1);
@@ -1673,7 +1676,7 @@ class View {
   }
   // Share a low-resolution copy of the field across HUD panels. Upscaling it
   // softens the scenery without filtering the labels, bars or minimap.
-  private readonly backdrop = document.createElement('canvas').getContext('2d', { alpha: false })!;
+  private readonly backdrop = document.createElement('canvas').getContext('2d', { alpha: false });
   private readonly glass: HudPanel = (x, y, w, h, edge = '#e2edff55') => {
     const c = this.c;
     c.save();
@@ -1687,7 +1690,8 @@ class View {
     c.clip();
     c.resetTransform();
     c.imageSmoothingEnabled = true;
-    c.drawImage(this.backdrop.canvas, 0, 0, this.canvas.width, this.canvas.height);
+    if (this.backdrop && this.surfaces.available(this.backdrop))
+      c.drawImage(this.backdrop.canvas, 0, 0, c.canvas.width, c.canvas.height);
     c.restore();
     const tint = c.createLinearGradient(x, y, x, y + h);
     tint.addColorStop(0, '#35456499');
@@ -1698,7 +1702,7 @@ class View {
     c.strokeStyle = edge;
     c.stroke();
   };
-  hud(b: Battle, preview: number) {
+  hud(b: Battle, preview: number, now: number) {
     const { c, w, h, touch } = this,
       m = b.me,
       p = POWERS[m.p],
@@ -1709,15 +1713,17 @@ class View {
     c.scale(ratio, ratio);
     let width = w / ratio,
       height = h / ratio;
-    if (!basic(c)) {
+    if (!basic(c) && this.backdrop && this.surfaces.available(this.backdrop)) {
       const sample = this.backdrop.canvas;
       const sw = Math.ceil(w / 9), sh = Math.ceil(h / 9);
-      if (sample.width !== sw || sample.height !== sh) {
-        sample.width = sw;
-        sample.height = sh;
-        this.backdrop.imageSmoothingQuality = 'medium';
+      if (sample.width !== sw || sample.height !== sh || now >= this.nextSample ||
+          this.sampleRevision !== this.surfaces.revision) {
+        resizeSurface(sample, sw, sh);
+        this.backdrop.imageSmoothingQuality = this.surfaces.limited ? 'low' : 'medium';
+        this.backdrop.drawImage(c.canvas, 0, 0, sw, sh);
+        this.sampleRevision = this.surfaces.revision;
+        this.nextSample = now + 1000 / (this.surfaces.limited ? 15 : 30);
       }
-      this.backdrop.drawImage(c.canvas, 0, 0, sw, sh);
     }
     this.glass(16, 16, 232, 91);
     label(
@@ -1775,17 +1781,6 @@ class View {
       teamHud(c, b, small ? Math.max(345, width * 0.57) : mid, small, this.glass);
       teamHints.call(this, c, b, width, height, ratio, top);
     } else {
-      if (m.dead)
-        label(
-          c,
-          b.rank ? '对战结束' : '已阵亡 · 观战中',
-          width / 2,
-          top,
-          16,
-          LIME,
-          'center',
-          3,
-        );
       this.glass(mid - 78, 16, 156, 55);
       if (basic(c)) {
         monoCaption(c, timeText(b.time), mid, 33, 17, 112);
@@ -1803,13 +1798,6 @@ class View {
         12,
         LIME,
       );
-    }
-    if (m.dead && b.teamGame && this.viewer !== m && !b.pauseRound) {
-      const canSwitch = live.some(f => f.team === m.team && f !== this.viewer && !f.hidden);
-      const caption = '观战 P' + (this.viewer.id + 1) + ' · ' + POWERS[this.viewer.p].name + (canSwitch ? '　点击切换' : '');
-      const y = height * 0.7;
-      if (basic(c)) monoCaption(c, caption, width / 2, y, 15, 280);
-      else label(c, caption, width / 2, y, 15, LIME, 'center', 4);
     }
     const danger = !m.dead && b.radius > 0 && distance(m, CENTER) > b.radius;
     if (danger) {
@@ -1872,7 +1860,7 @@ class View {
           ((j === 2 && !m.over && m.energy >= v[3]) || (j === 4 && m.charge >= 100)));
         btns[i].style.color = v[2] ? '#c1c1cf' : v[4];
       }
-    } else {
+    } else if (!m.dead && !this.guest) {
       kit.forEach(([key, name, cd, cost, col], i) => {
         if (lesson !== null && lesson < [Lesson.Aim, Lesson.Skills, Lesson.Skills, Lesson.Dash, Lesson.Awake][i]) return;
         const x = width / 2 + skillWidth * (i - 2.5);

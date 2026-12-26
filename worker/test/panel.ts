@@ -36,6 +36,35 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#showWs');
     assert.equal(await page.getAttribute('#showWs', 'aria-pressed'), 'true');
     assert.doesNotMatch(await page.innerText('#usage'), /RTC 广播/);
+    // This isolated admin smoke test runs without live matches.
+    const match = crypto.randomUUID(), ended = Date.UTC(2027, 1, 8, 13, 45, 23);
+    const totals = { up: 1200, down: 300, rx: 20, tx: 2 };
+    await page.route('**/admin/api/network', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ json: {
+        ...await response.json(),
+        modes: [{ name: 'gift', ...totals }],
+        rooms: [
+          { room: match, mode: 'gift', firstHour: Math.floor(ended / 3600000), ended, status: null, ...totals },
+          { room: 'anonymous', mode: 'tower', firstHour: Math.floor(ended / 3600000), ended: null, status: null, ...totals },
+        ],
+      } });
+    }, { times: 1 });
+    await page.route(
+      (url) => url.pathname === '/admin/api/history' && url.searchParams.get('match') === match,
+      (route) => route.fulfill({ json: {
+        games: [{ uuid: match, ended, mode: 'gift', source: 'quick', seconds: 70, members: [] }],
+        more: false,
+      } }),
+      { times: 1 },
+    );
+    await page.click('#refreshTraffic');
+    await page.locator('#byMode', { hasText: '金币争夺战' }).waitFor();
+    assert.match(await page.innerText('#byRoom'), /02-08 21:45:23/);
+    assert.equal(await page.locator('#byRoom button').count(), 1);
+    await page.locator('#byRoom button', { hasText: '金币争夺战' }).click();
+    await page.locator('#historyRows details[open] .historyDetail', { hasText: match }).waitFor();
+    assert.equal(await page.inputValue('#historyFilters [name=q]'), match);
     await page.click('[data-tab=suggestions]');
     const suggestion = page.locator('#suggestionRows tr', { hasText: '改进大厅' });
     await suggestion.waitFor();
@@ -78,7 +107,14 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('[data-tab=origins]');
     await page.waitForFunction(() => !!document.querySelector<HTMLTextAreaElement>('#list')?.value);
     const original = await page.inputValue('#list');
-    page.on('dialog', (dialog) => dialog.accept());
+    let urgentPrompt = '';
+    page.on('dialog', (dialog) => {
+      if (dialog.message().includes('T0')) {
+        urgentPrompt = dialog.message();
+        return dialog.dismiss();
+      }
+      return dialog.accept();
+    });
     await page.fill('#list', original + '\nhttps://example.org');
     await page.click('#apply');
     await page.waitForSelector('#message:visible');
@@ -89,6 +125,15 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     );
     await page.click('[data-tab=publications]');
     await page.locator('#pubHistory button').first().waitFor();
+    async function savePublication(revision: number) {
+      await page.click('#pubSave');
+      await page.locator('#pubStatus',{hasText:'已保存'}).waitFor();
+      const selected = page.locator('#pubHistory [aria-pressed=true]');
+      assert.equal(await selected.locator('strong').innerText(), 'V'+revision);
+      assert.doesNotMatch(await page.innerText('#pubHeading'),/V\d/);
+      assert.doesNotMatch(await page.innerText('#pubList [aria-pressed=true]'),/V\d/);
+      assert.equal(await page.innerText('#pubStatus'), '已保存');
+    }
     for (const kind of ['notice','release']) {
       if (kind==='release') {
         await page.click('[data-kind=release]');
@@ -97,16 +142,32 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       await page.click('#pubNew');
       await page.fill('#pubTitle','本地发布'+kind);
       await page.fill('#pubBody','**回归测试**<em>纯文本</em>');
-      await page.click('#pubSave');
-      await page.locator('#pubStatus',{hasText:'已保存 V1'}).waitFor();
+      assert.equal(await page.isVisible('#pubPriority'),kind==='notice');
+      await savePublication(1);
       await page.fill('#pubTitle','改后标题');
-      await page.click('#pubSave');
-      await page.locator('#pubStatus',{hasText:'已保存 V2'}).waitFor();
+      if (kind==='notice') {
+        assert.ok(await page.isChecked('#pubPriority [value=""]'));
+        await page.check('#pubPriority [value=T0]');
+        await page.click('#pubSave');
+        assert.match(urgentPrompt,/打断对局/);
+        assert.equal(await page.locator('#pubHistory button').count(),1);
+        await page.uncheck('#pubVisible');
+        await page.check('#pubPriority [value=T1]');
+        assert.match(await page.innerText('#pubDelivery'),/空闲.*5 秒/);
+      }
+      await savePublication(2);
+      if (kind==='notice') {
+        assert.ok(await page.isChecked('#pubPriority [value=T1]'));
+        assert.equal(await page.getAttribute('#pubList [aria-pressed=true]','data-level'),'T1');
+      }
       await page.click('#pubHistory [data-revision="1"]');
       await page.locator('#pubSave',{hasText:'恢复此版本'}).waitFor();
       assert.equal(await page.inputValue('#pubTitle'),'本地发布'+kind);
-      await page.click('#pubSave');
-      await page.locator('#pubStatus',{hasText:'已保存 V3'}).waitFor();
+      if (kind==='notice') {
+        assert.ok(await page.isDisabled('#pubPriority [value=T0]'));
+        assert.ok(await page.isChecked('#pubPriority [value=""]'));
+      }
+      await savePublication(3);
       assert.equal(await page.locator('#pubHistory button').count(),3);
     }
     await page.click('[data-tab=players]');

@@ -36,14 +36,16 @@
 | 金币统计、观战逻辑 | `npm run test:unit -- gift spectate` |
 | 家庭服开局集合和重连 | `npm run test:unit -- game-server recovery` |
 | 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |
+| 地图底图丢失、暂停时主画布切换与恢复 | `npm run smoke -- terrain` |
 | 手机摇杆和人数滑条 | `npm run smoke -- touch slider` |
+| 分级公告、隐身接收、定时插播与阅读确认 | `npm run smoke -- alerts` |
 | 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
 | 直连单挑开战，跳过打到结算再来一局 | `npm run smoke:rtc -- duel --no-rematch` |
 | 验证直连再来一局 | `npm run smoke:rtc -- duel` |
 
 单测按文件名前缀匹配，可用 `frontend/gift` 限定模块。多个参数取并集并去重。`npm run test:unit -- --list`、`npm run smoke -- --list`、`npm run smoke:rtc -- --list` 列出可选项。未知组会直接报错。运行 `npm test` 可覆盖全部单测。
 
-- **离线页面**可选 `default`、`training`、`slider`、`touch`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
+- **离线页面**可选 `default`、`training`、`slider`、`touch`、`terrain`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
 - **联调页面**可选 `startup`、`activity`、`theme`、`links`、`rooms`、`account`、`admin`。单跑后台会自动准备普通账号和玩家建议。组合执行时复用测试环境。
 - **常驻服和好友直连**都能按 `solo bomb tower spy freight duel gift` 选玩法。常驻服用 `npm run smoke -- gift`，好友直连用 `npm run smoke:rtc -- gift`。每组输出耗时，服务启动时间另计。
 - `npm run smoke -- --ui` 跑全部页面，`npm run smoke -- --games` 跑全部常驻服模式。无参数的两个 smoke 命令保留完整覆盖。只跑指定组时在交付说明中标明范围。

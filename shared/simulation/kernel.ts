@@ -1,9 +1,10 @@
 import { Battle, shoppingSeconds } from '../battle.ts';
 import { CAST } from '../powers.ts';
 import type { Config, Input } from '../protocol.ts';
+import { hz } from './pace.ts';
 
 export { rules } from './version.ts';
-export const hz = 60;
+export { hz };
 export type Inputs = Record<number, Input>;
 
 export function createGame(config: Config, seed: number) {

@@ -4,6 +4,7 @@ import {Battle} from '../battle';
 import {depot,tickGifts,validGifts} from '../gifts';
 import {CENTER,supportsMap} from '../maps';
 import {initialClock} from '../lockstep/timeline';
+import {createGame, hz, stepGame} from '../simulation/kernel';
 import {CAST} from '../powers';
 import {visibleFrame} from '../visibility';
 import {save,load} from '../lockstep/checkpoint';
@@ -38,6 +39,33 @@ test('阵亡掉落全部携带物，5 秒后在己方车站复活',()=>{
   assert.equal(g.bags[0],0);assert.equal(g.ground.at(-1)?.value,5);
   assert.equal(b.me.respawn,5);tickGifts(b,4.9);assert.ok(b.me.dead);
   tickGifts(b,.11);assert.ok(!b.me.dead);assert.equal(b.me.x,depot(0).x);
+});
+test('联机金币战最后一名真人阵亡后仍按常速推进，断线恢复后同帧复活', () => {
+  const game = createGame({
+    mode: 'gift', online: true, map: 9, size: 4, level: 1,
+    seats: [{p: 0}, null, null, null, null, null, null, null],
+  }, 2027);
+  Object.assign(game.me, CENTER);
+  tickGifts(game, 0);
+  game.hit(game.me, game.fighters[1], 10000);
+
+  for (let tick = 0; tick < 2 * hz; tick++) stepGame(game, 0, {});
+  const view = visibleFrame(game, 0, 0);
+  assert.equal(view.state.time, 2);
+  assert.equal(view.state.speedRate, 1);
+  assert.ok(game.me.dead && Math.abs(game.me.respawn - 3) < 1e-8);
+
+  const restored = load(save(game, 2 * hz, 0, 1, {})).game;
+  for (const battle of [game, restored]) {
+    for (let tick = 2 * hz; tick < 5 * hz; tick++) {
+      assert.ok(battle.me.dead);
+      stepGame(battle, 0, {});
+    }
+    assert.equal(battle.time, 5);
+    assert.ok(!battle.me.dead);
+    assert.equal(battle.me.x, depot(battle.me.team).x);
+  }
+  assert.equal(canonical(logicalState(restored)), canonical(logicalState(game)));
 });
 test('任意角色可参赛，机器人可独立完成整局交付',()=>{
   for(let p=0;p<25;p++){

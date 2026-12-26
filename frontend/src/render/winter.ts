@@ -6,6 +6,7 @@ import {depot} from '../../../shared/gifts';
 import {basic,monoCaption,circle,glow,label,path,rect} from './brush';
 
 type C=CanvasRenderingContext2D;
+type InView = (x: number, y: number, radius: number) => boolean;
 const gold='#ffe399',ice='#92edff',blue='#59afff',red='#ff647d',ink='#0a152c';
 function pine(c:C,x:number,y:number,r:number,lit=false) {
   c.save();c.translate(x,y);c.scale(r,r);
@@ -31,9 +32,22 @@ function tracks(c:C,y:number) {
   for(let x=0;x<WORLD;x+=42)rect(c,x,y-38,16,76,'#41304a');
   for(const s of [-1,1])rect(c,0,y+s*23,WORLD,5,'#97a6d9');
 }
-export function winterFloor(c:C) {
+function frozenRiver(c: C) {
+  rect(c, 0, H-95, WORLD, 190, '#307394');
+  for (const s of [-1,1]) rect(c, 0, H+s*92, WORLD, 4, '#aaf3ffab');
+}
+function clockFace(c: C) {
+  for (const r of [167,154,131,107]) circle(c,H,H,r,'#11213ad9',r>150?'#bb894e':gold,r>150?5:1.5);
+}
+export function winterFloor(c:C, simple = false) {
   const year=phase(Date.now())===2;
   rect(c,0,0,WORLD,WORLD,year?'#201e46':'#172e46');
+  if (simple) {
+    // The ice affects movement. Keep it and the central landmark even without a cached surface.
+    frozenRiver(c);
+    clockFace(c);
+    return;
+  }
   for(let j=0;j<3;j++) {
     const hue=year?['#775fff','#ff83dc','#76acff'][j]:['#2ddab5','#79f89a','#6debff'][j];
     for(let x=0;x<WORLD;x+=9) {
@@ -53,8 +67,7 @@ export function winterFloor(c:C) {
     path(c,[H+s*1020,H,H+s*870,H+500,H,H+652,H-s*870,H+500,H-s*1020,H],null,'#a2deff22',92);
   }
   tracks(c,H+718);
-  rect(c,0,H-95,WORLD,190,'#307394');
-  for(const s of [-1,1])rect(c,0,H+s*92,WORLD,4,'#aaf3ffab');
+  frozenRiver(c);
   for(let n=0;n<44;n++) {
     const x=n*91,y=H+(-1)**n*90;
     path(c,[x,y,x+43,H+32,x+28,H+4,x+74,H-27],null,'#a7e5ff65',2);
@@ -71,7 +84,7 @@ export function winterFloor(c:C) {
     rect(c,x,y,29,35,'#a03467');rect(c,x,y,29,5,gold);
     path(c,[x-4,y,x+14,y-27,x+33,y],'#ff647e');
   }
-  for(const r of [167,154,131,107])circle(c,H,H,r,'#11213ad9',r>150?'#bb894e':gold,r>150?5:1.5);
+  clockFace(c);
   for(let n=0;n<60;n++) {
     c.save();c.translate(H,H);c.rotate(n*Math.PI/30);
     rect(c,-1,-151,2,n%5?7:16,gold);c.restore();
@@ -88,8 +101,10 @@ export function burst(c:C,x:number,y:number,t:number,color:string,r=88) {
   }
   c.restore();
 }
-function train(c:C,t:number,year:boolean) {
-  c.save();c.translate(H-1590+(t*176)%3500,H+718);
+function train(c:C,t:number,year:boolean,inView:InView) {
+  const x = H-1590+(t*176)%3500;
+  if (!inView(x-246,H+718,330)) return;
+  c.save();c.translate(x,H+718);
   for(let i=0;i<4;i++) {
     const x=-i*164;
     rect(c,x-78,-38,156,76,ink);rect(c,x-75,-35,150,69,year?'#7332ae':'#b63349');
@@ -104,11 +119,7 @@ function train(c:C,t:number,year:boolean) {
   }
   c.restore();
 }
-const traces=new WeakMap<Battle,{last:number;feet:{x:number;y:number;t:number}[]}>();
-export function town(c:C,b:Battle,visible:Fighter[],reduced:boolean) {
-  if (basic(c))return;
-  const t=reduced?0:b.time,year=phase(Date.now())===2;
-  train(c,t,year);
+function clockHands(c: C, b: Battle, t: number) {
   c.save();c.translate(H,H);
   for(const s of [-1,1]) {
     c.save();c.translate(s*44,0);c.rotate(s*t*(b.timer<30?1.5:.23));
@@ -119,15 +130,26 @@ export function town(c:C,b:Battle,visible:Fighter[],reduced:boolean) {
   c.rotate((b.timer>30?t/30:(t-270)/3)*Math.PI*2);
   path(c,[-4,0,0,-105,4,0,0,19],gold);circle(c,0,0,7,ice);
   c.restore();
+}
+const traces=new WeakMap<Battle,{last:number;feet:{x:number;y:number;t:number}[]}>();
+export function town(c:C,b:Battle,visible:Fighter[],reduced:boolean,inView:InView) {
+  if (basic(c))return;
+  const t=reduced?0:b.time,year=phase(Date.now())===2;
+  train(c,t,year,inView);
+  if (inView(H,H,110)) clockHands(c,b,t);
   const flash=b.news.some(v=>b.time-v.time<.55);
   for(let j=0;j<17;j++) {
     const x=H-612+j*76,y=H-654+Math.sin(j*1.4)*12;
+    if (!inView(x,y,80)) continue;
     if(j!==16)path(c,[x,y,x+76,H-654+Math.sin((j+1)*1.4)*12],null,'#0d1930',2);
     const color=[gold,year?'#c799ff':red,ice][j%3];
     glow(c,x,y,flash?72:30,color+'66');circle(c,x,y,flash?9:5,color);
   }
   if(reduced)return;
-  if(year||b.timer<=10)for(let n=0;n<4;n++)burst(c,H-560+350*n,H-367+(n%2)*672,(t*.72+n*.25)%1,[red,gold,ice,'#de9cff'][n],132);
+  if (year || b.timer<=10) for (let n=0;n<4;n++) {
+    const x=H-560+350*n, y=H-367+(n%2)*672;
+    if (inView(x,y,140)) burst(c,x,y,(t*.72+n*.25)%1,[red,gold,ice,'#de9cff'][n],132);
+  }
   const trail=traces.get(b)??{last:0,feet:[]};
   if(t-trail.last>.14) {
     trail.last=t;
@@ -136,18 +158,22 @@ export function town(c:C,b:Battle,visible:Fighter[],reduced:boolean) {
     traces.set(b,trail);
   }
   for(const p of trail.feet) {
+    if (!inView(p.x,p.y,10)) continue;
     circle(c,p.x-4,p.y,3,'#c0e6ff52');circle(c,p.x+4,p.y-6,3,'#c0e6ff52');
   }
   for(let n=0;n<420;n++) {
     const x=H-1450+(n*673+t*12)%2900,y=H-850+(n*319+t*(23+n%31))%1700;
-    if(year && n%30===0)path(c,[x,y,x+41,y-28],null,'#acb5ff80',2);
+    const streak = year && n%30===0;
+    if (!inView(x,y,streak ? 43 : 3)) continue;
+    if(streak)path(c,[x,y,x+41,y-28],null,'#acb5ff80',2);
     else circle(c,x,y,.7+n%3*.75,'#efffff80');
   }
 }
-export function treasures(c:C,b:Battle,unit=1) {
+export function treasures(c:C,b:Battle,unit=1,inView?:InView) {
   const mini=unit!==1,holiday=phase(Date.now());
   for(const team of [0,1]){
     const {x,y}=depot(team),color=team?red:blue;
+    if (inView && !inView(x,y,145)) continue;
     circle(c,x*unit,y*unit,140*unit,color+'39',color,mini?2:5);
     if(!mini) {
       circle(c,x,y,123,null,color,1);
@@ -157,6 +183,7 @@ export function treasures(c:C,b:Battle,unit=1) {
   for(const p of b.gifts!.ground) {
     const {x,y,value}=p;
     if(mini){circle(c,x*unit,y*unit,value>=5?4:2.4,value>=5?gold:'#fff');continue}
+    if (inView && !inView(x,y,50)) continue;
     glow(c,x,y,46,value>=5?'#ffbe589e':'#ef86af8a');
     if(holiday&&!basic(c))parcel(c,x,y,value);
     else circle(c,x,y,16,value>=5?'#f9b82f':'#9ab6cf',gold,3);

@@ -14,6 +14,7 @@ export function allowsSession(action: string) {
   return [
     'history', 'training', 'controls', 'admit', 'direct', 'career', 'rewards', 'leaders', 'rivals', 'follow', 'unfollow',
     'collection', 'mail', 'claimChallenge', 'suggestion', 'festival', 'buy', 'equip',
+    'noticeReads', 'readNotice',
   ].includes(action);
 }
 
@@ -65,6 +66,7 @@ export type Action = {
   card?: import('./cards.ts').Card;
   cursor?: number;
   id?: number;
+  revision?: number;
   disabled?: number;
   issue?: boolean;
   nextKey?: string;

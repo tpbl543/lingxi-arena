@@ -8,6 +8,8 @@ import { closeBulletin } from './bulletin.ts';
 import { checkTraining } from './training.ts';
 import { checkRuleSlider } from './rule-slider.ts';
 import { checkTouch } from './touch.ts';
+import { checkTerrain } from './terrain';
+import { checkAlerts } from './alerts';
 import { checkPanel } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
 import { CAST, CHARLOTTE, POWERS } from '../../shared/powers.ts';
@@ -51,14 +53,20 @@ async function checkStartup() {
   await startup.goto(url);
   await startup.locator('#modal[open] .betaPages[data-welcome] .groupInvite').waitFor();
   assert.equal(await startup.locator('#serviceNotice').count(), 0);
+  await startup.getByRole('button', { name: '查看最新公告', exact: true }).click();
+  await startup.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
+  await startup.reload();
+  await startup.locator('#lobby[aria-busy=false]').waitFor();
+  assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
   await startup.close();
 }
 
 async function checkOffline() {
   const offline = await open(html.href);
   await offline.reload();
-  await offline.locator('.betaPages[data-welcome] .groupInvite').waitFor();
-  await offline.getByRole('button', { name: '查看最新公告', exact: true }).click();
+  await offline.locator('#lobby[aria-busy=false]').waitFor();
+  assert.equal(await offline.locator('#modal.bulletin[open]').count(), 0);
+  await click(offline, 'notice');
   await offline.locator('#modal.bulletin[open] .betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
   const previous = offline.getByRole('button', { name: '上一则' });
   const next = offline.getByRole('button', { name: '下一则公告' });
@@ -222,6 +230,12 @@ async function checkOffline() {
   await offline.waitForSelector('#timeMist');
   await offline.waitForFunction(()=>document.getElementById('timeMist')?.textContent==='» 3×');
   await offline.keyboard.up('ArrowRight');
+  await offline.waitForSelector('#timeMist',{state:'hidden'});
+  await offline.keyboard.down('Shift');
+  await offline.keyboard.down('Period');
+  await offline.waitForSelector('#timeMist');
+  await offline.keyboard.up('Shift');
+  await offline.keyboard.up('Period');
   await offline.waitForSelector('#timeMist',{state:'hidden'});
   await offline.keyboard.down('Tab');
   await offline.waitForSelector('#liveBoard');
@@ -399,9 +413,9 @@ async function checkAccount() {
   await profile.evaluate(() => localStorage.setItem('lx.autoRTC','1'));
   await profile.reload();
   await profile.locator('#accountBtn', { hasText: '本地测试' }).waitFor();
-  await profile.locator('#modal.bulletin[open]').waitFor();
-  await profile.locator('.betaPages[data-welcome] .groupInvite').waitFor();
-  await profile.locator('#modal .close').click();
+  await profile.locator('#lobby[aria-busy=false]').waitFor();
+  assert.equal(await profile.locator('#modal.bulletin[open]').count(), 0);
+  await click(profile, 'notice');
   await profile.locator('.betaTitle', { hasText: /双旦更新|版本更新/ }).waitFor();
   for (let i = 0; i < notices.length - 1 - notices.indexOf('游客不能进行快速匹配'); i++)
     await profile.getByRole('button', { name: '上一则' }).click();
@@ -795,6 +809,9 @@ async function checkGames() {
       if (mode==='bomb') {
         await click(extra,'watch');
         await extra.locator('#game.spectating').waitFor();
+        await extra.locator('#watchState', { hasText: '旁观 · 禁言' }).waitFor();
+        await extra.locator('#battleLine .watching').waitFor();
+        assert.ok(await extra.locator('#fastHold').isHidden());
         await extra.keyboard.press('Enter');
         assert.ok(await extra.locator('#chat').isHidden());
       } else {
@@ -854,11 +871,13 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   training: () => checkTraining(browser, html.href),
   slider: () => checkRuleSlider(browser, url),
   touch: () => checkTouch(browser, url),
+  terrain: () => checkTerrain(browser, url),
   offline: checkOffline,
   links: checkLinks,
   rooms: checkRooms,
   account: checkAccount,
   admin: checkAdmin,
+  alerts: () => checkAlerts(browser, url, backend, adminToken),
 };
 
 try {

@@ -1,4 +1,4 @@
-import type { Input } from '../input.ts';
+import { stop, type Input } from '../input.ts';
 import { actionCount, actionFor, actionKey } from '../actions.ts';
 type Point = NonNullable<Input['aim']>;
 // Direction codes occupy [-32768, -18369], disjoint from legal x values [-17600, 17600].
@@ -20,6 +20,9 @@ function point(view: DataView, offset: number) {
 // Input encoding. High nibble 0..8 covers the nine
 // keyboard vectors (including idle), 9 adds two signed analog axes.
 const analog = 9;
+// A spectator hold is mutually exclusive with movement, attacks and actions.
+const fastHold = 0xa0;
+export const speeding = (bytes?: Uint8Array) => bytes?.[0] === fastHold;
 const attack = 1,
   sprint = 2,
   interact = 4,
@@ -47,6 +50,7 @@ export function headingChange(before: Uint8Array | undefined, after: Uint8Array)
 }
 
 export function packInput(input: Input) {
+  if (input.fast) return Uint8Array.of(fastHold);
   const keys = [...new Set(input.keys)].filter((k) => actionFor(k));
   const x = axis(input.mx),
     y = axis(input.my);
@@ -86,6 +90,7 @@ export function packInput(input: Input) {
   return data;
 }
 export function unpackInput(data: Uint8Array): Input {
+  if (data.length === 1 && speeding(data)) return { ...stop, fast: true, keys: [], casts: {} };
   const v = new DataView(data.buffer, data.byteOffset, data.length);
   const flags = data[0],
     dir = flags >>> 4;

@@ -92,8 +92,6 @@ dialog[open].picker {
 #liveChoices {display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px;}
 #liveChoices button {display:grid;justify-items:center;gap:6px;padding:8px;font-size:14px;}
 #game.spectating :is(#touch,#store,#gearHud,#casePanel,#debate,#chatToggle,#chat,#freightPanel) {display:none!important;}
-#game.spectating::before {content:'旁观中 · 禁言';position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:5;background:#0b1224df;color:white;padding:6px 18px;pointer-events:none;}
-html[data-wire] #game.spectating::before {background:black;}
 @media(max-width:950px) {.picker #roomRoute {display:none;}}
 #retryRoom {
   position:fixed;top:15%;left:50%;transform:translateX(-50%);

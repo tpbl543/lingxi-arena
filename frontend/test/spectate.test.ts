@@ -22,3 +22,22 @@ test('阵亡跟随最近队友，保持或点击切换，全灭不看敌方，�
   game.revive(me);
   assert.equal(spectatorFocus(game,b), me);
 });
+
+test('乱斗仅在真人全员淘汰后跟随存活 AI，视野被过滤或出现真人时退回本人', () => {
+  const game = new Battle(0, 1, undefined, CAST, {
+    mode: 'solo', online: true, seed: 2027, seats: [{ p: 0 }, { p: 1 }],
+  });
+  const [me, other, first, next] = game.fighters;
+  me.dead = true;
+  assert.equal(spectatorFocus(game), me);
+  other.dead = true;
+  assert.equal(spectatorFocus(game), first);
+  game.screened = true;
+  game.speedPlayers = 2;
+  first.hidden = true;
+  assert.equal(spectatorFocus(game), me);
+  first.dead = true;
+  assert.equal(spectatorFocus(game), next);
+  game.speedPlayers = 0;
+  assert.equal(spectatorFocus(game, next), me);
+});

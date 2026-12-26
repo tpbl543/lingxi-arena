@@ -26,13 +26,25 @@ import { adminRewards } from './rewards';
 async function api(req: Request, env: Env) {
   const url = new URL(req.url),
     path = url.pathname.slice('/admin/api/'.length);
-  if (path === 'publications') return publications(req, env.DB);
   if (path === 'rewards') return adminRewards(req, env.DB, env.ADMIN_NAME || '管理台');
+  if (path === 'publications')
+    return publications(req, env.DB, async () => {
+      // D1 has already committed. A failed notification must not cause a
+      // duplicate publication if the administrator retries the save.
+      for (let attempt = 0; attempt < 2; ++attempt) {
+        try {
+          if ((await lobby(env, '/publications', {})).ok) return true;
+        } catch { /* Retry the idempotent refresh only. */ }
+      }
+      console.warn('lobby.publications unavailable');
+      return false;
+    });
   const q = Object.fromEntries(url.searchParams);
   const db = reader(env.DB);
   const now = Date.now();
   const overview = async () =>
     (await lobby(env, '/overview')).json<{
+      rooms: GameHeartbeat['rooms'];
       traffic?: GameHeartbeat['traffic'];
       incidents: GameHeartbeat['incidents'];
     }>();
@@ -137,16 +149,18 @@ async function api(req: Request, env: Env) {
         dailyActivity: await dailyActivity(db, q.month),
       });
     }
-    case 'network':
+    case 'network': {
+      const { rooms, traffic } = await overview();
       return json({
-        ...(q.live === '1' ? {} : await trafficReport(db, now)),
+        ...(q.live === '1' ? {} : await trafficReport(db, now, rooms)),
         recent: zero(),
         peak: 0,
         p95: null,
         p99: null,
         rtt: null,
-        ...(await overview()).traffic,
+        ...traffic,
       });
+    }
     case 'incidents': {
       const live = (await overview()).incidents ?? [];
       const rows = await db.many<GameHeartbeat['incidents'][number] & { name: string }>(

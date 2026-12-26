@@ -90,6 +90,10 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 从 0023 升级时，先应用 [0024 公告与更新日志](../worker/migrations/0024_publications.sql)，再依次发布 Worker 和网页。此次内容管理不需要更新家庭游戏服。迁移会将原公告（含两次定时切换）及 7 期更新日志写入 D1，建立每篇的初始版本。不要重复导入。首次迁移完成后，打开管理台「内容管理」核对公告、更新日志和 V1，再在网页上检查公开内容。日后修改直接在管理台保存，无需重新构建网页。
 
+从 0024 升级时，先应用 [0025 重要公告已读记录](../worker/migrations/0025_publication_reads.sql)。新增的 `publication_reads` 空表按账号和公告保存最新已读版本，原有公告、历史版本和账号无需回填。
+
+本版还调整了观战快进，联机规则升级到 **8**。等旧局结束后，在同一维护窗口更新 Worker、家庭游戏服和 Pages，提示仍使用旧版的玩家刷新页面。网页更新后再启用 T0 或 T1。新游戏服产生的网络记录可关联到具体对局，历史匿名计量数据无法补齐此关联。
+
 ```sh
 npx wrangler d1 migrations apply DB --config "$cfg" --remote
 npx wrangler d1 migrations list DB --config "$cfg" --remote

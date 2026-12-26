@@ -48,7 +48,8 @@ export function tickGifts(b:Battle,dt:number) {
     g.next+=b.timer<=30?2:4;
     for(let i=0;i<3;i++) spawn(g,g.wave++);
   }
-  for(const f of b.fighters) if(f.dead && (f.respawn-=dt)<=0) b.revive(f);
+  // 5 秒减去 300 个固定步后可能残留极小的浮点误差。
+  for (const f of b.fighters) if (f.dead && (f.respawn -= dt) <= 1e-8) b.revive(f);
   for(let i=g.ground.length-1;i>=0;i--) {
     const p=g.ground[i];
     let near:Fighter|undefined,d=47;

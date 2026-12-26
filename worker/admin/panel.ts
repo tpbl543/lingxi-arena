@@ -1,7 +1,7 @@
 import { rewardsPanel } from './rewards';
 import { monitorPanel } from './monitor';
 import { historyPanel } from './history';
-import {renderTraffic} from './traffic';
+import { renderTraffic, renderRates } from './traffic';
 import { openWallet } from './wallet';
 import { openAccountDetails } from './account-details';
 import type { Data } from './traffic';
@@ -61,9 +61,11 @@ function row(parent: HTMLElement, values: (string | number)[]) {
 function empty(parent: HTMLElement, text: string, n: number) {
   if (!parent.children.length) row(parent, [text]).cells[0].colSpan = n;
 }
+let requestedMatch: string | undefined;
 function select(name: string) {
   version++;
   tab = name;
+  requestedMatch = undefined;
   document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== tab));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     b.setAttribute('aria-current', String(tab === b.dataset.tab));
@@ -92,6 +94,19 @@ async function overview(live = false) {
         await overview();
       }),
     );
+    if (requestedMatch) {
+      const match = requestedMatch;
+      requestedMatch = undefined;
+      const code = data.rooms.find((r) => r.matchId === match)?.code;
+      const row = Array.from(el('games').querySelectorAll('details')).find((r) => r.dataset.code === code);
+      if (!row) {
+        // It may have ended since the last monthly report.
+        select('history');
+        return history(match);
+      }
+      row.open = true;
+      row.querySelector('summary')!.focus();
+    }
     el('total').textContent = String(data.rooms.length);
     el('connected').textContent = String(data.rooms.reduce((n, r) => n + r.online, 0));
     if ('accounts' in data && 'today' in data) {
@@ -371,18 +386,29 @@ el('login').onsubmit = (e) => {
 };
 el('exit').onclick = () => location.reload();
 let report: Data | undefined;
-async function network(body?:{mb:number}, live = false){
- const v = ++version;
- const data = live && report
-    ? {...report,...await request<Pick<Data,'recent'|'peak'|'p95'|'p99'|'rtt'>>('network?live=1')}
-    : await request<Data>('network',body);
- if(tab!=='network'||v!==version)return;
- report = data;
- if(body||!input('budget').value)input('budget').value=String(data.budget);
- renderTraffic(data);
+async function network(body?: { mb: number }, live = false) {
+  if (live) {
+    if (!report) return;
+    const current = version;
+    const rates = await request<Pick<Data, 'recent' | 'peak' | 'p95' | 'p99' | 'rtt'>>('network?live=1');
+    if (current === version) renderRates({ ...report, ...rates });
+    return;
+  }
+  const current = ++version;
+  report = undefined;
+  const data = await request<Data>('network', body);
+  if (tab !== 'network' || current !== version) return;
+  report = data;
+  if (body || !input('budget').value) input('budget').value = String(data.budget);
+  renderRates(data);
+  renderTraffic(data, (match, online) => {
+    select(online ? 'rooms' : 'history');
+    if (online) requestedMatch = match;
+    run(() => online ? overview() : history(match));
+  });
 }
-el('refreshTraffic').onclick=()=>run(()=>network());
-el('saveBudget').onclick=()=>run(()=>network({mb:input('budget').valueAsNumber}));
+el('refreshTraffic').onclick = () => run(() => network());
+el('saveBudget').onclick = () => run(() => network({ mb: input('budget').valueAsNumber }));
 el('healthRefresh').onclick = () => run(monitor);
 el('refresh').onclick = () => run(overview);
 el('search').onsubmit = (e) => {

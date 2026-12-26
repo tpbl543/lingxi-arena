@@ -32,11 +32,12 @@ import {
   type Member,
 } from './draft';
 import { ResourceHistory } from './monitor';
+import { PublicationSchedule } from './publications';
 import { Leases } from './leases';
 import { signal } from './signals';
 
 declare const WebSocketPair: typeof import('@cloudflare/workers-types').WebSocketPair;
-type Attachment = { type: 'presence' | 'directory' } | { type: 'seat'; code: string; id: number };
+type Attachment = { type: 'alerts' | 'presence' | 'directory' } | { type: 'seat'; code: string; id: number };
 type Hello = Extract<Command, { type: 'create' | 'queue' | 'join' | 'resume' | 'recover' }>;
 
 function send(ws: WebSocket | undefined, notice: Notice) {
@@ -58,6 +59,8 @@ export class Lobby {
   private leases: Leases;
   private monitor: ResourceHistory;
   private seats = new Map<number, WebSocket>();
+  private notices: PublicationSchedule;
+  private passive = new Set<WebSocket>();
   private presence = new Set<WebSocket>();
   private browsers = new Set<WebSocket>();
   private directory: PublicRoom[];
@@ -71,6 +74,7 @@ export class Lobby {
     const kv = ctx.storage.kv;
     this.drafts = new Map(Array.from(kv.list<Draft>({ prefix: 'draft:' }), ([, r]) => [r.code, r]));
     this.leases = new Leases(kv);
+    this.notices = new PublicationSchedule(kv);
     this.monitor = new ResourceHistory(kv);
     this.directory = kv.get<PublicRoom[]>('directory') ?? [];
     this.version = kv.get<number>('version') ?? 0;
@@ -81,6 +85,7 @@ export class Lobby {
   }
   private attach(ws: WebSocket, a: Attachment) {
     ws.serializeAttachment(a);
+    if (a.type === 'alerts') this.passive.add(ws);
     if (a.type === 'presence') this.presence.add(ws);
     if (a.type === 'directory') this.browsers.add(ws);
     if (a.type === 'seat') this.seats.set(a.id, ws);
@@ -106,8 +111,14 @@ export class Lobby {
         removed: [...previous.keys()],
       });
   }
-  private schedule() {
-    let at = this.leases.nextWake();
+  private schedule(reloaded = false) {
+    const now = Date.now();
+    if (this.notices.advance(now, reloaded)) {
+      const update = JSON.stringify({ type: 'publications', active: this.notices.active });
+      for (const subscribers of [this.presence, this.passive])
+        for (const ws of subscribers) if (ws.readyState === 1) ws.send(update);
+    }
+    let at = Math.min(this.leases.nextWake(), this.notices.nextWake);
     for (const r of this.drafts.values()) {
       at = Math.min(at, r.negotiating?.expires ?? (r.deadline || Infinity));
       for (const m of r.members) {
@@ -142,6 +153,11 @@ export class Lobby {
       });
     }
     if (request.method !== 'POST') return new Response(null, { status: 404 });
+    if (path === '/publications') {
+      await this.notices.reload(this.env.DB);
+      this.schedule(true);
+      return new Response(null, { status: 204 });
+    }
     if (path === '/internal/heartbeat') {
       const heartbeat: GameHeartbeat = await request.json();
       if (![heartbeat?.rooms, heartbeat?.directory, heartbeat?.incidents].every(Array.isArray))
@@ -454,9 +470,10 @@ export class Lobby {
         const cmd: Command = JSON.parse(data);
         const a: Attachment | null = ws.deserializeAttachment();
         if (!a) {
-          if (cmd.type === 'presence') {
-            this.attach(ws, { type: 'presence' });
-            return this.count();
+          if (cmd.type === 'presence' || cmd.type === 'alerts') {
+            this.attach(ws, { type: cmd.type });
+            if (cmd.type === 'presence') this.count();
+            return send(ws, { type: 'publications', active: this.notices.active });
           }
           if (cmd.type === 'directory') {
             // Existing subscribers see the delta first, the newcomer sees a single snapshot.
@@ -522,6 +539,7 @@ export class Lobby {
   }
   webSocketClose(ws: WebSocket) {
     if (this.presence.delete(ws)) this.count();
+    this.passive.delete(ws);
     this.browsers.delete(ws);
     const a: Attachment | null = ws.deserializeAttachment();
     if (a?.type !== 'seat' || this.seats.get(a.id) !== ws) return;

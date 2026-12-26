@@ -13,6 +13,8 @@ type Replies = {
   collection: import('../../shared/collection').CollectionPage;
   mail: import('../../shared/rewards').MailPage;
   claimChallenge: import('../../shared/rewards').MailPage;
+  noticeReads: { read: string[] };
+  readNotice: { ok: true };
   festival: import('../../shared/festival.ts').FestivalPage;
   buy: import('../../shared/festival.ts').FestivalPage;
   equip: import('../../shared/festival.ts').FestivalPage;
@@ -83,7 +85,7 @@ export function createAccountClient(
         ? active.token : undefined;
       const send = (proof: { key: string } | { token: string }) => request(target, {
         method: 'POST',
-        keepalive: action === 'direct',
+        keepalive: action === 'direct' || action === 'readNotice',
         redirect: 'error',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',

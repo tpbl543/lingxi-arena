@@ -19,7 +19,7 @@ const keyActions: Record<string, string> = {
   1: '阵营技 / 烟雾弹',
   2: '扫描 / 闪光弹',
   3: '交易 / 燃烧弹',
-  arrowright: '单人 · 按住快进',
+  arrowright: '按住快进（也可按 >）',
 };
 const keySymbols: Record<string, string> = {
   ' ': '空格',

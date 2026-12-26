@@ -168,11 +168,21 @@ export function historyPanel(
       status.textContent = '第 ' + (index + 1) + ' 页 · 本页 ' + data.games.length + ' 局';
       rows.replaceChildren(...data.games.map(renderGame));
       if (!data.games.length) rows.textContent = '暂无符合条件的对局';
+      else if (query.has('match')) {
+        const row = rows.querySelector('details')!;
+        row.open = true;
+        row.querySelector('summary')!.focus();
+      }
     } finally {
       if (token === version && status.textContent === '查询中…') status.textContent = '查询失败';
     }
   }
-  const search = () => {
+  const search = (match?: string) => {
+    if (match) {
+      for (const field of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'))
+        field.value = field.name === 'q' ? match : '';
+      return load(0, new URLSearchParams({ match }));
+    }
     const params = new URLSearchParams();
     new FormData(form).forEach((v, k) => {
       if (v) params.set(k, String(v));

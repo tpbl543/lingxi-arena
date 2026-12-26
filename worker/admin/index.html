@@ -104,8 +104,12 @@
           </div>
           <div id="trafficTrend"></div>
           <div class="trafficTables"><div id="usage"></div><div id="byMode"></div><div id="byRoom"></div></div>
-          <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
-          <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
+          <details class="trafficNotes">
+            <summary>统计口径与时间说明</summary>
+            <p>表格按本月收发总量排序，悬停可查看收发明细。蓝色模式名可打开对局。已归档的对局显示结束时间，其他行只标出本月首次计量的小时。旧版匿名记录无法关联对局。</p>
+            <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
+            <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
+          </details>
         </section>
         <section id="deliveryAdmin" hidden>
           <div class="bar"><h1>发奖与限时挑战</h1><span></span><button id="refreshRewards">刷新</button></div>
@@ -174,30 +178,33 @@
             <button id="pubReload">重新加载</button><button class="primary" id="pubNew">新增公告</button>
           </div>
           <div class="pubGrid">
-            <article><h2>全部内容</h2><div id="pubList"></div></article>
+            <article><h2 id="pubListTitle">公告列表</h2><div id="pubList"></div></article>
             <article>
               <form id="pubForm">
-                <div class="bar"><h2 id="pubHeading"></h2><span></span><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
+                <div class="bar"><h2 id="pubHeading"></h2><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
                 <label>标题<textarea id="pubTitle" rows="2" maxlength="100" required></textarea></label>
                 <div id="pubNotice">
-                  <div class="bar">
-                    <label>关联操作 <select id="pubAction"></select></label>
-                    <label id="pubGroupField">QQ 群号 <input id="pubGroup" maxlength="12"></label>
+                  <div id="pubPriority" role="radiogroup" aria-label="公告级别" aria-describedby="pubDelivery">
+                    <label><input type="radio" name="priority" value="" checked>基础公告</label>
+                    <label><input type="radio" name="priority" value="T1">T1 空闲提醒</label>
+                    <label><input type="radio" name="priority" value="T0">T0 立即打断</label>
                   </div>
-                  <div class="bar">
-                    <label>开始展示<input type="datetime-local" id="pubFrom"></label>
-                    <label>结束展示<input type="datetime-local" id="pubUntil"></label>
+                  <p id="pubDelivery" aria-live="polite"></p>
+                  <div class="pubFields">
+                    <label>开始时间（本地）<input type="datetime-local" id="pubFrom"></label>
+                    <label>结束时间（本地）<input type="datetime-local" id="pubUntil"></label>
+                    <label>关联操作<select id="pubAction"></select></label>
+                    <label id="pubGroupField">QQ 群号<input id="pubGroup" maxlength="12"></label>
                   </div>
-                  <p>使用本机时间，留空不限。最新公告按新增顺序排列，第一则群公告会在启动时优先显示。</p>
                 </div>
                 <label id="pubIntroField">开场白（选填）<textarea id="pubIntro" rows="2" maxlength="1000"></textarea></label>
-                <label><span id="pubHint"></span><textarea id="pubBody" rows="12" required></textarea></label>
-                <label id="pubClosingField">结语（选填）<textarea id="pubClosing" rows="3" maxlength="1000"></textarea></label>
+                <label><span id="pubHint"></span><textarea id="pubBody" rows="6" required></textarea></label>
+                <label id="pubClosingField">结语（选填）<textarea id="pubClosing" rows="2" maxlength="1000"></textarea></label>
                 <div class="bar"><button type="submit" class="primary" id="pubSave">保存并发布</button>
                   <button type="button" id="pubReset">舍弃修改</button></div>
               </form>
             </article>
-            <article><h2>修改历史</h2><p>点击版本查看全文。恢复会生成新版本，原记录永久保留。</p>
+            <article><h2>修改历史</h2>
               <div id="pubHistory"></div><button id="pubMore" hidden>更早版本</button>
             </article>
           </div>

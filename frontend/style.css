@@ -569,6 +569,12 @@ dialog .secondary {
   touch-action: none;
   overflow: hidden;
 }
+#recoveryField {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#recoveryField,
 #field {
   width: 100%;
   height: 100%;

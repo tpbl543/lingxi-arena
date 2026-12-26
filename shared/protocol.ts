@@ -33,7 +33,8 @@ export type Hello =
   | { type: 'recover'; code: string; leave?: boolean }
   | { type: 'resume'; code: string; ticket: string; since?: number }
   | { type: 'directory' }
-  | { type: 'presence' };
+  | { type: 'presence' }
+  | { type: 'alerts' };
 export type Command =
   | (Hello & { admission?: string; rules?: number; rtcOptIn?: boolean })
   | ({ type:'rtc'; id:string } & ({ step:'ready'|'fail' } | { step:'signal'; to:number; data:string }))
@@ -65,7 +66,8 @@ export type Notice =
   | { type: 'error'; message: string; retryQueue?: true }
   | { type: 'taken'; message: string }
   | { type: 'pong'; stamp: number }
-  | { type: 'count'; count: number };
+  | { type: 'count'; count: number }
+  | { type: 'publications'; active: string };
 
 export const capacity = ({ mode, size }: Pick<Options, 'mode' | 'size'>) =>
   mode === 'duel' ? 2 : mode === 'freight' ? 10 : mode === 'solo' ? 8 : mode === 'spy' ? size : 2 * size;

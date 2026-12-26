@@ -1,0 +1,68 @@
+#spectatorHud {
+  --watch: #8aeeff;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse closest-side, transparent 50%, #16345222 90%, #06102872 160%),
+    linear-gradient(90deg, #62d9ff38, transparent 8%, transparent 92%, #62d9ff38);
+  box-shadow: inset 0 0 0 2px #8be6ffb0, inset 0 0 6vmin #14274f80;
+}
+.watchCard {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(86vw, 560px);
+  padding: 10px 21px;
+  border-block: 1px solid #8aeeff90;
+  background: linear-gradient(110deg, #133e58f2, #0b172be8 66%, #132842ef);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  color: #fff;
+  font: 700 clamp(13px, 2.1vh, 18px)/1.38 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.watchCard strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--watch);
+  border-right: 1px solid #abebff56;
+  padding-right: 14px;
+}
+.watchCard svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2; }
+.watchCard div { min-width: 0; }
+.watchCard b { display: block; overflow: hidden; text-overflow: ellipsis; }
+#watchHint { display: block; white-space: normal; color: #c3e6ff; font-size: max(12px, .8em); font-weight: 500; }
+#battleLine .watching { outline: 2px solid #8aeeff; outline-offset: 2px; }
+#battleLine .watching::before {
+  content: ''; position: absolute; inset: auto 0 0; height: 4px; background: #8aeeff; z-index: 1;
+}
+#game:has(#spectatorHud:not([hidden])) #touch { display: none; }
+#game:has(#debate:not([hidden])) .watchCard { display: none; }
+html[data-wire] #spectatorHud {
+  --watch: white;
+  background: none;
+  box-shadow: inset 0 0 0 3px white, inset 0 0 0 6px black;
+}
+html[data-wire] .watchCard { background: black; border-color: white; }
+html[data-wire] #watchHint { color: white; }
+@media (max-height: 510px), (max-width: 689px) {
+  .watchCard { bottom: 7%; padding: 6px 13px; gap: 8px; }
+  .watchCard strong { padding-right: 8px; }
+}
+
+#game:has(#spectatorHud:not([hidden])) #timeMist:not([hidden]) {
+  padding-top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: calc(10svh + 78px);
+}
+@media (max-height: 510px) {
+  #game:has(#spectatorHud:not([hidden])) #timeMist { padding-bottom: calc(7svh + 52px); }
+}

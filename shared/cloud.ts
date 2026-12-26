@@ -31,6 +31,7 @@ export type GameHeartbeat = {
   rules: number;
   uptime: number;
   rooms: {
+    matchId?: string; // Only matches handed off to the game server have an ID.
     code: string;
     listed: boolean;
     quick: boolean;

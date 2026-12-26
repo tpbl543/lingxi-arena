@@ -1,19 +1,60 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { isKind } from '../../shared/publications';
+import { isKind, type Article, type PublishedArticle } from '../../shared/publications';
 import { fail, json } from './profile/auth';
+import { many, query } from './profile/sql';
+
+const visible = `p.visible=1 AND coalesce(json_extract(p.content,'$.from'),0)<=?
+  AND coalesce(json_extract(p.content,'$.until'),8640000000000000)>?`;
+const important = `p.kind='notice' AND json_extract(p.content,'$.priority') IN ('T0','T1') AND ${visible}`;
 
 // Existing /profile route also works through the Pages service binding.
 export async function published(db: D1Database, kind: string | null) {
   if (!isKind(kind)) return fail('无效栏目');
   const now = Date.now();
-  const { results } = await db
-    .prepare(
-      `SELECT content FROM publications WHERE kind=? AND visible=1
-      AND coalesce(json_extract(content,'$.from'),0)<=?
-      AND coalesce(json_extract(content,'$.until'),8640000000000000)>?
-      ORDER BY id DESC`,
-    )
-    .bind(kind, now, now)
-    .all<{ content: string }>();
-  return json(results.map((row) => JSON.parse(row.content)));
+  const rows = await many<{ id: number; revision: number; content: string }>(
+    db,
+    `SELECT id,revision,content FROM publications p WHERE kind=? AND ${visible} ORDER BY id DESC`,
+    kind, now, now,
+  );
+  const articles = rows.map<PublishedArticle>(({ id, revision, content }) => {
+    const { priority, ...article }: Article = JSON.parse(content);
+    return priority ? { ...article, priority, id, revision } : article;
+  });
+  return json(articles);
+}
+
+export async function noticeReads(db: D1Database, player: number) {
+  const now = Date.now();
+  const rows = await many<{ version: string }>(
+    db,
+    `SELECT p.id || ':' || p.revision AS version FROM publication_reads r
+      JOIN publications p ON p.id=r.publication AND p.revision=r.revision
+      WHERE r.player=? AND ${important} ORDER BY p.id DESC`,
+    player, now, now,
+  );
+  return json({ read: rows.map(({ version }) => version) });
+}
+
+export async function readNotice(db: D1Database, player: number, id?: number, revision?: number) {
+  if (
+    !id || !Number.isSafeInteger(id) || id < 1 ||
+    !revision || !Number.isSafeInteger(revision) || revision < 1
+  )
+    return fail('无效公告版本');
+
+  // A concurrent edit or withdrawal invalidates the acknowledgement. Retries
+  // from another device must not write the same revision again.
+  const now = Date.now();
+  const current = `FROM publications p WHERE p.id=? AND p.revision=? AND ${important}`;
+  const saved = await query(
+    db,
+    `INSERT INTO publication_reads(player,publication,revision)
+      SELECT ?,p.id,p.revision ${current}
+      ON CONFLICT(player,publication) DO UPDATE SET revision=excluded.revision
+      WHERE publication_reads.revision<excluded.revision`,
+    player, id, revision, now, now,
+  ).run();
+  if (!saved.meta.changes && !(await query(db, `SELECT 1 ${current}`, id, revision, now, now).first()))
+    return fail('公告已更新或已下架', 409);
+  return json({ ok: true });
 }

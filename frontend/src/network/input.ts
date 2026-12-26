@@ -2,6 +2,7 @@ import type { Input } from '../../../shared/input';
 import {
   packInput,
   firing,
+  speeding,
   controlsChanged,
   cursorOnly,
   idlePacket,
@@ -15,7 +16,7 @@ export class InputStream {
     const prior = this.last,
       dt = now - this.sent;
     const action = input.keys.length > 0;
-    const pressing = input.attack !== !!(prior && firing(prior));
+    const pressing = input.attack !== !!(prior && firing(prior)) || !!input.fast !== speeding(prior);
     if (this.direct && !action && !pressing && (dt < 32 || buffered > 2048)) return;
     // Summon formation and stationary dodge consume facing. Skill targets live in casts.
     const aim =

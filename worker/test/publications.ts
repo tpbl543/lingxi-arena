@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { validPublished } from '../../shared/publications';
+
+// Keep acknowledgement checks separate from the per-account profile test rate limit.
+export async function testPublicationReads(endpoint: string, origin: string, admin: string) {
+  const user = { name: '公告测试', key: 'b'.repeat(64) };
+  const other = { name: '测试管理员', key: 'a'.repeat(64) };
+  async function request(path: string, body?: object, status = 200) {
+    const response = await fetch(endpoint + path, {
+      method: body ? 'POST' : 'GET',
+      headers: path.startsWith('/admin/') ? { authorization: 'Bearer ' + admin } : { origin },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, status, path + ' returned ' + response.status);
+    return response.json();
+  }
+  const adminPath = '/admin/api/publications';
+  const live = () => request('/profile?publications=notice');
+  const original = await live();
+  const auth = await request('/profile', { ...user, login: true, action: 'register' });
+  const session = { name: user.name, token: auth.session };
+  const reads = async (account: object) =>
+    (await request('/profile', { ...account, action: 'noticeReads' })).read;
+  const confirm = (version: object, status = 200) =>
+    request('/profile', { ...session, action: 'readNotice', ...version }, status);
+
+  const content = { title: '测试无须处理', body: '测试公告', action: 'none' };
+  const notice = { kind: 'notice', visible: true, content };
+  await request(adminPath, { ...notice, content: { ...content, priority: 'T2' } }, 400);
+  const basic = await request(adminPath, notice);
+  await confirm(basic, 409);
+  const idle = { ...content, priority: 'T1' };
+  const first = await request(adminPath, { ...notice, ...basic, content: idle });
+  const [visible] = await live();
+  assert.ok(validPublished('notice', visible));
+  assert.deepEqual(visible, { ...idle, ...first });
+  assert.equal((await request(adminPath + '?kind=notice'))[0].priority, 'T1');
+  await confirm({ ...first, id: String(first.id) }, 400);
+  await confirm({ ...first, revision: 0 }, 400);
+  await confirm({ ...first, name: other.name }, 401);
+  assert.deepEqual(await reads(session), []);
+  assert.deepEqual(await confirm(first), { ok: true });
+  assert.deepEqual(await confirm(first), { ok: true });
+  assert.deepEqual(await reads(user), [first.id + ':' + first.revision]);
+  assert.deepEqual(await reads(other), []);
+
+  const urgent = { ...content, priority: 'T0' };
+  const next = await request(adminPath, { ...notice, ...first, content: urgent });
+  assert.deepEqual((await live())[0], { ...urgent, ...next });
+  assert.deepEqual(await reads(session), []);
+  await confirm(first, 409);
+  await confirm(next);
+  await confirm(first, 409);
+  assert.deepEqual(await reads(session), [next.id + ':' + next.revision]);
+  const history = await request(adminPath + '?id=' + first.id + '&history');
+  assert.deepEqual(history.entries.map((v: { priority?: string }) => v.priority), ['T0', 'T1', undefined]);
+
+  let version = next;
+  for (const window of [{ until: Date.now() - 1000 }, { from: Date.now() + 3600000 }]) {
+    version = await request(adminPath, { ...notice, ...version, content: { ...urgent, ...window } });
+    await confirm(version, 409);
+    assert.deepEqual(await live(), original);
+  }
+  const hidden = await request(adminPath, { ...notice, ...version, content: urgent, visible: false });
+  await confirm(hidden, 409);
+  assert.deepEqual(await reads(session), []);
+  assert.deepEqual(await live(), original);
+  await request('/profile', { token: session.token, leave: true, action: 'pulse' });
+}

@@ -786,11 +786,29 @@ function profiles() {
           (level > previous ? '升级！' : '') + titleOf(level) + ' Lv.' + level + '　熟练度 +' + last.xp,
           reward && '解锁' + reward[2],
           data.income && '+'+data.income.coins+' 金币　+'+data.income.diamonds+' 钻石　✧ '+data.income.points+' 结晶',
+          data.income?.details && earningBreakdown(data.income.details),
+          !data.income && '本局未达到有效对局奖励条件',
           last.feat && !old?.feat ? '解锁成就 · ' + feats[power][0] : '',
         ].filter(Boolean).join('　·　');
       } catch { panel.textContent = '结算同步暂不可用，可稍后在「个人战绩」查看。'; }
     },
     uploadDirect(row: import('../../shared/direct-score').DirectScore) { queue?.add(row); },
+    noticeReader() {
+      const current = user;
+      if (!current) return null;
+      return {
+        id: playerId ? '#' + playerId : current.name.toLowerCase(),
+        async reads() {
+          const { read } = await call(current, 'noticeReads');
+          if (!Array.isArray(read) || !read.every(v => typeof v === 'string')) throw Error('公告状态无效');
+          return read;
+        },
+        async acknowledge(id: number, revision: number) {
+          if (current !== user) return;
+          await call(current, 'readNotice', { id, revision });
+        },
+      };
+    },
     trainingAccount() {
       const current = user;
       if (!current) return null;
@@ -834,3 +852,8 @@ function profiles() {
 let gameProfiles=profiles();
 void configReady.then(()=>{gameProfiles=profiles()});
 export { gameProfiles };
+
+function earningBreakdown(d:import('../../shared/collection').EarningDetail){
+  return '基础 '+d.base+'　胜利 +'+d.win+'　奖牌 +'+d.medal+'　送达 +'+d.delivery+'　首局 +'+d.first+
+    '　签到 +'+d.signPercent+'%　外观 +'+d.skinPercent+'%　上限扣减 '+d.capped+'　今日剩余 '+(100-d.dailyCoins);
+}

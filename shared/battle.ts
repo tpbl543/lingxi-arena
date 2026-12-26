@@ -1,4 +1,5 @@
 import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
+import { resetPace, stepsFor, type Holds } from './simulation/pace.ts';
 import * as sim from './simulation/math.ts';
 import { Streams } from './simulation/random.ts';
 import { chainWindow, checkDodge, checkProjectile, defeat, type KillNews } from './feedback.ts';
@@ -114,7 +115,6 @@ const towerBounty = {
   assist: { gold: 150, xp: 50, window: 12 },
 };
 const coreGuard = { base: 25, step: 10, max: 55, window: 2 };
-const spectatorSpeed = 10;
 const towerRange = 362;
 const minionRules = { first: 30, interval: 45, speed: 105 };
 const towerPack = { cooldown: 30, fraction: 0.25, radius: 42 };
@@ -271,12 +271,16 @@ class Battle extends combat.tacticalRules({
   mode: Mode;
   size: number;
   screened=false;
+  // Only the filtered view needs the number computed before downed spy positions are hidden.
+  declare speedPlayers?: number;
   online: boolean;
   teamGame: boolean;
   map: number;
   notice: string;
   noticeTime: number;
-  fastForward: boolean;
+  holds?: Holds;
+  speedRate = 1;
+  speedVotes = 0;
   shake: number;
   score: number[];
   winner: number | null;
@@ -344,7 +348,6 @@ class Battle extends combat.tacticalRules({
     super();
     this.rng = new Streams(config.seed ?? Math.floor(Math.random()*4294967296));
     this.time = 0;
-    this.fastForward = false;
     this.grenades = [];
     this.clouds = [];
     this.nextIncome = 0;
@@ -461,7 +464,7 @@ class Battle extends combat.tacticalRules({
     this.radius = 4000;
     this.shake = 0;
     this.pauseRound = 0;
-    this.fastForward = false;
+    resetPace(this);
     this.noticeTime = 0;
     this.special = null;
     for (let f of this.fighters) this.revive(f, true);
@@ -2809,21 +2812,10 @@ class Battle extends combat.tacticalRules({
     }
   }
   step(dt: number, input: Partial<Input> = {}, remote: Record<number, Partial<Input>> = {}) {
-    // 结算前仍按原步长处理碰撞和读条，不向后续子步重放玩家输入。
-    const livingPlayer = () => this.fighters.some((f) => f.human && (!f.dead || this.caseFile?.down[f.id]));
+    const steps = stepsFor(this, input, remote);
     this.tick(dt, input, remote);
-    this.fastForward =
-      !this.rank &&
-      !this.pauseRound &&
-      !livingPlayer() &&
-      this.fighters.some((f) => f.human) &&
-      this.fighters.some((f) => !f.human);
-    if (!this.fastForward) return;
-    const budget = this.mode === 'bomb' || this.caseFile ? 120 : spectatorSpeed;
-    for (let n = 1; n < budget && !this.rank && !this.pauseRound && !livingPlayer(); n++) {
-      this.tick(dt, {}, {});
-    }
-    if (this.rank || this.pauseRound || livingPlayer()) this.fastForward = false;
+    for (let i = 1; i < steps && !this.rank && !this.pauseRound; i++) this.tick(dt, {}, {});
+    if (this.holds && (this.rank || this.pauseRound)) resetPace(this);
   }
   tick(dt: number, input: Partial<Input>, remote: Record<number, Partial<Input>>) {
     if (this.rank) return;
@@ -2894,15 +2886,6 @@ class Battle extends combat.tacticalRules({
       return;
     }
     if (this.mode === 'duel') return;
-    // 淘汰名次已在命中时确定。只给仍存活的 AI 排名，不虚构额外击败或伤害。
-    if (this.fighters.some(f => f.human) && !lives.some(f => f.human)) {
-      lives.sort((a, b) => this.performance(b) - this.performance(a) || b.hp / b.max - a.hp / a.max || a.id - b.id);
-      lives.forEach((f, i) => { f.rank = i + 1; });
-      this.winner = lives[0].id;
-      this.rank = this.me.rank;
-      this.reason = '真人全部出局';
-      return;
-    }
     for (const f of this.fighters) {
       if (!f.dead && f.level < UPGRADES.length && f.total + f.xp + this.time * 2 >= [130, 370][f.level]) {
         this.evolve(f);
@@ -2918,7 +2901,6 @@ export {
   shoppingSeconds,
   bombRules,
   fullRadius,
-  spectatorSpeed,
   towerBounty,
   coreGuard,
   minionRules,
