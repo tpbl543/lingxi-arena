@@ -14,6 +14,7 @@ export function allowsSession(action: string) {
   return [
     'history', 'training', 'controls', 'admit', 'direct', 'career', 'rewards', 'leaders', 'rivals', 'follow', 'unfollow',
     'suggestion', 'festival', 'buy', 'equip', 'noticeReads', 'readNotice',
+    'mySuggestions', 'notifications', 'readNotification',
   ].includes(action);
 }
 
@@ -32,13 +33,29 @@ export type SuggestionStatus = keyof typeof suggestionStatuses;
 export function isSuggestionStatus(value: unknown): value is SuggestionStatus {
   return typeof value === 'string' && Object.hasOwn(suggestionStatuses, value);
 }
+export const messageLimits = { title: 80, body: 1200, recipients: 200 } as const;
+export type SuggestionReply = { body: string; created: number };
 export type InboxItem = Suggestion & {
+  replies?: SuggestionReply[];
   id: number;
   player: number | null;
   name: string;
   created: number;
   status: SuggestionStatus;
 };
+
+export type SuggestionPage = { suggestions: InboxItem[]; more: boolean };
+// Personal messages belong only to their recipient. Suggestion replies stay
+// attached to the conversation even after the player reads the message.
+export type PersonalNotice = {
+  id: number;
+  title: string;
+  body: string;
+  created: number;
+  read: boolean;
+  suggestionId?: number;
+};
+export type NotificationPage = { notifications: PersonalNotice[]; more: boolean; unread: number };
 
 type Stat = 'kills' | 'deaths' | 'assists' | 'damage' | 'online' | 'won' | 'mvp';
 export type Score = Record<Stat, number> & {
@@ -79,6 +96,7 @@ export type Action = {
 
 export type PerformanceRow = Pick<Score,'mode'|'power'|'kills'|'deaths'|'assists'|'damage'> & {games:number;wins:number};
 export type HistoryPage = {
+  unreadNotifications?: number;
   roomCode?: string;
   controls?: import('./controls').Controls[];
   breakdown?:PerformanceRow[];

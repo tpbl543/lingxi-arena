@@ -113,19 +113,19 @@
         <section id="publications" hidden>
           <div class="bar">
             <h1>内容管理</h1>
-            <button data-kind="notice">公告</button><button data-kind="release">更新日志</button>
+            <button data-kind="notice">全服通知</button><button data-kind="release">更新日志</button>
             <span id="pubStatus" role="status"></span>
-            <button id="pubReload">重新加载</button><button class="primary" id="pubNew">新增公告</button>
+            <button id="pubReload">重新加载</button><button class="primary" id="pubNew">新增全服通知</button>
           </div>
           <div class="pubGrid">
-            <article><h2 id="pubListTitle">公告列表</h2><div id="pubList"></div></article>
+            <article><h2 id="pubListTitle">全服通知列表</h2><div id="pubList"></div></article>
             <article>
               <form id="pubForm">
                 <div class="bar"><h2 id="pubHeading"></h2><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
                 <label>标题<textarea id="pubTitle" rows="2" maxlength="100" required></textarea></label>
                 <div id="pubNotice">
-                  <div id="pubPriority" role="radiogroup" aria-label="公告级别" aria-describedby="pubDelivery">
-                    <label><input type="radio" name="priority" value="" checked>基础公告</label>
+                  <div id="pubPriority" role="radiogroup" aria-label="通知级别" aria-describedby="pubDelivery">
+                    <label><input type="radio" name="priority" value="" checked>基础通知</label>
                     <label><input type="radio" name="priority" value="T1">T1 空闲提醒</label>
                     <label><input type="radio" name="priority" value="T0">T0 立即打断</label>
                   </div>
@@ -177,6 +177,7 @@
                   <th>标题与内容</th>
                   <th>提交位置</th>
                   <th>处理状态</th>
+                  <th>回复</th>
                 </tr>
               </thead>
               <tbody id="suggestionRows"></tbody>
@@ -279,6 +280,7 @@
           <div id="actions" class="bar">
             <strong id="count"></strong><button id="clear">清空</button>
             <button data-op="details">账号详情</button>
+            <button data-op="notify" aria-haspopup="dialog">发通知</button>
             <button data-op="wallet" class="primary">钱包发放</button>
             <button data-op="rename">强制改名</button><button data-op="reset">生成重置码</button>
             <button data-op="kick">踢出对局</button><button data-op="unban">解除禁赛</button>
@@ -346,6 +348,25 @@
           </table>
         </div>
         <button id="olderEvents" hidden>加载更早记录</button>
+      </dialog>
+      <dialog id="notificationComposer" aria-labelledby="notificationTitle">
+        <div class="bar">
+          <h2 id="notificationTitle">发送定向通知</h2>
+          <button type="button" id="closeNotification">关闭</button>
+        </div>
+        <div class="recipientLine">
+          <strong>收件人</strong>
+          <ul id="notificationRecipients"></ul>
+        </div>
+        <ol id="replyHistory" aria-label="建议和回复历史" hidden></ol>
+        <form autocomplete="off">
+          <label>通知标题<input name="title" required></label>
+          <label><span id="notificationLabel">通知正文</span><textarea name="body" rows="5" required></textarea></label>
+          <div class="bar">
+            <output role="status"></output>
+            <button class="primary" type="submit">发送</button>
+          </div>
+        </form>
       </dialog>
       <dialog id="wallet" aria-labelledby="walletTitle">
         <div class="bar"><h2 id="walletTitle">钱包</h2><span></span><button id="closeWallet">关闭</button></div>

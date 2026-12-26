@@ -1,16 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types';
-import {
-  allowsSession,
-  validKey,
-  validName,
-  suggestionCategories,
-  type Action,
-  type Suggestion,
-  type SuggestionStatus,
-  type InboxItem,
-} from '../../../shared/accounts';
-import { supportsMap } from '../../../shared/maps';
-import { isMode } from '../../../shared/modes';
+import { allowsSession, validKey, validName, type Action } from '../../../shared/accounts';
 import { POWERS } from '../../../shared/powers';
 import { routes } from '../../../shared/routes';
 import { loadControls, saveControls } from './controls';
@@ -25,41 +13,12 @@ import { festival, wardrobe } from './festival';
 import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
 import { auditCredential } from './ip-audit';
-import { many, query } from './sql';
+import { mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
+import { query } from './sql';
 
 export { issueReset } from './auth';
 export { duelScore, playerInfo, seasonAt } from './career';
 export { balance } from './festival';
-
-export function validSuggestion(s: Suggestion | undefined): s is Suggestion {
-  return (
-    !!s &&
-    suggestionCategories.some((category) => category === s.category) &&
-    typeof s.title === 'string' &&
-    s.title.trim().length >= 2 &&
-    s.title.trim().length <= 60 &&
-    typeof s.content === 'string' &&
-    s.content.trim().length >= 5 &&
-    s.content.trim().length <= 1200 &&
-    (s.mode === 'lobby' ? s.arena === -1 : isMode(s.mode) && supportsMap(s.mode, s.arena))
-  );
-}
-export function readSuggestions(
-  db: D1Database,
-  limit: number,
-  before = Number.MAX_SAFE_INTEGER,
-  status?: SuggestionStatus,
-) {
-  return many<InboxItem>(
-    db,
-    `SELECT s.id,s.player,coalesce(p.name,'管理员') AS name,s.category,s.title,s.content,s.mode,s.arena,s.created,s.status
-    FROM suggestions s LEFT JOIN players p ON p.id=s.player
-    WHERE s.id < ? ${status ? 'AND s.status = ?' : ''} ORDER BY s.id DESC LIMIT ?`,
-    before,
-    ...(status ? [status] : []),
-    limit,
-  );
-}
 
 // The lobby is advisory during sign-in. Never fail a valid account login
 // because a seat lookup failed; a later admission checks ownership again.
@@ -85,7 +44,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   const body = (await request.json().catch(() => null)) as Action | null;
   if (!body || typeof body !== 'object' || cardRoute !== (body.action === 'publish')) return fail('无效请求');
   const { action, name, key, cursor = 0 } = body;
-  if (action === 'pulse') return json({ ok: await pulse(db, body.token, body.leave === true, body.activity) });
+  if (action === 'pulse') return json(await pulse(db, body.token, body.leave === true, body.activity));
   if (
     !validName(name) ||
     !(body.token === undefined
@@ -111,6 +70,9 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
       'publish',
       'admit',
       'suggestion',
+      'mySuggestions',
+      'notifications',
+      'readNotification',
       'suggestions',
       'festival',
       'equip',
@@ -133,6 +95,9 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   if (!(body.login === true && ['history', 'register', 'change', 'reset'].includes(action)))
     await recordActivity(db, player, time);
 
+  if (action === 'mySuggestions') return mySuggestions(db, id, cursor, body.id);
+  if (action === 'notifications') return notifications(db, id, cursor);
+  if (action === 'readNotification') return readNotification(db, id, body.id);
   if (action === 'noticeReads') return noticeReads(db, id);
   if (action === 'readNotice') return readNotice(db, id, body.id, body.revision);
   if (action === 'festival') return json(await festival(db, id, time));
@@ -202,7 +167,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     return json({ ok: true, id: saved });
   }
   if (action === 'suggestions')
-    return manager ? json({ suggestions: await readSuggestions(db, 100) }) : fail('需要管理员权限', 403);
+    return manager ? json({ suggestions: await readSuggestions(db, { limit: 100 }) }) : fail('需要管理员权限', 403);
   if (action === 'publish') return manager ? publish(db, player, body.card) : fail('没有角色发布权限', 403);
   if (action === 'manage') {
     if (!manager) return fail('需要管理员权限', 403);

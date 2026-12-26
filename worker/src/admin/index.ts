@@ -9,7 +9,8 @@ import type { GameHeartbeat } from '../../../shared/cloud';
 import type { Env } from '../env';
 import { lobby, defaults, origins } from '../control';
 import { fail, json } from '../profile/auth';
-import { readSuggestions, validSuggestion } from '../profile';
+import { readSuggestions, validSuggestion } from '../profile/inbox';
+import { replyToSuggestion, sendNotifications } from './notifications';
 import { publications } from './publications';
 import { reader } from './db';
 import { accountDetails } from './ip-audit';
@@ -57,6 +58,8 @@ async function api(req: Request, env: Env) {
           body.action === 'reset' ? 'adminReset' : 'adminRename');
       return reply;
     }
+    if (path === 'suggestions/reply') return replyToSuggestion(env.DB, body);
+    if (path === 'notifications') return sendNotifications(env.DB, body);
     if (path === 'suggestions/create') {
       const { category, title, content, status } = body;
       if (!isSuggestionStatus(status) || !validSuggestion({ category, title, content, mode: 'lobby', arena: -1 }))
@@ -176,7 +179,7 @@ async function api(req: Request, env: Env) {
         return fail('无效的建议编号');
       const { status } = q;
       if (status !== undefined && !isSuggestionStatus(status)) return fail('无效的处理状态');
-      const rows = await readSuggestions(env.DB, 31, q.before ? +q.before : undefined, status);
+      const rows = await readSuggestions(env.DB, { limit: 31, before: q.before ? +q.before : undefined, status });
       return json({
         suggestions: rows
           .slice(0, 30)

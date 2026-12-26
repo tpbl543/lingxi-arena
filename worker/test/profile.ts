@@ -43,7 +43,7 @@ export async function testProfile(endpoint: string, origin: string) {
   await call({ ...routine, action: 'recovery' }, 400);
   await call({ ...routine, login: true }, 400);
   const pulse = { action: 'pulse', token: second.session };
-  assert.deepEqual(await call(pulse), { ok: true });
+  assert.deepEqual(await call(pulse), { ok: true, unreadNotifications: 0 });
   await call({ ...player, action: 'register' }, 409);
   await call({ ...player, key: manager.key, action: 'history' }, 401);
   await call({ ...player, action: 'manage', cursor: 0 }, 403);
@@ -61,8 +61,8 @@ export async function testProfile(endpoint: string, origin: string) {
   const [a, b] = await Promise.all([1, 2].map(() => call({ ...player, action: 'history', login: true })));
   assert.ok(a.session && b.session && a.session !== b.session);
   assert.deepEqual(await call({ action: 'pulse', token: a.session, leave: true }), { ok: true });
-  assert.deepEqual(await call({ action: 'pulse', token: b.session }), { ok: true });
-  assert.deepEqual(await call({ action: 'pulse', token: b.session }), { ok: true });
+  assert.deepEqual(await call({ action: 'pulse', token: b.session }), { ok: true, unreadNotifications: 0 });
+  assert.deepEqual(await call({ action: 'pulse', token: b.session }), { ok: true, unreadNotifications: 0 });
   const changed = { ...player, key: 'c'.repeat(64) };
   await call({ ...player, action: 'change', nextKey: changed.key });
   await call({ ...routine, token: b.session }, 401);

@@ -48,7 +48,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   let dirty = false,
     busy = false,
     loaded = false;
-  const label = () => (kind === 'notice' ? '公告' : '更新日志');
+  const label = () => (kind === 'notice' ? '全服通知' : '更新日志');
   const discard = () => !dirty || confirm('舍弃尚未保存的修改？');
   function task(work: () => Promise<void>) {
     run(async () => {
@@ -226,8 +226,8 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
       const prompts = [];
       if (viewing) prompts.push('将恢复所选内容和公开状态，原有历史记录会保留。');
       if (level && (!article.until || article.until > Date.now())) {
-        prompts.push(level + ' 公告生效后，' + delivery[level]);
-        if (current?.visible && current.content.priority) prompts.push('已读过旧公告的玩家也将再次收到提醒。');
+        prompts.push(level + ' 全服通知生效后，' + delivery[level]);
+        if (current?.visible && current.content.priority) prompts.push('已读过旧通知的玩家也将再次收到提醒。');
       }
       if (prompts.length) {
         prompts.push(viewing ? '确认恢复？' : '确认发布？');

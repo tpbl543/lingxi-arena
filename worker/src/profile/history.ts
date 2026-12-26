@@ -1,3 +1,4 @@
+import { unreadNotifications } from './inbox';
 import type { D1Database } from '@cloudflare/workers-types';
 import { validDirect, type DirectScore } from '../../../shared/direct-score';
 import type { Checkpoint, Chapter } from '../../../shared/training';
@@ -133,7 +134,7 @@ async function summary(db: D1Database, id: number, cursor: number) {
 }
 
 export async function history(db: D1Database, id: number, cursor: number) {
-  const [stats, results, look, statsPage] = await Promise.all([
+  const [stats, results, look, statsPage, unread] = await Promise.all([
     summary(db, id, cursor),
     many<HistoryPage['history'][number]>(
       db,
@@ -149,9 +150,11 @@ export async function history(db: D1Database, id: number, cursor: number) {
     ),
     costume(db, id),
     cursor ? undefined : progress(db, id),
+    cursor ? undefined : unreadNotifications(db, id),
   ]);
   return {
     ...stats,
+    unreadNotifications: unread,
     look,
     crystals: statsPage ? crystals(statsPage) : undefined,
     more: results.length > 20,

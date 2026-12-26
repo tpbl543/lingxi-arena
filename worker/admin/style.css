@@ -206,6 +206,7 @@ td[colspan] {
 
 #actions {
   gap: 8px;
+  flex-wrap: wrap;
   position: sticky;
   top: 0;
   background: #f2f5fa;
@@ -247,6 +248,9 @@ button:disabled {
   position: sticky;
   top: 0;
 }
+#suggestions th, #suggestionRows td:not([colspan]) { padding-inline:8px; }
+#suggestionRows td:is(:nth-child(3), :nth-child(6)) { min-width:126px; white-space:normal; overflow-wrap:anywhere; }
+#suggestionRows button { margin:0; color:#303abf; }
 #suggestions select {
   font: inherit;
   padding: 4px 8px;
@@ -691,6 +695,21 @@ select {
 #accountDetails td { font-variant-numeric:tabular-nums }
 #accountDetails td:nth-child(3) { font-family:monospace }
 #accountDetails td:last-child { white-space:normal; overflow-wrap:anywhere }
+#notificationComposer { width:min(650px,92vw); max-height:90dvh; color:#273856; font-size:14px; }
+#notificationComposer h2 { margin:0 auto 0 0; font-size:19px; }
+#notificationComposer .recipientLine { display:flex; gap:12px; align-items:baseline; margin:16px 0; }
+#notificationComposer .recipientLine strong { flex:none; }
+#notificationRecipients { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; list-style:none; max-height:105px; overflow:auto; }
+#notificationRecipients li { color:#303abf; background:#eef0ff; border-radius:3px; padding:3px 8px; }
+#replyHistory { border:1px solid #dce2f0; border-radius:3px; padding:0; margin:0 0 14px; max-height:34vh; list-style:none; overflow:auto; overflow-wrap:anywhere; }
+#replyHistory li { padding:12px 14px; }
+#replyHistory li:first-child { background:#f3f5fa; }
+#replyHistory li + li { border-top:1px solid #e9edf5; }
+#replyHistory time { display:inline-block; color:#596783; margin-left:12px; font-size:13px; }
+#replyHistory li div { margin-top:6px; white-space:pre-wrap; }
+#notificationComposer input, #notificationComposer textarea { display:block; width:100%; font:inherit; margin:4px 0 12px; padding:6px 9px; }
+#notificationComposer [readonly] { background:#f4f6fa; }
+#notificationComposer output { color:#275668; margin-right:auto; }
 #wallet { width:min(860px,96vw); max-height:90dvh; color:#273856; }
 #wallet h2 { margin:0; font-size:19px; }
 #balance { background:#eef1ff; padding:12px; font-weight:700; }

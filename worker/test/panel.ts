@@ -71,9 +71,29 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.match(await suggestion.innerText(), /本地测试.*玩法建议/s);
     assert.match(await suggestion.innerText(), /希望能直接查看地图。\n保留 <b>原文<\/b>.*主页面/s);
     assert.equal(await suggestion.locator('b').count(), 0);
+    const composer = page.locator('#notificationComposer');
+    const recipients = composer.locator('#notificationRecipients li');
+    const send = composer.locator('button[type=submit]');
+    const reply = suggestion.getByRole('button', { name: /回复建议/ });
+    await reply.click();
+    assert.match(await recipients.innerText(), /本地测试 #\d+/);
+    assert.ok(await composer.locator('[name=title]').isHidden());
+    assert.match(await composer.locator('#replyHistory').innerText(), /改进大厅/);
+    for (const text of ['收到 <em>建议</em>，已记录。', '已更新地图说明。']) {
+      await composer.locator('[name=body]').fill(text);
+      await send.click();
+      await composer.locator('#replyHistory li', { hasText: text }).waitFor();
+      assert.equal(await composer.locator('[name=body]').inputValue(), '');
+    }
+    await page.click('#closeNotification');
     await page.click('#refreshSuggestions');
     await page.locator('#suggestionStatus', { hasText: '已显示 1 条' }).waitFor();
     assert.equal(await suggestion.count(), 1);
+    assert.match(await reply.innerText(), /回复 · 2/);
+    await reply.click();
+    assert.match(await composer.locator('#replyHistory').innerText(), /收到 <em>建议<\/em>.*已更新地图说明。/s);
+    assert.equal(await composer.locator('#replyHistory em, #replyHistory b').count(), 0);
+    await page.keyboard.press('Escape');
     await page.click('#newSuggestion');
     await page.fill('#suggestionEditor input','后台录入');
     await page.fill('#suggestionEditor textarea','建议优化玩法说明');
@@ -82,6 +102,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     const note = page.locator('#suggestionRows tr', { hasText: '后台录入' });
     await note.waitFor();
     assert.match(await note.innerText(), /管理员.*管理台/s);
+    assert.equal(await note.locator('button').count(), 0);
     await page.selectOption('#suggestionFilter','planned');
     await note.locator('select').selectOption('completed');
     await note.waitFor({state:'detached'});
@@ -125,6 +146,8 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     );
     await page.click('[data-tab=publications]');
     await page.locator('#pubHistory button').first().waitFor();
+    assert.equal(await page.innerText('[data-kind=notice]'), '全服通知');
+    assert.match(await page.innerText('#pubPriority'), /基础通知/);
     async function savePublication(revision: number) {
       await page.click('#pubSave');
       await page.locator('#pubStatus',{hasText:'已保存'}).waitFor();
@@ -176,6 +199,21 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.equal(await page.locator('#users button').count(),0);
     assert.ok(await page.isDisabled('[data-op=wallet]'));
     assert.ok(await page.isDisabled('[data-op=details]'));
+    assert.ok(await page.isDisabled('[data-op=notify]'));
+    async function notify(title: string, body: string, count: number) {
+      await page.click('[data-op=notify]');
+      assert.equal(await recipients.count(), count);
+      assert.match(await recipients.first().innerText(), /本地测试 #\d+/);
+      if (count === 2) assert.match(await recipients.last().innerText(), /本地管理 #\d+/);
+      assert.ok(await composer.locator('#replyHistory').isHidden());
+      assert.equal(await composer.locator('[name=body]').inputValue(), '');
+      await composer.locator('[name=title]').fill(title);
+      await composer.locator('[name=body]').fill(body);
+      await send.click();
+      await composer.locator('output', { hasText: '已发送给 ' + count + ' 个账号' }).waitFor();
+      assert.ok(await send.isHidden());
+      await page.click('#closeNotification');
+    }
     await page.getByRole('checkbox', { name: '选择 本地管理', exact: true }).check();
     assert.ok(await page.isDisabled('[data-op=reset]'));
     await page.click('[data-op=details]');
@@ -185,6 +223,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.waitForSelector('#accountDetails tbody tr', { state: 'detached' });
     await page.click('#clear');
     await page.getByRole('checkbox', {name:'选择 本地测试',exact:true}).check();
+    await notify('个人提醒', '仅本地测试可见。', 1);
     await page.click('[data-op=wallet]');
     await page.fill('#wallet [name=coins]', '85');
     await page.fill('#wallet [name=diamonds]', '7');
@@ -202,6 +241,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.getByRole('checkbox',{ name:'选择 本地管理',exact:true }).check();
     assert.ok(await page.isDisabled('[data-op=disable]'));
     assert.ok(await page.isDisabled('[data-op=details]'));
+    await notify('活动提醒', '组队活动 <b>明天</b> 开始。', 2);
     await page.click('[data-op=wallet]');
     assert.match(await page.innerText('#balance'),/本地测试.*本地管理/);
     assert.ok(await page.isHidden('#ledger'));

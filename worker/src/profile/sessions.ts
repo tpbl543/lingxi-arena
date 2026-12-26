@@ -65,7 +65,10 @@ export async function login(db: D1Database, p: Player, now: number) {
   return added.meta.changes ? token : undefined;
 }
 export async function pulse(db: D1Database, token: unknown, leave: boolean, change?: ActivityChange) {
-  if (typeof token !== 'string' || token.length !== 36) return false;
+  if (typeof token !== 'string' || token.length !== 36) return { ok: false };
+  // Return only this session's count. Use the partial index and the existing
+  // renewal query so notifications do not require another network request.
+  const unread = '(SELECT count(*) FROM personal_notifications n WHERE n.player=sessions.player AND n.opened=0) AS unread';
   const hash = await digest(token),
     now = Date.now(),
     cutoff = now - ttl;
@@ -73,7 +76,7 @@ export async function pulse(db: D1Database, token: unknown, leave: boolean, chan
   // the lifetime of any other token. Ignore duplicate pulses within 15 seconds.
   const due = leave ? Number.MAX_SAFE_INTEGER : now - 15000;
   const update = !leave && readActivity(change);
-  const [, seen] = await db.batch([
+  const [, seen] = await db.batch<{ unread: number }>([
     query(
       db,
       `UPDATE players SET online_ms=online_ms+max(0,?-coalesce(online_until,?)), online_until=?,
@@ -98,12 +101,14 @@ export async function pulse(db: D1Database, token: unknown, leave: boolean, chan
               activity=CASE WHEN activity_revision<?3 THEN ?4 ELSE activity END,
               activity_power=CASE WHEN activity_revision<?3 THEN ?5 ELSE activity_power END,
               activity_revision=max(activity_revision,?3)
-            WHERE hash=?6 AND seen>?7 AND (seen<=?1 OR activity_revision<?3)`,
+            WHERE hash=?6 AND seen>?7 AND (seen<=?1 OR activity_revision<?3) RETURNING ${unread}`,
             due, now, update.revision, update.activity, update.power, hash, cutoff,
           )
-        : query(db, 'UPDATE sessions SET seen=? WHERE hash=? AND seen>? AND seen<=?', now, hash, cutoff, due),
+        : query(db, `UPDATE sessions SET seen=? WHERE hash=? AND seen>? AND seen<=? RETURNING ${unread}`, now, hash, cutoff, due),
     ...(leave ? [] : [peak(db, now, hash)]),
   ]);
-  if (seen.meta.changes || leave) return !!seen.meta.changes;
-  return !!(await query(db, 'SELECT 1 FROM sessions WHERE hash=? AND seen>?', hash, cutoff).first());
+  if (leave) return { ok: !!seen.meta.changes };
+  const row = seen.results[0] ?? await query(db,
+    `SELECT ${unread} FROM sessions WHERE hash=? AND seen>?`, hash, cutoff).first<{ unread: number }>();
+  return row ? { ok: true, unreadNotifications: row.unread } : { ok: false };
 }

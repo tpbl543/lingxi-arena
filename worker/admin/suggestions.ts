@@ -1,5 +1,6 @@
 import { suggestionCategories, suggestionStatuses, type InboxItem } from '../../shared/accounts';
 import { stamp } from './trend';
+import { openNotification } from './notifications';
 
 type Item = Omit<InboxItem, 'mode' | 'arena'> & { context: string };
 type Page = { suggestions: Item[]; more: boolean };
@@ -58,7 +59,7 @@ export function suggestionPanel(
     message.textContent = note + '已显示 ' + list.rows.length + ' 条 · 最新在前';
     if (list.rows.length) return;
     const empty = list.insertRow().insertCell();
-    empty.colSpan = 7;
+    empty.colSpan = 8;
     empty.textContent = filter.value ? '没有符合该状态的建议' : '暂时还没有玩家建议';
   }
 
@@ -75,6 +76,27 @@ export function suggestionPanel(
     addStatuses(select);
     select.dataset.status = select.value = item.status;
     row.insertCell().append(select);
+    const replies = row.insertCell();
+    if (item.player === null) replies.textContent = '—';
+    else {
+      const button = document.createElement('button');
+      button.setAttribute('aria-haspopup', 'dialog');
+      const update = () => {
+        const count = item.replies?.length ?? 0;
+        button.textContent = count ? '回复 · ' + count : '回复';
+        button.setAttribute('aria-label', '回复建议 #' + item.id + '，已有 ' + count + ' 条回复');
+      };
+      const recipient = new Map([[item.player, item.name]]);
+      button.onclick = () => openNotification(recipient, request, {
+        item,
+        onReply(reply) {
+          (item.replies ??= []).push(reply);
+          update();
+        },
+      });
+      update();
+      replies.append(button);
+    }
     select.onchange = () => run(async () => {
       busy(true);
       message.textContent = '正在保存…';
