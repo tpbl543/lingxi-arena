@@ -1,3 +1,4 @@
+import { serveLook } from '../../frontend/test/looks';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -14,6 +15,7 @@ import { testPages } from './pages';
 const dir = mkdtempSync(join(tmpdir(), 'lingxi-wrangler-'));
 
 const web = createServer((req, res) => {
+  if(serveLook(req.url,res))return;
   res.setHeader('content-type', req.url === '/config.json' ? 'application/json' : 'text/html; charset=utf-8');
   res.end(
     req.url === '/config.json'

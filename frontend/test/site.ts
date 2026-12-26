@@ -1,3 +1,4 @@
+import { serveLook } from './looks';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -16,6 +17,7 @@ export async function startSite(
   const adminToken = crypto.randomUUID();
   let backend = '';
   const web = createServer((req, res) => {
+    if(serveLook(req.url,res))return;
     const config = req.url === '/config.json';
     res.setHeader('Content-Type', config ? 'application/json' : 'text/html; charset=utf-8');
     res.end(config ? JSON.stringify({ backend }) : readFileSync(html));
