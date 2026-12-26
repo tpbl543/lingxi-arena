@@ -125,7 +125,7 @@ dialog.records .secondary,dialog.records .primary {margin:0;width:auto;font-size
 .records #matchHistory article.recordRow small {grid-column:2/-1;}
 .records #matchHistory article:hover {background:#ffffff10;}
 .records #medal {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px;}
-.records #medal section {margin:0;padding:18px;}
+.records #medal section {margin:0;padding-block:18px;padding-right:18px;}
 .records .scoreRow {padding:clamp(9px,1.6vh,18px) 14px;font-size:clamp(14px,1.3vw,19px);}
 .records .scoreRow:nth-child(even) {background:#ffffff06;}
 .records .resultActions {position:sticky;bottom:0;background:#11172bf5;border-top:1px solid #ffffff24;padding:16px 0;margin-top:18px;}

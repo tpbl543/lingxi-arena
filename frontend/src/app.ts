@@ -935,17 +935,15 @@ function finish() {
       const card = document.createElement('section');
       card.className = first ? 'gold' : 'silver';
       card.innerHTML = '<b>MVP</b><span></span><small></small>';
-      if (first) {
-        const portrait = players.find(p => p.p === star.p);
-        if (portrait) {
-          const art = document.createElement('canvas');
-          art.width = 330;
-          art.height = 300;
-          art.setAttribute('aria-hidden', 'true');
-          fillCanvas(art, stage(finished,star) >= 10 ? starCard(portrait) : portrait, true);
-          card.prepend(art);
-          card.style.setProperty('--hero', portrait.color);
-        }
+      const portrait = players.find(p => p.p === star.p);
+      if (portrait) {
+        const art = document.createElement('canvas');
+        art.width = 330;
+        art.height = 300;
+        art.setAttribute('aria-hidden', 'true');
+        fillCanvas(art, stage(finished,star) >= 10 ? starCard(portrait) : portrait, true);
+        card.prepend(art);
+        card.style.setProperty('--hero', portrait.color);
       }
       const costume=outfit(finished,star.id);
       applyInk(card.querySelector('span')!,costume?.look);

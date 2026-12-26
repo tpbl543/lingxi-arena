@@ -176,6 +176,16 @@ try {
       const again = (p: Page) => p.locator('#modal.records[open] [data-action=rematch]');
       await Promise.all([a,b].map(p => again(p).waitFor({ timeout: 135000 })));
       await a.keyboard.up('j');
+      for (const page of [a, b]) {
+        for (const medal of ['gold', 'silver']) {
+          const card = page.locator('#medal .' + medal);
+          const portrait = card.locator('canvas');
+          await portrait.waitFor();
+          const art = await portrait.boundingBox();
+          const name = await card.locator('span').boundingBox();
+          assert.ok(art && name && art.width > 0 && art.x + art.width <= name.x, medal + ' 头像与姓名分开显示');
+        }
+      }
       await again(b).click();
       await again(a).filter({ hasText: '1 / 2' }).waitFor();
       await again(a).click();

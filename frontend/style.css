@@ -1908,6 +1908,11 @@ dialog.picker h2 {
   padding: 14px;
   background: linear-gradient(112deg, #75552d80, #272239);
   border-left: 3px solid #ffcf68;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 106px;
+  padding-left: clamp(108px, 25%, 148px);
 }
 #medal b { grid-row: span 2; color: #ffdb78; font: italic 900 26px Arial; }
 #medal span { font-weight: bold; }
@@ -1916,18 +1921,13 @@ dialog.picker h2 {
 #medal .silver b, #medal .silver small { color:#d8e2f1; }
 #medal .finalCall { color:#ffdf92; font-weight:800; margin:0 0 10px; }
 #medal .gold {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 106px;
-  padding-left: clamp(106px, 24%, 148px);
   background:
     linear-gradient(110deg, transparent 12%, #ffdb7b4d 12.5% 13%, transparent 13.5% 21%, #ffd68680 21.3%, transparent 24%),
     radial-gradient(ellipse at 19% 100%, #bb753c73, transparent 65%),
     linear-gradient(115deg, var(--hero,#ffcb68), #292237 37%, #191b32);
   border-block: 1px solid #ffdf8655;
 }
-#medal .gold canvas {
+#medal section canvas {
   position: absolute;
   width: clamp(100px, 24%, 140px);
   height: 100%;
@@ -1947,14 +1947,14 @@ dialog.picker h2 {
   transform: translateX(115%);
 }
 #medal .gold b { font-size: clamp(24px,3.1vw,36px); text-shadow:0 3px 0 #974625,0 0 20px #ffc8645e; }
-#medal .gold span { align-self:end; }
-#medal .gold small { align-self:start; }
+#medal section span { align-self:end; }
+#medal section small { align-self:start; }
 @media (max-width: 560px) {
-  #medal .gold { grid-template-columns:1fr; gap:3px; padding-block:10px; }
-  #medal .gold b { grid-row:auto; }
+  #medal section { grid-template-columns:1fr; gap:3px; padding-block:10px; }
+  #medal section b { grid-row:auto; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #medal .gold canvas { animation:mvpArrival .76s cubic-bezier(.14,.72,.19,1) both; }
+  #medal section canvas { animation:mvpArrival .76s cubic-bezier(.14,.72,.19,1) both; }
   #medal .gold b { animation:mvpStamp .42s .19s cubic-bezier(.15,.85,.32,1.21) both; }
   #medal .gold::after { animation:mvpGlint .86s .35s both; }
   @keyframes mvpArrival {
