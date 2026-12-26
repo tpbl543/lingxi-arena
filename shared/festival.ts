@@ -8,7 +8,7 @@ export const inks = ['默认昵称','冰川蓝','圣诞红','松林绿','星耀�
 export const titles = ['隐藏称号','雪夜旅人','圣诞送礼人','零点猎手','冬夜奇迹','冰雪舞者','圣夜主宰','宿命之约','万象迎新','跨越星河','2027 · 新纪元见证者','逐星旅客','破晓领航员'];
 export const collection = {frame:frames, ink:inks, title:titles};
 export type Slot = keyof typeof collection;
-export type Look = Record<Slot, number>;
+export type Look = Record<Slot, number> & { skin?: number; trait?: number };
 export const plain = ():Look => ({frame:0,ink:0,title:0});
 export const pass = [
   [20,'frame',1],[40,'ink',1],[60,'ink',2],[60,'ink',3],[100,'frame',2],[140,'effect',1],
