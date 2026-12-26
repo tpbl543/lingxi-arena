@@ -9,25 +9,37 @@ import {
 } from '../../shared/publications';
 
 type Request = <T>(path: string, body?: object) => Promise<T>;
-type History = { entries: Pick<IndexEntry, 'revision' | 'title' | 'updated' | 'visible'>[]; more: boolean };
+type History = { entries: Pick<IndexEntry, 'revision' | 'title' | 'updated' | 'visible' | 'priority'>[]; more: boolean };
 const input = (id: string) => document.getElementById('pub' + id) as HTMLInputElement;
 const el = (id: string) => document.getElementById('pub' + id)!;
 const date = (t?: number) =>
   t ? new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
 
-function item(title: string, subtitle: string, selected: boolean) {
+function item(title: string, detail: string, selected: boolean) {
   const button = document.createElement('button');
-  const meta = document.createElement('small');
-  button.textContent = title;
-  meta.textContent = subtitle;
-  button.append(meta);
+  const name = document.createElement('strong');
+  const meta = document.createElement('span');
+  name.textContent = title;
+  meta.textContent = detail;
+  button.append(name, meta);
   button.setAttribute('aria-pressed', String(selected));
   return button;
 }
 
+const delivery = {
+  basic: '每天最多自动弹出一次。',
+  T1: '打开游戏、登录或空闲时弹出，阅读超过 5 秒后可关闭。',
+  T0: '立即打断对局操作，联机对局仍在进行。阅读超过 5 秒后可关闭。',
+};
+
 export function publicationPanel(request: Request, run: (task: () => Promise<void>) => void) {
   const form = el('Form') as HTMLFormElement;
   const action = el('Action') as HTMLSelectElement;
+  const levels = form.querySelectorAll<HTMLInputElement>('[name=priority]');
+  function priority() {
+    const value = form.querySelector<HTMLInputElement>('[name=priority]:checked')?.value;
+    return value === 'T0' || value === 'T1' ? value : undefined;
+  }
   const tabs = document.querySelectorAll<HTMLButtonElement>('#publications [data-kind]');
   for (const [key, label] of Object.entries(noticeActions)) action.add(new Option(label, key));
   let kind: PublicationKind = 'notice';
@@ -54,6 +66,11 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   }
   function controls() {
     el('GroupField').hidden = action.value !== 'group';
+    const level = priority() ?? 'basic';
+    if (el('Delivery').dataset.level !== level) {
+      el('Delivery').dataset.level = level;
+      el('Delivery').textContent = delivery[level];
+    }
     el('Save').textContent = viewing
       ? '恢复此版本'
       : input('Visible').checked
@@ -65,8 +82,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     const row = old ?? current;
     const a = row?.content;
     const notice = kind === 'notice';
-    el('Heading').textContent =
-      (old ? '查看历史' : row ? '编辑' : '新增') + label() + (row ? ' · V' + row.revision : '');
+    el('Heading').textContent = (old ? '查看历史' : row ? '编辑' : '新增') + label();
     el('Notice').hidden = !notice;
     el('IntroField').hidden = el('ClosingField').hidden = notice;
     el('Hint').textContent = notice ? '正文 · 每行一段，**文字** 加粗' : '更新条目 · 每行一条，自动编号';
@@ -76,6 +92,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     input('Intro').value = a?.intro ?? '';
     input('Closing').value = a?.closing ?? '';
     input('Group').value = a?.group ?? '';
+    for (const level of levels) level.checked = level.value === (a?.priority ?? '');
     action.value = a?.action ?? 'none';
     input('From').value = date(a?.from);
     input('Until').value = date(a?.until);
@@ -85,7 +102,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     )) {
       if (
         field instanceof HTMLSelectElement ||
-        (field instanceof HTMLInputElement && field.type === 'checkbox')
+        (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio'))
       )
         field.disabled = !!old;
       else field.readOnly = !!old;
@@ -103,10 +120,11 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     const { entries, more } = await request<History>(path + '&history' + (before ? '&before=' + before : ''));
     for (const e of entries) {
       const b = item(
-        'V' + e.revision + ' · ' + e.title,
-        (e.visible ? '公开' : '不公开') + ' · ' + new Date(e.updated).toLocaleString('zh-CN'),
+        'V' + e.revision,
+        date(e.updated).replace('T', ' '),
         current?.revision === e.revision,
       );
+      b.title = [e.priority, e.visible ? '公开' : '不公开', e.title].filter(Boolean).join(' · ');
       b.dataset.revision = String(e.revision);
       b.onclick = () =>
         task(async () => {
@@ -133,6 +151,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     kind = next;
     for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     el('New').textContent = '新增' + label();
+    el('ListTitle').textContent = label() + '列表';
     const list = el('List');
     list.replaceChildren();
     const now = Date.now();
@@ -144,11 +163,15 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
           : row.until && row.until <= now
             ? '已结束'
             : '展示中';
-      const b = item(
-        row.title,
-        status + ' · V' + row.revision + ' · ' + date(row.updated).replace('T', ' '),
-        false,
-      );
+      const b = item(row.title, status, false);
+      b.title = row.title;
+      if (row.priority) {
+        const level = document.createElement('em');
+        level.textContent = row.priority;
+        b.dataset.level = row.priority;
+        b.prepend(level);
+      }
+      if (row.visible && inWindow(row, now)) b.classList.add('published');
       b.dataset.id = String(row.id);
       b.onclick = () =>
         task(async () => {
@@ -185,6 +208,8 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     task(async () => {
       const content: Article = { title: input('Title').value.trim(), body: input('Body').value.trim() };
       if (kind === 'notice') {
+        const level = priority();
+        if (level) content.priority = level;
         content.action = action.value as Article['action'];
         if (action.value === 'group') content.group = input('Group').value.trim();
         if (input('From').value) content.from = Date.parse(input('From').value);
@@ -195,17 +220,29 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
       }
       if (!viewing && !validArticle(kind, content))
         throw Error('检查标题、正文、群号和时间范围，正文最多 200 行。');
-      if (viewing && !confirm('恢复至 V' + viewing.revision + ' 的内容和公开状态？')) return;
-      const saved = await request<{ id: number; revision: number }>('publications', {
+      const article = viewing?.content ?? content;
+      const visible = viewing?.visible ?? input('Visible').checked;
+      const level = visible && article.priority;
+      const prompts = [];
+      if (viewing) prompts.push('将恢复所选内容和公开状态，原有历史记录会保留。');
+      if (level && (!article.until || article.until > Date.now())) {
+        prompts.push(level + ' 公告生效后，' + delivery[level]);
+        if (current?.visible && current.content.priority) prompts.push('已读过旧公告的玩家也将再次收到提醒。');
+      }
+      if (prompts.length) {
+        prompts.push(viewing ? '确认恢复？' : '确认发布？');
+        if (!confirm(prompts.join('\n'))) return;
+      }
+      const saved = await request<{ id: number; deliveryPending?: boolean }>('publications', {
         id: current?.id,
         revision: current?.revision,
         kind,
-        visible: viewing?.visible ?? input('Visible').checked,
-        content: viewing?.content ?? content,
+        visible,
+        content: article,
       });
       dirty = false;
       await load(kind, saved.id);
-      el('Status').textContent = '已保存 V' + saved.revision;
+      el('Status').textContent = saved.deliveryPending ? '已保存，但未能通知大厅。请检查服务状态。' : '已保存';
     });
   };
   return async () => {

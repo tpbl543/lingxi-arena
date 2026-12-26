@@ -38,6 +38,7 @@
 | 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |
 | 地图底图丢失、暂停时主画布切换与恢复 | `npm run smoke -- terrain` |
 | 手机摇杆和人数滑条 | `npm run smoke -- touch slider` |
+| 分级公告、隐身接收、定时插播与阅读确认 | `npm run smoke -- alerts` |
 | 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
 | 直连单挑开战，跳过打到结算再来一局 | `npm run smoke:rtc -- duel --no-rematch` |
 | 验证直连再来一局 | `npm run smoke:rtc -- duel` |

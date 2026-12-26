@@ -10,6 +10,8 @@ export function accountError(error: unknown): Error & { status?: number; tempora
   return error instanceof Error ? error : Error(String(error));
 }
 type Replies = {
+  noticeReads: { read: string[] };
+  readNotice: { ok: true };
   festival: import('../../shared/festival.ts').FestivalPage;
   buy: import('../../shared/festival.ts').FestivalPage;
   equip: import('../../shared/festival.ts').FestivalPage;
@@ -80,7 +82,7 @@ export function createAccountClient(
         ? active.token : undefined;
       const send = (proof: { key: string } | { token: string }) => request(target, {
         method: 'POST',
-        keepalive: action === 'direct',
+        keepalive: action === 'direct' || action === 'readNotice',
         redirect: 'error',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',

@@ -1,4 +1,6 @@
 import { $ } from './app.ts';
+import { refreshAlerts } from './bulletin-gate';
+import { bulletins } from './bulletins';
 import { joinPresence } from './presence.ts';
 import { pref, save } from './preferences';
 import { endpoints, configReady } from './config';
@@ -9,52 +11,19 @@ function renderPresence(count: number | false | null | '13+') {
   el.textContent =
     Number.isInteger(count) || count === '13+' ? count + ' 人在线' : count === null ? '统计中…' : '统计暂不可用';
 }
-function enablePresence() {
-  const presenceId = 'lx.presence.' + endpoints.rooms;
-  if (leavePresence) return;
-  if (!navigator.locks || !window.BroadcastChannel) {
-    leavePresence = joinPresence(renderPresence);
-    return;
-  }
-  // 同源标签页共用一个连接。持锁页离开后，由下一个开启统计的标签页接替。
-  const channel = new BroadcastChannel(presenceId);
-  const controller = new AbortController();
-  let release: (() => void) | undefined;
-  renderPresence(null);
-  channel.onmessage = ({ data }) => {
-    if (data !== 'sync') renderPresence(data);
-  };
-  channel.postMessage('sync');
-  navigator.locks
-    .request(presenceId, { signal: controller.signal }, () => {
-      let last: number | false | null = null;
-      channel.onmessage = ({ data }) => {
-        if (data === 'sync') channel.postMessage(last);
-      };
-      const stop = joinPresence((count) => {
-        renderPresence(count);
-        channel.postMessage(count);
-        last = count;
-      });
-      return new Promise<void>((resolve) => {
-        release = () => {
-          stop();
-          resolve();
-        };
-      });
-    })
-    .catch(() => {
-      if (!controller.signal.aborted) renderPresence(false);
-    });
-  leavePresence = () => {
-    controller.abort();
-    release?.();
-    channel.close();
-  };
+let subscribed: boolean | undefined;
+let previous: string | undefined;
+function publications(active: string) {
+  // A fresh socket also sends the current set, closing the gap across reconnects.
+  const before = previous;
+  previous = active;
+  const known = bulletins().flatMap(a => a.priority ? [a.id + ':' + a.revision] : []).join(',');
+  if (active !== known || (before !== undefined && before !== active)) void refreshAlerts();
 }
 function disablePresence() {
   leavePresence?.();
   leavePresence = null;
+  subscribed = undefined;
   $('#presence').classList.remove('connected');
   $('#presence').textContent = '在线人数';
 }
@@ -68,11 +37,15 @@ export const presenceSettings = `<div class="settingRow">在线状态
 function refresh() {
   document.querySelectorAll<HTMLButtonElement>('#presenceOptions button').forEach(b =>
     b.setAttribute('aria-pressed', String(visible === (b.dataset.visibility === 'online'))));
-  if (visible && !suspended && endpoints.rooms) enablePresence();
-  else {
+  const counted = visible && !suspended;
+  if (!endpoints.rooms || subscribed !== counted) {
     disablePresence();
-    $('#presence').textContent = visible ? '在线人数' : '隐身';
+    if (endpoints.rooms) {
+      subscribed = counted;
+      leavePresence = joinPresence(counted, renderPresence, publications);
+    }
   }
+  if (!counted) $('#presence').textContent = visible ? '在线人数' : '隐身';
 }
 export function suspendPresence(value: boolean) {
   suspended = value;

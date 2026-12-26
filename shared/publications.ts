@@ -1,4 +1,3 @@
-// Only the published content is public. IDs, visibility and revisions belong to the admin API.
 export type PublicationKind = 'notice' | 'release';
 export const noticeActions = {
   none: '无按钮',
@@ -7,7 +6,9 @@ export const noticeActions = {
   account: '注册 / 登录',
   changelog: '查看更新日志',
 };
+export type NoticePriority = 'T0' | 'T1';
 export type Article = {
+  priority?: NoticePriority;
   title: string;
   body: string;
   action?: keyof typeof noticeActions;
@@ -17,6 +18,11 @@ export type Article = {
   intro?: string;
   closing?: string;
 };
+// Only priority notices expose the version needed for account acknowledgements.
+export type PublishedArticle = Article & (
+  | { priority: NoticePriority; id: number; revision: number }
+  | { priority?: undefined; id?: never; revision?: never }
+);
 export type Edition = {
   id: number;
   kind: PublicationKind;
@@ -25,7 +31,7 @@ export type Edition = {
   visible: boolean;
   content: Article;
 };
-export type IndexEntry = Omit<Edition, 'content'> & Pick<Article, 'title' | 'from' | 'until'>;
+export type IndexEntry = Omit<Edition, 'content'> & Pick<Article, 'title' | 'from' | 'until' | 'priority'>;
 
 export function isKind(value: unknown): value is PublicationKind {
   return value === 'notice' || value === 'release';
@@ -34,7 +40,7 @@ export function isKind(value: unknown): value is PublicationKind {
 export function validArticle(kind: PublicationKind, input: unknown): input is Article {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   const a = input as Article;
-  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until'] : ['intro', 'closing'];
+  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority'] : ['intro', 'closing'];
   if (Object.keys(a).some((k) => k !== 'title' && k !== 'body' && !keys.includes(k))) return false;
   if (
     typeof a.title !== 'string' ||
@@ -50,6 +56,7 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
     return [a.intro, a.closing].every((t) => t === undefined || (typeof t === 'string' && t.length <= 1000));
   return (
     a.body.length <= 3000 &&
+    (a.priority === undefined || a.priority === 'T0' || a.priority === 'T1') &&
     typeof a.action === 'string' &&
     Object.hasOwn(noticeActions, a.action) &&
     (a.action === 'group'
@@ -59,6 +66,19 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
       (t) => t === undefined || (Number.isSafeInteger(t) && t > 0 && t < 8640000000000000),
     ) &&
     (!a.from || !a.until || a.from < a.until)
+  );
+}
+
+export function validPublished(kind: PublicationKind, input: unknown): input is PublishedArticle {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
+  const article = input as PublishedArticle;
+  if (article.priority === undefined) return validArticle(kind, input);
+  const { id, revision, ...content } = article;
+  return (
+    kind === 'notice' &&
+    Number.isSafeInteger(id) && id > 0 &&
+    Number.isSafeInteger(revision) && revision > 0 &&
+    validArticle(kind, content)
   );
 }
 

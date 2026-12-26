@@ -25,7 +25,18 @@ import { wallet, grantWallet } from './wallet';
 async function api(req: Request, env: Env) {
   const url = new URL(req.url),
     path = url.pathname.slice('/admin/api/'.length);
-  if (path === 'publications') return publications(req, env.DB);
+  if (path === 'publications')
+    return publications(req, env.DB, async () => {
+      // D1 has already committed. A failed notification must not cause a
+      // duplicate publication if the administrator retries the save.
+      for (let attempt = 0; attempt < 2; ++attempt) {
+        try {
+          if ((await lobby(env, '/publications', {})).ok) return true;
+        } catch { /* Retry the idempotent refresh only. */ }
+      }
+      console.warn('lobby.publications unavailable');
+      return false;
+    });
   const q = Object.fromEntries(url.searchParams);
   const db = reader(env.DB);
   const now = Date.now();

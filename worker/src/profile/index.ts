@@ -18,7 +18,7 @@ import { validProgress } from '../../../shared/training';
 import { invites, lobby } from '../control';
 import type { Env } from '../env';
 import { authenticate, digest, fail, isManager, json, manage, newCode, within } from './auth';
-import { published } from '../publications';
+import { noticeReads, published, readNotice } from '../publications';
 import { cards, publish } from './cards';
 import { career, leadersPage, rivalsPage, rewards } from './career';
 import { festival, wardrobe } from './festival';
@@ -101,6 +101,8 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
       'direct',
       'training',
       'controls',
+      'noticeReads',
+      'readNotice',
       'history',
       'manage',
       'recovery',
@@ -131,6 +133,8 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
   if (!(body.login === true && ['history', 'register', 'change', 'reset'].includes(action)))
     await recordActivity(db, player, time);
 
+  if (action === 'noticeReads') return noticeReads(db, id);
+  if (action === 'readNotice') return readNotice(db, id, body.id, body.revision);
   if (action === 'festival') return json(await festival(db, id, time));
   if (action === 'equip' || action === 'buy') {
     const page =

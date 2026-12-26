@@ -8,6 +8,7 @@ import { testLobby } from './lobby';
 import { testModes } from './modes';
 import { testBrowser, testAssisted } from './browser';
 import { testAdmin } from './admin';
+import { testPublicationReads } from './publications';
 import { testBackup } from './backup';
 import { testPages } from './pages';
 
@@ -39,8 +40,9 @@ try {
   await testAssisted(origin);
   console.log('Wrangler lobby and RTC signaling without home OK');
   await testAdmin(endpoint, admin, secret);
+  await testPublicationReads(endpoint, origin, admin);
   await testProfileTotals(endpoint, origin);
-  console.log('Wrangler admin, grants and idempotent settlement OK');
+  console.log('Wrangler admin, announcements, grants and idempotent settlement OK');
   await instance.startGame();
   await testModes(endpoint, origin, game, admin);
   console.log('Seven simultaneous lobby launches, game batches and interrupted archives OK');

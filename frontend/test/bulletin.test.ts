@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { localDay, noticeKey, outstanding, ReadingTime, type Alert } from '../src/bulletin-policy';
+
+test('urgent notices take precedence, previous revisions and ordinary notices do not block', () => {
+  const basic = { title: '公告', body: '欢迎' };
+  const one: Alert = { ...basic, id: 1, revision: 2, priority: 'T0' };
+  const two: Alert = { ...one, id: 2, priority: 'T1' };
+  const three: Alert = { ...one, id: 3 };
+  const four: Alert = { ...one, id: 4, priority: 'T1' };
+  const unread = outstanding([four, three, two, one, basic], new Set(['1:1', '3:2']));
+  assert.deepEqual(unread.map(noticeKey), ['1:2', '4:2', '2:2']);
+});
+
+test('reading must exceed five seconds of foreground time, even after hiding, blur and suspended frames', () => {
+  const clock = new ReadingTime();
+  for (let ms = 0; ms <= 2000; ms += 100) clock.sample(ms, true);
+  clock.sample(2100, false);
+  assert.equal(clock.sample(9000, true), 2000);
+  clock.pause();
+  assert.equal(clock.sample(17000, true), 2000);
+  assert.equal(clock.sample(31000, true), 2250);
+  for (let ms = 31250; ms <= 33750; ms += 250) clock.sample(ms, true);
+  assert.equal(clock.ready, false);
+  assert.equal(clock.sample(33751, true), 5001);
+  assert.equal(clock.ready, true);
+});
+
+test('the daily welcome uses the local calendar day across year boundaries', () => {
+  const day = localDay(new Date(2026, 11, 31, 0, 0));
+  assert.equal(localDay(new Date(2026, 11, 31, 23, 59)), day);
+  assert.notEqual(localDay(new Date(2027, 0, 1, 0, 0)), day);
+});

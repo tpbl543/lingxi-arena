@@ -19,6 +19,7 @@ import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindHandbook, rosterStats } from './handbook';
 import { bulletins, loadPublications, noticeBody, noticeText } from './bulletins';
+import { alertActive, dailyBulletin, installBulletinGate, refreshAlerts } from './bulletin-gate';
 import { Course } from './course';
 import { Scenario } from './scenarios';
 import { GuidePanel } from './guide-panel';
@@ -373,38 +374,39 @@ function groupInvite(betaGroup = bulletins().find(a => a.action === 'group')?.gr
   );
 }
 function showBulletin(request?: number | 'welcome') {
-  const pages = bulletins();
-  if (!pages.length && request === 'welcome') return;
+  const auto = request === 'welcome';
+  const pages = bulletins().filter(a => !auto || !a.priority);
+  if (!pages.length && auto) return back();
   state = 'help';
   if (!pages.length) return show('公告', '<p>暂无公告</p>' + button('back', '返回'));
   const last = pages.length - 1;
   const group = pages.findIndex(a => a.action === 'group');
-  const welcome = request === 'welcome' && group >= 0 && group !== last;
+  const welcome = auto && group >= 0 && group !== last;
   const page = welcome ? group : Math.max(0, Math.min(last, typeof request === 'number' ? request : last));
-  const { title, body, action } = pages[page];
+  const { title, body, action, priority } = pages[page];
   let links = '';
   if (action === 'presence') links = button('presence', '在线人数', 'secondary');
   if (action === 'changelog') links = button('changelog', '查看更新日志', 'secondary');
   if (action === 'account' && !gameProfiles.loggedIn())
     links = button('register', '注册账号', 'betaRegister') + button('signIn', '已有账号，登录');
-  const notice = '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　公告 ' +
+  const kind = priority === 'T0' ? '紧急公告' : priority ? '重要公告' : '公告';
+  const notice = '<div class="betaNotice"><div class="betaHero"><div class="betaTag">灵犀宇宙　/　' + kind + ' ' +
     (page + 1) + ' / ' + pages.length + '</div><div class="betaTitle">' + noticeText(title) + '</div></div>' +
     (action === 'group' ? groupInvite(pages[page].group) : '') + noticeBody(body) +
     (links ? '<div class="betaActions">' + links + '</div>' : '') + '</div>';
-  const prev = page > 0 ? button('bulletin' + (page - 1), '上一则', 'secondary') : '';
+  const prev = !auto && page > 0 ? button('bulletin' + (page - 1), '上一则', 'secondary') : '';
   const next =
     welcome ? button('notice', '查看最新公告' + icon('arrow')) :
     page < last ? button('bulletin' + (page + 1), '下一则公告 →') : button('back', '进入游戏' + icon('arrow'));
   show(
     '灵犀宇宙公告 · ' + (page + 1) + '/' + pages.length,
-    (welcome ? '<div class="betaPages" data-welcome>' : '<div class="betaPages">') +
+    '<div class="betaPages" data-page="' + page + '"' + (auto ? ' data-startup' : '') + (welcome ? ' data-welcome' : '') + '>' +
       notice +
       '<div class="betaActions">' +
       prev +
       next +
       '</div></div>' +
-      button(welcome ? 'notice' : 'back', icon('cross') +
-        '<span class="sr">' + (welcome ? '关闭群公告并查看最新公告' : '关闭公告') + '</span>', 'close'),
+      button('back', icon('cross') + '<span class="sr">关闭公告</span>', 'close'),
   );
 }
 async function copyGroup(btn: HTMLElement) {
@@ -1145,7 +1147,7 @@ document.addEventListener('click', async (e) => {
       show('公告', '<p id="loadingNotice">正在读取公告…</p>'+button('back','返回'));
       const pending = $('#loadingNotice');
       await configReady;
-      await loadPublications('notice');
+      await refreshAlerts(false);
       if (pending.isConnected && modal.open) showBulletin();
       break;
     }
@@ -1344,7 +1346,6 @@ modal.addEventListener('cancel', (e) => {
   if(modal.querySelector('#padEditor'))return openSettings();
   const gallery = modal.querySelector<HTMLButtonElement>('#galleryBack');
   if (gallery) return gallery.click();
-  if (modal.querySelector('.betaPages[data-welcome]')) return showBulletin();
   if (state === 'paused') {
     if (modal.querySelector('#settingsPanel')) pauseMenu();
     else resume();
@@ -1566,6 +1567,7 @@ window.addEventListener('keyup', (e) => {
   releaseSkill(key);
 });
 function lostFocus(){
+  if(alertActive())return;
   if(!match?.online)return pause();
   clearInput();
   if(room&&!room.spectator&&!room.rejoining&&state==='battle')
@@ -1747,14 +1749,14 @@ function nextTutorialPractice() {
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (!match) return;
-  if (display.black && !room) return;
+  if ((display.black || alertActive()) && !room) return;
   if (state !== 'battle' && !(state === 'paused' && match?.online)) return;
   updateMetrics(now);
   const elapsed = Math.max(0, (now - lastTick) / 1000);
   let dt = Math.min(0.1, elapsed);
   lastTick = now;
   const players = room ? eligiblePlayers(match) : 0;
-  const enabled = state === 'battle' && !display.black && !tutorialPractice && !guide && !trial &&
+  const enabled = state === 'battle' && !display.black && !alertActive() && !tutorialPractice && !guide && !trial &&
     (!room || (!!players && !room.spectator && !room.rejoining && !clock && match.me.human));
   if (!enabled) held.delete('arrowright');
   const { fast, speed } = readSpeed(now, enabled, held.has('arrowright'), room ? match.speedRate : undefined);
@@ -1798,7 +1800,7 @@ function frame(now: number) {
     queue = [];
     casts = {};
   } else if (room) {
-    if (!room.spectator) room.server.input(fast ? { ...stop, fast: true } : input, now, match.me.p===CHARLOTTE && match.beasts.some(v=>v.owner===match!.me.id));
+    if (!room.spectator) room.server.input(alertActive() ? stop : fast ? { ...stop, fast: true } : input, now, match.me.p===CHARLOTTE && match.beasts.some(v=>v.owner===match!.me.id));
     queue = [];
     casts = {};
     if (room.direct?.host) clock = room.direct.host.clock;
@@ -1874,6 +1876,22 @@ function boot() {
   window.setInterval(syncLobby, 120000);
 
   gameProfiles.update();
+  const startNotices = installBulletinGate({
+    menu: modal,
+    reader: () => gameProfiles.noticeReader(),
+    idle: () => state === 'lobby' && !room && !modal.open && !navigation.connected,
+    interrupt() {
+      clearInput();
+      mouse = null;
+      if (!room) lastTick = performance.now();
+      else if (state === 'battle' && !room.spectator && !room.rejoining) room.server.input(stop, performance.now());
+    },
+    battleHint: () => !match || state === 'end' ? '' : room ? '联机对局仍在进行' : '对局已暂停',
+    refreshMenu() {
+      const page = modal.querySelector<HTMLElement>('.betaPages');
+      if (modal.open && page) showBulletin(page.hasAttribute('data-startup') ? 'welcome' : Number(page.dataset.page));
+    },
+  });
 
   bindChat();
   initPresence();
@@ -1894,37 +1912,37 @@ function boot() {
     }
   });
   requestAnimationFrame(frame);
-  if (location.hash.startsWith('#rtc=')) {
+  const lobby = $('#lobby');
+  lobby.setAttribute('aria-busy', 'true');
+  const direct = location.hash.startsWith('#rtc=');
+  if (direct) {
     const offer = location.hash;
     try {
       history.replaceState(null, '', location.pathname + location.search);
     } catch {}
     directMenu(offer);
-  } else {
-    // 配置或登录恢复较慢时，玩家可能已经操作过首页。
-    let untouched = true;
-    $('#lobby').addEventListener('click', () => { untouched = false; }, { once: true });
-    void configReady.then(() => {
-      if (state !== 'lobby') return;
-      syncLobby();
-      const notices = loadPublications('notice');
-      restoring = gameProfiles.restore().catch(() => false);
-      if (location.hash === '#register' || location.hash === '#login') {
-        gameProfiles.menu(location.hash === '#register');
-        try {
-          history.replaceState(null, '', location.pathname + location.search);
-        } catch {}
-      } else {
-        void restoring.then(() => {
-          if (!untouched || state !== 'lobby' || modal.open || offerReturn()) return;
-          if (/^#room=[A-Z0-9]{8}$/.test(location.hash)) onlineMenu(location.hash.slice(6));
-          else if (navigation.step === 'home') void notices.then(() => {
-            if (untouched && state === 'lobby' && !modal.open && navigation.step === 'home') showBulletin('welcome');
-          });
-        });
-      }
-    });
   }
+  // 配置或登录恢复较慢时，玩家可能已经操作过首页。
+  let untouched = true;
+  lobby.addEventListener('click', () => { untouched = false; }, { once: true });
+  void configReady.then(async () => {
+    if (direct || state !== 'lobby') return startNotices(restoring);
+    syncLobby();
+    restoring = gameProfiles.restore().catch(() => false);
+    const notices = startNotices(restoring);
+    if (location.hash === '#register' || location.hash === '#login') {
+      gameProfiles.menu(location.hash === '#register');
+      try {
+        history.replaceState(null, '', location.pathname + location.search);
+      } catch {}
+      return notices;
+    }
+    await restoring;
+    if (!untouched || state !== 'lobby' || modal.open || offerReturn()) return notices;
+    if (/^#room=[A-Z0-9]{8}$/.test(location.hash)) onlineMenu(location.hash.slice(6));
+    await notices;
+    if (untouched && state === 'lobby' && !modal.open && navigation.step === 'home' && dailyBulletin()) showBulletin('welcome');
+  }).finally(() => lobby.setAttribute('aria-busy', 'false'));
   window.addEventListener('pagehide', () => room?.server.close(false));
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload();

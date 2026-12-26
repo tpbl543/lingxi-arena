@@ -781,6 +781,22 @@ function profiles() {
       } catch { panel.textContent = '结算同步暂不可用，可稍后在「个人战绩」查看。'; }
     },
     uploadDirect(row: import('../../shared/direct-score').DirectScore) { queue?.add(row); },
+    noticeReader() {
+      const current = user;
+      if (!current) return null;
+      return {
+        id: playerId ? '#' + playerId : current.name.toLowerCase(),
+        async reads() {
+          const { read } = await call(current, 'noticeReads');
+          if (!Array.isArray(read) || !read.every(v => typeof v === 'string')) throw Error('公告状态无效');
+          return read;
+        },
+        async acknowledge(id: number, revision: number) {
+          if (current !== user) return;
+          await call(current, 'readNotice', { id, revision });
+        },
+      };
+    },
     trainingAccount() {
       const current = user;
       if (!current) return null;

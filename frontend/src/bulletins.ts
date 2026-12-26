@@ -1,15 +1,15 @@
-import { inWindow, validArticle, type Article, type PublicationKind } from '../../shared/publications';
+import { inWindow, validPublished, type PublishedArticle, type PublicationKind } from '../../shared/publications';
 import { current, endpoints } from './config';
 
-const fallback: Record<PublicationKind, Article[]> = import.meta.env.ARENA_OFFLINE;
-const latest: Partial<Record<PublicationKind, Article[]>> = {};
+const fallback: Record<PublicationKind, PublishedArticle[]> = import.meta.env.ARENA_OFFLINE;
+const latest: Partial<Record<PublicationKind, PublishedArticle[]>> = {};
 
-function checked(kind: PublicationKind, raw: unknown): Article[] {
-  if (!Array.isArray(raw) || !raw.every((a) => validArticle(kind, a))) throw Error('内容不完整');
+function checked(kind: PublicationKind, raw: unknown): PublishedArticle[] {
+  if (!Array.isArray(raw) || !raw.every((a) => validPublished(kind, a))) throw Error('内容不完整');
   return raw;
 }
 
-const pending = new Map<PublicationKind, Promise<void>>();
+const pending = new Map<PublicationKind, Promise<boolean>>();
 export function loadPublications(kind: PublicationKind) {
   const running = pending.get(kind);
   if (running) return running;
@@ -20,7 +20,7 @@ export function loadPublications(kind: PublicationKind) {
 
 async function refresh(kind: PublicationKind) {
   const url = endpoints.profile;
-  if (!url) return;
+  if (!url) return false;
   const key = 'lx.publications.' + current + '/' + kind;
   try {
     const response = await fetch(url + '?publications=' + kind, {
@@ -37,13 +37,16 @@ async function refresh(kind: PublicationKind) {
     } catch {
       /* In-memory copy still works. */
     }
+    return true;
   } catch {
-    if (latest[kind]) return;
+    if (latest[kind]) return false;
     try {
-      latest[kind] = checked(kind, JSON.parse(localStorage.getItem(key) ?? 'null'));
+      // Do not interrupt offline practice with an old, possibly revoked notice.
+      latest[kind] = checked(kind, JSON.parse(localStorage.getItem(key) ?? 'null')).filter(a => !a.priority);
     } catch {
       /* Fresh offline install. */
     }
+    return false;
   }
 }
 
