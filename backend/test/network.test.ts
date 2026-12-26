@@ -1,3 +1,4 @@
+import { stop, inputTimeoutMs } from '../../shared/input.ts';
 import {Receiver} from '../../shared/lockstep/receiver.ts';
 import {startID} from '../../shared/lockstep/batch.ts';
 import { test } from 'node:test';
@@ -71,6 +72,32 @@ function game(mode: Mode) {
   r.launch();
   return { r, a, b, first, second };
 }
+test('常驻服快进随输入过期、断线和新玩家接管立即重新计算', () => {
+  const { r, first, second } = game('solo');
+  const battle = r.game!;
+  r.clock = 0;
+  for (const seat of [first, second]) battle.hit(battle.fighters[seat.slot], null, 10000);
+  const base = r.next;
+  r.acceptInput(first, { ...stop, fast: true }, base);
+  while (r.next < base + 300) r.advance(r.next);
+  assert.equal(battle.speedRate, 1.5);
+  r.advance(base + inputTimeoutMs + 1);
+  assert.equal(battle.speedRate, 1);
+  r.acceptInput(second, { ...stop, fast: true }, r.next);
+  for (let step = 0; step < 15; step++) r.advance(r.next);
+  assert.equal(battle.speedRate, 1.5);
+  r.drop(second, false);
+  r.advance(r.next);
+  assert.equal(battle.speedRate, 1);
+  r.acceptInput(first, { ...stop, fast: true }, r.next);
+  for (let step = 0; step < 15; step++) r.advance(r.next);
+  assert.equal(battle.speedRate, 2);
+  const ai = battle.fighters.find(f => !f.dead && !f.human)!;
+  r.takeSlot(fake().ws, 88, ai.id, '新队员');
+  r.advance(r.next);
+  assert.equal(battle.speedRate, 1);
+  assert.equal(battle.speedVotes, 0);
+});
 test('常驻服按动作注册表区分购物、模式专属和普通操作',()=>{
   const {r,first}=game('tower');
   const send=()=>r.acceptInput(first,{...input,keys:['ready','buy1','deal1','q','vote0','trick2']},performance.now());

@@ -1,5 +1,6 @@
 import './fast-forward.css';
 import { touchDevice } from './control-profile';
+import { holdBonus, onlineLimit, practiceLimit } from '../../shared/simulation/pace';
 
 const button = document.getElementById('fastHold')!;
 const mist = document.getElementById('timeMist')!;
@@ -8,7 +9,7 @@ let since: number | undefined;
 let current = 1;
 
 button.onpointerdown = (e) => {
-  if (pointer !== undefined || e.button !== 0) return;
+  if (button.hidden || pointer !== undefined || e.button !== 0) return;
   e.preventDefault();
   pointer = e.pointerId;
   button.setPointerCapture(pointer);
@@ -17,29 +18,32 @@ button.onpointercancel =
   button.onpointerup =
   button.onlostpointercapture =
     (e) => {
-      if (e.pointerId === pointer) resetSpeed();
+      if (e.pointerId === pointer) pointer = undefined;
     };
 button.oncontextmenu = (e) => e.preventDefault();
 
-function display(speed: number) {
+function display(speed: number, limit: number) {
   if (current === speed) return;
   current = speed;
   mist.hidden = speed === 1;
-  mist.textContent = '» ' + speed + '×';
-  mist.style.setProperty('--intensity', String(speed / 10));
+  mist.textContent = '» ' + Number(speed.toFixed(2)) + '×';
+  mist.style.setProperty('--intensity', String(speed / limit));
 }
 export function resetSpeed() {
+  button.hidden = true;
   pointer = since = undefined;
-  display(1);
+  display(1, practiceLimit);
 }
-export function localSpeed(now: number, enabled: boolean, keyboard: boolean) {
+
+// Online, the only input is a hold. All screens show the confirmed shared rate.
+export function readSpeed(now: number, enabled: boolean, keyboard: boolean, confirmed?: number) {
   const hide = !enabled || !touchDevice;
   if (button.hidden !== hide) button.hidden = hide;
-  if (!enabled || (!keyboard && pointer === undefined)) resetSpeed();
-  else {
-    since ??= now;
-    const elapsed = now - since;
-    display(elapsed < 230 ? 1 : Math.min(10, 2 + Math.floor((elapsed - 230) / 450)));
-  }
-  return current;
+  if (!enabled) pointer = undefined;
+  const fast = enabled && (keyboard || pointer !== undefined);
+  if (fast) since ??= now;
+  else since = undefined;
+  const speed = confirmed ?? (since == null ? 1 : 1 + holdBonus(now - since, practiceLimit));
+  display(speed, confirmed == null ? practiceLimit : onlineLimit);
+  return { fast, speed };
 }

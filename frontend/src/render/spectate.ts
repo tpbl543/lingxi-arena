@@ -1,14 +1,14 @@
 import type { Battle, Fighter } from '../../../shared/battle';
+import { finalCamera } from '../../../shared/simulation/pace';
 
 export function spectatorFocus(b: Battle, previous?: Fighter, cycle = false): Fighter {
   const me = b.me;
-  if (!me.dead || b.rank || b.fastForward || b.caseFile?.down[me.id]) return me;
-  if (!b.teamGame) {
-    return b.fighters.find(f => !f.dead && f.team === me.team) ||
-      (!b.screened && b.fighters.find(f => !f.dead)) || me;
-  }
+  if (!me.dead || b.rank || b.pauseRound || b.caseFile?.down[me.id]) return me;
   const allies = b.fighters.filter(f => f.team === me.team && !f.dead && !f.hidden);
-  if (!allies.length) return me;
+  if (!allies.length) {
+    const target = finalCamera(b, me.id);
+    return target && !target.hidden ? target : me;
+  }
   if (previous && allies.includes(previous)) {
     return cycle ? allies[(allies.indexOf(previous) + 1) % allies.length] : previous;
   }

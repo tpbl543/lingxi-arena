@@ -813,16 +813,18 @@ function readWorld(m: Frame) {
   const now = performance.now(),
     gap = now - (room.motionAt ?? now);
   const step = (m.state.time - b.time) * 1000;
+  // Accelerated AI moves farther per batch. Interpolate over its real playback interval.
+  const interval = step / m.state.speedRate;
   const moving =
     room.motionAt != null &&
     gap < 350 &&
     step > 0 &&
-    step < 300 &&
+    interval < 300 &&
     b.round === m.state.round &&
     !m.state.pauseRound &&
     !m.clock &&
     !m.result;
-  room.motionMs = moving ? Math.max(45, Math.min(135, room.motionMs * 0.75 + step * 0.25)) : 67;
+  room.motionMs = moving ? Math.max(45, Math.min(135, room.motionMs * 0.75 + interval * 0.25)) : 67;
   room.motionAt = now;
   for (const k of worldFields) Reflect.set(b, k, m.state[k]);
   if (b.teamGame && Array.isArray(m.state.readySeats)) {
@@ -926,7 +928,7 @@ function readWorld(m: Frame) {
     f.from = moving && alive && !f.dead && last && distance(prev, f) < 100 ? prev : null;
     // 只按实际位移短暂推算，撞墙、停步或瞬移不继续向前滑。
     f.drift =
-      f.from && distance(last, f) <= step * 0.48
+      f.from && m.state.speedRate === 1 && distance(last, f) <= step * 0.48
         ? { x: (f.x - last.x) / step, y: (f.y - last.y) / step }
         : null;
     f.to = { x: f.x, y: f.y };

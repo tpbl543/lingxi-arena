@@ -52,7 +52,7 @@ test('联机金币战最后一名真人阵亡后仍按常速推进，断线恢�
   for (let tick = 0; tick < 2 * hz; tick++) stepGame(game, 0, {});
   const view = visibleFrame(game, 0, 0);
   assert.equal(view.state.time, 2);
-  assert.equal(view.state.fastForward, false);
+  assert.equal(view.state.speedRate, 1);
   assert.ok(game.me.dead && Math.abs(game.me.respawn - 3) < 1e-8);
 
   const restored = load(save(game, 2 * hz, 0, 1, {})).game;

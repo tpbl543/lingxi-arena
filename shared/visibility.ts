@@ -1,13 +1,18 @@
 import { type Battle, type Entity, type Point, clamp } from './battle';
 import { WORLD, viewWidth, viewHeight } from './maps';
 import { worldView, recentEffects, fighterFields, type WorldFrame } from './snapshot';
+import { eligiblePlayers, finalCamera } from './simulation/pace';
 
 // One fixed camera per living teammate, independent of browser resolution and zoom.
 function interest(game: Battle, slot: number) {
   const viewer = game.fighters[slot];
   const allied = (team: number) => team === viewer.team;
-  const eyes = game.fighters
-    .filter((f) => allied(f.team) && !f.dead)
+  const observers = game.fighters.filter(f => allied(f.team) && !f.dead);
+  if (!observers.length) {
+    const target = finalCamera(game, slot);
+    if (target) observers.push(target);
+  }
+  const eyes = observers
     .map((f) => ({
       f,
       x: clamp(f.x, viewWidth / 2, WORLD - viewWidth / 2),
@@ -31,6 +36,7 @@ export function visibleFrame(game: Battle, clock: number, slot: number): WorldFr
   if (game.rank) return frame;
   const { actor, point, allied } = interest(game, slot);
   const state = frame.state;
+  state.speedPlayers = eligiblePlayers(game);
   const seen = game.fighters.map(actor);
   const hidden = (owner: number | null) => owner != null && !seen[owner];
   frame.people = frame.people.map((row, i) => {

@@ -38,6 +38,14 @@ let shown: Battle | undefined;
 let introTimer: number | undefined;
 let activeIntro: HTMLElement | undefined;
 let faces: HTMLElement[] = [];
+let watched: HTMLElement | undefined;
+export function watchFace(slot?: number) {
+  const face = slot === undefined ? undefined : faces[slot];
+  if (watched === face) return;
+  watched?.classList.remove('watching');
+  face?.classList.add('watching');
+  watched = face;
+}
 export function dismissLineup() {
   if (!activeIntro) return;
   clearTimeout(introTimer);
@@ -47,6 +55,7 @@ export function dismissLineup() {
 export function resetLineup() {
   dismissLineup();
   shown = undefined;
+  watchFace();
   faces = [];
   document.getElementById('matchIntro')!.replaceChildren();
   document.getElementById('battleLine')!.replaceChildren();

@@ -143,7 +143,7 @@ test('极限闪避复用拳击扇面与爆炸范围，空挥和友方范围技�
     assert.equal(b.fx.some(e => e.type === 'perfect'), mode === 'blast' || mode === 'punch');
   }
 });
-test('零号位已由 AI 接管时，最后一位真人出局照常跳过爆破观战', () => {
+test('零号位已由 AI 接管时，最后一位真人出局仍常速观战', () => {
   const b = new Battle(0, 1, undefined, null, { mode: 'bomb', seed: 7, online: true, openingCarrier: 0 });
   b.me.human = false;
   b.fighters[1].human = true;
@@ -151,8 +151,10 @@ test('零号位已由 AI 接管时，最后一位真人出局照常跳过爆破�
   b.timer = 1;
   b.hit(b.fighters[1], null, 1e5);
   b.step(step);
+  assert.ok(!b.pauseRound && b.timer > .98);
+  for (let i = 0; i < 60; i++) b.step(step);
   assert.equal(b.reason, '引爆成功');
-  assert.ok(b.pauseRound && !b.fastForward && !b.me.dead);
+  assert.ok(b.pauseRound && b.speedRate === 1 && !b.me.dead);
 });
 test('连续回血合并为单个数字，升级与觉醒各触发一次上升光效', () => {
   const b = setup();

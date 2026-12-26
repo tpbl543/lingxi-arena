@@ -1,6 +1,8 @@
 import { giftSummary, giftCounts } from './gift-score';
 import { spectatorFocus } from './render/spectate';
-import {localSpeed,resetSpeed} from './fast-forward';
+import { eligiblePlayers } from '../../shared/simulation/pace';
+import { updateSpectator } from './render/spectator-hud';
+import { readSpeed, resetSpeed } from './fast-forward';
 import {keyLabel,keyGroup,physicalKey,keySettings,bindKeyboard} from './key-settings';
 import {initPads} from './pad-layout';
 import {keyboard, touchDevice} from './control-profile';
@@ -793,7 +795,9 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   dress(match, config ?? undefined);
   if (trial) $('#game').dataset.trial = trial;
   if (checkpoint !== undefined) guide = new Scenario(match, checkpoint);
-  $('#game').classList.toggle('spectating', !!room?.spectator);
+  renderer.guest = !!room?.spectator;
+  $('#game').classList.toggle('spectating', renderer.guest);
+  $('#spectatorHud').hidden = true;
   startBattleChat(!!config);
   resetLineup();
   if (!practice && (!config || hosted)) updateLineup(match,config || undefined);
@@ -871,6 +875,7 @@ function finish() {
   if (tutorialPractice) return course?.menu();
   if (!match || match.rank == null) return;
   gameProfiles.reportGame(null);
+  resetSpeed();
   if (room?.spectator) {
     state = 'end';
     closeRoom();
@@ -983,9 +988,7 @@ function finish() {
         ? m.score[0] + ' ∶ ' + m.score[1] + '　' + m.reason
         : m.mode === 'tower'
           ? '敌我核心攻防 · ' + m.reason
-          : m.reason === '真人全部出局'
-            ? '个人乱斗 · 存活 AI 按战绩排名'
-            : '个人乱斗';
+          : '个人乱斗';
     const order = m.fighters
       .slice()
       .sort((a, b) => (m.teamGame ? a.team - b.team || m.performance(b) - m.performance(a) || (m.gifts ? (b.delivered ?? 0) - (a.delivered ?? 0) : 0) : a.rank - b.rank));
@@ -1409,6 +1412,8 @@ function releaseSkill(key: string) {
   touch.resetCast();
 }
 const gameKey = (e: KeyboardEvent) => {
+  // Period and Shift+Period share a physical key, including when Shift is released first.
+  if (e.code === 'Period' || e.key === '>' || e.key === '.') return 'arrowright';
   const k = physicalKey(e);
   if (state !== 'battle' || !allowedBinding(k)) return k;
   return keyOrder.find((a) => keyboard.keys[a] === k) || '';
@@ -1531,7 +1536,7 @@ window.addEventListener('keydown', (e) => {
     } else pause();
     return;
   }
-  if (!canPractice(key)) return;
+  if (room?.spectator || !canPractice(key)) return;
   if (!keyOrder.includes(key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (key === 'b') {
     e.preventDefault();
@@ -1563,7 +1568,7 @@ window.addEventListener('keyup', (e) => {
 function lostFocus(){
   if(!match?.online)return pause();
   clearInput();
-  if(room&&!room.direct&&!room.spectator&&!room.rejoining&&state==='battle')
+  if(room&&!room.spectator&&!room.rejoining&&state==='battle')
     room.server.input(stop, performance.now());
 }
 window.addEventListener('blur',lostFocus);
@@ -1580,7 +1585,7 @@ canvas.addEventListener('pointerdown', (e) => {
     renderer.viewer = spectatorFocus(match, renderer.viewer, true);
     return;
   }
-  if (e.pointerType === 'touch' || e.button !== 0) return;
+  if (room?.spectator || e.pointerType === 'touch' || e.button !== 0) return;
   mouse = { x: e.clientX, y: e.clientY };
   clickPending = shooting = true;
 });
@@ -1625,7 +1630,7 @@ function resetMetrics() {
   pingNode.classList.remove('slow');
 }
 function updateMetrics(now: number) {
-  // 加速结算的模拟子步不计入帧率。
+  // 帧率只统计实际绘制的画面。
   const elapsed = now - sampleStart;
   frameCount++;
   if (elapsed < 500) return;
@@ -1748,8 +1753,12 @@ function frame(now: number) {
   const elapsed = Math.max(0, (now - lastTick) / 1000);
   let dt = Math.min(0.1, elapsed);
   lastTick = now;
-  const speed = localSpeed(now, !room && !tutorialPractice && !guide && !trial, held.has('arrowright'));
-  dt *= speed;
+  const players = room ? eligiblePlayers(match) : 0;
+  const enabled = state === 'battle' && !display.black && !tutorialPractice && !guide && !trial &&
+    (!room || (!!players && !room.spectator && !room.rejoining && !clock && match.me.human));
+  if (!enabled) held.delete('arrowright');
+  const { fast, speed } = readSpeed(now, enabled, held.has('arrowright'), room ? match.speedRate : undefined);
+  if (!room) dt *= speed;
   touch.sync();
   const aim = aimPoint();
   if (tutorialPractice) {
@@ -1789,7 +1798,7 @@ function frame(now: number) {
     queue = [];
     casts = {};
   } else if (room) {
-    if (!room.spectator) room.server.input(input, now, match.me.p===CHARLOTTE && match.beasts.some(v=>v.owner===match!.me.id));
+    if (!room.spectator) room.server.input(fast ? { ...stop, fast: true } : input, now, match.me.p===CHARLOTTE && match.beasts.some(v=>v.owner===match!.me.id));
     queue = [];
     casts = {};
     if (room.direct?.host) clock = room.direct.host.clock;
@@ -1846,10 +1855,11 @@ function frame(now: number) {
   refreshStory();
   if (match.caseFile) refreshCase();
   if (match.freight) refreshFreight(match);
-  const sight = !room?.spectator && canPractice('attack') && synchronized
+  const sight = !room?.spectator && !match.me.dead && canPractice('attack') && synchronized
     ? attackSight.update(now, match.me.attack, shot.angle, shot.manual, gesture.held || held.has('c'))
     : undefined;
-  renderer.draw(match, aim, clock, previewKey ? 'qer123'.indexOf(previewKey) : -1, sight);
+  renderer.draw(match, aim, clock, !match.me.dead && previewKey ? 'qer123'.indexOf(previewKey) : -1, sight);
+  updateSpectator(match, renderer.viewer, !!room?.spectator, enabled, players, keyLabel('arrowright'));
   tutorialPractice?.spotlight(renderer, match);
   guidePanel?.draw(match, renderer, guide, clock);
   if (match.rank) finish();

@@ -4,6 +4,7 @@ export interface Input {
   my: number;
   attack: boolean;
   sprint: boolean;
+  fast?: true;
   interact: boolean;
   aim: Point | null;
   heading?: number;
@@ -30,6 +31,7 @@ export function sameInput(a: Input, b: Input) {
     a.attack === b.attack &&
     a.interact === b.interact &&
     a.sprint === b.sprint &&
+    a.fast === b.fast &&
     a.heading === b.heading &&
     a.aim?.x === b.aim?.x &&
     a.aim?.y === b.aim?.y
@@ -44,6 +46,7 @@ export function strikeVector(heading: number) {
 // Movement uses the newest sample. Preserve one-shot actions until consumed,
 // including a press and release between consecutive simulation steps.
 export function mergeInput(previous: Input | undefined, current: Input): Input {
+  if (current.fast) return current;
   const strike = current.attack && !previous?.attack ? current.heading : undefined;
   if (!previous?.keys.length && strike == null) return current;
   const keys = [...new Set([...(previous?.keys ?? []), ...current.keys])];

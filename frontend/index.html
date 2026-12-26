@@ -192,6 +192,12 @@
     <main id="lobby" hidden></main>
     <section id="game" hidden>
       <canvas id="field"></canvas>
+      <div id="spectatorHud" hidden>
+        <div class="watchCard">
+          <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="watchState"></span></strong>
+          <div><b id="watchName"></b><span id="watchHint"></span></div>
+        </div>
+      </div>
       <div id="timeMist" hidden></div>
       <div id="battleLine" aria-label="参战角色"></div>
       <div id="matchIntro" hidden></div>

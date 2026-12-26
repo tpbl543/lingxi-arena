@@ -25,3 +25,13 @@ test('静止游标不上传，首发与松开不受合并窗口或排队影响',
   );
   assert.deepEqual(unpackInput(s.next({ ...stop, aim }, 5400, 0, true)!).aim, aim);
 });
+
+test('常驻服和直连的观战快进按下与松开不被限流吞掉', () => {
+  for (const direct of [false, true]) {
+    const stream = new InputStream(direct);
+    stream.next(stop, 10, 0);
+    assert.ok(unpackInput(stream.next({ ...stop, fast: true }, 11, 4000)!).fast);
+    assert.equal(stream.next({ ...stop, fast: true }, 12, 0), undefined);
+    assert.deepEqual(unpackInput(stream.next(stop, 13, 4000)!), stop);
+  }
+});

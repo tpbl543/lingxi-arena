@@ -1,5 +1,6 @@
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
+import { markViewer } from './render/spectator-hud';
 import { HealthFeedback, healthBar, impact } from './render/health';
 import {solstice} from './render/solstice';
 import {outfit} from './render/mastery';
@@ -27,7 +28,6 @@ import {
   clamp,
   towerPack,
   distance,
-  spectatorSpeed,
   minionRules,
   angle,
   closest,
@@ -1147,13 +1147,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
       ' · ' +
       Math.ceil(b.pauseRound) +
       ' 秒后换边';
-  else if (m.dead)
-    tip =
-      b.mode === 'tower'
-        ? (b.fastForward ? spectatorSpeed + '× · ' : '') + Math.ceil(m.respawn) + ' 秒后复活'
-        : b.fastForward
-          ? '回合结算中'
-          : '已阵亡 · 观战中';
+  else if (m.dead) return;
   else if (b.mode === 'bomb') {
     const a = b.attacking === m.team,
       q = b.bomb;
@@ -1401,6 +1395,7 @@ class View {
 
   private actors: Fighter[] = [];
   private readonly reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  guest = false;
   touch: boolean;
   w!: number;
   h!: number;
@@ -1457,7 +1452,7 @@ class View {
     const now = performance.now();
     this.health.begin(now);
     const enabled = !this.reduced.matches && !countdown && !b.rank && !b.pauseRound &&
-      !b.me.dead && !b.caseFile?.poll && !b.fastForward;
+      !b.me.dead && !b.caseFile?.poll;
     const hit = enabled ? b.fx.find(e => e.type === 'heavy' && this.visibleEffect(e, b) &&
       e.d - lifeLeft(e, now) < 0.1 && (e.personal || e.attacker === b.me.id || e.subject === b.me.id)) : undefined;
     const surface = [field.canvas.width, field.canvas.height, field === this.primary, display.wire, display.observing, b.round, this.surfaces.revision].join('/');
@@ -1509,12 +1504,6 @@ class View {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.lineJoin = 'round';
     rect(c, 0, 0, w, h, INK);
-    if (b.fastForward && (b.mode === 'bomb' || b.caseFile)) {
-      // 残局按固定子步结算，避免在镜头内高速播放多个 AI 的移动。
-      dial(c, w / 2, h / 2 - 32, 16, (now % 900) / 900);
-      label(c, b.caseFile ? '对局结算中' : '回合结算中', w / 2, h / 2 + 15, 18, WHITE);
-      return;
-    }
     c.save();
     c.translate(w / 2 + dx, h / 2 + dy);
     c.scale(s, s);
@@ -1587,6 +1576,8 @@ class View {
     }
     drawUtility(c, b);
     for (const f of this.actors) actor(c, f, t, b, this.health, this.reduced.matches);
+    if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
+      markViewer(c, this.viewer);
     for (const q of b.shots) comet(c, q);
     for (const e of b.fx) if (e.type !== 'spell' && this.visibleEffect(e, b)) {
       if (e.type === 'elimination' && (e.personal || e.attacker === b.me.id) && !this.reduced.matches)
@@ -1780,17 +1771,6 @@ class View {
       teamHud(c, b, small ? Math.max(345, width * 0.57) : mid, small, this.glass);
       teamHints.call(this, c, b, width, height, ratio, top);
     } else {
-      if (m.dead)
-        label(
-          c,
-          b.rank ? '对战结束' : '已阵亡 · 观战中',
-          width / 2,
-          top,
-          16,
-          LIME,
-          'center',
-          3,
-        );
       this.glass(mid - 78, 16, 156, 55);
       if (basic(c)) {
         monoCaption(c, timeText(b.time), mid, 33, 17, 112);
@@ -1808,13 +1788,6 @@ class View {
         12,
         LIME,
       );
-    }
-    if (m.dead && b.teamGame && this.viewer !== m && !b.pauseRound) {
-      const canSwitch = live.some(f => f.team === m.team && f !== this.viewer && !f.hidden);
-      const caption = '观战 P' + (this.viewer.id + 1) + ' · ' + POWERS[this.viewer.p].name + (canSwitch ? '　点击切换' : '');
-      const y = height * 0.7;
-      if (basic(c)) monoCaption(c, caption, width / 2, y, 15, 280);
-      else label(c, caption, width / 2, y, 15, LIME, 'center', 4);
     }
     const danger = !m.dead && b.radius > 0 && distance(m, CENTER) > b.radius;
     if (danger) {
@@ -1877,7 +1850,7 @@ class View {
           ((j === 2 && !m.over && m.energy >= v[3]) || (j === 4 && m.charge >= 100)));
         btns[i].style.color = v[2] ? '#c1c1cf' : v[4];
       }
-    } else {
+    } else if (!m.dead && !this.guest) {
       kit.forEach(([key, name, cd, cost, col], i) => {
         if (lesson !== null && lesson < [Lesson.Aim, Lesson.Skills, Lesson.Skills, Lesson.Dash, Lesson.Awake][i]) return;
         const x = width / 2 + skillWidth * (i - 2.5);

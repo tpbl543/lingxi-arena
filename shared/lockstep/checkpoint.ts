@@ -3,6 +3,7 @@ import { checkpoint, restore } from '../simulation/state.ts';
 import { rules, type Inputs } from '../simulation/kernel.ts';
 import type { Battle } from '../battle.ts';
 import { packInput, unpackInput } from '../protocol.ts';
+import { validPace } from '../simulation/pace.ts';
 import { checkpointID } from './batch.ts';
 
 // Hosted checkpoints and local relay resume caches preserve entity identity.
@@ -132,6 +133,7 @@ export function load(data: Uint8Array) {
     !!game.secret !== (game.mode === 'spy') ||
     !Array.isArray(game.fighters) ||
     game.fighters.length > 10 ||
+    !validPace(game) ||
     (game.giftDrops !== undefined && (!Array.isArray(game.giftDrops) || game.giftDrops.length !== game.fighters.length ||
       game.giftDrops.some(n => !Number.isSafeInteger(n) || n < 0))) ||
     game.fighters[0] !== game.me ||

@@ -224,6 +224,12 @@ async function checkOffline() {
   await offline.waitForFunction(()=>document.getElementById('timeMist')?.textContent==='» 3×');
   await offline.keyboard.up('ArrowRight');
   await offline.waitForSelector('#timeMist',{state:'hidden'});
+  await offline.keyboard.down('Shift');
+  await offline.keyboard.down('Period');
+  await offline.waitForSelector('#timeMist');
+  await offline.keyboard.up('Shift');
+  await offline.keyboard.up('Period');
+  await offline.waitForSelector('#timeMist',{state:'hidden'});
   await offline.keyboard.down('Tab');
   await offline.waitForSelector('#liveBoard');
   assert.ok(await offline.locator('#liveBoard header').evaluate((header) =>
@@ -796,6 +802,9 @@ async function checkGames() {
       if (mode==='bomb') {
         await click(extra,'watch');
         await extra.locator('#game.spectating').waitFor();
+        await extra.locator('#watchState', { hasText: '旁观 · 禁言' }).waitFor();
+        await extra.locator('#battleLine .watching').waitFor();
+        assert.ok(await extra.locator('#fastHold').isHidden());
         await extra.keyboard.press('Enter');
         assert.ok(await extra.locator('#chat').isHidden());
       } else {
