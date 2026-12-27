@@ -11,6 +11,7 @@ import { testProfile, testProfileTotals } from './profile';
 import { testLobby } from './lobby';
 import { testModes } from './modes';
 import { testBrowser, testAssisted } from './browser';
+import { testRankAdjustments } from './rank-adjustments';
 import { testRating } from './rating';
 import { testAdmin } from './admin';
 import { testPublicationReads } from './publications';
@@ -61,6 +62,8 @@ try {
   console.log('Seven simultaneous lobby launches, game batches and interrupted archives OK');
   await testBrowser(origin, endpoint, admin, game, secret);
   await testRating(endpoint, admin, secret);
+  await testRankAdjustments(endpoint, origin, admin, secret);
+  console.log('Manual rank adjustments, concurrent retries, zero floor and audit history OK');
   console.log('Per-player rating with AI fill, substitutes and idempotent settlement OK');
   console.log('Browser lobby, direct game socket, ticket replay rejection and resume OK');
 } finally {

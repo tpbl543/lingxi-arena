@@ -28,7 +28,7 @@ async function route(req: Request, env: Env) {
       if (env.ADMIN_TOKEN === env.GAME_SECRET || !authorized(req, env.ADMIN_TOKEN))
         return error(401, '管理密钥无效');
       const length = req.headers.get('content-length');
-      const max = path === '/admin/api/publications' ? 65536 : 16384;
+      const max = path === '/admin/api/publications' || path === '/admin/api/players/rating' ? 65536 : 16384;
       if (req.method !== 'GET' && (!length || +length > max)) return error(413);
     }
     return admin(req, env);
