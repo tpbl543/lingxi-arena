@@ -128,3 +128,13 @@ dialog[open].picker {
 #arrivalSeats small {color:var(--lime);font-size:12px}
 #arrivalSeats .waiting canvas {filter:grayscale(1);opacity:.5}
 #arrivalSeats .waiting small {color:#bec6db}
+.picker #queueRange {
+  display:inline-block; vertical-align:middle; margin-left:1.25em;
+  padding-left:1em; border-left:2px solid #7783a3;
+  color:#9cecd9; font:700 clamp(12px,1.25vw,16px)/1.4 var(--headline);
+  letter-spacing:0; font-variant-numeric:tabular-nums;
+}
+.picker #queueRange[hidden] {display:none;}
+@media(max-width:560px) {
+  .picker #queueRange {display:block; border:0; margin:3px 0 0; padding:0;}
+}

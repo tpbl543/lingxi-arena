@@ -544,7 +544,7 @@ async function checkAccount() {
   await profile.click('[data-format=solo]');
   await click(profile, 'quick');
   assert.ok(await profile.locator('#levels').isHidden());
-  await profile.getByText('全真人 · 满员开战').waitFor();
+  await profile.getByText('同段优先 · AI 补位').waitFor();
   assert.equal(await profile.getByRole('slider',{name:'最长匹配时间'}).count(),0);
   await click(profile, 'match');
   await profile.locator('#queueStatus', { hasText: '锁定剩余' }).waitFor();
@@ -563,7 +563,10 @@ async function checkAccount() {
   await profile.setViewportSize({width:1440,height:960});
   await click(profile, 'lockRole');
   await profile.locator('#queueStatus', {hasText:'还差 7 人'}).waitFor();
-  assert.doesNotMatch(await profile.innerText('.roomSummary'), /AI|全员锁定/);
+  assert.match(await profile.innerText('.roomSummary'), /AI 入门/);
+  assert.match(await profile.innerText('#queueStatus'), /秒后可补 AI/);
+  await profile.locator('#queueRange', {hasText:'白银'}).waitFor();
+  if (process.env.RANK_PREVIEW) await profile.screenshot({path:process.env.RANK_PREVIEW});
   await profile.click('.picker [data-action=back].secondary');
   await click(profile, 'previous');
   await profile.click('#casual');
@@ -587,6 +590,7 @@ async function checkAccount() {
   await click(profile, 'match');
   await profile.locator('#queueStatus', { hasText: '锁定剩余' }).waitFor();
   assert.equal(await profile.locator('.seats .seat').count(), 1);
+  assert.match(await profile.innerText('#roomInfo'), /仅限真人/);
   await profile.click('.picker [data-action=back].secondary');
   console.log('quick match draft ok');
   const other = await site.alternative();

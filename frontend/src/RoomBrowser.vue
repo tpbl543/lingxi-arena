@@ -56,7 +56,7 @@ const filtered = computed(() => directory.rooms.filter(r =>
         >
           <span>{{ kinds[r.kind] }} · {{ r.rtc ? '允许 WebRTC' : '服务器' }} · {{ r.code }}</span>
           <strong>{{ modeTitle(r.mode, r.size) }}</strong>
-          <span>{{ arenas[r.map].name }} · {{ r.kind === 'competitive' ? '全真人' : 'AI ' + LEVELS[r.level].name }}</span>
+          <span>{{ arenas[r.map].name }} · {{ r.kind === 'competitive' && r.mode === 'duel' ? '仅限真人' : 'AI ' + LEVELS[r.level].name }}</span>
           <footer>
             <b>{{ r.players }} / {{ capacity(r) }} 人</b
             >{{ r.playing ? '对战中' : '等待开战' }} <i>{{ r.playing ? '接管 / 旁观' : '加入' }} ↗</i>

@@ -1,3 +1,4 @@
+import { tiers } from '../../shared/career';
 import { controlPacket, type GamePacket } from '../../shared/game-route';
 import { gameRTC } from './network/game-rtc';
 import { pref } from './preferences';
@@ -170,6 +171,9 @@ export class Session {
           !m ||
           typeof m.type !== 'string' ||
           ((m.type==='occupied' || m.type==='released') && !/^[A-Z2-9]{8}$/.test(m.code)) ||
+          (m.type === 'roster' && m.search !== undefined && (!m.search || !Number.isInteger(m.search.tier) ||
+            !tiers[m.search.tier] || !Number.isFinite(m.search.elapsed) || m.search.elapsed < 0 ||
+            (m.search.fillIn !== undefined && (!Number.isFinite(m.search.fillIn) || m.search.fillIn < 0)))) ||
           (m.type === 'assembly' && (!transfer || !Number.isFinite(m.remaining) || m.remaining < 0 ||
             m.remaining > assemblyMs || !Array.isArray(m.players) || !m.players.length ||
             m.players.length > 32 || m.players.some(p => !p || typeof p.name !== 'string' ||
@@ -181,6 +185,8 @@ export class Session {
       } catch {
         return this.events.error('服务器响应异常，请检查高级设置中的地址。');
       }
+      if (m.type === 'begin' && m.config.queuedMatch && m.config.queuedMatch === m.config.resultId)
+        m.quick = true;
       if (m.type === 'transfer') {
         // The home server only receives the one-time pass. Reconnect via the lobby.
         const url = typeof m.url === 'string' && URL.canParse(m.url) ? new URL(m.url) : null;

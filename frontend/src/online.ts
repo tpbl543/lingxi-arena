@@ -53,7 +53,9 @@ import { Negotiation } from './rtc/handoff';
 import { DirectSession } from './rtc/session';
 import { suspendPresence } from './presence-ui';
 import { Session, readReturn, heldRoom, rememberRoom, type Events } from './network.ts';
-import { quickLevel, requiresFullRoster, chatText as cleanChat } from '../../shared/protocol.ts';
+import { tiers } from '../../shared/career';
+import { rangeStepMs, searchRadius, fillAfterMs } from '../../shared/matchmaking';
+import { quickLevel, competitiveQueue, requiresFullRoster, chatText as cleanChat } from '../../shared/protocol.ts';
 import type { Config, Input, Options, Mode, Frame, Notice } from '../../shared/protocol.ts';
 import { isWorldFrame } from '../../shared/snapshot.ts';
 import { predictWalk, type Motion } from './prediction.ts';
@@ -71,6 +73,7 @@ type ClientRoom = Motion & {
   code?: string;
   deadline?: number;
   lockUntil?: number;
+  search?: { tier: number; since: number; fillAt?: number; reselect?: boolean };
   spectator?: boolean;
   countdown?: number;
   motionMs: number;
@@ -113,7 +116,9 @@ function quickMenu() {
       (wantsQuickRTC() ? '<p>随机加入休闲 RTC 等待房，没有合适的房间时自动创建。</p>' : '') +
       (navigation.casual
         ? '<p>请在 60 秒内锁定角色。全员锁定 5 秒后开战，空位由 AI 补齐。</p>'
-        : '<p>请在 60 秒内锁定角色。竞技匹配只限真人，满员并全部锁定后倒计时 5 秒开战。</p>') +
+        : '<p>请在 60 秒内锁定角色。优先匹配同段位，每 ' + rangeStepMs / 1000 + ' 秒扩大一档搜索范围。</p>' +
+          (format === 'duel' ? '<p>单挑需要两名真人，双方锁定 5 秒后开战。</p>' :
+            '<p>满员并锁定后倒计时 5 秒。等候 ' + fillAfterMs / 1000 + ' 秒仍缺人时，由 AI 补位，一人也能开战。含 AI 开局不计排位。</p>')) +
       button('match', '开始匹配') +
       button('back', '返回', 'secondary'),
   );
@@ -124,9 +129,25 @@ function updateQueue(r: ClientRoom) {
   const missing = r.config.seats.filter(s => !s || s.away).length;
   const now = performance.now();
   const seconds = (end:number) => Math.max(0, Math.ceil((end-now)/1000));
+  const range = document.getElementById('queueRange');
+  const search = r.search;
+  if (range) {
+    range.hidden = !search || !!r.deadline || !missing || r.rejoining === true;
+    if (!range.hidden && search) {
+      const elapsed = now - search.since;
+      const radius = searchRadius(elapsed);
+      const low = Math.max(0, search.tier - radius);
+      const high = Math.min(tiers.length - 1, search.tier + radius);
+      const full = low === 0 && high === tiers.length - 1;
+      const label = full ? '全部段位' : low === high ? tiers[low] : tiers[low] + ' – ' + tiers[high];
+      range.textContent = '搜索范围　' + label + (full ? '' : ' · ' + seconds(search.since + (radius + 1) * rangeStepMs) + ' 秒后扩大');
+    }
+  }
   const text = r.rejoining ? '正在重新连接…' : r.negotiation ? '正在建立 RTC 直连…' :
     r.deadline ? (r.deadline > now ? seconds(r.deadline)+' 秒后自动开战' : '准备开战…') :
-    mine?.locked && missing && requiresFullRoster(r.quick, r.config) ? '还差 ' + missing + ' 人，等待满员' :
+    mine?.locked && missing && requiresFullRoster(r.quick, r.config) ? '还差 1 人，等待对手' :
+    mine?.locked && missing && search?.fillAt !== undefined && !r.config.seats.some(s => s?.away) ?
+      (search.fillAt > now ? '还差 ' + missing + ' 人 · ' + seconds(search.fillAt) + ' 秒后可补 AI' : '等待全员锁定 · AI 补位') :
     mine?.locked ? (r.direct && r.config.seats.filter(Boolean).length < 2 ? '等待好友加入' : '等待其他玩家锁定') :
     '锁定剩余 ' + seconds(r.lockUntil!) + ' 秒';
   const status = $('#queueStatus');
@@ -339,8 +360,8 @@ function showAssembly(r: ClientRoom, m: Extract<Notice, { type: 'assembly' }>) {
     show('正在集合',
       '<div class="assemblyHead">已连接 <strong id="assemblyCount" role="status"></strong><span id="assemblyTime"></span></div>' +
       '<div id="arrivalSeats"></div><p>到齐立即开战。' +
-      (m.quick && !r.config ? '竞技匹配须全员到齐。' :
-        m.quick && !r.config?.casual ? '竞技匹配超时未到齐将取消本局。' : '超时未到的玩家由 AI 暂代。') + '</p>' +
+      (m.quick && !r.config ? '正在等待其他玩家。' :
+        r.config && requiresFullRoster(m.quick, r.config) ? '单挑超时未到齐将取消本局。' : '超时未到的玩家由 AI 暂代。') + '</p>' +
       button('back', '退出房间', 'secondary'));
   }
   $('#assemblyCount').textContent = m.players.filter(p => p.online).length + ' / ' + m.players.length;
@@ -542,6 +563,9 @@ function connectRoom(
             $('#lobby').hidden = false;
             Object.assign(r,{continued:true,active:false,prediction:null,motionAt:null,secretChat:false,muted:false});
           }
+          const merged = r.ready && r.code !== m.code && m.quick;
+          if (merged) resetChat();
+          const now = performance.now();
           const changedLeader = r.slot !== m.slot && (m.slot === 0 || r.slot === 0);
           Object.assign(r, {
             ready: true,
@@ -549,10 +573,12 @@ function connectRoom(
             config: m.config,
             code: m.code,
             slot: m.slot,
-            lockUntil: performance.now() + m.lockRemaining,
-            deadline: m.remaining < 0 ? 0 : performance.now() + m.remaining,
+            search: m.search && { tier: m.search.tier, since: now - m.search.elapsed,
+              fillAt: m.search.fillIn === undefined ? undefined : now + m.search.fillIn, reselect: m.search.reselect },
+            lockUntil: now + m.lockRemaining,
+            deadline: m.remaining < 0 ? 0 : now + m.remaining,
           });
-          if (changedLeader && $('#castPicks')) {
+          if ((merged || changedLeader) && $('#castPicks')) {
             $('#game').append($('#chat'));
             clearInterval(r.countdown);
             buildPicker(r);
@@ -703,7 +729,7 @@ function showLiveChoices(r: ClientRoom, available: (number|null)[], remaining: n
 function buildPicker(r: ClientRoom) {
   if (!r.config) return;
   const conf = r.config;
-  const competitive = requiresFullRoster(r.quick, conf);
+  const competitive = competitiveQueue(r.quick, conf);
   show(
     r.direct ? '好友直连' : r.quick ? (conf.mode==='gift'?'钟城匹配 · 不计排位':conf.casual ? '休闲匹配 · 不计战绩' : '竞技匹配') : '服务器房间',
     button('back', icon('cross') + '<span class="sr">离开房间</span>', 'close') +
@@ -717,8 +743,7 @@ function buildPicker(r: ClientRoom) {
           : '<div class="invite"><strong>' +
             r.code +
             '</strong><button data-action="copy">复制邀请</button></div><small id="roomRoute" role="status"></small>') +
-      '<div class="seats"></div><div class="roomSummary"><span>' + modeTitle(conf.mode, conf.size) +
-      (competitive ? ' · 全真人' : ' · AI 难度 ' + LEVELS[conf.level].name) + ' · ' + arenas[conf.map].name + '</span>' +
+      '<div class="seats"></div><div class="roomSummary"><span id="roomInfo"></span>' +
       '<strong id="queueStatus"></strong><span id="roomCount"></span></div>' +
       '<div class="draft"><section class="teamList"><div id="pickPreview"></div></section>' +
       '<section><h3>选择出战角色 <small class="inspectTip">右键或长按查看图鉴</small></h3><div id="castPicks"></div></section></div>' +
@@ -729,6 +754,11 @@ function buildPicker(r: ClientRoom) {
       button('lockRole','锁定角色') +
       '</div></div>',
   );
+  if (competitive) {
+    const range = document.createElement('small');
+    range.id = 'queueRange';
+    $('#menuTitle').append(range);
+  }
   $('.teamList').append($('#chat'));
   updateChannel();
   $('#chat').hidden = false;
@@ -760,6 +790,9 @@ function showSeats() {
   const conf = r.config,
     solo = ['solo', 'spy', 'duel'].includes(conf.mode);
   if (!$('#castPicks')) buildPicker(r);
+  $('#roomInfo').textContent = modeTitle(conf.mode, conf.size) +
+    (requiresFullRoster(r.quick, conf) ? ' · 仅限真人' : ' · AI ' + LEVELS[conf.level].name) +
+    ' · ' + arenas[conf.map].name;
   if (!r.quick)
     $('#roomRoute').textContent = r.direct ? '请保持页面在前台，房主离开将结束对局。' : conf.assisted ? '使用服务器辅助 RTC 直连' : '服务器直连';
   const count = conf.seats.filter((s) => s && !s.away).length;
@@ -811,7 +844,7 @@ function showSeats() {
     btn.setAttribute('aria-pressed', String(owner === r.slot));
     btn.querySelector('small')!.textContent = owner < 0 ? '' : owner === r.slot ? '你' : 'P' + (owner + 1);
   }
-  const short = requiresFullRoster(r.quick, conf) && count < conf.seats.length;
+  const short = competitiveQueue(r.quick, conf) && count < conf.seats.length && !r.deadline;
   $('#roomCount').textContent = count + ' / ' + conf.seats.length + ' 真人 · ' +
     (waiting ? waiting + ' 人未锁定' : short ? '等待加入' : '全员锁定');
   $('#myPick').textContent =
@@ -830,7 +863,7 @@ function showSeats() {
   const lock = $('[data-action=lockRole]');
   lock.disabled = mine === null || locked;
   lock.textContent = locked ? '✓ 已锁定' : '锁定角色';
-  $('#netStatus').textContent = mine === null ? '请先选择可用角色。' : locked ? '' : '锁定前可更换角色。';
+  $('#netStatus').textContent = r.search?.reselect ? '匹配后角色重复，请重新选角。' : mine === null ? '请先选择可用角色。' : locked ? '' : '锁定前可更换角色。';
   updateQueue(r);
   if (conf.opponent && count < 2) $('#netStatus').textContent = '等待 ' + conf.opponent + ' 在「个人战绩」中应战。';
   const swap = $('[data-action=switchTeam]');

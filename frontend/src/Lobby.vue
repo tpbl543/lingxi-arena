@@ -175,7 +175,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       class="queueHint">{{ queueHint(activity.get(prefs.mode)) }}</div>
     <h2 class="small">
       {{ nav.multi && nav.intent === 'quick'
-        ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : '全真人 · 满员开战')
+        ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
         : 'AI 难度' }}
       <button id="mapPick" data-action="maps" title="选择地图">随机地图</button>
       <button :disabled="nav.multi && !directory.online" id="presence" data-action="presence" title="本服在线人数设置">在线人数</button>
