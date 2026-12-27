@@ -97,6 +97,27 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
   await request(send, { ...draft, body: '分页时新到' });
   const second = await a.mail(first.notifications.at(-1)!.id);
   assert.deepEqual(second, { notifications: [{ ...received[3], read: true }], unread: 21, more: false });
+  const combined = await request(inbox + '?status=new&status=planned');
+  for (const key of [id, newer.id]) assert.ok(combined.suggestions.some((s: {id:number}) => s.id === key));
+  await request(inbox + '?status=planned&status=invalid', undefined, 400);
+  const more = { id, request: crypto.randomUUID(), body: '还有一处要补充。' };
+  const add = (session: typeof a.session, followUp = more, status = 200) =>
+    profile({ ...session, action: 'suggestion', followUp }, status);
+  await add(b.session, more, 404);
+  await add(b.session, { ...more, id: note.id }, 404);
+  await add(b.session, { ...more, body: ' ' }, 400);
+  await add(a.session);
+  await add(a.session);
+  assert.equal((await a.mail()).unread, 21);
+  const thread = (await a.mine({id})).suggestions[0];
+  assert.equal(thread.status, 'planned');
+  assert.equal(thread.replies?.length, 3);
+  assert.equal(thread.replies?.at(-1)?.author, 'player');
+  assert.equal(thread.replies?.at(-1)?.body, more.body);
+  const pending = inbox + '?awaiting=1&status=planned';
+  assert.deepEqual((await request(pending)).suggestions, [thread]);
+  await request(inbox + '/reply', {id, body:'收到补充。'});
+  assert.deepEqual((await request(pending)).suggestions, []);
   for (const token of [a.session.token, b.session.token, login.session])
     await profile({ action: 'pulse', token, leave: true });
   await profile({ ...a.session, action: 'mySuggestions' }, 401);

@@ -21,7 +21,7 @@ export async function replyToSuggestion(db: D1Database, input: { id?: unknown; b
     body, created, input.id,
   ).run();
   return saved.meta.changes
-    ? json({ ok: true, reply: { body, created } })
+    ? json({ ok: true, reply: { body, created, author: 'admin' } })
     : fail('找不到可回复的玩家建议', 404);
 }
 

@@ -195,9 +195,11 @@ async function api(req: Request, env: Env) {
     case 'suggestions': {
       if (q.before !== undefined && (!Number.isSafeInteger(+q.before) || +q.before < 1))
         return fail('无效的建议编号');
-      const { status } = q;
-      if (status !== undefined && !isSuggestionStatus(status)) return fail('无效的处理状态');
-      const rows = await readSuggestions(env.DB, { limit: 31, before: q.before ? +q.before : undefined, status });
+      const statuses = [...new Set(url.searchParams.getAll('status'))];
+      if (!statuses.every(isSuggestionStatus)) return fail('无效的处理状态');
+      const rows = await readSuggestions(env.DB, {
+        limit: 31, before: q.before ? +q.before : undefined, statuses, awaiting: q.awaiting === '1',
+      });
       return json({
         suggestions: rows
           .slice(0, 30)

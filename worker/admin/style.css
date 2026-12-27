@@ -240,6 +240,10 @@ button:disabled {
   top: 0;
   background: #eef1fa;
 }
+#suggestionFilter { display:flex; gap:4px }
+#suggestionFilter [aria-pressed=true], #suggestionRows .pendingReply { background:#4149d9; border-color:#4149d9; color:white }
+#suggestions .bar { flex-wrap:wrap; gap:10px }
+#awaitingFollowUp { vertical-align:middle; accent-color:#4149d9 }
 #suggestions .scroll {
   max-height: calc(100vh - 230px);
   margin-top: 4px;

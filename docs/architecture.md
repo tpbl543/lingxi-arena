@@ -96,7 +96,7 @@ Vite 构建时从 `frontend/public/config.json` 读取默认 Pages 服务地址�
 
 玩家通过 `/profile` 的 `suggestion` 操作提交建议。服务端从验证后的账号确定作者，主页面使用 `mode=lobby` 和 `arena=-1`，局内建议沿用玩法及地图编号。两种来源写入同一张 `suggestions` 表。游戏内管理员可查看最近 100 条，服务器管理台使用管理密钥访问 `GET /admin/api/suggestions`，传入 `before` 可读取指定编号之前的建议。
 
-玩家通过 `mySuggestions` 查看自己的建议，按编号倒序每页 20 条。传 `id` 时仍校验归属。管理员通过 `POST /admin/api/suggestions/reply` 追加回复，D1 在同一条写入中从建议确定收件人。每次回复写一条关联建议编号的个人通知，原建议与回复一起返回。管理台录入的建议没有收件人。
+玩家通过 `mySuggestions` 查看自己的建议，按编号倒序每页 20 条。传 `id` 时仍校验归属。管理员通过 `POST /admin/api/suggestions/reply` 追加回复，D1 在同一条写入中从建议确定收件人。每次回复写一条关联建议编号的个人通知，原建议与回复一起返回。管理台录入的建议没有收件人。玩家通过同一 `suggestion` 操作提交 `followUp`，复用提交限频和验证。写入 `suggestion_followups` 时按登录账号确认原建议归属，按账号和请求编号去重。读取时合并两种来源的消息。管理台可重复传入 `status` 取并集，`awaiting=1` 仅保留最后一条消息来自玩家的建议。
 
 `POST /admin/api/notifications` 只允许管理密钥写入，收件人列表校验通过后一次写入选中账号。玩家通过已认证的 `notifications` 分页查看，`readNotification` 按本人账号和通知编号确认，重复确认不重复写入。登录、恢复及有效会话心跳用索引统计当前账号的未读数。没有新增轮询。正文和收件人均不进入公开通知、大厅广播、前端持久缓存或离线包。切换账号时重置未读状态。全服 T0/T1 仍独立使用 `publication_reads`。
 

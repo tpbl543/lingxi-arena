@@ -1,5 +1,5 @@
 import {
-  suggestionCategories, suggestionStatuses, type InboxItem, type Suggestion,
+  messageLimits, suggestionCategories, suggestionStatuses, type InboxItem, type Suggestion,
 } from '../../shared/accounts';
 import { arenas } from '../../shared/maps';
 import { modeNames } from '../../shared/modes';
@@ -33,16 +33,33 @@ function status(item: InboxItem) {
   return tag;
 }
 
-function details(item: InboxItem, receipt?: HTMLElement) {
+function details(item: InboxItem, follow: HTMLFormElement, refresh: () => void, receipt?: HTMLElement) {
   const page = node('article');
   page.id = 'suggestionDetail';
   const heading = node('div', '', 'suggestionHead');
   heading.append(status(item), node('span', '建议 #' + item.id));
-  page.append(heading);
+  const toggle = node('button', '补充信息', 'secondary');
+  const reload = node('button', '刷新对话', 'secondary');
+  const update = () => {
+    toggle.textContent = follow.hidden ? '补充信息' : '收起';
+    toggle.setAttribute('aria-expanded', String(!follow.hidden));
+  };
+  update();
+  toggle.onclick = () => {
+    if (follow.querySelector('textarea')!.readOnly) return;
+    follow.hidden = !follow.hidden;
+    update();
+    if (!follow.hidden) follow.querySelector('textarea')!.focus();
+  };
+  reload.onclick = () => { if (!follow.querySelector('textarea')!.readOnly) refresh(); };
+  heading.append(toggle, reload);
+  page.append(heading, follow);
   if (receipt) page.append(receipt);
   for (const reply of item.replies?.slice().reverse() ?? []) {
     const entry = node('section', '', 'suggestionReply');
-    entry.append(node('strong', '管理员回复'), node('time', date(reply.created)), node('p', reply.body));
+    const mine = reply.author === 'player';
+    entry.classList.toggle('mine', mine);
+    entry.append(node('strong', mine ? '我的补充' : '管理员回复'), node('time', date(reply.created)), node('p', reply.body));
     page.append(entry);
   }
   const original = node('section', '', 'suggestionOriginal');
@@ -50,6 +67,46 @@ function details(item: InboxItem, receipt?: HTMLElement) {
     node('p', item.content));
   page.append(original);
   return page;
+}
+
+function followUp(profiles: Profiles, id: number, sent: () => Promise<void>) {
+  const form = node('form', '', 'suggestionForm followUp');
+  form.id = 'suggestionForm';
+  form.hidden = true;
+  const body = node('textarea');
+  body.rows = 3;
+  body.maxLength = messageLimits.body;
+  body.placeholder = '补充情况或回复管理员，请勿填写密码或找回码。';
+  body.setAttribute('aria-label', '补充内容');
+  body.required = true;
+  const submit = node('button', '发送补充', 'primary');
+  submit.type = 'submit';
+  const status = node('p');
+  status.setAttribute('role', 'status');
+  form.append(body, status, submit);
+  let last: { request: string; body: string; id: number } | undefined;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const text = body.value.trim();
+    if (submit.disabled) return;
+    if (!text) { status.textContent = '请填写补充内容。'; return; }
+    if (last?.body !== text) last = { request: crypto.randomUUID(), body: text, id };
+    submit.disabled = body.readOnly = true;
+    status.textContent = '正在发送…';
+    try {
+      await profiles.submitSuggestion(last);
+      last = undefined;
+      body.value = '';
+      status.textContent = '';
+      form.hidden = true;
+      await sent();
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : '发送失败，请稍后重试。';
+    } finally {
+      submit.disabled = body.readOnly = false;
+    }
+  };
+  return form;
 }
 
 function compose(profiles: Profiles, context: Context, online: boolean, submitted: (id: number) => void) {
@@ -113,6 +170,24 @@ export function renderFeedback(root: HTMLElement, profiles: Profiles, context: C
   tools.append(create);
   list.setAttribute('aria-label', '我的建议');
   const items = new Map<number, InboxItem>();
+  const followUps = new Map<number, HTMLFormElement>();
+  const versions = new Map<number, number>();
+  async function refresh(id: number, sent = false) {
+    const version = (versions.get(id) ?? 0) + 1;
+    versions.set(id, version);
+    const receipt = node('p', sent ? '补充已发送。' : '已刷新对话。');
+    receipt.setAttribute('role', 'status');
+    try {
+      const item = (await profiles.mySuggestions(undefined, id)).suggestions[0];
+      if (!item || item.id !== id) throw Error();
+      if (!open() || versions.get(id) !== version) return;
+      items.set(id, item);
+      rows();
+    } catch {
+      receipt.textContent = (sent ? '补充已发送。' : '') + '暂时无法读取最新对话，请刷新。';
+    }
+    if (open() && selected === id && versions.get(id) === version) choose(items.get(id), receipt);
+  }
   let selected: number | 'new' | undefined;
   let request = 0;
   // Switching to a previous conversation must not discard a draft or a failed submission.
@@ -134,7 +209,11 @@ export function renderFeedback(root: HTMLElement, profiles: Profiles, context: C
   }
   function choose(item?: InboxItem, receipt?: HTMLElement) {
     selected = item?.id ?? 'new';
-    detail.replaceChildren(item ? details(item, receipt) : draft);
+    if (item) {
+      const form = followUps.get(item.id) ?? followUp(profiles, item.id, () => refresh(item.id, true));
+      followUps.set(item.id, form);
+      detail.replaceChildren(details(item, form, () => void refresh(item.id), receipt));
+    } else detail.replaceChildren(draft);
     detail.scrollTop = 0;
     mark();
   }
@@ -150,7 +229,7 @@ export function renderFeedback(root: HTMLElement, profiles: Profiles, context: C
       row.dataset.suggestionId = String(item.id);
       const replies = item.replies?.length;
       row.prepend(status(item));
-      row.append(node('small', date(item.created) + (replies ? ' · ' + replies + ' 条回复' : '')));
+      row.append(node('small', date(item.created) + (replies ? ' · ' + replies + ' 条消息' : '')));
       row.onclick = () => choose(item);
       return row;
     });

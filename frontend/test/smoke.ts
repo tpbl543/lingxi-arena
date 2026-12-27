@@ -465,6 +465,14 @@ async function submitSuggestion(profile: Page) {
   await profile.click('#feedbackPane .readerItem');
   await profile.click('#newSuggestion');
   assert.equal(await profile.inputValue('#suggestionTitle'), '草稿');
+  await profile.click('#feedbackPane .readerItem');
+  await profile.getByRole('button',{name:'补充信息'}).click();
+  await profile.fill('#suggestionForm textarea', '手机地图 <em>补充</em>');
+  await profile.click('#newSuggestion');
+  await profile.click('#feedbackPane .readerItem');
+  assert.equal(await profile.inputValue('#suggestionForm textarea'), '手机地图 <em>补充</em>');
+  await profile.click('#suggestionForm [type=submit]');
+  await profile.locator('.suggestionReply.mine p', {hasText:'手机地图 <em>补充</em>'}).waitFor();
   playerStorage = await profile.context().storageState();
   await profile.click('#modal .close');
 }
@@ -727,7 +735,7 @@ async function checkPersonalInbox() {
   await player.getByRole('button',{name:'查看原建议'}).tap();
   const feedback = player.locator('#feedbackPane');
   await feedback.locator('#suggestionDetail').waitFor();
-  assert.deepEqual(await feedback.locator('.suggestionReply p').allTextContents(),
+  assert.deepEqual(await feedback.locator('.suggestionReply:not(.mine) p').allTextContents(),
     ['已更新地图说明。','收到 <em>建议</em>，已记录。']);
   assert.equal(await feedback.locator('.suggestionReply p em').count(),0);
   assert.equal(await feedback.locator('.readerItem').count(),1);
@@ -735,6 +743,10 @@ async function checkPersonalInbox() {
   assert.equal(await feedback.evaluate(el => el.clientWidth >= el.scrollWidth &&
     el.querySelector('.readerRail')!.getBoundingClientRect().right <=
     el.querySelector('.readerDetail')!.getBoundingClientRect().left), true);
+  await feedback.getByRole('button',{name:'补充信息'}).tap();
+  await feedback.locator('textarea').fill('手机已确认。');
+  await feedback.getByRole('button',{name:'发送补充'}).tap();
+  await feedback.locator('.suggestionReply.mine p',{hasText:'手机已确认。'}).waitFor();
   await player.reload();
   await closeBulletin(player);
   await player.locator('.noticeBell b', {hasText:'1'}).waitFor();

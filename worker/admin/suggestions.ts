@@ -14,13 +14,34 @@ export function suggestionPanel(
   run: (task: () => Promise<void>) => void,
 ) {
   const panel = document.getElementById('suggestions')!;
-  const filter = panel.querySelector<HTMLSelectElement>('#suggestionFilter')!;
+  const filter = panel.querySelector<HTMLElement>('#suggestionFilter')!;
+  const awaiting = panel.querySelector<HTMLInputElement>('#awaitingFollowUp')!;
+  const selected = new Set<string>();
   const refresh = panel.querySelector<HTMLButtonElement>('#refreshSuggestions')!;
   const more = panel.querySelector<HTMLButtonElement>('#moreSuggestions')!;
   const message = panel.querySelector<HTMLElement>('#suggestionStatus')!;
   const list = panel.querySelector<HTMLTableSectionElement>('#suggestionRows')!;
   let before = 0;
-  addStatuses(filter);
+  for (const [value, label] of Object.entries(suggestionStatuses)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = value;
+    button.textContent = label;
+    filter.append(button);
+  }
+  function markFilters() {
+    for (const b of filter.querySelectorAll('button'))
+      b.setAttribute('aria-pressed', String(b.value ? selected.has(b.value) : !selected.size));
+  }
+  markFilters();
+  filter.onclick = event => {
+    const b = event.target;
+    if (!(b instanceof HTMLButtonElement) || b.disabled) return;
+    if (!b.value) selected.clear();
+    else if (!selected.delete(b.value)) selected.add(b.value);
+    markFilters();
+    run(load);
+  };
   const editor = panel.querySelector<HTMLFormElement>('#suggestionEditor')!;
   const toggle = panel.querySelector<HTMLButtonElement>('#newSuggestion')!;
   const category = editor.querySelector<HTMLSelectElement>('[name=category]')!;
@@ -45,7 +66,9 @@ export function suggestionPanel(
       }
       editor.reset();
       toggle.click();
-      filter.value = '';
+      selected.clear();
+      awaiting.checked = false;
+      markFilters();
       await load();
     });
   };
@@ -60,7 +83,7 @@ export function suggestionPanel(
     if (list.rows.length) return;
     const empty = list.insertRow().insertCell();
     empty.colSpan = 8;
-    empty.textContent = filter.value ? '没有符合该状态的建议' : '暂时还没有玩家建议';
+    empty.textContent = selected.size || awaiting.checked ? '没有符合条件的建议' : '暂时还没有玩家建议';
   }
 
   function render(item: Item) {
@@ -83,7 +106,9 @@ export function suggestionPanel(
       button.setAttribute('aria-haspopup', 'dialog');
       const update = () => {
         const count = item.replies?.length ?? 0;
-        button.textContent = count ? '回复 · ' + count : '回复';
+        const pending = item.replies?.at(-1)?.author === 'player';
+        button.classList.toggle('pendingReply', pending);
+        button.textContent = pending ? '玩家补充 · ' + count : count ? '回复 · ' + count : '回复';
         button.setAttribute('aria-label', '回复建议 #' + item.id + '，已有 ' + count + ' 条回复');
       };
       const recipient = new Map([[item.player, item.name]]);
@@ -92,6 +117,11 @@ export function suggestionPanel(
         onReply(reply) {
           (item.replies ??= []).push(reply);
           update();
+          if (awaiting.checked && row.isConnected) {
+            row.remove();
+            if (!list.rows.length && !more.hidden) run(load);
+            else summary();
+          }
         },
       });
       update();
@@ -103,7 +133,7 @@ export function suggestionPanel(
       try {
         const saved = await request<Pick<InboxItem, 'status'>>('suggestions', { id: item.id, status: select.value });
         select.dataset.status = item.status = saved.status;
-        if (filter.value && filter.value !== saved.status) row.remove();
+        if (selected.size && !selected.has(saved.status)) row.remove();
         if (!list.rows.length && !more.hidden) return await load();
         summary('#' + item.id + ' 已保存 · ');
       } catch (error) {
@@ -127,7 +157,8 @@ export function suggestionPanel(
     message.textContent = '正在读取建议…';
     try {
       const params = new URLSearchParams();
-      if (filter.value) params.set('status', filter.value);
+      for (const status of selected) params.append('status', status);
+      if (awaiting.checked) params.set('awaiting', '1');
       if (append) params.set('before', String(before));
       const page = await request<Page>('suggestions?' + params);
       for (const item of page.suggestions) {
@@ -143,7 +174,7 @@ export function suggestionPanel(
     }
   }
 
-  filter.onchange = refresh.onclick = () => run(load);
+  awaiting.onchange = refresh.onclick = () => run(load);
   more.onclick = () => run(() => load(true));
   return async () => {
     if (!refresh.disabled) await load();

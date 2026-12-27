@@ -1,6 +1,6 @@
 import type { D1Database, D1Result } from '@cloudflare/workers-types';
 import {
-  suggestionCategories,
+  suggestionCategories, messageLimits, type FollowUp,
   type InboxItem,
   type NotificationPage,
   type PersonalNotice,
@@ -30,30 +30,53 @@ export function validSuggestion(s: Suggestion | undefined): s is Suggestion {
   );
 }
 
+export async function addFollowUp(db: D1Database, player: number, input: FollowUp, time: number) {
+  const { id, request } = input;
+  const body = typeof input.body === 'string' ? input.body.trim() : '';
+  if (!Number.isSafeInteger(id) || id < 1 || !body || body.length > messageLimits.body || body.includes('\0') ||
+    typeof request !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(request))
+    return fail('请填写 1–1200 字的补充内容。');
+  const saved = await query(db,
+    `INSERT INTO suggestion_followups(suggestion,player,request,body,created)
+     SELECT id,player,?,?,? FROM suggestions WHERE id=? AND player=?
+     ON CONFLICT(player,request) DO NOTHING`, request, body, time, id, player).run();
+  if (!saved.meta.changes && !await query(db,
+    'SELECT 1 FROM suggestion_followups WHERE player=? AND request=? AND suggestion=? AND body=?',
+    player, request, id, body).first()) return fail('找不到可补充的建议，请刷新后重试。', 404);
+  return json({ ok: true, id });
+}
+
 type SuggestionQuery = {
   limit: number;
   before?: number;
-  status?: SuggestionStatus;
+  statuses?: SuggestionStatus[];
+  awaiting?: boolean;
   player?: number;
   id?: number;
 };
 
-export async function readSuggestions(db: D1Database, { limit, before, status, player, id }: SuggestionQuery) {
+export async function readSuggestions(db: D1Database, { limit, before, statuses, awaiting, player, id }: SuggestionQuery) {
   // Limit by suggestion, not reply count. The indexed subquery keeps each
   // conversation together and does not require per-row requests to D1.
   const rows = await many<InboxItem & { repliesJson: string }>(
     db,
     `SELECT s.id,s.player,coalesce(p.name,'管理员') AS name,s.category,s.title,s.content,
       s.mode,s.arena,s.created,s.status,
-      (SELECT json_group_array(json_object('body',body,'created',created)) FROM (
-        SELECT body,created FROM personal_notifications
-        WHERE suggestion=s.id AND player=s.player ORDER BY id
+      (SELECT json_group_array(json_object('body',body,'created',created,'author',author)) FROM (
+        SELECT body,created,'admin' author,id FROM personal_notifications
+        WHERE suggestion=s.id AND player=s.player
+        UNION ALL
+        SELECT body,created,'player' author,id FROM suggestion_followups
+        WHERE suggestion=s.id AND player=s.player
+        ORDER BY created,author,id
       )) AS repliesJson
      FROM suggestions s LEFT JOIN players p ON p.id=s.player
-     WHERE s.id<? ${status ? 'AND s.status=?' : ''} ${player !== undefined ? 'AND s.player=?' : ''} ${id ? 'AND s.id=?' : ''}
+     WHERE s.id<? ${statuses?.length ? 'AND s.status IN (SELECT value FROM json_each(?))' : ''}
+       ${awaiting ? `AND (SELECT max(created) FROM suggestion_followups WHERE suggestion=s.id)
+         >= coalesce((SELECT max(created) FROM personal_notifications WHERE suggestion=s.id),0)` : ''} ${player !== undefined ? 'AND s.player=?' : ''} ${id ? 'AND s.id=?' : ''}
      ORDER BY s.id DESC LIMIT ?`,
     before || Number.MAX_SAFE_INTEGER,
-    ...(status ? [status] : []),
+    ...(statuses?.length ? [JSON.stringify(statuses)] : []),
     ...(player !== undefined ? [player] : []),
     ...(id ? [id] : []),
     limit,

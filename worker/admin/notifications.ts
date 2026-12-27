@@ -51,7 +51,7 @@ export function openNotification(
   if (thread) {
     const { title, created, content, replies } = thread.item;
     entry(title, created, content);
-    for (const reply of replies ?? []) entry('管理员回复', reply.created, reply.body);
+    for (const reply of replies ?? []) entry(reply.author === 'player' ? '玩家补充' : '管理员回复', reply.created, reply.body);
   }
   dialog.querySelector('h2')!.textContent = thread ? '回复建议 #' + thread.item.id : '发送定向通知';
   title.closest('label')!.hidden = title.disabled = !!thread;

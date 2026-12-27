@@ -34,7 +34,8 @@ export function isSuggestionStatus(value: unknown): value is SuggestionStatus {
   return typeof value === 'string' && Object.hasOwn(suggestionStatuses, value);
 }
 export const messageLimits = { title: 80, body: 1200, recipients: 200 } as const;
-export type SuggestionReply = { body: string; created: number };
+export type FollowUp = { id: number; body: string; request: string };
+export type SuggestionReply = { body: string; created: number; author?: 'player' | 'admin' };
 export type InboxItem = Suggestion & {
   replies?: SuggestionReply[];
   id: number;
@@ -91,6 +92,7 @@ export type Action = {
   nextKey?: string;
   code?: string;
   suggestion?: Suggestion;
+  followUp?: FollowUp;
   power?: number;
   friend?: string;
   direct?: import('./direct-score').DirectScore;

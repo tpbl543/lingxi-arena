@@ -182,9 +182,10 @@
         <section id="suggestions" hidden>
           <div class="bar">
             <h1>玩家建议</h1>
-            <select id="suggestionFilter" aria-label="按处理状态筛选">
-              <option value="">全部状态</option>
-            </select>
+            <div id="suggestionFilter" role="group" aria-label="按处理状态筛选">
+              <button type="button" aria-pressed="true">全部状态</button>
+            </div>
+            <label><input type="checkbox" id="awaitingFollowUp"> 待回复补充</label>
             <span id="suggestionStatus" role="status"></span>
             <button id="refreshSuggestions">刷新</button>
             <button id="newSuggestion" aria-expanded="false" aria-controls="suggestionEditor">添加建议</button>

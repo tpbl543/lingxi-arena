@@ -16,7 +16,7 @@ import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
 import { challenge, policy, receipt } from './turnstile';
 import { auditCredential } from './ip-audit';
-import { mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
+import { addFollowUp, mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
 import { query } from './sql';
 
 export { issueReset } from './auth';
@@ -179,6 +179,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     return json(await admission.json<object>());
   }
   if (action === 'suggestion') {
+    if (body.followUp) return addFollowUp(db, id, body.followUp, time);
     const s = body.suggestion;
     if (!validSuggestion(s)) return fail('请检查建议分类、标题和内容。');
     const saved = await query(

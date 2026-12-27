@@ -16,7 +16,15 @@
   align-items: baseline;
   flex-wrap: wrap;
 }
-#suggestionDetail .suggestionHead { margin-bottom: 12px; }
+#suggestionDetail .suggestionHead { margin-bottom: 12px; align-items:center; gap:8px; }
+#suggestionDetail .suggestionHead button { padding:6px 12px; font-size:14px; margin:0; }
+#suggestionDetail .suggestionHead button:first-of-type { margin-left:auto; }
+#suggestionDetail .followUp[hidden] { display:none }
+#suggestionDetail .followUp { grid-template-columns:minmax(0,1fr) auto; align-items:center; margin-bottom:14px; }
+#suggestionDetail .followUp > :not(button) { grid-column:1/-1 }
+#suggestionDetail .followUp > button { grid-column:2; margin:0; padding:8px 18px; font-size:15px; }
+#suggestionDetail .suggestionReply.mine { border-color:var(--lime); background:#ccff4010; }
+#suggestionDetail .suggestionReply.mine strong { color:var(--lime); }
 #suggestionDetail .suggestionHead em {
   padding: 4px 12px;
   border-radius: 6px;

@@ -19,7 +19,7 @@ import { prepareChecks, takeReady, verifyHuman } from './turnstile';
 import { createAccountClient, accountError, type Account } from './account-client.ts';
 import {
   isSuggestionStatus, suggestionStatuses, validName, type HistoryPage, type NotificationPage,
-  type Suggestion, type SuggestionPage,
+  type FollowUp, type Suggestion, type SuggestionPage,
 } from '../../shared/accounts.ts';
 type AccountFields = HTMLFormControlsCollection &
   Record<'pass' | 'repeat' | 'nickname' | 'current' | 'code', HTMLInputElement>;
@@ -36,7 +36,8 @@ function validSuggestions({ suggestions, more }: SuggestionPage) {
       typeof item.title === 'string' && typeof item.content === 'string' && typeof item.category === 'string' &&
       isSuggestionStatus(item.status) && (item.mode === 'lobby' || isMode(item.mode)) && Number.isInteger(item.arena) &&
       (item.replies === undefined || (Array.isArray(item.replies) && item.replies.every(reply =>
-        reply && typeof reply.body === 'string' && positive(reply.created)))));
+        reply && (reply.author === 'player' || reply.author === 'admin' || reply.author === undefined) &&
+        typeof reply.body === 'string' && positive(reply.created)))));
 }
 function validNotifications({ notifications, more, unread }: NotificationPage) {
   return typeof more === 'boolean' && Number.isSafeInteger(unread) && unread >= 0 &&
@@ -877,13 +878,13 @@ function profiles() {
         },
       };
     },
-    async submitSuggestion(suggestion: Suggestion) {
+    async submitSuggestion(suggestion: Suggestion | FollowUp) {
       const current = user;
       if (!current) throw Error('请先登录游戏账号。');
       const form = document.querySelector('#suggestionForm');
-      const result = await call(current, 'suggestion', { suggestion }, () =>
+      const result = await call(current, 'suggestion', 'request' in suggestion ? { followUp: suggestion } : { suggestion }, () =>
         current === user && !!form?.isConnected && !!form.closest('[open]'));
-      if (current !== user || !result.ok || !positive(result.id)) throw Error('未能确认提交结果。内容已保留。');
+      if (current !== user || !result.ok || !positive(result.id) || ('request' in suggestion && result.id !== suggestion.id)) throw Error('未能确认提交结果。内容已保留。');
       return result;
     },
     async mySuggestions(cursor?: number, id?: number): Promise<SuggestionPage> {
