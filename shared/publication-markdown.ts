@@ -11,20 +11,28 @@ md.renderer.rules.link_open = (tokens, i, options, _env, renderer) => {
   return renderer.renderToken(tokens, i, options);
 };
 
-function lines(text: string, numbered: boolean, mapped = true) {
-  return text.split('\n').map((line, index) => {
-    if (!line.trim()) return '';
-    const paragraph = (mapped ? '<p data-line="' + index + '">' : '<p>') + md.renderInline(line) + '</p>';
-    return numbered ? '<li>' + paragraph + '</li>' : paragraph;
-  }).join('');
+type Release = Pick<Article, 'intro' | 'body' | 'closing' | 'format'>;
+function plainLines(text: string, tokens: ReturnType<typeof md.parse>) {
+  return tokens.every(t => ['paragraph_open', 'paragraph_close', 'inline'].includes(t.type)) && !/\n\s*\n/.test(text);
+}
+
+// Import old line-numbered revisions once into the same source the editor previews.
+export function releaseMarkdown(article: Release) {
+  const { body, intro, closing } = article;
+  if (article.format === 'markdown') return body;
+  const paragraphs = (value?: string) => value?.split('\n').filter(line => line.trim()).join('\n\n');
+  const content = plainLines(body, md.parse(body, {}))
+    ? body.split('\n').filter(line => line.trim()).map((line, i) => (i + 1) + '. ' + line).join('\n')
+    : body;
+  return [paragraphs(intro), content, paragraphs(closing)].filter(Boolean).join('\n\n');
 }
 
 export function publicationBody(kind: PublicationKind, text: string) {
   const env = {};
   const tokens = md.parse(text, env);
-  // Existing releases use one entry per line. Explicit Markdown blocks control their own layout.
-  if (tokens.every(t => ['paragraph_open', 'paragraph_close', 'inline'].includes(t.type)) && !/\n\s*\n/.test(text)) {
-    return kind === 'release' && text.trim() ? '<ol>' + lines(text, true) + '</ol>' : lines(text, false);
+  if (kind === 'notice' && plainLines(text, tokens)) {
+    return text.split('\n').map((line, i) => line.trim()
+      ? '<p data-line="' + i + '">' + md.renderInline(line) + '</p>' : '').join('');
   }
   for (const token of tokens) {
     if (token.map && token.nesting !== -1) token.attrSet('data-line', String(token.map[0]));
@@ -32,8 +40,6 @@ export function publicationBody(kind: PublicationKind, text: string) {
   return md.renderer.render(tokens, md.options, env);
 }
 
-export function articleMarkup(kind: PublicationKind, article: Pick<Article, 'intro' | 'body' | 'closing'>) {
-  const body = publicationBody(kind, article.body);
-  return kind === 'notice' ? body : lines(article.intro ?? '', false, false) +
-    body + lines(article.closing ?? '', false, false);
+export function articleMarkup(kind: PublicationKind, article: Release) {
+  return publicationBody(kind, kind === 'release' ? releaseMarkdown(article) : article.body);
 }

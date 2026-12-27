@@ -188,6 +188,10 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       if (kind==='release') {
         await page.click('[data-kind=release]');
         await page.locator('#pubHeading',{hasText:'编辑更新日志'}).waitFor();
+        const legacy = await page.inputValue('#pubBody');
+        assert.match(legacy,/大家好，昨天晚上/);
+        assert.match(legacy,/1\. 重新设计了游戏主页面/);
+        assert.match(legacy,/希望大家多多贡献日活/);
       }
       await page.click('#pubNew');
       await page.fill('#pubTitle','本地发布'+kind);
@@ -215,7 +219,16 @@ export async function checkPanel(browser: Browser, address: string, token: strin
         assert.equal(await page.locator('#pubPreview').evaluate(el => el.scrollTop),0);
         await page.check('#pubSync');
       }
-      await page.fill('#pubBody','**回归测试**<em>纯文本</em>');
+      if (kind === 'release') {
+        assert.equal(await page.locator('#pubIntro,#pubClosing').count(), 0);
+        await page.fill('#pubBody','调整一\n调整二');
+        await page.locator('#pubBody').selectText();
+        await page.click('#pubFormats [aria-label=有序列表]');
+        await page.locator('#pubMarkdown ol li').nth(1).waitFor();
+        assert.equal(await page.inputValue('#pubBody'),'1. 调整一\n2. 调整二');
+      }
+      await page.fill('#pubBody','**回归测试**<em>纯文本</em>' +
+        (kind === 'release' ? '\n\n1. 调整一\n2. 调整二\n\n下次见' : ''));
       assert.equal(await page.isVisible('#pubPriority'),kind==='notice');
       await savePublication(1);
       await page.fill('#pubTitle','改后标题');

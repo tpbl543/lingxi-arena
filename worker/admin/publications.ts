@@ -1,3 +1,4 @@
+import { releaseMarkdown } from '../../shared/publication-markdown';
 import { publicationEditor } from './publication-editor';
 import {
   inWindow,
@@ -86,13 +87,10 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     const notice = kind === 'notice';
     el('Heading').textContent = (old ? '查看历史' : row ? '编辑' : '新增') + label();
     el('Notice').hidden = !notice;
-    el('IntroField').hidden = el('ClosingField').hidden = notice;
-    el('Hint').textContent = notice ? '正文 · 实时预览' : '纯文本每行自动编号，分段或列表自定格式';
+    el('Hint').textContent = notice ? '正文 · 实时预览' : '用空行分段，输入 1. 加空格创建有序列表';
     input('Title').value = a?.title ?? '';
     input('Body').maxLength = notice ? 3000 : 12000;
-    input('Body').value = a?.body ?? '';
-    input('Intro').value = a?.intro ?? '';
-    input('Closing').value = a?.closing ?? '';
+    input('Body').value = !a ? '' : notice ? a.body : releaseMarkdown(a);
     input('Group').value = a?.group ?? '';
     for (const level of levels) level.checked = level.value === (a?.priority ?? '');
     action.value = a?.action ?? 'none';
@@ -232,8 +230,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
         if (input('From').value) content.from = Date.parse(input('From').value);
         if (input('Until').value) content.until = Date.parse(input('Until').value);
       } else {
-        content.intro = input('Intro').value.trim();
-        content.closing = input('Closing').value.trim();
+        content.format = 'markdown';
       }
       if (!viewing && !validArticle(kind, content))
         throw Error('检查标题、正文、群号和时间范围，正文最多 200 行。');

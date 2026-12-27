@@ -854,10 +854,10 @@ tbody tr:hover { background-color:#f4f6fe; }
 #pubSearch { width:100%; margin-top:10px; }
 .pubGrid #pubHistory button { flex-wrap:wrap; gap:3px; }
 #pubList button[aria-pressed=true] strong { color:#242e92; }
-.pubTitle, #pubIntroField:not([hidden]), #pubClosingField:not([hidden]) {
+.pubTitle {
   display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px;
 }
-#pubForm :is(#pubTitle,#pubIntro,#pubClosing) { margin:0; min-height:35px; }
+#pubForm #pubTitle { margin:0; min-height:35px; }
 .pubFields { align-items:end; }
 #pubGroupField { grid-column:1/-1; }
 #pubEditor { overflow:hidden; background:#fff; border:1px solid #cdd6e8; border-radius:4px; }

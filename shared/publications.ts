@@ -15,6 +15,8 @@ export type Article = {
   group?: string;
   from?: number;
   until?: number;
+  format?: 'markdown';
+  // Earlier release revisions are immutable. Read their original fields when opening them.
   intro?: string;
   closing?: string;
 };
@@ -40,7 +42,7 @@ export function isKind(value: unknown): value is PublicationKind {
 export function validArticle(kind: PublicationKind, input: unknown): input is Article {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   const a = input as Article;
-  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority'] : ['intro', 'closing'];
+  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority'] : ['format', 'intro', 'closing'];
   if (Object.keys(a).some((k) => k !== 'title' && k !== 'body' && !keys.includes(k))) return false;
   if (
     typeof a.title !== 'string' ||
@@ -52,6 +54,8 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
     a.body.split('\n').length > 200
   )
     return false;
+  if (kind === 'release' && a.format !== undefined)
+    return a.format === 'markdown' && a.intro === undefined && a.closing === undefined;
   if (kind === 'release')
     return [a.intro, a.closing].every((t) => t === undefined || (typeof t === 'string' && t.length <= 1000));
   return (

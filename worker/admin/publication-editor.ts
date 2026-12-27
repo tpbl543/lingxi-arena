@@ -1,4 +1,4 @@
-import { articleMarkup } from '../../shared/publication-markdown';
+import { publicationBody } from '../../shared/publication-markdown';
 import type { PublicationKind } from '../../shared/publications';
 
 const formats = [
@@ -6,6 +6,7 @@ const formats = [
   ['B', '加粗', '**', '**'],
   ['I', '斜体', '*', '*'],
   ['列表', '无序列表', '- ', ''],
+  ['1.', '有序列表', '1. ', ''],
   ['引用', '引用', '> ', ''],
   ['链接', 'HTTPS 链接', '[', '](https://)'],
   ['代码', '行内代码', '`', '`'],
@@ -76,17 +77,12 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
 
   function render() {
     frame = 0;
-    const notice = kind() === 'notice';
     const lines = body.value.split('\n').length;
     const counter = el('Count');
     counter.textContent = lines + ' / 200 行　' + body.value.length + ' / ' + body.maxLength + ' 字';
     counter.classList.toggle('over', lines > 200 || body.value.length > body.maxLength);
     el('PreviewTitle').textContent = field('Title').value.trim() || '实时预览';
-    el('Markdown').innerHTML = articleMarkup(kind(), {
-      body: body.value,
-      intro: notice ? '' : field('Intro').value.trim(),
-      closing: notice ? '' : field('Closing').value.trim(),
-    });
+    el('Markdown').innerHTML = publicationBody(kind(), body.value);
     anchors = undefined;
     follow(body);
   }
@@ -98,7 +94,8 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
     const start = body.selectionStart, end = body.selectionEnd;
     const selected = body.value.slice(start, end) || label;
     const prefix = !after && start && body.value[start - 1] !== '\n' ? '\n' + before : before;
-    const content = after ? selected : selected.replaceAll('\n', '\n' + before);
+    const content = after ? selected : selected.split('\n').map((line, i) =>
+      !i ? line : (before === '1. ' ? (i + 1) + '. ' : before) + line).join('\n');
     const result = prefix + content + after;
     if (body.value.length - end + start + result.length > body.maxLength) {
       el('Status').textContent = '格式标记会超出字数限制';

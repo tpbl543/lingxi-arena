@@ -763,6 +763,8 @@ async function checkAdmin() {
   await click(owner,'changelog');
   await owner.locator('.releaseLog h3',{hasText:'本地发布release'}).waitFor();
   assert.equal(await owner.locator('.releaseLog .readerDetail em').count(),0);
+  assert.deepEqual(await owner.locator('.releaseLog .readerDetail li').allTextContents(), ['调整一', '调整二']);
+  assert.equal(await owner.innerText('.releaseLog .readerDetail ol + p'), '下次见');
   await owner.keyboard.press('Escape');
   console.log('admin panel and publication history ok');
   await click(owner, 'single');
