@@ -108,7 +108,12 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await page.tap('#suggestionForm [type=submit]');
     await page.getByRole('button',{name:'suggestion',exact:true}).tap();
     await page.locator('#suggestionDetail').waitFor();
-    assert.deepEqual(completed,['register','login','suggestion']);
+    await page.getByRole('button',{name:'补充信息'}).tap();
+    await page.fill('#suggestionForm textarea','补充后也要验证');
+    await page.tap('#suggestionForm [type=submit]');
+    await page.getByRole('button',{name:'suggestion',exact:true}).tap();
+    await page.locator('.suggestionReply.mine p', {hasText:'补充后也要验证'}).waitFor();
+    assert.deepEqual(completed,['register','login','suggestion','suggestion']);
     assert.deepEqual(errors,[]);
   } finally {
     await page.close();

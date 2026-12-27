@@ -115,7 +115,10 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
   assert.equal(thread.replies?.at(-1)?.author, 'player');
   assert.equal(thread.replies?.at(-1)?.body, more.body);
   const pending = inbox + '?awaiting=1&status=planned';
-  assert.deepEqual((await request(pending)).suggestions, [thread]);
+  const { mode, arena, ...common } = thread;
+  assert.equal(mode, 'lobby');
+  assert.equal(arena, -1);
+  assert.deepEqual((await request(pending)).suggestions, [{ ...common, context: '主页面' }]);
   await request(inbox + '/reply', {id, body:'收到补充。'});
   assert.deepEqual((await request(pending)).suggestions, []);
   for (const token of [a.session.token, b.session.token, login.session])
