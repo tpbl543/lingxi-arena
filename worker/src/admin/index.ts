@@ -4,7 +4,7 @@ import js from '../../dist/panel.txt';
 import { isSuggestionStatus } from '../../../shared/accounts';
 import { arenas } from '../../../shared/maps';
 import { modeNames } from '../../../shared/modes';
-import type { MonitorReport } from '../../../shared/monitor';
+import type { ServerInfo } from '../lobby/fleet';
 import type { GameHeartbeat } from '../../../shared/cloud';
 import type { Env } from '../env';
 import { lobby, defaults, origins } from '../control';
@@ -43,7 +43,16 @@ async function api(req: Request, env: Env) {
       return false;
     });
   const q = Object.fromEntries(url.searchParams);
+  const server = Number(q.server ?? 1);
+  if (path === 'servers' || path === 'monitor') {
+    if (req.method !== 'GET' && !(path === 'servers' && req.method === 'POST')) return fail('无效请求',405);
+    const body = req.method === 'POST' ? await req.json() : undefined;
+    if (req.method === 'POST' && (!body || typeof body !== 'object')) return fail('无效请求');
+    const res = await lobby(env, path === 'servers' ? '/servers' : '/monitor?server='+server,body);
+    return json(await res.json<object>(),res.status);
+  }
   const db = reader(env.DB);
+  let budget: number | undefined;
   const now = Date.now();
   const overview = async () =>
     (await lobby(env, '/overview')).json<{
@@ -87,7 +96,7 @@ async function api(req: Request, env: Env) {
     if (match) return grantWallet(env.DB, { ...body, players: [{ id: +match[1], name: body.name }] });
     if (path !== 'network' || !Number.isInteger(body.mb) || body.mb < 1 || body.mb > 100000000)
       return fail('无效请求');
-    await env.DB.prepare('UPDATE network_budget SET mb=? WHERE id=1').bind(body.mb).run();
+    budget = body.mb;
   } else if (req.method === 'PUT' && path === 'origins') {
     const body = await req.json();
     if (body?.reset === true) await env.DB.prepare('DELETE FROM origin_policy').run();
@@ -119,11 +128,6 @@ async function api(req: Request, env: Env) {
       return json(await listPlayers(env, q));
     case 'history':
       return json(await gameHistory(db, q));
-    case 'monitor': {
-      // The DO response has immutable headers. The admin handler adds its own.
-      const report = await lobby(env, '/monitor');
-      return json(await report.json<MonitorReport>(), report.status);
-    }
     case 'live':
       return json(await overview());
     case 'overview':
@@ -155,9 +159,15 @@ async function api(req: Request, env: Env) {
       });
     }
     case 'network': {
-      const { rooms, traffic } = await overview();
+      const report = await lobby(env,'/network?server='+server);
+      if (!report.ok) return fail('服务器不存在',404);
+      const { rooms, traffic, servers } = await report.json<Pick<GameHeartbeat,'rooms'|'traffic'> & {servers:ServerInfo[]}>();
+      if (budget !== undefined) await env.DB.prepare(
+        'INSERT INTO network_budget(id,mb) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET mb=excluded.mb'
+      ).bind(server,budget).run();
       return json({
-        ...(q.live === '1' ? {} : await trafficReport(db, now, rooms)),
+        servers,
+        ...(q.live === '1' ? {} : await trafficReport(db, now, rooms, server)),
         recent: zero(),
         peak: 0,
         p95: null,

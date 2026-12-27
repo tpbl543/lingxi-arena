@@ -31,7 +31,7 @@ import {
   type Draft,
   type Member,
 } from './draft';
-import { ResourceHistory } from './monitor';
+import { Fleet } from './fleet';
 import { PublicationSchedule } from './publications';
 import { Leases } from './leases';
 import { signal } from './signals';
@@ -57,7 +57,7 @@ function code() {
 export class Lobby {
   private drafts: Map<string, Draft>;
   private leases: Leases;
-  private monitor: ResourceHistory;
+  private fleet: Fleet;
   private seats = new Map<number, WebSocket>();
   private notices: PublicationSchedule;
   private passive = new Set<WebSocket>();
@@ -75,7 +75,7 @@ export class Lobby {
     this.drafts = new Map(Array.from(kv.list<Draft>({ prefix: 'draft:' }), ([, r]) => [r.code, r]));
     this.leases = new Leases(kv);
     this.notices = new PublicationSchedule(kv);
-    this.monitor = new ResourceHistory(kv);
+    this.fleet = new Fleet(kv,this.leases,env.GAME_URL ?? '');
     this.directory = kv.get<PublicRoom[]>('directory') ?? [];
     this.version = kv.get<number>('version') ?? 0;
     for (const ws of ctx.getWebSockets()) {
@@ -95,7 +95,7 @@ export class Lobby {
   }
   private publish(snapshot = false) {
     if (!this.browsers.size && !snapshot) return;
-    const rooms = [...this.drafts.values()].flatMap(directory).concat(this.leases.home?.directory ?? []);
+    const rooms = [...this.drafts.values()].flatMap(directory).concat(this.fleet.active().flatMap(s=>s.beat.directory));
     const previous = new Map(this.directory.map((r) => [r.code, JSON.stringify(r)]));
     const changed = rooms.filter((r) => previous.get(r.code) !== JSON.stringify(r));
     for (const r of rooms) previous.delete(r.code);
@@ -118,7 +118,7 @@ export class Lobby {
       for (const subscribers of [this.presence, this.passive])
         for (const ws of subscribers) if (ws.readyState === 1) ws.send(update);
     }
-    let at = Math.min(this.leases.nextWake(), this.notices.nextWake);
+    let at = Math.min(this.leases.nextWake(), this.fleet.nextWake(), this.notices.nextWake);
     for (const r of this.drafts.values()) {
       at = Math.min(at, r.negotiating?.expires ?? (r.deadline || Infinity));
       for (const m of r.members) {
@@ -139,17 +139,30 @@ export class Lobby {
       this.ctx.acceptWebSocket(pair[1]);
       return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
     }
-    if (path === '/monitor')
-      return Response.json(this.monitor.report(this.leases.home, this.leases.received, Date.now()));
+    if (path === '/monitor' || path === '/network') {
+      const id = Number(new URL(request.url).searchParams.get('server') ?? 1);
+      return this.fleet.report(id,path === '/network');
+    }
+    if (path === '/servers') {
+      if (request.method === 'GET') return Response.json({servers:this.fleet.list()});
+      const data: Parameters<Fleet['edit']>[0] = await request.json();
+      return this.ctx.blockConcurrencyWhile(async () => {
+        const result = await this.fleet.edit(data);
+        this.publish();
+        this.schedule();
+        return result;
+      });
+    }
     if (path === '/overview') {
-      const home = this.leases.home;
+      const active = this.fleet.active();
+      const rooms = active.flatMap(s=>s.beat.rooms.map(r=>({...r,server:s.name})));
       return Response.json({
-        rooms: [...this.drafts.values()].map(overview).concat(home?.rooms ?? []),
+        rooms: [...this.drafts.values()].map(overview).concat(rooms),
         presence: this.presence.size,
-        uptime: home?.uptime ?? 0,
-        incidents: home?.incidents ?? [],
-        serverOnline: !!home,
-        traffic: home?.traffic,
+        uptime: active[0]?.beat.uptime ?? 0,
+        incidents: active.flatMap(s=>s.beat.incidents),
+        serverOnline: !!active.length,
+        onlineServers: active.length,
       });
     }
     if (request.method !== 'POST') return new Response(null, { status: 404 });
@@ -158,25 +171,27 @@ export class Lobby {
       this.schedule(true);
       return new Response(null, { status: 204 });
     }
+    if (path === '/resolve') {
+      const { hash }: {hash:string} = await request.json();
+      return Response.json({ server:this.fleet.authenticate(hash) });
+    }
     if (path === '/internal/heartbeat') {
-      const heartbeat: GameHeartbeat = await request.json();
-      if (![heartbeat?.rooms, heartbeat?.directory, heartbeat?.incidents].every(Array.isArray))
-        return new Response(null, { status: 400 });
-      const now = Date.now();
-      const kick = this.leases.beat(heartbeat, now);
-      this.monitor.record(heartbeat, now);
+      const { server, heartbeat }: {server:number;heartbeat:GameHeartbeat} = await request.json();
+      if (heartbeat.rooms.some(r=>this.drafts.has(r.code))) return new Response(null,{status:409});
+      const reply = this.fleet.beat(server,heartbeat);
       this.schedule();
       this.publish();
-      return Response.json({ kick });
+      return reply;
     }
-    const { id, ids, ticket }: { id: number; ids?: number[]; ticket: string } = await request.json();
+    const { id, ids, ticket, server }: { id: number; ids?: number[]; ticket: string; server:number } = await request.json();
     if (path === '/internal/redeem') {
-      const pass = typeof ticket === 'string' && this.leases.redeem(ticket);
+      const pass = typeof ticket === 'string' && this.leases.redeem(ticket,server);
       return pass ? Response.json(pass) : new Response(null, { status: 403 });
     }
     if (path === '/kick') {
       const targets = new Set((ids ?? [id]).filter(Number.isSafeInteger));
       this.leases.kick(targets);
+      this.fleet.kick(targets);
       for (const r of this.drafts.values())
         for (const m of r.members) {
           if (!targets.has(m.player.id)) continue;
@@ -263,9 +278,9 @@ export class Lobby {
     else this.closeDraft(r);
   }
   private transfer(ws: WebSocket, pass: GamePass) {
-    const url = this.env.GAME_URL;
-    if (!url || !this.leases.home) return reject(ws, '对战服务器暂时离线，请稍后再试或使用好友直连。');
-    send(ws, { type: 'transfer', url, ticket: this.leases.issue(pass) });
+    const server = this.fleet.owner(pass.code);
+    if (!server?.url) return reject(ws, '对战服务器暂时离线，请稍后再试或使用好友直连。');
+    send(ws, { type: 'transfer', url:server.url, ticket: this.leases.issue(pass,server.id) });
     this.schedule();
   }
   private locate(id: number) {
@@ -274,6 +289,10 @@ export class Lobby {
       if (!m) continue;
       if (!m.awayUntil || m.awayUntil > Date.now()) return r.code;
       this.drop(r, m, true);
+    }
+    for (const { beat } of this.fleet.active()) {
+      const room = beat.rooms.find(r => r.status !== '已结束' && r.players.some(p=>p.id === id));
+      if (room) return room.code;
     }
     return this.leases.occupied(id);
   }
@@ -328,7 +347,7 @@ export class Lobby {
       } else {
         if (r.negotiating) return reject(ws, '房间已开局');
         if (r.opponent && r.opponent !== player.id) return reject(ws, '房间不存在或已关闭');
-        if ((r.quick || !this.leases.home) && r.config.assisted && !opted)
+        if ((r.quick || !this.fleet.choose()) && r.config.assisted && !opted)
           return reject(ws, '请先勾选「使用服务器辅助 RTC 直连」再加入此房间。');
         if (!r.config.seats.includes(null)) return reject(ws, '房间已满');
         addMember(r, player, opted);
@@ -337,8 +356,8 @@ export class Lobby {
       const o = cmd.options;
       if (!valid(o)) return reject(ws, '房间设置无效');
       const assisted = opted && o.mode !== 'spy' && (cmd.type === 'create' || !!o.casual);
-      if (!assisted && !this.leases.home)
-        return reject(ws, '对战服务器暂时离线，请稍后再试或使用好友直连。');
+      if (!assisted && !this.fleet.choose())
+        return reject(ws, '暂无可接收新对局的游戏服，请稍后重试或使用好友直连。');
       if (cmd.type === 'queue') {
         if (!power(cmd.p) || !allowsQueue(o.mode, !!o.casual)) return reject(ws, '匹配设置无效');
         r = pickRoom(this.drafts.values(), o, assisted);
@@ -349,7 +368,7 @@ export class Lobby {
         while (
           this.drafts.has(key) ||
           this.leases.pending(key) ||
-          this.leases.home?.rooms.some((h) => h.code === key)
+          this.fleet.owner(key)
         )
           key = code();
         r = draft(key, o, cmd.type === 'queue', assisted);
@@ -379,7 +398,7 @@ export class Lobby {
       pending?.members.some((m) => m.player.id === player.id && m.ticket === cmd.ticket)
     )
       return this.transfer(ws, { type: 'start', player, code, launch: pending });
-    const live = this.leases.home?.rooms.find((r) => r.code === code);
+    const live = this.fleet.owner(code);
     if (!live) return reject(ws, '房间不存在或已关闭');
     if (cmd.type === 'join') this.transfer(ws, { type: 'join', player, code });
     else if (
@@ -413,10 +432,13 @@ export class Lobby {
   }
   private startHome(r: Draft, plan: Launch) {
     console.info('lobby.transfer', { match: plan.matchId, expected: plan.members.length });
-    if (this.leases.home && this.env.GAME_URL) this.leases.launch(r.code, plan);
+    const target = this.fleet.choose(true);
+    if (target) this.leases.launch(r.code, plan, target.id);
     for (const { player } of r.members) {
       const ws = this.seats.get(player.id);
-      if (ws) this.transfer(ws, { type: 'start', code: r.code, player, launch: plan });
+      if (!ws) continue;
+      if (target) this.transfer(ws, { type: 'start', code: r.code, player, launch: plan });
+      else reject(ws, '暂无可接收新对局的游戏服，请稍后重试。');
     }
     this.closeDraft(r);
   }
@@ -428,6 +450,7 @@ export class Lobby {
     await this.ctx.blockConcurrencyWhile(async () => {
       this.alarmAt = Infinity;
       this.leases.cleanup();
+      this.fleet.cleanup();
       for (const r of this.drafts.values()) {
         const now = Date.now();
         if (r.negotiating) {

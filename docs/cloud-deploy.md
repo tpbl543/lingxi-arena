@@ -98,6 +98,8 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 从 0027 升级时，先应用 [0028 私人通知与建议回复](../worker/migrations/0028_personal_notifications.sql)，再更新 Worker 和 Pages。新增的 `personal_notifications` 表按收件账号保存通知与已读状态。建议回复直接关联原建议，旧建议无需回填，管理台代录且无关联玩家的建议仍保留原状。此项更新无需调整家庭游戏服。数据库备份含私人消息，按账号数据保护。
 
+从 0029 升级时，在空闲维护窗口备份并校验 D1，应用 [0030 多服流量](../worker/migrations/0030_game_servers.sql) 后立即发布 Worker。迁移按服务器编号重建网络小时表和预算表，现有记录归入 1 号家庭服。核对迁移前后行数、收发量、收发包数和 1 号服预算。保留原来的 `GAME_SECRET`、`GAME_URL`、大厅 DO 与数据库绑定。主服无需改配置，其他实例见[添加游戏服务器](deployment.md#添加游戏服务器)。服务器登记和密钥摘要在 Lobby DO 中，D1 备份不包含该登记表。
+
 从 0028 升级时，备份后先应用 [0029 金币争夺战明细](../worker/migrations/0029_gift_scores.sql)，再更新 Worker、家庭游戏服和 Pages。新 Worker 读取战绩时需要这次迁移新增的列。旧服的待交结算仍可入账，但缺少完整金币明细。用新服完成一场金币争夺战，在个人战绩和管理台历史对局核对拾取、送回、掉落、未送回与送达分。
 
 ```sh

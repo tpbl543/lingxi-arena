@@ -1,22 +1,19 @@
 import type { SyncKvStorage } from '@cloudflare/workers-types';
-import type { GameHeartbeat, GamePass, Launch } from '../../../shared/cloud';
-
-const lifetime = 90000;
+import type { GamePass, Launch } from '../../../shared/cloud';
 
 type Lease = { expires: number } & (
   | { kind: 'admit'; id: number }
-  | { kind: 'pass'; pass: GamePass }
-  | { kind: 'launch'; launch: Launch }
+  | { kind: 'pass'; pass: GamePass; server: number }
+  | { kind: 'launch'; launch: Launch; server: number }
 );
 
 // Persist short-lived capabilities across hibernation, never in D1 or in public
 // directory records. Consume synchronously before any database/network awaits.
 export class Leases {
   private entries: Map<string, Lease>;
-  private heartbeat?: { expires: number; value: GameHeartbeat };
   constructor(private kv: SyncKvStorage) {
     this.entries = new Map(kv.list<Lease>({ prefix: 'lease:' }));
-    this.heartbeat = kv.get('heartbeat');
+    for (const lease of this.entries.values()) if (lease.kind !== 'admit') lease.server ??= 1;
   }
   private put(key: string, lease: Lease) {
     this.entries.set(key, lease);
@@ -43,37 +40,54 @@ export class Leases {
     const value = this.take(admission);
     if (value?.kind === 'admit') return value.id;
   }
-  issue(pass: GamePass) {
+  issue(pass: GamePass, server: number) {
     const ticket = crypto.randomUUID();
-    this.put('lease:' + ticket, { kind: 'pass', expires: Date.now() + 30000, pass });
+    this.put('lease:' + ticket, { kind: 'pass', server, expires: Date.now() + 30000, pass });
     return ticket;
   }
-  redeem(ticket: string) {
+  redeem(ticket: string, server: number) {
+    const lease = this.entries.get('lease:' + ticket);
+    if (lease?.kind !== 'pass' || lease.server !== server) return;
     const value = this.take(ticket);
     if (value?.kind === 'pass') return value.pass;
   }
-  launch(code: string, launch: Launch) {
-    this.put('lease:' + code, { kind: 'launch', expires: Date.now() + 30000, launch });
+  launch(code: string, launch: Launch, server: number) {
+    this.put('lease:' + code, { kind: 'launch', server, expires: Date.now() + 30000, launch });
   }
   pending(code: string) {
     const lease = this.entries.get('lease:' + code);
     if (lease?.kind === 'launch' && Date.now() < lease.expires) return lease.launch;
   }
+  owner(code: string) {
+    const entry = this.entries.get('lease:' + code);
+    if (entry?.kind === 'launch' && Date.now() < entry.expires) return entry.server;
+  }
+  arrived(code: string, server: number) {
+    if (this.owner(code) === server) this.remove('lease:' + code);
+  }
+  reservations() {
+    const counts = new Map<number, number>();
+    const now = Date.now();
+    for (const lease of this.entries.values()) {
+      if (lease.kind === 'launch' && lease.expires > now)
+        counts.set(lease.server, (counts.get(lease.server) ?? 0) + 1);
+    }
+    return counts;
+  }
   occupied(id: number) {
-    const live = this.home?.rooms.find(
-      (r) => r.status !== '已结束' && r.players.some((p) => p.id === id),
-    );
-    if (live) return live.code;
     for (const [key, lease] of this.entries) {
-      if (lease.kind === 'launch' && lease.expires > Date.now() &&
-          lease.launch.members.some((m) => m.player.id === id)) return key.slice('lease:'.length);
+      if (
+        lease.kind === 'launch' &&
+        lease.expires > Date.now() &&
+        lease.launch.members.some((m) => m.player.id === id)
+      )
+        return key.slice('lease:'.length);
     }
   }
   transferring(id: number) {
     // An unredeemed visitor pass alone does not prove seat ownership.
     for (const lease of this.entries.values()) {
-      if (lease.kind === 'pass' && lease.expires > Date.now() && lease.pass.player.id === id)
-        return true;
+      if (lease.kind === 'pass' && lease.expires > Date.now() && lease.pass.player.id === id) return true;
     }
     return false;
   }
@@ -89,35 +103,13 @@ export class Leases {
       )
         this.remove(key);
     }
-    // Do not evict a later login for a command issued while the game server was offline.
-    if (this.home) this.kv.put('kick', [...new Set([...(this.kv.get<number[]>('kick') ?? []), ...ids])]);
-  }
-  beat(value: GameHeartbeat, now = Date.now()) {
-    const wasOnline = !!this.home;
-    if (value.traffic) value.traffic.buckets = [];
-    this.heartbeat = { expires: now + lifetime, value };
-    this.kv.put('heartbeat', this.heartbeat);
-    for (const r of value.rooms) if (this.pending(r.code)) this.remove('lease:' + r.code);
-    const kick = this.kv.get<number[]>('kick') ?? [];
-    if (kick.length) this.kv.delete('kick');
-    return wasOnline ? kick : [];
-  }
-  get received() {
-    return this.heartbeat ? this.heartbeat.expires - lifetime : null;
-  }
-  get home() {
-    if (this.heartbeat && Date.now() < this.heartbeat.expires) return this.heartbeat.value;
   }
   nextWake() {
-    let next = this.heartbeat?.expires ?? Infinity;
+    let next = Infinity;
     for (const value of this.entries.values()) next = Math.min(next, value.expires);
     return next;
   }
   cleanup() {
-    if (this.heartbeat && !this.home) {
-      this.heartbeat = undefined;
-      this.kv.delete('heartbeat');
-    }
     for (const [key, value] of this.entries) if (Date.now() >= value.expires) this.remove(key);
   }
 }

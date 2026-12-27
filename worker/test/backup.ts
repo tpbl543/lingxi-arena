@@ -21,6 +21,14 @@ export function testBackup(file: string) {
   db.exec(`INSERT INTO suggestions(player,category,title,content,mode,arena,created,status)
     VALUES(1,'玩法建议','保留记录','保留旧记录的状态','lobby',-1,1,'planned')`);
   // Check the upgrade on populated tables before rehearsing the original backup.
+  db.exec("INSERT INTO network_hour VALUES(10,'WS 输入','solo','demo',12,34,5,6); UPDATE network_budget SET mb=1234;");
+  db.exec('BEGIN');
+  db.exec(readFileSync(new URL('0030_game_servers.sql', dir),'utf8'));
+  assert.equal(db.prepare('SELECT server FROM network_hour').get()?.server,1);
+  assert.equal(db.prepare('SELECT mb FROM network_budget WHERE id=1').get()?.mb,1234);
+  db.exec("INSERT INTO network_hour VALUES(2,10,'WS 输入','solo','demo',77,33,3,3)");
+  assert.equal(db.prepare('SELECT sum(up) bytes FROM network_hour').get()?.bytes,89);
+  db.exec('ROLLBACK');
   db.exec('BEGIN');
   db.exec(readFileSync(new URL('0020_suggestions.sql', dir), 'utf8'));
   assert.deepEqual(db.prepare('SELECT id,player,status FROM suggestions').all().map(r => Object.values(r)),

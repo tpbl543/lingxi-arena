@@ -9,7 +9,7 @@ const slots = historyMs / step;
 // no room metadata and is read only when an administrator opens the monitor.
 export class ResourceHistory {
   private bucket = -1;
-  constructor(private kv: Pick<SyncKvStorage, 'put' | 'list'>) {}
+  constructor(private kv: Pick<SyncKvStorage, 'put' | 'list'>, private prefix = 'monitor:') {}
 
   record(beat: GameHeartbeat, at: number) {
     const m = beat.resources;
@@ -21,12 +21,12 @@ export class ResourceHistory {
       loop: m.loop,
       memory: Math.round(memoryPercent(m) * 10) / 10,
     };
-    this.kv.put('monitor:' + (bucket % slots), point);
+    this.kv.put(this.prefix + (bucket % slots), point);
     this.bucket = bucket;
   }
 
   report(home: GameHeartbeat | undefined, received: number | null, now: number): MonitorReport {
-    const history = [...this.kv.list<ResourcePoint>({ prefix: 'monitor:' })]
+    const history = [...this.kv.list<ResourcePoint>({ prefix: this.prefix })]
       .map(([, point]) => point)
       .filter((p) => p.at > now - historyMs && p.at <= now)
       .sort((a, b) => a.at - b.at);

@@ -1,3 +1,4 @@
+import { digest } from './profile/auth';
 import { loadouts } from './profile/collection';
 import { routes } from '../../shared/routes';
 import { profileRequest } from './profile';
@@ -33,13 +34,21 @@ async function route(req: Request, env: Env) {
     return admin(req, env);
   }
   if (path.startsWith('/internal/')) {
-    if (env.GAME_SECRET === env.ADMIN_TOKEN || req.method !== 'POST' || !authorized(req, env.GAME_SECRET))
-      return error(403);
+    if (req.method !== 'POST' || authorized(req, env.ADMIN_TOKEN)) return error(403);
+    let server: number | undefined;
+    if (authorized(req, env.GAME_SECRET)) server = 1;
+    else {
+      const key = req.headers.get('authorization')?.match(/^Bearer (lxg_[a-f0-9]{64})$/)?.[1];
+      if (!key) return error(403);
+      const result = await lobby(env,'/resolve',{hash:await digest(key)});
+      server = (await result.json<{server?:number}>()).server;
+      if (!server) return error(403);
+    }
     const length = req.headers.get('content-length');
     if (!length || +length > 1048576) return error(413);
     const data = await req.json();
-    if (path === '/internal/heartbeat') return heartbeat(env, data);
-    if (path === '/internal/redeem') return lobby(env, path, data);
+    if (path === '/internal/heartbeat') return heartbeat(env, data, server);
+    if (path === '/internal/redeem') return lobby(env, path, {server,ticket:data?.ticket});
     if (path === '/internal/loadouts') {
       if (typeof data !== 'number' || !Number.isSafeInteger(data) || data < 1) return error(400);
       return Response.json(await loadouts(env.DB, data));

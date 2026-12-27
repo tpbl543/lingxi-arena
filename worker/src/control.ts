@@ -30,7 +30,7 @@ export async function origins(env: Env): Promise<string[]> {
   return row ? JSON.parse(row) : defaults(env);
 }
 
-export async function heartbeat(env: Env, data: GameHeartbeat) {
+export async function heartbeat(env: Env, data: GameHeartbeat, server: number) {
   if (
     !data ||
     data.rules !== rules ||
@@ -38,7 +38,12 @@ export async function heartbeat(env: Env, data: GameHeartbeat) {
     !Array.isArray(data.directory) ||
     !Array.isArray(data.incidents) ||
     !Number.isFinite(data.uptime) ||
-    data.rooms.length > 200
+    data.rooms.length > 200 ||
+    data.rooms.some(r => !r || !/^[A-Z2-9]{8}$/.test(r.code) || !Array.isArray(r.players) ||
+      r.players.some(p=>!p || !Number.isInteger(p.slot)) || !Number.isInteger(r.online) || r.online < 0) ||
+    data.directory.length > data.rooms.length ||
+    data.directory.some(r => !r || !data.rooms.some(room => room.code === r.code)) ||
+    (data.traffic && !Array.isArray(data.traffic.buckets))
   )
     return Response.json({ error: '无效的游戏服心跳' }, { status: 400 });
   if (!data.resources || !validResources(data.resources)) delete data.resources;
@@ -49,12 +54,12 @@ export async function heartbeat(env: Env, data: GameHeartbeat) {
     batch.push(
       db
         .prepare(
-          `INSERT INTO network_hour SELECT
+          `INSERT INTO network_hour(server,hour,kind,mode,room,up,down,rx,tx) SELECT ?,
       value->>'hour',value->>'kind',value->>'mode',value->>'room',
       value->>'up',value->>'down',value->>'rx',value->>'tx' FROM json_each(?) WHERE true
       ON CONFLICT DO UPDATE SET up=up+excluded.up, down=down+excluded.down,rx=rx+excluded.rx,tx=tx+excluded.tx`,
         )
-        .bind(JSON.stringify(buckets)),
+        .bind(server,JSON.stringify(buckets)),
     );
     data.traffic!.buckets = [];
   }
@@ -78,7 +83,7 @@ export async function heartbeat(env: Env, data: GameHeartbeat) {
     );
   }
   if (batch.length) await db.batch(batch);
-  const res = await lobby(env, '/internal/heartbeat', data);
+  const res = await lobby(env, '/internal/heartbeat', { server,heartbeat:data });
   if (!res.ok) return new Response(null, { status: res.status });
   return Response.json({ ...(await res.json<{ kick: number[] }>()), origins: await origins(env) });
 }

@@ -27,6 +27,8 @@
 | `npm run balance -- spy 160 1 6 1000` | 普通难度 6 人房，从第 1000 局起模拟 160 局。省略人数和起始局号时，分别测试 5–10 人房，每组从第 0 局起跑 |
 | `node --import tsx shared/test/freight-balance.ts 512 3000 1` | 普通难度从第 3000 局起模拟 512 局亡命快递。胜场依次是快递员、盗贼、灰色超市，另计尝试偷盗、成功偷盗、交易、采样、发车、超时和总时长 |
 
+多实例调度回归包含在 `npm run test:cloud` 中。仅测试多服时，先运行 `npm run build -w worker`，再执行 `node --import tsx --input-type=module -e "import { testFleet } from './worker/test/fleet.ts'; await testFleet()"`。使用本机两个 Node 游戏服实例、独立的 Wrangler 和临时数据库。
+
 ## 测试分组
 
 改动玩法或界面时，先用 `npm run build -w frontend` 更新浏览器实际读取的发布页。改测试本身可复用上次构建。以下命令可以单独运行，适合开发时快速验证。

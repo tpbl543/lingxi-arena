@@ -12,7 +12,7 @@ export async function listen(server: Server, port = 0) {
   await once(server, 'listening');
   return (server.address() as import('node:net').AddressInfo).port;
 }
-async function freePort() {
+export async function freePort() {
   const server = createServer();
   const port = await listen(server);
   server.close();

@@ -1,3 +1,4 @@
+import { testFleet } from './fleet';
 import { testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
 import { serveLook } from '../../frontend/test/looks';
@@ -32,6 +33,7 @@ const admin = crypto.randomUUID();
 let endpoint = '';
 let instance: Awaited<ReturnType<typeof startLocal>> | undefined;
 try {
+  await testFleet();
   await testPages();
   await testTurnstile(origin);
   console.log('Turnstile policy, account proofs, hostname and action checks OK');

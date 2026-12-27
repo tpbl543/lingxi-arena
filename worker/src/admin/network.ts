@@ -17,7 +17,7 @@ type Match = TrafficTotals & { room: string; mode: string; firstHour: number; en
 // Group on the first word only. "WS RTC 协商" travels through the WS tunnel.
 const source = `WITH samples AS (
   SELECT *, kind GLOB 'RTC *' AS rtc FROM network_hour
-  WHERE hour BETWEEN ? AND ? AND (kind GLOB 'WS *' OR kind GLOB 'RTC *')
+  WHERE server=? AND hour BETWEEN ? AND ? AND (kind GLOB 'WS *' OR kind GLOB 'RTC *')
 )`;
 function report(current: number) {
   return {
@@ -29,7 +29,7 @@ function report(current: number) {
     rooms: [] as (Match & { status: string | null })[],
   };
 }
-export async function trafficReport(db: Database, now: number, rooms: GameHeartbeat['rooms']) {
+export async function trafficReport(db: Database, now: number, rooms: GameHeartbeat['rooms'], server: number) {
   const current = Math.floor(now / hour);
   const day = Math.floor((current + 8) / 24) * 24 - 8;
   const date = new Date(now + 8 * hour);
@@ -37,6 +37,7 @@ export async function trafficReport(db: Database, now: number, rooms: GameHeartb
   const paths = [report(current), report(current)];
   const buckets = await db.many<TrafficTotals & { hour: number; rtc: number }>(
     source + ` SELECT rtc, hour, ${sums} FROM samples GROUP BY rtc, hour`,
+    server,
     current - 23,
     current,
   );
@@ -50,6 +51,7 @@ export async function trafficReport(db: Database, now: number, rooms: GameHeartb
     const rows = await db.many<Named & { rtc: number }>(
       source + ` SELECT rtc, ${group} AS name, ${sums} FROM samples ${filter}
         GROUP BY rtc, name ORDER BY sum(up+down) DESC, name`,
+      server,
       month,
       current,
     );
@@ -68,6 +70,7 @@ export async function trafficReport(db: Database, now: number, rooms: GameHeartb
     SELECT r.rtc, r.room, r.mode, r.firstHour, r.up, r.down, r.rx, r.tx, h.ended
     FROM ranked r LEFT JOIN game_history h ON h.uuid=r.room AND h.mode=r.mode
     WHERE r.place <= 50 ORDER BY r.rtc, r.place`,
+    server,
     month,
     current,
   );
@@ -81,6 +84,6 @@ export async function trafficReport(db: Database, now: number, rooms: GameHeartb
   return {
     ...paths[0],
     rtc: paths[1],
-    budget: (await db.one<{ mb: number }>('SELECT mb FROM network_budget')).mb,
+    budget: (await db.one<{ mb: number }>('SELECT mb FROM network_budget WHERE id=?',server))?.mb ?? 1000,
   };
 }
