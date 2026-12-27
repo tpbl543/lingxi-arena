@@ -605,50 +605,14 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   }
   impact(c, Math.max(feedback.intensity(unit), f.flash ? 0.7 : 0));
   c.restore();
-  if (f.root || f.stun || f.over || f.awake || f.slow || f.absorb || f.block || f.counter || f.invis || f.scan) {
-    label(
-      c,
-      f.root
-        ? '禁锢'
-        : f.stun
-          ? '麻痹'
-          : f.over
-            ? '过载'
-            : f.awake
-              ? '觉醒'
-              : f.slow
-                ? '减速'
-                : f.absorb
-                  ? '吸收'
-                  : f.invis
-                    ? '隐身'
-                    : f.scan
-                      ? '洞察'
-                      : f.counter
-                        ? '反射'
-                        : '格挡',
-      f.x,
-      f.y + 33,
-      12,
-      f.over ? '#ff8584' : WHITE,
-      'center',
-      3,
-    );
-  }
   if (f.windup) circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
   // 卧底的站点动作仅是外观提示，真假角色共用，不显示其他人的真实进度。
   const pose = b.caseFile && !moving && !f.stun && !f.windup && stationPose(b, f);
   if (pose) {
     const t0 = (t * 1.25) % 1;
-    label(c, pose + '…', f.x, f.y + 35, 13, '#ffe492', 'center', 3);
     circle(c, f.x, f.y, 24 + t0 * 13, null, '#ffdc7899', 2);
   }
   const action = b.mode === 'bomb' && f.action && (f.feint || b.bombAction(f)?.name);
-  if (action) {
-    label(c, action + '中…', f.x, f.y + 35, 13, '#ffe492', 'center', 3);
-    rect(c, f.x - 23, f.y + 45, 46, 4, INK);
-    rect(c, f.x - 22, f.y + 46, 44 * Math.min(1, f.action / (f.feint ? 3 : b.bombAction(f)?.duration || 3)), 2, '#ffe492');
-  }
   if (!onscreen && labels) return;
   // Draw above the foreground and keep text upright while ground circles tilt.
   const nameplate = () => {
@@ -658,6 +622,18 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       upright(c);
       c.scale(1, 1 / groundScale);
       c.translate(-f.x, -f.y);
+    }
+    const status = f.root ? '禁锢' : f.stun ? '麻痹' : f.over ? '过载' : f.awake ? '觉醒'
+      : f.slow ? '减速' : f.absorb ? '吸收' : f.invis ? '隐身' : f.scan ? '洞察'
+      : f.counter ? '反射' : f.block ? '格挡' : '';
+    if (status) label(c, status, f.x, f.y + 33, 12, f.over ? '#ff8584' : WHITE, 'center', 3);
+    const actionY = f.y + (status ? 50 : 35);
+    if (pose) label(c, pose + '…', f.x, actionY, 13, '#ffe492', 'center', 3);
+    if (action) {
+      label(c, action + '中…', f.x, actionY, 13, '#ffe492', 'center', 3);
+      const progress = Math.min(1, f.action / (f.feint ? 3 : b.bombAction(f)?.duration || 3));
+      rect(c, f.x - 23, actionY + 10, 46, 4, INK);
+      rect(c, f.x - 22, actionY + 11, 44 * progress, 2, '#ffe492');
     }
     const y = f.y - (dressed ? 96 : 39);
     const tag = (self ? '▼ ' : mark ? (ally ? '◇ ' : '识破 · ') : '') + (b.teamGame ? f.level + ' · ' : '') + f.name;

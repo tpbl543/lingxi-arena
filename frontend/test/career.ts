@@ -128,12 +128,11 @@ try {
   await a.locator('.picker [data-action=back]').click();
   await b.locator('.picker [data-action=back]').click();
   await Promise.all([a,b].map(async p => {
-    // A reload can restore the previous draft seat before the lobby processes
-    // both leave messages. Release only this local test account's old seat.
+    // A reload may still offer the last seat while the two draft exits sync.
+    // Defer recovery to open the career page, even if the seat already expired.
     const recover = p.locator('#recoverRoom');
     await p.addLocatorHandler(recover, async () => {
-      await p.click('#releaseRoom');
-      await p.click('#confirmRelease');
+      await p.getByRole('button', { name: '稍后处理', exact: true }).click();
       await p.locator('#modal').waitFor({ state: 'hidden' });
     }, { times: 1 });
     await p.reload();
