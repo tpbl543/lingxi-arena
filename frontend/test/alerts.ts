@@ -21,8 +21,28 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.addInitScript(() => localStorage.setItem('lx.presence', 'hidden'));
   const notice = page.locator('#priorityNotice[open]');
   const close = notice.locator('button');
+  async function checkLayout(label: string) {
+    const layout = await notice.evaluate(root => {
+      const article = root.querySelector('article')!;
+      const [header, title, body, footer, button] = ['header', '#priorityTitle', '.priorityBody', 'footer', 'button']
+        .map(selector => root.querySelector(selector)!.getBoundingClientRect());
+      const dialog = root.getBoundingClientRect();
+      return {
+        label: root.querySelector('header')!.textContent,
+        gap: title.top - header.bottom,
+        bodyGap: body.top - title.bottom,
+        overflow: article.scrollWidth - article.clientWidth,
+        separateFooter: article.getBoundingClientRect().bottom <= footer.top + 1,
+        onScreen: dialog.left >= 0 && dialog.top >= 0 && dialog.right <= innerWidth && dialog.bottom <= innerHeight,
+        visibleButton: button.top >= footer.top && button.bottom <= Math.min(footer.bottom, innerHeight),
+      };
+    });
+    assert.equal(layout.label, label);
+    assert.ok(layout.gap >= 4 && layout.bodyGap >= -1 && layout.overflow <= 1, JSON.stringify(layout));
+    assert.ok(layout.onScreen && layout.separateFooter && layout.visibleButton, JSON.stringify(layout));
+  }
   const deferred: Article = { title: '空闲再看', body: 'T1 正文', priority: 'T1', action: 'none' };
-  const urgent: Article = { title: '立即通知', body: 'T0 正文', priority: 'T0', action: 'none' };
+  const urgent: Article = { title: '游戏服务器临时维护', body: '本局结束后，请返回主页面重新连接。', priority: 'T0', action: 'none' };
   const click = (action: string) => page.locator('[data-action=' + action + ']:visible').first().click();
   const received = () => page.waitForResponse(r => r.url().includes('publications=notice') && r.ok());
   await page.goto(url);
@@ -38,26 +58,30 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.waitForTimeout(300);
   assert.equal(await notice.count(), 0);
   const now = await publish(urgent);
-  await notice.locator('h2', { hasText: urgent.title }).waitFor();
+  await notice.locator('#priorityTitle', { hasText: urgent.title }).waitFor();
   assert.ok(await close.isDisabled());
   await page.keyboard.press('Escape');
   assert.ok(await notice.isVisible());
   const start = Date.now();
+  await checkLayout('紧急通知');
+  if (process.env.ALERT_PREVIEW) await notice.screenshot({ path: process.env.ALERT_PREVIEW + '/urgent.png' });
   await close.click();
   assert.ok(Date.now() - start >= 4700);
   await notice.waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');
   await page.locator('#pauseMenu [data-action=home]').click();
-  await notice.locator('h2', { hasText: deferred.title }).waitFor();
+  await notice.locator('#priorityTitle', { hasText: deferred.title }).waitFor();
   assert.ok(await close.isDisabled());
+
+  await checkLayout('重要通知');
 
   // No browser poll: the lobby alarm must promote the scheduled T0 over an open T1.
   const timed = { ...urgent, title: '定时插播', from: Date.now() + 1600 };
   const schedule = await publish(timed);
-  await notice.locator('h2', { hasText: timed.title }).waitFor();
+  await notice.locator('#priorityTitle', { hasText: timed.title }).waitFor();
   assert.ok(Date.now() >= timed.from);
   await publish(timed, schedule);
-  await notice.locator('h2', { hasText: deferred.title }).waitFor();
+  await notice.locator('#priorityTitle', { hasText: deferred.title }).waitFor();
   await close.click();
   await page.reload();
   await page.locator('#lobby').waitFor();
@@ -78,13 +102,28 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.click('#openLooks');
   await page.locator('#closet[open]').waitFor();
   const refresh = received();
-  const afterCloset = { ...deferred, title: '试穿结束后查看' };
+  const afterCloset = {
+    ...deferred,
+    title: '服务器维护时间调整及重新连接说明 · ' + 'ABC123'.repeat(10),
+    body: '# 维护安排\n\n## **重新连接**说明\n\n' + '请保留游戏页面，等待重新连接。\n\n'.repeat(25),
+  };
   const pending = await publish(afterCloset);
   await refresh;
   await page.waitForTimeout(750);
   assert.equal(await notice.count(), 0);
   await page.keyboard.press('Escape');
-  await notice.locator('h2', { hasText: afterCloset.title }).waitFor();
+  await notice.locator('#priorityTitle', { hasText: afterCloset.title }).waitFor();
+  for (const [width, height] of [[1366, 768], [844, 390], [390, 844], [320, 568], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await checkLayout('重要通知');
+    if (process.env.ALERT_PREVIEW) {
+      await notice.screenshot({ path: process.env.ALERT_PREVIEW + '/important-' + width + '.png' });
+    }
+    await notice.locator('article').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    assert.ok(await notice.locator('article').evaluate(el => el.scrollTop > 0));
+    await checkLayout('重要通知');
+    await notice.locator('article').evaluate(el => { el.scrollTop = 0; });
+  }
   await publish(afterCloset, pending);
   await notice.waitFor({ state: 'hidden' });
   await page.close();
