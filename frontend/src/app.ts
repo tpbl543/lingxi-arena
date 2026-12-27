@@ -1270,7 +1270,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open], #heroInspect[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #heroInspect[open]')) return;
   if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
 });
 modal.addEventListener('close', () => {
@@ -1413,7 +1413,7 @@ function refreshBoard() {
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #humanCheck[open], #heroInspect[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #heroInspect[open]')) return;
   const key = gameKey(e);
   if (e.target === $('#chatInput')) {
     if (key === 'escape' && !e.isComposing) {

@@ -48,6 +48,7 @@ export function createAccountClient(
   wait = () => new Promise<void>((resolve) => setTimeout(resolve, 800)),
   credentialOrigin?: string,
   human?: (sitekey: string, action: Check) => Promise<string>,
+  takeReady?: (action: Check) => string | undefined,
 ) {
   // The short-lived session is scoped to this endpoint and credential, never persisted.
   let active: (Credentials & { token: string }) | undefined;
@@ -97,7 +98,7 @@ export function createAccountClient(
             trust: 'key' in proof ? u.trust : undefined, turnstile }),
           signal: AbortSignal.timeout(15000),
         });
-        const response = await post();
+        const response = await post(interactive?.() ? takeReady?.(checkFor(action)) : undefined);
         if (response.status !== 428 || !human || !interactive?.()) return response;
         // A challenge is a pre-auth rejection. Never replay an ambiguous write.
         const { challenge } = await response.json();

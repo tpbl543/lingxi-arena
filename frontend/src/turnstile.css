@@ -1,9 +1,38 @@
-#humanCheck {
-  width: min(400px, 96vw);
-  padding: clamp(12px, 3vw, 24px);
-  background: #151b36;
+.humanCheck {
+  width:100%;
+  margin:6px auto 12px;
+  min-width:0;
+  color:#c7d6ed;
+  font-size:14px;
+  scroll-margin-block:12px;
 }
-#humanCheck h2 { margin-bottom: 10px; font-size: 22px; }
-#humanCheck p { margin: 0 0 10px; font-size: 14px; }
-#humanCheck > div { display: flex; justify-content: center; }
-#humanCheck button { min-height: 40px; margin-top: 14px; }
+.humanWidget { display:flex; justify-content:center; min-width:0; }
+.humanWidget > div { max-width:100%; }
+.humanStatus { display:flex; justify-content:center; gap:10px; align-items:center; }
+.humanStatus span:empty { display:none; }
+.humanStatus button {
+  width:auto; min-height:32px; margin:0; padding:4px 8px;
+  color:var(--lime); font-size:14px; font-weight:700; background:transparent;
+}
+#accountForm:has(.humanCheck.waiting) #accountError { display:none; }
+@media (max-height:540px) {
+  #modal:has(#accountTabs) { width:min(94vw,720px); padding:14px 22px; }
+  #modal:has(#accountTabs) #menuTitle { font-size:22px; margin:0 0 8px; }
+  #accountTabs { margin:0 0 8px; }
+  #accountTabs button { padding-block:6px; }
+  #accountForm input { padding:8px 10px; margin:3px 0 7px; }
+  .humanCheck { margin-block:4px; }
+}
+@media (min-width:740px) and (max-height:540px) {
+  #modal:has(#accountTabs) { width:min(96vw,860px); }
+  #modal:has(#accountTabs) #accountForm:has(.humanCheck) {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(314px,1fr); column-gap:18px; align-items:center;
+  }
+  #accountForm :is(.accountLine,#gameName,#gamePass) { grid-column:1; }
+  #modal:has(#accountTabs) #accountForm .humanCheck { grid-column:2; grid-row:1 / 4; }
+  #modal:has(#accountTabs) #accountForm:has(.humanCheck) button[type=submit] { grid-column:2; grid-row:4; margin:0; }
+  #accountError { grid-column:1 / -1; }
+  #betaSignup:has(.groupInvite) { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  #betaSignup .groupInvite { margin:0; flex:1; }
+  #betaSignup p { max-width:40%; margin:0; }
+}

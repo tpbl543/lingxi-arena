@@ -17,6 +17,7 @@ export async function checkTurnstile(browser: Browser, url: string) {
       window.turnstile = {
         render(el, options) {
           const next = document.createElement('button');
+          next.type = 'button';
           next.textContent = options.action;
           next.onclick = () => options.callback('local-' + options.action);
           el.append(next);
@@ -25,10 +26,16 @@ export async function checkTurnstile(browser: Browser, url: string) {
         remove() {}
       };` });
   });
+  let unavailable = true, registrationPosts = 0;
+  await page.route('**/profile?verification', route => route.fulfill({
+    headers:{'Access-Control-Allow-Origin':url},
+    json:{enabled:['login','register','reset','suggestion'],sitekey:'local-test'},
+  }));
   await page.route('**/profile', async route => {
     const req = route.request();
     if (req.method() !== 'POST') return route.continue();
     const data = req.postDataJSON();
+    if (data.action === 'register') registrationPosts++;
     const action = data.action === 'history' && data.login ? 'login' : data.action;
     if (!['login','register','suggestion'].includes(action) || data.trust === 'remembered')
       return route.continue();
@@ -37,6 +44,11 @@ export async function checkTurnstile(browser: Browser, url: string) {
       json:{error:'需要人机验证',challenge:{sitekey:'local-test', action}},
     });
     assert.equal(data.turnstile,'local-' + action);
+    if (action === 'register' && unavailable) {
+      unavailable = false;
+      return route.fulfill({ status:424, headers:{'Access-Control-Allow-Origin':url},
+        json:{error:'人机验证服务暂不可用，请稍后重试。'} });
+    }
     completed.push(action);
     const response = await route.fetch();
     if (action === 'suggestion') return route.fulfill({response});
@@ -47,8 +59,25 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await closeBulletin(page);
     assert.equal(scripts,0);
     await page.tap('#accountBtn');
+    const inline = page.locator('#accountForm .humanWidget');
+    await inline.getByText('register').waitFor();
+    assert.equal(await page.locator('dialog[open]').count(),1);
+    await page.tap('#accountTabs [data-action=login]');
+    await inline.getByText('login').waitFor();
+    await page.tap('#forgotPass');
+    await inline.getByText('reset').waitFor();
+    await page.tap('[data-action=signIn]');
+    await inline.getByText('login').waitFor();
+    await page.tap('#accountTabs [data-action=register]');
+    await inline.getByText('register').waitFor();
     await page.fill('#gameName','验证专用玩家');
     await page.fill('#gamePass','test-' + Date.now());
+    await inline.getByText('register').tap();
+    await page.tap('#accountForm [type=submit]');
+    await page.locator('#accountError',{hasText:'服务暂不可用'}).waitFor();
+    assert.equal(registrationPosts,1);
+    assert.equal(await page.inputValue('#gameName'),'验证专用玩家');
+    assert.ok(await page.inputValue('#gamePass'));
     await page.tap('#accountForm [type=submit]');
     await page.getByRole('button',{name:'register',exact:true}).tap();
     await page.locator('#recoveryCode').waitFor();
@@ -67,13 +96,14 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await page.reload();
     await closeBulletin(page);
     await page.locator('#accountBtn',{hasText:'验证并登录'}).tap();
-    await page.getByRole('button',{name:'login',exact:true}).tap();
+    await inline.getByText('login').tap();
+    assert.equal(await page.locator('#humanCheck').count(),0);
     await page.locator('#accountBtn',{hasText:'验证专用玩家'}).waitFor();
     await page.tap('.newsTools [data-action=suggestions]');
     await page.fill('#suggestionTitle','验证反馈');
     await page.fill('#suggestionContent','取消后保留草稿');
     await page.tap('#suggestionForm [type=submit]');
-    await page.tap('#humanCheck .secondary');
+    await page.locator('#suggestionForm .humanStatus button',{hasText:'取消验证'}).tap();
     assert.equal(await page.inputValue('#suggestionContent'),'取消后保留草稿');
     await page.tap('#suggestionForm [type=submit]');
     await page.getByRole('button',{name:'suggestion',exact:true}).tap();

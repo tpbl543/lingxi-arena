@@ -14,7 +14,7 @@ import { openCareer } from './career';
 import { cacheHeroes, cacheOutfit, localHero } from './render/mastery';
 import { pref, save } from './preferences';
 import { isMode, modeNames } from '../../shared/modes';
-import { verifyHuman } from './turnstile';
+import { prepareChecks, takeReady, verifyHuman } from './turnstile';
 import { createAccountClient, accountError, type Account } from './account-client.ts';
 import {
   isSuggestionStatus, suggestionStatuses, validName, type HistoryPage, type NotificationPage,
@@ -22,7 +22,7 @@ import {
 } from '../../shared/accounts.ts';
 type AccountFields = HTMLFormControlsCollection &
   Record<'pass' | 'repeat' | 'nickname' | 'current' | 'code', HTMLInputElement>;
-import { $, selected, challengePlayer, button, icon, show, state, setState, groupInvite } from './app.ts';
+import { $, back, selected, challengePlayer, button, icon, show, state, setState, groupInvite } from './app.ts';
 import { arenas } from '../../shared/maps.ts';
 import type { Card } from '../../shared/cards.ts';
 import { portrait } from './render/lineup';
@@ -46,7 +46,7 @@ function validNotifications({ notifications, more, unread }: NotificationPage) {
 }
 function profiles() {
   const { credential, restoreAccount, nickname, call, enterAccount, registerBatch, batchEntries, random, hex } =
-    createAccountClient(endpoints.profile,undefined,undefined,credentialOrigin,verifyHuman);
+    createAccountClient(endpoints.profile,undefined,undefined,credentialOrigin,verifyHuman,takeReady);
   let look=plain();
   let session = '', timer = 0;
   let playerId: number | undefined;
@@ -147,7 +147,7 @@ function profiles() {
     try { sessionStorage.setItem(sessionKey, session); } catch {}
     save(knownAccount, '1');
   }
-  async function restore(interactive = false) {
+  async function restore() {
     if (!endpoints.profile) return false;
     let saved;
     try {
@@ -160,14 +160,14 @@ function profiles() {
       btn.textContent = '正在恢复登录…';
       btn.title = '正在验证账号会话';
     }
-    let lastError;
+    let lastError: ReturnType<typeof accountError> | undefined;
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt && state !== 'lobby') {
         update();
         return false;
       }
       try {
-        const page = await call(u, 'history', { login: true }, interactive ? () => state === 'lobby' && !user : undefined);
+        const page = await call(u, 'history', { login: true });
         signedIn(u, page);
         if (page.trust) remember(u);
         update();
@@ -192,8 +192,13 @@ function profiles() {
       btn.onclick = async event => {
         event.stopPropagation();
         btn.onclick = null;
+        if (lastError?.status === 428) {
+          btn.textContent = '注册 / 登录';
+          menu(false, back, u);
+          return;
+        }
         btn.textContent = '正在恢复登录…';
-        const ok = await restore(true);
+        const ok = await restore();
         if (!ok) {
           btn.textContent = '注册 / 登录';
           btn.onclick = null;
@@ -265,6 +270,7 @@ function profiles() {
       submit = form.querySelector('button')!;
     fields.nickname.value = u ? u.name : initial;
     fields.nickname.readOnly = !!u;
+    if (!u) prepareChecks(form, endpoints.profile)('reset');
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (submit.disabled) return;
@@ -558,7 +564,7 @@ function profiles() {
       window.removeEventListener('card-access', returnToSettings);
     };
   }
-  function menu(signup?: boolean, returnToSettings?: () => void) {
+  function menu(signup?: boolean, returnToSettings?: () => void, saved?: Account) {
     setState('help');
     if (user) return historyPage(user);
     if (signup == null) signup = !pref(knownAccount, '');
@@ -589,7 +595,7 @@ function profiles() {
         '<small>为保护账号，服务器记录登录与申请凭据的 IP 和大致属地，管理员可查看近 30 天的记录。</small>' +
         '<button id="forgotPass" class="secondary">忘记密码</button><p id="accountNote"></p>' +
         button('localHistory','本机战绩','secondary') +
-        (returnToSettings ? button('accountSettings', '返回账号设置', 'secondary') : button('back', '继续游客模式', 'secondary')),
+        (returnToSettings && !saved ? button('accountSettings', '返回账号设置', 'secondary') : button('back', '继续游客模式', 'secondary')),
     );
     const form = $('#accountForm'),
       fields = form.elements as AccountFields,
@@ -598,9 +604,11 @@ function profiles() {
       suggest = $('#suggestName'),
       reveal = $('#revealPass');
     const tabs = [...$('#accountTabs').querySelectorAll('button')];
-    const attached = () => state === 'help' && form.isConnected;
+    const attached = () => state === 'help' && form.isConnected && !!form.closest('dialog[open]');
+    const prepare = prepareChecks(form, endpoints.profile);
     function toggle(next: boolean) {
       signup = next;
+      prepare(signup ? 'register' : 'login');
       msg.textContent = '';
       tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String((i === 0) === signup)));
       fields.pass.autocomplete = signup ? 'new-password' : 'current-password';
@@ -617,6 +625,7 @@ function profiles() {
       (tab, i) =>
         (tab.onclick = (e) => {
           e.stopPropagation();
+          if (saved) return menu(i === 0);
           toggle(i === 0);
         }),
     );
@@ -647,22 +656,23 @@ function profiles() {
         fields.nickname.focus();
         return;
       }
-      if (pass.length < 8 || pass.length > 80) {
+      if (!saved && (pass.length < 8 || pass.length > 80)) {
         msg.textContent = '密码需要 8–80 位，当前为 ' + pass.length + ' 位。';
         fields.pass.focus();
         return;
       }
       function busy(value: boolean) {
         for (const el of [...tabs, submit, suggest, $('#forgotPass')]) if (el) el.disabled = value;
-        fields.pass.readOnly = fields.nickname.readOnly = value;
+        fields.pass.readOnly = value;
+        fields.nickname.readOnly = !!saved || value;
       }
       busy(true);
       msg.textContent = signup ? '正在注册…' : '正在登录…';
       const wakeHint = setTimeout(() => {
-        if (attached()) msg.textContent = '正在等待账号服务响应…';
+        if (attached() && !form.querySelector('.humanCheck')) msg.textContent = '正在等待账号服务响应…';
       }, 7000);
       try {
-        const u = await credential(name, pass);
+        const u = saved ?? await credential(name, pass);
         if (!attached()) return;
         const page = await enterAccount(u, !!signup, attached, (tip) => {
           msg.textContent = tip;
@@ -690,11 +700,21 @@ function profiles() {
         const duplicate = signup && (err.status === 409 || /已被|已存在|重名|占用|已注册/.test(err.message));
         msg.textContent = duplicate ? '昵称已被使用。点「随机昵称」换一个，或切换到「登录」。' : err.message;
         if (duplicate) suggest.textContent = '换个随机昵称';
+        prepare(signup ? 'register' : 'login');
       } finally {
         clearTimeout(wakeHint);
         if (attached()) busy(false);
       }
     };
+    if (saved) {
+      fields.nickname.value = saved.name;
+      fields.pass.hidden = true;
+      reveal.closest<HTMLElement>('.accountLine')!.hidden = true;
+      $('#accountNote').textContent = '验证后继续使用已保存的账号。';
+      $('#forgotPass').textContent = '切换账号';
+      $('#forgotPass').onclick = () => menu(false);
+      form.requestSubmit();
+    }
   }
   async function historyPage(u: Account, page?: HistoryPage | null) {
     show('个人战绩', close() + '<div id="career"></div>');
