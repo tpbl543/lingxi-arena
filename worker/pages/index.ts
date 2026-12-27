@@ -1,4 +1,5 @@
 import { routes } from '../../shared/routes';
+import { artMime, modelMime } from '../../models/assets';
 
 type Binding = { fetch(request: Request): Promise<Response> };
 type Env = { CONTROL: Binding; ASSETS: Binding };
@@ -16,9 +17,15 @@ export default {
     ) {
       return env.CONTROL.fetch(request);
     }
-    if ((request.method === 'GET' || request.method === 'HEAD') &&
-        (path === '/' || path === '/index.html' || path === '/config.json' || /^\/looks\/([0-9]+\.webp|a[0-9]+-[0-4]\.jpg)$/.test(path))) {
-      return env.ASSETS.fetch(request);
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const mime = artMime(path);
+      if (path === '/' || path === '/index.html' || path === '/config.json' || mime) {
+        const asset = await env.ASSETS.fetch(request);
+        if (mime !== modelMime || !asset.ok || asset.headers.get('content-type') === mime) return asset;
+        const response = new Response(asset.body, asset);
+        response.headers.set('Content-Type', mime);
+        return response;
+      }
     }
     return new Response(null, { status: 404 });
   },

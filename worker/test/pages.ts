@@ -20,6 +20,15 @@ export async function testPages() {
   assert.equal(await (await pages.fetch(new Request(base), env)).text(), 'game');
   assert.equal(await (await pages.fetch(new Request(base+'/looks/32.webp'), env)).text(), 'game');
   assert.equal((await pages.fetch(new Request(base+'/looks/secret.json'), env)).status, 404);
+  const glb = base + '/models/a24-4.glb?v=0a1b2c3d4e5f6789';
+  const model = await pages.fetch(new Request(glb), env);
+  assert.equal(model.headers.get('Content-Type'), 'model/gltf-binary');
+  assert.equal(await model.text(), 'game');
+  assert.equal((await pages.fetch(new Request(glb, { method: 'HEAD' }), env)).status, 200);
+  assert.equal((await pages.fetch(new Request(glb, { method: 'POST' }), env)).status, 404);
+  for (const name of ['a25-4.glb', 'a0-5.glb', 'a5-4.blend', 'manifest.json', 'source/arena-fixed-3d.zip']) {
+    assert.equal((await pages.fetch(new Request(base + '/models/' + name), env)).status, 404);
+  }
   for (const url of [base + '/internal/settle', base + '/unknown', 'https://preview.pages.dev/profile']) {
     assert.equal((await pages.fetch(new Request(url), env)).status, 404);
   }

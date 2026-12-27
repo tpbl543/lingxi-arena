@@ -22,7 +22,11 @@
     "smoke": "tsx frontend/test/smoke.ts",
     "cloud": "npm run migrate -w worker && npm run dev -w worker",
     "test:cloud": "npm run build -w worker && tsx worker/test/run.ts",
-    "budget": "npm run build -w worker && tsx worker/test/usage.ts"
+    "budget": "npm run build -w worker && tsx worker/test/usage.ts",
+    "models:preview": "tsx models/viewer/start.ts",
+    "models:export": "tsx models/tools/export.ts",
+    "models:check": "tsx models/tools/blender/bridge.ts check models",
+    "models:test": "tsx frontend/test/models.ts"
   },
   "devDependencies": {
     "@types/node": "^22",

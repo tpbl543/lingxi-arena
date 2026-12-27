@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>灵犀宇宙 · 动作预览</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+      <path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z M3 9.5l13 7.6 13-7.6 M16 17v13" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="m16 6 6.4 3.7L16 13.4 9.6 9.7Z" fill="currentColor"/>
+    </svg>
+    <h1>灵犀宇宙 <span>动作预览</span></h1>
+    <button id="folder">打开目录</button>
+    <button id="open">导入 GLB</button>
+    <input id="files" type="file" accept=".glb" multiple hidden>
+    <input id="directory" type="file" webkitdirectory multiple hidden>
+  </header>
+  <main>
+    <section id="stage" aria-label="模型视图">
+      <img id="reference" alt="所选皮肤立绘" hidden>
+      <canvas aria-label="拖动旋转，滚轮或双指缩放，右键拖动平移"></canvas>
+      <div class="info">
+        <h2 id="title">动作预览</h2>
+        <output id="status" aria-live="polite"></output>
+      </div>
+      <button id="compare" aria-pressed="false" hidden>对照立绘</button>
+      <div id="notice" role="status" hidden></div>
+      <div class="viewTools">
+        <div class="angles">
+          <button data-angle="0">正面</button>
+          <button data-angle="90">侧面</button>
+          <button data-angle="180">背面</button>
+          <button id="focus">面部</button>
+          <button id="rotate" aria-pressed="false">环视</button>
+        </div>
+        <div class="zoom">
+          <button id="out" aria-label="缩小">−</button>
+          <button id="reset" title="恢复全身视角">100%</button>
+          <button id="in" aria-label="放大">＋</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <label for="hero">角色</label>
+      <div class="select">
+        <button id="prev" aria-label="上个角色">‹</button>
+        <select id="hero"></select>
+        <button id="next" aria-label="下个角色">›</button>
+      </div>
+      <label for="skin">皮肤</label>
+      <select id="skin"></select>
+      <div id="skins" aria-label="皮肤"></div>
+      <p>拖动旋转，滚轮或双指缩放<br>右键平移，双击模型恢复视角</p>
+    </aside>
+    <section id="playback" aria-label="动作控制">
+      <div id="clips"></div>
+      <div class="timeline">
+        <button id="play" aria-label="暂停" disabled>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z"/>
+          </svg>
+        </button>
+        <input type="range" id="progress" aria-label="动作时间" min="0" max="1" step="0.001" value="0" disabled>
+        <output id="clock">0.00 / 0.00 s</output>
+        <select id="speed" aria-label="播放速度">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

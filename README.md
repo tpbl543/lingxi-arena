@@ -37,6 +37,7 @@ npm start
 | [worker/](worker/) | 账号、管理台、D1 数据、匹配、选角和辅助信令 |
 | [backend/](backend/) | 对局验票、战斗同步、反作弊和结算重试 |
 | [shared/](shared/) | TypeScript 战斗引擎、地图、能力、数据包编解码 |
+| [models/](models/README.md) | 按角色整理的 Blender 工程、动作、皮肤立绘、游戏用 GLB 和本机预览工具 |
 | [gh-pages/](gh-pages/) | 前端发布产物，构建后更新 |
 
 [开发规范](AGENTS.md) · [玩法指南](docs/play.md) · [架构与同步协议](docs/architecture.md) · [开发与测试](docs/development.md) · [部署与数据](docs/deployment.md) · [文档库](docs/README.md)

@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CAST } from '../../shared/powers.ts';
+import { grades } from '../../shared/skins.ts';
+import { gameArt } from '../../models/tools/assets.ts';
 import ts from 'typescript';
 
 // markdown-it uses a .md property. Ignore only parsed JS member names, so paths
@@ -70,6 +73,24 @@ test('gh-pages 与当前 Vite 构建和默认运行时配置一致', async () =>
   assert.ok('output' in result);
   const page = result.output.find((asset) => asset.fileName === 'index.html');
   assert.ok(page && page.type === 'asset' && page.source === release(), '请运行 npm run build 更新发布页');
+
+  const art = gameArt();
+  const hashes: string[] = [];
+  const published = new Map(result.output.map((asset) => ['/' + asset.fileName, asset]));
+  for (const [path, { source, slot }] of art) {
+    const asset = published.get(path);
+    assert.ok(asset?.type === 'asset' && typeof asset.source !== 'string', path);
+    assert.ok(fs.readFileSync(source).equals(asset.source), source);
+    assert.ok(fs.readFileSync(new URL('../../gh-pages' + path, import.meta.url)).equals(asset.source), path);
+    if (slot !== undefined) hashes[slot] = createHash('sha256').update(asset.source).digest('hex').slice(0, 16);
+  }
+  assert.equal(hashes.length, CAST.length * grades.length);
+  for (const hash of hashes) assert.ok(hash && page.source.includes(hash), '模型版本应随内容更新');
+  for (const dir of ['/looks/', '/models/']) {
+    for (const name of fs.readdirSync(new URL('../../gh-pages' + dir, import.meta.url))) {
+      assert.ok(art.has(dir + name), '发布目录包含模型制作文件或未登记资源 ' + name);
+    }
+  }
 
   assert.deepEqual(
     fs.readFileSync(new URL('../../gh-pages/config.json', import.meta.url)),

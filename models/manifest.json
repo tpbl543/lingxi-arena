@@ -1,0 +1,6906 @@
+{
+  "blender": "5.0.1",
+  "source": {
+    "path": "source/arena-fixed-3d.zip",
+    "base": "aa637215260286870f3801d54285d69edadc0a11",
+    "sha256": "126474870b750d262e36bf6157f3b05a2e7cf8af9a58fe29b242cca708fbf65f"
+  },
+  "files": [
+    {
+      "id": 0,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "夏一跳",
+      "key": "a0-0",
+      "slug": "00-夏一跳",
+      "file": "characters/00-夏一跳/0-原皮.blend",
+      "preview": "previews/views/a0-0.webp",
+      "blenderRender": "previews/a0-0.png",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14222,
+      "faces": 25864,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1332962,
+      "sha256": "e824723c4fd6391180186a1e5e5a6ce3dbf1e9fcd65732a919a71c5740f3e708",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/00-夏一跳/a0-0.glb",
+      "runtimeBytes": 1129476,
+      "runtimeSha256": "41b10ab2b8ef8948298791d2b2e0ed701040a906a136301643d202a70b6a2497"
+    },
+    {
+      "id": 0,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "签收之前",
+      "alias": "夏一跳",
+      "key": "a0-1",
+      "slug": "00-夏一跳",
+      "file": "characters/00-夏一跳/1-勇者-签收之前.blend",
+      "preview": "previews/views/a0-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14024,
+      "faces": 25460,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1324826,
+      "sha256": "3bfed3fd7e063829b4a69162b1359689c485b9f1bbbbe5cd9ea94eda7127c68b",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/00-夏一跳/a0-1.glb",
+      "runtimeBytes": 1118808,
+      "runtimeSha256": "67a25765f0eaa8414f644d661f19d30f83621812e6707c93ad2f2e03dd7185bb"
+    },
+    {
+      "id": 0,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "夜班第一单",
+      "alias": "夏一跳",
+      "key": "a0-2",
+      "slug": "00-夏一跳",
+      "file": "characters/00-夏一跳/2-史诗-夜班第一单.blend",
+      "preview": "previews/views/a0-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15336,
+      "faces": 28308,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1443320,
+      "sha256": "d68043ecbd03d0888a75a2876767364a04b681df104bba630c1328c024dc2a2e",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/00-夏一跳/a0-2.glb",
+      "runtimeBytes": 1229056,
+      "runtimeSha256": "52790b4118d5265a348ee07ab1678622e077537b13fdf637fca74dc0fe32239b"
+    },
+    {
+      "id": 0,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "迟到的第七封信",
+      "alias": "夏一跳",
+      "key": "a0-3",
+      "slug": "00-夏一跳",
+      "file": "characters/00-夏一跳/3-传说-迟到的第七封信.blend",
+      "preview": "previews/views/a0-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16874,
+      "faces": 31008,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1546223,
+      "sha256": "74ff10e3d5e077bb0514b86c1cf9e347e0d8a89bc412c99dcce2dd7c7819dcda",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/00-夏一跳/a0-3.glb",
+      "runtimeBytes": 1331780,
+      "runtimeSha256": "0abe24bdf73486b280a0f5f6366010a0b233a8f41c4b4bfbb1158a432f92417f"
+    },
+    {
+      "id": 0,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "此件退回",
+      "alias": "夏一跳",
+      "key": "a0-4",
+      "slug": "00-夏一跳",
+      "file": "characters/00-夏一跳/4-星辉-此件退回.blend",
+      "preview": "previews/views/a0-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17392,
+      "faces": 31972,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1600936,
+      "sha256": "2ecad9e71ac5e1cc0e16593062ce235ce1df4bbad5c348856daf63db22351453",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/00-夏一跳/a0-4.glb",
+      "runtimeBytes": 1377860,
+      "runtimeSha256": "03b097d9408aaa9a47730f6c70a4590db00bdadc99c3ca7135821713fb299044"
+    },
+    {
+      "id": 1,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "唐不甩",
+      "key": "a1-0",
+      "slug": "01-唐不甩",
+      "file": "characters/01-唐不甩/0-原皮.blend",
+      "preview": "previews/views/a1-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13115,
+      "faces": 23768,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1245155,
+      "sha256": "9945d04ae7f7ebd1011e1c2476fe755b714af4f41fc237fc9269dc3d0c8c20fb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/01-唐不甩/a1-0.glb",
+      "runtimeBytes": 1048792,
+      "runtimeSha256": "078c0070c513a205585cc8890e2038d72b214f8a9bba2f074d98e1d7f6e25b01"
+    },
+    {
+      "id": 1,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "最后一片",
+      "alias": "唐不甩",
+      "key": "a1-1",
+      "slug": "01-唐不甩",
+      "file": "characters/01-唐不甩/1-勇者-最后一片.blend",
+      "preview": "previews/views/a1-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13174,
+      "faces": 24032,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1256630,
+      "sha256": "48149d148f9a96248792e1d88456e87c7462ab934737d81c20b3710c5a2971bf",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/01-唐不甩/a1-1.glb",
+      "runtimeBytes": 1058148,
+      "runtimeSha256": "35953bc5997f71affdd60e9245a37e1aa44442338eced2c51de3d781164c726b"
+    },
+    {
+      "id": 1,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "崖边预告函",
+      "alias": "唐不甩",
+      "key": "a1-2",
+      "slug": "01-唐不甩",
+      "file": "characters/01-唐不甩/2-史诗-崖边预告函.blend",
+      "preview": "previews/views/a1-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14294,
+      "faces": 25832,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1361464,
+      "sha256": "2dca92112be87f8b625486887fdd974135e896788c8bd5e6dcac6f8394e1b995",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/01-唐不甩/a1-2.glb",
+      "runtimeBytes": 1144420,
+      "runtimeSha256": "c2bf78c9c2edf54dc79269d1471afff4ffb9e833a38068942feeb3d5ccf5320c"
+    },
+    {
+      "id": 1,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "来者不拒",
+      "alias": "唐不甩",
+      "key": "a1-3",
+      "slug": "01-唐不甩",
+      "file": "characters/01-唐不甩/3-传说-来者不拒.blend",
+      "preview": "previews/views/a1-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16094,
+      "faces": 29648,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1517703,
+      "sha256": "092c7175b56c04c56c02a52acbf83095b235960f878a3945f6e0afe7b6ea1426",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/01-唐不甩/a1-3.glb",
+      "runtimeBytes": 1299080,
+      "runtimeSha256": "811cac390d2fe25516c11d476848ce9017b4dae70726c07a6d7aee4dac62f64b"
+    },
+    {
+      "id": 1,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "坠落前一秒",
+      "alias": "唐不甩",
+      "key": "a1-4",
+      "slug": "01-唐不甩",
+      "file": "characters/01-唐不甩/4-星辉-坠落前一秒.blend",
+      "preview": "previews/views/a1-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17811,
+      "faces": 32672,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1643335,
+      "sha256": "0b07b1895f920e4ffd4815b6bc2dfd9324bf3f19e4c22761ad8e9da69fd39df0",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/01-唐不甩/a1-4.glb",
+      "runtimeBytes": 1415020,
+      "runtimeSha256": "fa91ae8929971ac81f82612c7c8acfd646ea91bcdcaada87c7e8f621b7af1e9b"
+    },
+    {
+      "id": 2,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "骆泽",
+      "key": "a2-0",
+      "slug": "02-骆泽",
+      "file": "characters/02-骆泽/0-原皮.blend",
+      "preview": "previews/views/a2-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13551,
+      "faces": 23856,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1291533,
+      "sha256": "8dde64a853826fff157d0e44ddd0954e4393c77950df22a1f9664401b26f87aa",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/02-骆泽/a2-0.glb",
+      "runtimeBytes": 1079404,
+      "runtimeSha256": "db9feb22cc79d1e2b1679fd2901277376ca20681ed6d784cc39a213de21f9966"
+    },
+    {
+      "id": 2,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "迟到生",
+      "alias": "骆泽",
+      "key": "a2-1",
+      "slug": "02-骆泽",
+      "file": "characters/02-骆泽/1-勇者-迟到生.blend",
+      "preview": "previews/views/a2-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12852,
+      "faces": 22652,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1227741,
+      "sha256": "e0387f585f3982ae23b5e75d3232f7af4cc3849b5f1d4818788a59421e2df7fb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/02-骆泽/a2-1.glb",
+      "runtimeBytes": 1031796,
+      "runtimeSha256": "cbad0a4bab9b3eebb277d8594cc35451ccc49f5d4b67d30f739c9382ab10166e"
+    },
+    {
+      "id": 2,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "第一次生火",
+      "alias": "骆泽",
+      "key": "a2-2",
+      "slug": "02-骆泽",
+      "file": "characters/02-骆泽/2-史诗-第一次生火.blend",
+      "preview": "previews/views/a2-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13806,
+      "faces": 24536,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1316799,
+      "sha256": "30616e21dca3a6b22b75b23ae440ee316d0f29fb9f282980a00aa494b80460b8",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/02-骆泽/a2-2.glb",
+      "runtimeBytes": 1100140,
+      "runtimeSha256": "ff78a7a9f07eb587e25237a758bd34a009ffff492829f4c7dcb95af2e5bade5d"
+    },
+    {
+      "id": 2,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "镜中谢幕",
+      "alias": "骆泽",
+      "key": "a2-3",
+      "slug": "02-骆泽",
+      "file": "characters/02-骆泽/3-传说-镜中谢幕.blend",
+      "preview": "previews/views/a2-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18960,
+      "faces": 34464,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1755139,
+      "sha256": "21f6dae6f289035e312b60efdb741378e7ae4fa6a7bec2812da9203cb97b69dd",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/02-骆泽/a2-3.glb",
+      "runtimeBytes": 1503516,
+      "runtimeSha256": "78760e24e5801a76e818183ad6dc88bbc3c83f7b50d03796d253f920c6f9a8d3"
+    },
+    {
+      "id": 2,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "镜里一簇火",
+      "alias": "骆泽",
+      "key": "a2-4",
+      "slug": "02-骆泽",
+      "file": "characters/02-骆泽/4-星辉-镜里一簇火.blend",
+      "preview": "previews/views/a2-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18265,
+      "faces": 33148,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1678213,
+      "sha256": "c4750b53442d4eba0dce01767e4cd01374aa18153ad8e67e36f866ab9286c29c",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/02-骆泽/a2-4.glb",
+      "runtimeBytes": 1425772,
+      "runtimeSha256": "88cab2c04df61243db0e9858565690969e39a2ffb9b9038edf9fe0764621f440"
+    },
+    {
+      "id": 3,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "夏娃",
+      "key": "a3-0",
+      "slug": "03-夏娃",
+      "file": "characters/03-夏娃/0-原皮.blend",
+      "preview": "previews/views/a3-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21560,
+      "faces": 39584,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1782541,
+      "sha256": "cc215168a1070bfb12cf8ab08102b59c29b703777f6bddbd907b35de3db77c3f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/03-夏娃/a3-0.glb",
+      "runtimeBytes": 1635132,
+      "runtimeSha256": "73b00b3e47f49143960794dd39dbd32539180260fba084fe226804ca6e8e0d93"
+    },
+    {
+      "id": 3,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "窗边来信",
+      "alias": "夏娃",
+      "key": "a3-1",
+      "slug": "03-夏娃",
+      "file": "characters/03-夏娃/1-勇者-窗边来信.blend",
+      "preview": "previews/views/a3-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21181,
+      "faces": 39144,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1766330,
+      "sha256": "5a70f0c57b70a40798daba738957babc2c48303f8b80c172802fc846e4d39452",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/03-夏娃/a3-1.glb",
+      "runtimeBytes": 1606504,
+      "runtimeSha256": "b6a33955d55ac9c339f347536d022a50a59308de902ea9d157fe9c6061b18660"
+    },
+    {
+      "id": 3,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "水潭边的指令",
+      "alias": "夏娃",
+      "key": "a3-2",
+      "slug": "03-夏娃",
+      "file": "characters/03-夏娃/2-史诗-水潭边的指令.blend",
+      "preview": "previews/views/a3-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21155,
+      "faces": 39108,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1765744,
+      "sha256": "a8f9a92b55304bc01302427425b662a729dc3c1c4c03d7b910dec42ae0a37c7a",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/03-夏娃/a3-2.glb",
+      "runtimeBytes": 1605508,
+      "runtimeSha256": "fb24a54b7e91da32b2fb23d5f00fa679dc809c1a84d2c61bbba6e5a9c7a32066"
+    },
+    {
+      "id": 3,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "静止指令",
+      "alias": "夏娃",
+      "key": "a3-3",
+      "slug": "03-夏娃",
+      "file": "characters/03-夏娃/3-传说-静止指令.blend",
+      "preview": "previews/views/a3-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 22049,
+      "faces": 40396,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1825399,
+      "sha256": "7b43dc1074475a24cb5f295620afb00951b5c5b0f7aa21c41e58986c4ac07fe2",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/03-夏娃/a3-3.glb",
+      "runtimeBytes": 1686096,
+      "runtimeSha256": "5476dfa5c301ca861e29a89ef9103cc50702c5bd8078d524978674932df5a63d"
+    },
+    {
+      "id": 3,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "银鱼导航",
+      "alias": "夏娃",
+      "key": "a3-4",
+      "slug": "03-夏娃",
+      "file": "characters/03-夏娃/4-星辉-银鱼导航.blend",
+      "preview": "previews/views/a3-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21904,
+      "faces": 40356,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1851673,
+      "sha256": "6b173428c21f125feea78a62e3244bd834820d8cc74f2cb9843f2f415b332fd7",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/03-夏娃/a3-4.glb",
+      "runtimeBytes": 1703040,
+      "runtimeSha256": "5d5681f55aa388ac8364d4e504f4d1f95afad7058a4d383bb8d74a796c6ae79d"
+    },
+    {
+      "id": 4,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "夏天",
+      "key": "a4-0",
+      "slug": "04-夏天",
+      "file": "characters/04-夏天/0-原皮.blend",
+      "preview": "previews/views/a4-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12136,
+      "faces": 20900,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1164768,
+      "sha256": "fc8053b3834eb29bc4896e154af2aecbdc99635a57ee0643448c7e5f205a7b97",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/04-夏天/a4-0.glb",
+      "runtimeBytes": 974336,
+      "runtimeSha256": "78a05d3ea9fb413f03f5d8b5736dace4fdcb8db1bb3934b0fbb653ab9fbdf51c"
+    },
+    {
+      "id": 4,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "晨跑归来",
+      "alias": "夏天",
+      "key": "a4-1",
+      "slug": "04-夏天",
+      "file": "characters/04-夏天/1-勇者-晨跑归来.blend",
+      "preview": "previews/views/a4-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12365,
+      "faces": 21456,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1187351,
+      "sha256": "81190fc74c3dcd26763eb3a2caa95956816c0fef35309f11231dea0caaf1f9db",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/04-夏天/a4-1.glb",
+      "runtimeBytes": 994552,
+      "runtimeSha256": "1e81d3aed24471123665bb625e3f2f33831e6c423907f4cf7dac16b5c28dc422"
+    },
+    {
+      "id": 4,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "林间试射",
+      "alias": "夏天",
+      "key": "a4-2",
+      "slug": "04-夏天",
+      "file": "characters/04-夏天/2-史诗-林间试射.blend",
+      "preview": "previews/views/a4-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12869,
+      "faces": 22312,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1233905,
+      "sha256": "c81dfc6066326fc24577584c147294ef994b041dfc89b9dc9b4acd7a0e62f790",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/04-夏天/a4-2.glb",
+      "runtimeBytes": 1034232,
+      "runtimeSha256": "78241a4bc1df1c9c2aa63b34a7aa26f52c8ca05935cc9d6062bcbcfa2cd0dca0"
+    },
+    {
+      "id": 4,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "护送至天亮",
+      "alias": "夏天",
+      "key": "a4-3",
+      "slug": "04-夏天",
+      "file": "characters/04-夏天/3-传说-护送至天亮.blend",
+      "preview": "previews/views/a4-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16392,
+      "faces": 28912,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1561417,
+      "sha256": "3c438c732368c630487381e2c701b39a1637ffd62df4ed281d1429d48e91ab29",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/04-夏天/a4-3.glb",
+      "runtimeBytes": 1313124,
+      "runtimeSha256": "ae362df8c737e951b0b896a5f8359150602e8f6a3461526656ae86a5e29a789f"
+    },
+    {
+      "id": 4,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "昼行护送",
+      "alias": "夏天",
+      "key": "a4-4",
+      "slug": "04-夏天",
+      "file": "characters/04-夏天/4-星辉-昼行护送.blend",
+      "preview": "previews/views/a4-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18681,
+      "faces": 33140,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1745761,
+      "sha256": "e732640e5576f23a0a9182bb250c7434ba41a330db28b681cd909489cdc3c133",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/04-夏天/a4-4.glb",
+      "runtimeBytes": 1487440,
+      "runtimeSha256": "6f5994eabf8cf53f4fd3e126c5d4baf35b6348dca32c964a2205064ca12bde04"
+    },
+    {
+      "id": 5,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "夏萝可",
+      "key": "a5-0",
+      "slug": "05-夏萝可",
+      "file": "characters/05-夏萝可/0-原皮.blend",
+      "preview": "previews/views/a5-0.webp",
+      "blenderRender": "previews/a5-0.png",
+      "structure": "segmented",
+      "meshes": 180,
+      "vertices": 120286,
+      "faces": 208116,
+      "uv": 180,
+      "materials": 39,
+      "packed": 5,
+      "shapes": [
+        "Basis",
+        "上版下颌"
+      ],
+      "bytes": 5636826,
+      "sha256": "859a4a3ee7320552ffa263143742c3185ffcb9ea735fd02ce39a4dd629c4eb2f",
+      "bones": 0,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/05-夏萝可/a5-0.glb",
+      "runtimeBytes": 6555488,
+      "runtimeSha256": "70f899dd67a56da89ae7a9587375ca8ea6a4ef186d85953bf76fd0b175ec7c52"
+    },
+    {
+      "id": 5,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "小猫密约",
+      "alias": "夏萝可",
+      "key": "a5-1",
+      "slug": "05-夏萝可",
+      "file": "characters/05-夏萝可/1-勇者-小猫密约.blend",
+      "preview": "previews/views/a5-1.webp",
+      "blenderRender": "previews/a5-1.png",
+      "structure": "segmented",
+      "meshes": 203,
+      "vertices": 125033,
+      "faces": 219984,
+      "uv": 203,
+      "materials": 49,
+      "packed": 6,
+      "shapes": [
+        "Basis",
+        "上版下颌"
+      ],
+      "bytes": 5728631,
+      "sha256": "acbee6b2333e3532048331b400dbc66bf70741efdbe42bc8189943ab81e58134",
+      "bones": 0,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/05-夏萝可/a5-1.glb",
+      "runtimeBytes": 7371976,
+      "runtimeSha256": "09253be7f9728a3b050cbb3650c2afc6a9f68b2bfe8e18e4585010965f21f418"
+    },
+    {
+      "id": 5,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "伞下巡游",
+      "alias": "夏萝可",
+      "key": "a5-2",
+      "slug": "05-夏萝可",
+      "file": "characters/05-夏萝可/2-史诗-伞下巡游.blend",
+      "preview": "previews/views/a5-2.webp",
+      "blenderRender": "previews/a5-2.png",
+      "structure": "segmented",
+      "meshes": 191,
+      "vertices": 126819,
+      "faces": 219056,
+      "uv": 191,
+      "materials": 44,
+      "packed": 7,
+      "shapes": [
+        "Basis",
+        "上版下颌"
+      ],
+      "bytes": 6759723,
+      "sha256": "3cc7d3471a7d7b0a23a7d22a49b12bed12d01e02cc550d08c2d79bedcc0ff825",
+      "bones": 0,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/05-夏萝可/a5-2.glb",
+      "runtimeBytes": 8043552,
+      "runtimeSha256": "181f44e42bf8962a94482febb39a58506105ec657e132532bd1d0d3ae3c8478a"
+    },
+    {
+      "id": 5,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "给枝枝的书签",
+      "alias": "夏萝可",
+      "key": "a5-3",
+      "slug": "05-夏萝可",
+      "file": "characters/05-夏萝可/3-传说-给枝枝的书签.blend",
+      "preview": "previews/views/a5-3.webp",
+      "blenderRender": "previews/a5-3.png",
+      "structure": "segmented",
+      "meshes": 212,
+      "vertices": 143232,
+      "faces": 249676,
+      "uv": 212,
+      "materials": 47,
+      "packed": 8,
+      "shapes": [
+        "Basis",
+        "上版下颌"
+      ],
+      "bytes": 7351817,
+      "sha256": "2ad6dfa170316744e7df484d25e6f28289f5adae554777066f14dab48487233f",
+      "bones": 0,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/05-夏萝可/a5-3.glb",
+      "runtimeBytes": 9242352,
+      "runtimeSha256": "9f913aeea7e4627e4722621c8d0228d0d988260af51fe3662c29376037085285"
+    },
+    {
+      "id": 5,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "寄给枝枝",
+      "alias": "夏萝可",
+      "key": "a5-4",
+      "slug": "05-夏萝可",
+      "file": "characters/05-夏萝可/4-星辉-寄给枝枝.blend",
+      "preview": "previews/views/a5-4.webp",
+      "blenderRender": "previews/a5-4.png",
+      "structure": "segmented",
+      "meshes": 282,
+      "vertices": 160624,
+      "faces": 246148,
+      "uv": 282,
+      "materials": 66,
+      "packed": 9,
+      "shapes": [
+        "Basis",
+        "上版下颌"
+      ],
+      "bytes": 10703953,
+      "sha256": "1ac2e0f9801e41d2dbf2a3853b84a8e32c483a39b580913ed4db7b887dd48501",
+      "bones": 0,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/05-夏萝可/a5-4.glb",
+      "runtimeBytes": 11966728,
+      "runtimeSha256": "d38851c772bf58dd6d00912bc87dcc0c4d1723783fefc97b4aff413e35fe7fe9"
+    },
+    {
+      "id": 6,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "马赫",
+      "key": "a6-0",
+      "slug": "06-马赫",
+      "file": "characters/06-马赫/0-原皮.blend",
+      "preview": "previews/views/a6-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14546,
+      "faces": 25592,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1379649,
+      "sha256": "49b9f10429f243bce3842cc7a9bedf2215252389b1dfc18dfa3aa4cd54dedbf2",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/06-马赫/a6-0.glb",
+      "runtimeBytes": 1148476,
+      "runtimeSha256": "9d82ad21e43b411fb985b56167ca37c30a9b1ec08e959bd662993f8278e43422"
+    },
+    {
+      "id": 6,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "屋顶晨练",
+      "alias": "马赫",
+      "key": "a6-1",
+      "slug": "06-马赫",
+      "file": "characters/06-马赫/1-勇者-屋顶晨练.blend",
+      "preview": "previews/views/a6-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13537,
+      "faces": 24304,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1305537,
+      "sha256": "3df3c05d75e2d1b1e7b783a4cd7f9f413bcd10afd4099b9ff42af26008a30076",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/06-马赫/a6-1.glb",
+      "runtimeBytes": 1085592,
+      "runtimeSha256": "99ff2a2c7e5b83b201c1ed1fc66730a00eec0f22e97badb146fd04f330840ddd"
+    },
+    {
+      "id": 6,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "双重追缉",
+      "alias": "马赫",
+      "key": "a6-2",
+      "slug": "06-马赫",
+      "file": "characters/06-马赫/2-史诗-双重追缉.blend",
+      "preview": "previews/views/a6-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14337,
+      "faces": 25608,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1364138,
+      "sha256": "d2aba9b0788fdb9409840ac2820e12fde348eb39b3fa5947668feda20f2f10f4",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/06-马赫/a6-2.glb",
+      "runtimeBytes": 1134568,
+      "runtimeSha256": "9f70ef3a31617ca1b83c46b69992d2cdf083fb9fef7912847aa476b3a4775d08"
+    },
+    {
+      "id": 6,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "无人追上",
+      "alias": "马赫",
+      "key": "a6-3",
+      "slug": "06-马赫",
+      "file": "characters/06-马赫/3-传说-无人追上.blend",
+      "preview": "previews/views/a6-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18724,
+      "faces": 33704,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1752559,
+      "sha256": "2cbb5df5e0d10ec7eda5c9e2d54f28874fa75c3e8ad67c4fcb3b1f9af2c029fa",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/06-马赫/a6-3.glb",
+      "runtimeBytes": 1477120,
+      "runtimeSha256": "f0582e90004d78736e5c617b74d4f2396d1c5142908a46dbcc5ea387104420b8"
+    },
+    {
+      "id": 6,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "追光盲区",
+      "alias": "马赫",
+      "key": "a6-4",
+      "slug": "06-马赫",
+      "file": "characters/06-马赫/4-星辉-追光盲区.blend",
+      "preview": "previews/views/a6-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16768,
+      "faces": 29888,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1597493,
+      "sha256": "4c827950988f5f8b6a51da3a7d9b62e90e2aa547fbb440aeda8c58ae78dd8b01",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/06-马赫/a6-4.glb",
+      "runtimeBytes": 1341480,
+      "runtimeSha256": "fac1dbafcc5440990a0a8b83e00206ca9b2248931c2011dc423eb9d3f19fef67"
+    },
+    {
+      "id": 7,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "柯格勃",
+      "key": "a7-0",
+      "slug": "07-柯格勃",
+      "file": "characters/07-柯格勃/0-原皮.blend",
+      "preview": "previews/views/a7-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15978,
+      "faces": 29000,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1499596,
+      "sha256": "24244185726d63914f1d3b2c897d39677cf6ff11bf3f6fe3195e6ed06f7d0ccc",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/07-柯格勃/a7-0.glb",
+      "runtimeBytes": 1262568,
+      "runtimeSha256": "20347fc15f22009667d1898a781ce0a933df869f23414f5d9e0a63144f47261c"
+    },
+    {
+      "id": 7,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "搬运班",
+      "alias": "柯格勃",
+      "key": "a7-1",
+      "slug": "07-柯格勃",
+      "file": "characters/07-柯格勃/1-勇者-搬运班.blend",
+      "preview": "previews/views/a7-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16008,
+      "faces": 28992,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1521486,
+      "sha256": "50a73f4277a5a536e79f5d6a8e53fc7af424ab35316b98c531c88eafddac0578",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/07-柯格勃/a7-1.glb",
+      "runtimeBytes": 1281716,
+      "runtimeSha256": "8b6e747eb6c14bc758d8a960aed6771ebf02d496d17be64f356c70b0def1c6db"
+    },
+    {
+      "id": 7,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "五星外勤",
+      "alias": "柯格勃",
+      "key": "a7-2",
+      "slug": "07-柯格勃",
+      "file": "characters/07-柯格勃/2-史诗-五星外勤.blend",
+      "preview": "previews/views/a7-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16197,
+      "faces": 29396,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1518865,
+      "sha256": "ff477fbf2f5dc6ba332e5dcf94f4ab5be7f8606fbcc5787f4deafd1fd1b861f1",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/07-柯格勃/a7-2.glb",
+      "runtimeBytes": 1275640,
+      "runtimeSha256": "d7fad977a91f236968d3c4506657777b386143ecb33d5d83561d8bfffe4cd319"
+    },
+    {
+      "id": 7,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "整墙出手",
+      "alias": "柯格勃",
+      "key": "a7-3",
+      "slug": "07-柯格勃",
+      "file": "characters/07-柯格勃/3-传说-整墙出手.blend",
+      "preview": "previews/views/a7-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18113,
+      "faces": 33140,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1678484,
+      "sha256": "1897678ea7e538e1996f6397d04abc69202bd42e71a5675a827ea9e54d2ed943",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/07-柯格勃/a7-3.glb",
+      "runtimeBytes": 1421304,
+      "runtimeSha256": "45d1489d01f8fcb3665091832b561ff520232b2b6891b7b46a3a504f6bc540a6"
+    },
+    {
+      "id": 7,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "百米之上",
+      "alias": "柯格勃",
+      "key": "a7-4",
+      "slug": "07-柯格勃",
+      "file": "characters/07-柯格勃/4-星辉-百米之上.blend",
+      "preview": "previews/views/a7-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 20844,
+      "faces": 38136,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1882266,
+      "sha256": "7ebcdc5b8bdd1dba6815c72e7e138ecdba4ae6b47639c8b0b81c008dcee8d69a",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/07-柯格勃/a7-4.glb",
+      "runtimeBytes": 1680056,
+      "runtimeSha256": "1a06e86a3d9aec26725cda5f97e5bb3fe0e72aef039777ac29485e47b1e81e99"
+    },
+    {
+      "id": 8,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "梅丽莎",
+      "key": "a8-0",
+      "slug": "08-梅丽莎",
+      "file": "characters/08-梅丽莎/0-原皮.blend",
+      "preview": "previews/views/a8-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14014,
+      "faces": 24956,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1305229,
+      "sha256": "3515c7bd66a568cf86934f86099880f531bacc10b2d2747f3d7cf5f37ba594fb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/08-梅丽莎/a8-0.glb",
+      "runtimeBytes": 1095552,
+      "runtimeSha256": "841a65b32947715c7970561d67777d30ef8c5000507ba3260d7b8aaeb1e05eb9"
+    },
+    {
+      "id": 8,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "量体裁衣",
+      "alias": "梅丽莎",
+      "key": "a8-1",
+      "slug": "08-梅丽莎",
+      "file": "characters/08-梅丽莎/1-勇者-量体裁衣.blend",
+      "preview": "previews/views/a8-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13556,
+      "faces": 24096,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1277216,
+      "sha256": "ac1a9c437c29e67211f5a2cfe240735ac16792ed009854f93152db1f39e46183",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/08-梅丽莎/a8-1.glb",
+      "runtimeBytes": 1073488,
+      "runtimeSha256": "af1ed193f26488582eab6cb2c0fb09b05de92df35ba12e89700446d3e1971aa8"
+    },
+    {
+      "id": 8,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "诱饵与暗线",
+      "alias": "梅丽莎",
+      "key": "a8-2",
+      "slug": "08-梅丽莎",
+      "file": "characters/08-梅丽莎/2-史诗-诱饵与暗线.blend",
+      "preview": "previews/views/a8-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13627,
+      "faces": 24232,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1281050,
+      "sha256": "be4a7e84901bc024be09111edf16311f5613c9a33cec6d77be69c2622e15ea8b",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/08-梅丽莎/a8-2.glb",
+      "runtimeBytes": 1073436,
+      "runtimeSha256": "dd008affcfba95c8b42800978bf87932206e64ba90cd1b2d68b253140170ead0"
+    },
+    {
+      "id": 8,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "一线之间",
+      "alias": "梅丽莎",
+      "key": "a8-3",
+      "slug": "08-梅丽莎",
+      "file": "characters/08-梅丽莎/3-传说-一线之间.blend",
+      "preview": "previews/views/a8-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17183,
+      "faces": 30992,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1594234,
+      "sha256": "99d77767a5a0ccb7db81dc333b4e095dc2c54b8dda735e1d17feee32de439340",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/08-梅丽莎/a8-3.glb",
+      "runtimeBytes": 1352044,
+      "runtimeSha256": "d223666999451e507b7b0fbe7f267c681e1bf9b99263fad74d3370359cd8a759"
+    },
+    {
+      "id": 8,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "丝端的筹码",
+      "alias": "梅丽莎",
+      "key": "a8-4",
+      "slug": "08-梅丽莎",
+      "file": "characters/08-梅丽莎/4-星辉-丝端的筹码.blend",
+      "preview": "previews/views/a8-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19249,
+      "faces": 34952,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1795464,
+      "sha256": "a598eab1eef519a123740bf407b8cbaa426a5e616453c7c4000f7d48b2db0b54",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/08-梅丽莎/a8-4.glb",
+      "runtimeBytes": 1540420,
+      "runtimeSha256": "ff87cfb312ba25b5a340efaa6a7b03afd3efef5a6d13a6fdd2ac014cc64d3030"
+    },
+    {
+      "id": 9,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "麦蛇伦",
+      "key": "a9-0",
+      "slug": "09-麦蛇伦",
+      "file": "characters/09-麦蛇伦/0-原皮.blend",
+      "preview": "previews/views/a9-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21662,
+      "faces": 39556,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1854770,
+      "sha256": "0220ad432c7e9ea3c6940536aaf32297501c0d90594934212bef7a071c4115a3",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/09-麦蛇伦/a9-0.glb",
+      "runtimeBytes": 1670900,
+      "runtimeSha256": "adb6fc357833aae175a9314c8539816072875a898d5c02e641c89fb58c7b2d1b"
+    },
+    {
+      "id": 9,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "赴宴",
+      "alias": "麦蛇伦",
+      "key": "a9-1",
+      "slug": "09-麦蛇伦",
+      "file": "characters/09-麦蛇伦/1-勇者-赴宴.blend",
+      "preview": "previews/views/a9-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15310,
+      "faces": 27988,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1420820,
+      "sha256": "08d3968aa962f0dec9864e60fe9934e32fca8ffac0d61e317e567f98e1d54f14",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/09-麦蛇伦/a9-1.glb",
+      "runtimeBytes": 1200248,
+      "runtimeSha256": "887c6260019cc5131f15f8bb6c02ac8dde61d1272feabca8b90905d2aa590179"
+    },
+    {
+      "id": 9,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "长桌沉梦",
+      "alias": "麦蛇伦",
+      "key": "a9-2",
+      "slug": "09-麦蛇伦",
+      "file": "characters/09-麦蛇伦/2-史诗-长桌沉梦.blend",
+      "preview": "previews/views/a9-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 20740,
+      "faces": 37900,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1788534,
+      "sha256": "7965a1815c2d04edae490d6ab97b7665383b7c6bdbc89a726b9968bd75c6991e",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/09-麦蛇伦/a9-2.glb",
+      "runtimeBytes": 1586408,
+      "runtimeSha256": "da6cd66622ae234930e11d79b038c9a7f8fd7eb56572828b674430068f17e6f2"
+    },
+    {
+      "id": 9,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "最后通牒",
+      "alias": "麦蛇伦",
+      "key": "a9-3",
+      "slug": "09-麦蛇伦",
+      "file": "characters/09-麦蛇伦/3-传说-最后通牒.blend",
+      "preview": "previews/views/a9-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18702,
+      "faces": 34864,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1682604,
+      "sha256": "64e3b0f9ac1b2d085bd6957b35749b9a4e6195d1a2c5ab9570e173d3c33dad62",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/09-麦蛇伦/a9-3.glb",
+      "runtimeBytes": 1470316,
+      "runtimeSha256": "f81ca4a6c9068b5292c02591da49ab00ecaba56515553b9726dc9e84c746fd95"
+    },
+    {
+      "id": 9,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "长夜未醒",
+      "alias": "麦蛇伦",
+      "key": "a9-4",
+      "slug": "09-麦蛇伦",
+      "file": "characters/09-麦蛇伦/4-星辉-长夜未醒.blend",
+      "preview": "previews/views/a9-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 22702,
+      "faces": 41756,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1938432,
+      "sha256": "d0e56bc6c22f15b3b0faa250529c23779ef65d027a0774cb5090007237f62d82",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/09-麦蛇伦/a9-4.glb",
+      "runtimeBytes": 1762232,
+      "runtimeSha256": "e5e6b553bb6cb0bc26c28e3665ed06f0dabef1c6c66232e273c4259492fa0ed3"
+    },
+    {
+      "id": 10,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "柳生变",
+      "key": "a10-0",
+      "slug": "10-柳生变",
+      "file": "characters/10-柳生变/0-原皮.blend",
+      "preview": "previews/views/a10-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13923,
+      "faces": 24964,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1315134,
+      "sha256": "ce3063518c32165ba044a430bf85b9bc85a0be3624b30dced4ed587c26134b5f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/10-柳生变/a10-0.glb",
+      "runtimeBytes": 1095476,
+      "runtimeSha256": "712e19955267ff29e8d20fa4c2cb76b16f8825e9bebd9d72aa1bad91a47b5d17"
+    },
+    {
+      "id": 10,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "缠手",
+      "alias": "柳生变",
+      "key": "a10-1",
+      "slug": "10-柳生变",
+      "file": "characters/10-柳生变/1-勇者-缠手.blend",
+      "preview": "previews/views/a10-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14165,
+      "faces": 25428,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1333799,
+      "sha256": "247b4ef904ab9928004d11366c12d7e203d9caab5b801ee608f8eb25ccf40fdb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/10-柳生变/a10-1.glb",
+      "runtimeBytes": 1114748,
+      "runtimeSha256": "72b1ca90f6f494665c0647ba87101e3e7fd7c6e5061e8d575d7a5a48b04fd77b"
+    },
+    {
+      "id": 10,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "神佑岛旧交",
+      "alias": "柳生变",
+      "key": "a10-2",
+      "slug": "10-柳生变",
+      "file": "characters/10-柳生变/2-史诗-神佑岛旧交.blend",
+      "preview": "previews/views/a10-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15569,
+      "faces": 28440,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1432727,
+      "sha256": "5af17b07368a76b818cc9e26ebf32bf02a745b0e882b90a6499c7a9a591f951d",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/10-柳生变/a10-2.glb",
+      "runtimeBytes": 1210296,
+      "runtimeSha256": "15c2ac901f8cdf44d9138892c40f9b3b595b8208bcf09bb8dd842c55bbe8a4f2"
+    },
+    {
+      "id": 10,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "一寸山河",
+      "alias": "柳生变",
+      "key": "a10-3",
+      "slug": "10-柳生变",
+      "file": "characters/10-柳生变/3-传说-一寸山河.blend",
+      "preview": "previews/views/a10-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16554,
+      "faces": 30264,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1539797,
+      "sha256": "0c2fb383eec35932e093e4f2e41d00a4b54eac90d7e43bebe997b480c90c3e94",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/10-柳生变/a10-3.glb",
+      "runtimeBytes": 1310736,
+      "runtimeSha256": "9257418bc85302424db664ceb1ec8759d2bed1390469899ab3d9247b7028e389"
+    },
+    {
+      "id": 10,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "岛上余晖",
+      "alias": "柳生变",
+      "key": "a10-4",
+      "slug": "10-柳生变",
+      "file": "characters/10-柳生变/4-星辉-岛上余晖.blend",
+      "preview": "previews/views/a10-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17088,
+      "faces": 31432,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1589090,
+      "sha256": "fb432e66039ecbc357328e35245cb02bc5b212c0166faa3d4f21b144c2d17e07",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/10-柳生变/a10-4.glb",
+      "runtimeBytes": 1377336,
+      "runtimeSha256": "54099b481d69e99011f0c90cfa501bb2fb929ca921056e1fcdfbde7c2780b914"
+    },
+    {
+      "id": 11,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "乌冬",
+      "key": "a11-0",
+      "slug": "11-乌冬",
+      "file": "characters/11-乌冬/0-原皮.blend",
+      "preview": "previews/views/a11-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16066,
+      "faces": 29184,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1493255,
+      "sha256": "841ecb4997e93a58ad297544c7940bcb89844d8d71d49fd754c8b38fc89f6539",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/11-乌冬/a11-0.glb",
+      "runtimeBytes": 1265016,
+      "runtimeSha256": "e6867df15a378c253f4fb3bea300e6c0319d7de0c33beb81b8157a9e3d25e459"
+    },
+    {
+      "id": 11,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "师兄喝茶",
+      "alias": "乌冬",
+      "key": "a11-1",
+      "slug": "11-乌冬",
+      "file": "characters/11-乌冬/1-勇者-师兄喝茶.blend",
+      "preview": "previews/views/a11-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14841,
+      "faces": 27092,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1402507,
+      "sha256": "5b128b251c6ccaa32e2745764ef33f8342655787f9101baec99e3f35db8685f8",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/11-乌冬/a11-1.glb",
+      "runtimeBytes": 1184608,
+      "runtimeSha256": "5db5eebb368b5a80f821d0bbc82d0d759c7670934c2db22d3cbcf645daf6bc32"
+    },
+    {
+      "id": 11,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "归队那天",
+      "alias": "乌冬",
+      "key": "a11-2",
+      "slug": "11-乌冬",
+      "file": "characters/11-乌冬/2-史诗-归队那天.blend",
+      "preview": "previews/views/a11-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15159,
+      "faces": 27552,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1429010,
+      "sha256": "9e783b0d11b1b5f4daa5bfbc7fa287751b4f0a0a88085eab6fa82e4043aa01eb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/11-乌冬/a11-2.glb",
+      "runtimeBytes": 1203876,
+      "runtimeSha256": "ed8a44e806e127b7f4392341348e2f6ae6bbb8e1f913bd7b09b6b17e10d5879c"
+    },
+    {
+      "id": 11,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "三人一心",
+      "alias": "乌冬",
+      "key": "a11-3",
+      "slug": "11-乌冬",
+      "file": "characters/11-乌冬/3-传说-三人一心.blend",
+      "preview": "previews/views/a11-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15100,
+      "faces": 27556,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1412925,
+      "sha256": "b6f7258f790c57df8f9c62984484162b43e4bed0e6f036c57b7f341281ba1467",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/11-乌冬/a11-3.glb",
+      "runtimeBytes": 1197736,
+      "runtimeSha256": "69094e1416dd3c926d806d2c535aa0c6f926a9816b0e01d62fb3fe4300beaa70"
+    },
+    {
+      "id": 11,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "留一杯给老师",
+      "alias": "乌冬",
+      "key": "a11-4",
+      "slug": "11-乌冬",
+      "file": "characters/11-乌冬/4-星辉-留一杯给老师.blend",
+      "preview": "previews/views/a11-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15096,
+      "faces": 27696,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1426768,
+      "sha256": "b6320f4cccdbae0b511d265efb14287765c1f9d1556fc619c7118049d2d14834",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/11-乌冬/a11-4.glb",
+      "runtimeBytes": 1224760,
+      "runtimeSha256": "29ce87c218734e41dfb021eeae68126b97db32e4d59ef92fcc006d61ea42a8ca"
+    },
+    {
+      "id": 12,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "卓热",
+      "key": "a12-0",
+      "slug": "12-卓热",
+      "file": "characters/12-卓热/0-原皮.blend",
+      "preview": "previews/views/a12-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12856,
+      "faces": 23056,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1240770,
+      "sha256": "d6e109d4edade08b34faaabb4433de0e0999e43e8491abcbd1bc45d27322e81c",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/12-卓热/a12-0.glb",
+      "runtimeBytes": 1037300,
+      "runtimeSha256": "8a720efa6a044344c07059c3e7c5c0b1942a456ce3af520312d2e31f45e02735"
+    },
+    {
+      "id": 12,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "没说出口的谢谢",
+      "alias": "卓热",
+      "key": "a12-1",
+      "slug": "12-卓热",
+      "file": "characters/12-卓热/1-勇者-没说出口的谢谢.blend",
+      "preview": "previews/views/a12-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13010,
+      "faces": 23452,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1255321,
+      "sha256": "556da351cee16672bc289325fa4143b6c12b7343178c400dc82486d97b71c343",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/12-卓热/a12-1.glb",
+      "runtimeBytes": 1052596,
+      "runtimeSha256": "1ba7b93df9b86e5a29b7e85f83c5d21a716776ef62f24e71fc383f492f86c016"
+    },
+    {
+      "id": 12,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "穿火而过",
+      "alias": "卓热",
+      "key": "a12-2",
+      "slug": "12-卓热",
+      "file": "characters/12-卓热/2-史诗-穿火而过.blend",
+      "preview": "previews/views/a12-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12721,
+      "faces": 22848,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1240484,
+      "sha256": "de1549b7efc89a5d750c32b49ff95ec0e6668e98011080d182daf1bdc93f6c52",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/12-卓热/a12-2.glb",
+      "runtimeBytes": 1031996,
+      "runtimeSha256": "24bb0203e09019f15d7e4e813e138fb01773f519531626e1a4dc4852140c7c43"
+    },
+    {
+      "id": 12,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "壁画燃起时",
+      "alias": "卓热",
+      "key": "a12-3",
+      "slug": "12-卓热",
+      "file": "characters/12-卓热/3-传说-壁画燃起时.blend",
+      "preview": "previews/views/a12-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14237,
+      "faces": 25656,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1372662,
+      "sha256": "affe05945e8a26fc056319925024dfad1e9cd44b14573dae05e2c1834d92bc99",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/12-卓热/a12-3.glb",
+      "runtimeBytes": 1149532,
+      "runtimeSha256": "024b47d965256cc7732920c1db4866631c2b6bba1af9bd952acbefc2232964f9"
+    },
+    {
+      "id": 12,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "一饭之约",
+      "alias": "卓热",
+      "key": "a12-4",
+      "slug": "12-卓热",
+      "file": "characters/12-卓热/4-星辉-一饭之约.blend",
+      "preview": "previews/views/a12-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13300,
+      "faces": 24060,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1305590,
+      "sha256": "5f34b88812add504d3473bb8d051156dbd6d34ee24ae860587d791f089fa347f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/12-卓热/a12-4.glb",
+      "runtimeBytes": 1091464,
+      "runtimeSha256": "016b12d4eb556ec53d4a8febdd6d33b6654190650c8c4818ca262a44c2226328"
+    },
+    {
+      "id": 13,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "辛烈",
+      "key": "a13-0",
+      "slug": "13-辛烈",
+      "file": "characters/13-辛烈/0-原皮.blend",
+      "preview": "previews/views/a13-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13384,
+      "faces": 23876,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1282035,
+      "sha256": "af460cd7f84297c8916fd14967769f4eaefa3c7dc7c078219c4a1d97e038e277",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/13-辛烈/a13-0.glb",
+      "runtimeBytes": 1065152,
+      "runtimeSha256": "f36b5f161f0b3d895f05f61567f9bd2bfdee069ea24a0fc45621889d25166c6e"
+    },
+    {
+      "id": 13,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "再等五分钟",
+      "alias": "辛烈",
+      "key": "a13-1",
+      "slug": "13-辛烈",
+      "file": "characters/13-辛烈/1-勇者-再等五分钟.blend",
+      "preview": "previews/views/a13-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12688,
+      "faces": 22700,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1228272,
+      "sha256": "2089ff184a86034767ee8df4f12548dc656e484255238693b6b1acec9681d28f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/13-辛烈/a13-1.glb",
+      "runtimeBytes": 1020300,
+      "runtimeSha256": "e16070883106560621f4863037814b6e0adeeea88abf67af00f11109af5de3e5"
+    },
+    {
+      "id": 13,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "请看证件",
+      "alias": "辛烈",
+      "key": "a13-2",
+      "slug": "13-辛烈",
+      "file": "characters/13-辛烈/2-史诗-请看证件.blend",
+      "preview": "previews/views/a13-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16973,
+      "faces": 30712,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1589022,
+      "sha256": "c5f6ab4cb4b2da1743d1e0f296f4d1101a0af87813d62691e4d151232675b799",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/13-辛烈/a13-2.glb",
+      "runtimeBytes": 1330208,
+      "runtimeSha256": "2c1ba9b471378936da4f33517978f2ed2e19853608daa680b0dad8cae40574a6"
+    },
+    {
+      "id": 13,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "醒雷",
+      "alias": "辛烈",
+      "key": "a13-3",
+      "slug": "13-辛烈",
+      "file": "characters/13-辛烈/3-传说-醒雷.blend",
+      "preview": "previews/views/a13-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16551,
+      "faces": 30072,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1542081,
+      "sha256": "296ea926907984fb4d7c7c0e86cb3c030a77394f622f5b4d9cf441c7ac10ce2f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/13-辛烈/a13-3.glb",
+      "runtimeBytes": 1293812,
+      "runtimeSha256": "12cbe78f9a7368a2abda38119c36dc92abbe4af4c8df58d39b73c63e85ee83bb"
+    },
+    {
+      "id": 13,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "临场接管",
+      "alias": "辛烈",
+      "key": "a13-4",
+      "slug": "13-辛烈",
+      "file": "characters/13-辛烈/4-星辉-临场接管.blend",
+      "preview": "previews/views/a13-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19072,
+      "faces": 35272,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1757328,
+      "sha256": "2fbfa275d9e3682fee012769acaabc87e508b40e9af89432fb22e70c97dc374a",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/13-辛烈/a13-4.glb",
+      "runtimeBytes": 1511140,
+      "runtimeSha256": "df9fb3a3816e33dd17cfb3648bdebda1460294932c6e65f289a1e3fa77e6d836"
+    },
+    {
+      "id": 14,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "花枝",
+      "key": "a14-0",
+      "slug": "14-花枝",
+      "file": "characters/14-花枝/0-原皮.blend",
+      "preview": "previews/views/a14-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15550,
+      "faces": 27996,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1466519,
+      "sha256": "1bc6b62c2780877cc62e5bd52ebf31cb8f311ca26f6147779b767cbecb901ca0",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/14-花枝/a14-0.glb",
+      "runtimeBytes": 1253416,
+      "runtimeSha256": "b19dd96aac71b8023ca53ccf3f1ea7f1e350c4e0743aa32cf7e531df008c291b"
+    },
+    {
+      "id": 14,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "今天我浇水",
+      "alias": "花枝",
+      "key": "a14-1",
+      "slug": "14-花枝",
+      "file": "characters/14-花枝/1-勇者-今天我浇水.blend",
+      "preview": "previews/views/a14-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14558,
+      "faces": 26140,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1385594,
+      "sha256": "2c7e70a1a725318c3488dd499703db304041c89c83c30947c30380b27ceb77a8",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/14-花枝/a14-1.glb",
+      "runtimeBytes": 1181108,
+      "runtimeSha256": "0a4c30a59218ca5232f96aedb56720af418576ba2726dbe106946c8144fce802"
+    },
+    {
+      "id": 14,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "不许靠近",
+      "alias": "花枝",
+      "key": "a14-2",
+      "slug": "14-花枝",
+      "file": "characters/14-花枝/2-史诗-不许靠近.blend",
+      "preview": "previews/views/a14-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16749,
+      "faces": 30332,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1571956,
+      "sha256": "b7c6954ff045d7d60bb6214c72a365316328473b5a99dc3f62f6de232a7b660b",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/14-花枝/a14-2.glb",
+      "runtimeBytes": 1345584,
+      "runtimeSha256": "97fcd9155864557a8a0ffa4b603075541f4fd5646bfedf000b20fbff7baf7383"
+    },
+    {
+      "id": 14,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "书签又开花",
+      "alias": "花枝",
+      "key": "a14-3",
+      "slug": "14-花枝",
+      "file": "characters/14-花枝/3-传说-书签又开花.blend",
+      "preview": "previews/views/a14-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16967,
+      "faces": 30504,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1602376,
+      "sha256": "529d10a5f13090d8233e41a6e3e76d04b6e3d52f36f387582fa5b2d4e4d58f6e",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/14-花枝/a14-3.glb",
+      "runtimeBytes": 1360568,
+      "runtimeSha256": "16a10376b238752fd926ac5dd82522147969ef5abd86ef95ed262b8ef4906f47"
+    },
+    {
+      "id": 14,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "枝枝收到了",
+      "alias": "花枝",
+      "key": "a14-4",
+      "slug": "14-花枝",
+      "file": "characters/14-花枝/4-星辉-枝枝收到了.blend",
+      "preview": "previews/views/a14-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17859,
+      "faces": 32368,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1661902,
+      "sha256": "8546c2f5280ef27ae14bb60089ae27b78452a81b74897e659ff538687141b403",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/14-花枝/a14-4.glb",
+      "runtimeBytes": 1428164,
+      "runtimeSha256": "d7fdbd8614d03356a0c9b48586d335365fa9dfb4e3325c14c0d95b351d49e39e"
+    },
+    {
+      "id": 15,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "青空羽鹤",
+      "key": "a15-0",
+      "slug": "15-青空羽鹤",
+      "file": "characters/15-青空羽鹤/0-原皮.blend",
+      "preview": "previews/views/a15-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18054,
+      "faces": 32256,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1652713,
+      "sha256": "c34ab5fe38105a3ee4855948eb5ab0ac63934df53d0133918a062b0d3a3460fe",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/15-青空羽鹤/a15-0.glb",
+      "runtimeBytes": 1433128,
+      "runtimeSha256": "cd67075b4856a6ab2f4f93242a7896ee44e0ca5af8fb3a4cd7791d8f554b9103"
+    },
+    {
+      "id": 15,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "晨课折扇",
+      "alias": "青空羽鹤",
+      "key": "a15-1",
+      "slug": "15-青空羽鹤",
+      "file": "characters/15-青空羽鹤/1-勇者-晨课折扇.blend",
+      "preview": "previews/views/a15-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18031,
+      "faces": 32152,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1629520,
+      "sha256": "9f73876a99cf2d7cb1287f5e751c1b4bc0f3ec0e73b55defeb0745cdb20bd7f9",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/15-青空羽鹤/a15-1.glb",
+      "runtimeBytes": 1412628,
+      "runtimeSha256": "2555083e2c77fcca19e4f65079f787956689620ee2e54b247cc9f0a086ab0fb3"
+    },
+    {
+      "id": 15,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "豪士城来客",
+      "alias": "青空羽鹤",
+      "key": "a15-2",
+      "slug": "15-青空羽鹤",
+      "file": "characters/15-青空羽鹤/2-史诗-豪士城来客.blend",
+      "preview": "previews/views/a15-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19196,
+      "faces": 34476,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1737639,
+      "sha256": "0d6f05c7eb640d0f1873c4a445c10ccfb77150dcc7145619377b6ef202d181f9",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/15-青空羽鹤/a15-2.glb",
+      "runtimeBytes": 1513720,
+      "runtimeSha256": "a9eee5408cab20a812297bb6f414681bbeeca4675c252a79158ac7208154474a"
+    },
+    {
+      "id": 15,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "千鹤回风",
+      "alias": "青空羽鹤",
+      "key": "a15-3",
+      "slug": "15-青空羽鹤",
+      "file": "characters/15-青空羽鹤/3-传说-千鹤回风.blend",
+      "preview": "previews/views/a15-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 21330,
+      "faces": 38016,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1945570,
+      "sha256": "697972913990c3270559256576f238353ad891bcbc891f1f3df82b1b6fc55bc8",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/15-青空羽鹤/a15-3.glb",
+      "runtimeBytes": 1671868,
+      "runtimeSha256": "3b907ff054399492ca24c1f970016437a1e1f86124f815ea685e29b640bfad91"
+    },
+    {
+      "id": 15,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "折扇问镖",
+      "alias": "青空羽鹤",
+      "key": "a15-4",
+      "slug": "15-青空羽鹤",
+      "file": "characters/15-青空羽鹤/4-星辉-折扇问镖.blend",
+      "preview": "previews/views/a15-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19508,
+      "faces": 35036,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1782675,
+      "sha256": "e632688f5c08eca8f3819baff0765b9e8072df8316a3f0e2462c9b78ca293c62",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/15-青空羽鹤/a15-4.glb",
+      "runtimeBytes": 1553680,
+      "runtimeSha256": "83d079039e7cce86785b805aea64e27e578d05450aa88c0aaadac92db0c5c3d1"
+    },
+    {
+      "id": 16,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "寒鸦",
+      "key": "a16-0",
+      "slug": "16-寒鸦",
+      "file": "characters/16-寒鸦/0-原皮.blend",
+      "preview": "previews/views/a16-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 11672,
+      "faces": 20944,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1125949,
+      "sha256": "c857654c772b09347ea31a853f64dfeb59d9420cbceabcb5c65dfd563ebcad6d",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/16-寒鸦/a16-0.glb",
+      "runtimeBytes": 942228,
+      "runtimeSha256": "83cb384dddbb5d94500c95bfcfaf04ad40a3fae4ce77c243eee0d5b79b5a9843"
+    },
+    {
+      "id": 16,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "末班车",
+      "alias": "寒鸦",
+      "key": "a16-1",
+      "slug": "16-寒鸦",
+      "file": "characters/16-寒鸦/1-勇者-末班车.blend",
+      "preview": "previews/views/a16-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 11912,
+      "faces": 21352,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1137263,
+      "sha256": "d42d252632dfc207f1de657a63180ed53a9c1434cdaa4428239ffcaab861d364",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/16-寒鸦/a16-1.glb",
+      "runtimeBytes": 956752,
+      "runtimeSha256": "c86bf2758c35b2bcf437823cc59839585a6f9a974ae43042150af9ea87f07e46"
+    },
+    {
+      "id": 16,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "封雪候车室",
+      "alias": "寒鸦",
+      "key": "a16-2",
+      "slug": "16-寒鸦",
+      "file": "characters/16-寒鸦/2-史诗-封雪候车室.blend",
+      "preview": "previews/views/a16-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13376,
+      "faces": 24504,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1276623,
+      "sha256": "7f981072aab1af15ebc8dfcabce2dd207061a807ac701129989e791ffc1d8a43",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/16-寒鸦/a16-2.glb",
+      "runtimeBytes": 1075160,
+      "runtimeSha256": "93edf54b249a00fbe4174ed9cf5fd8ec4402c193921b17b23e899dfa4ca4a44a"
+    },
+    {
+      "id": 16,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "冰翼无声",
+      "alias": "寒鸦",
+      "key": "a16-3",
+      "slug": "16-寒鸦",
+      "file": "characters/16-寒鸦/3-传说-冰翼无声.blend",
+      "preview": "previews/views/a16-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16301,
+      "faces": 29952,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1521730,
+      "sha256": "a9fe54fba38630fb45f200560cec898eb159e19fcfbc46b399160ebe7cd3fe74",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/16-寒鸦/a16-3.glb",
+      "runtimeBytes": 1301148,
+      "runtimeSha256": "00f7b3a35ef7c086e66b52fdd1d36044742842714f6a4d483e109ea1b882a9e9"
+    },
+    {
+      "id": 16,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "雪藏的羽毛",
+      "alias": "寒鸦",
+      "key": "a16-4",
+      "slug": "16-寒鸦",
+      "file": "characters/16-寒鸦/4-星辉-雪藏的羽毛.blend",
+      "preview": "previews/views/a16-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18895,
+      "faces": 35060,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1726912,
+      "sha256": "0bbd907f8d58dfa9fd7771e1355b3a820700f64008fcccfdd5511ce8d43dc60d",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/16-寒鸦/a16-4.glb",
+      "runtimeBytes": 1520192,
+      "runtimeSha256": "76698fbc15a0ea6947b12e772b9ff939d1bf0686fd3647164954d881b9718735"
+    },
+    {
+      "id": 17,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "铁块",
+      "key": "a17-0",
+      "slug": "17-铁块",
+      "file": "characters/17-铁块/0-原皮.blend",
+      "preview": "previews/views/a17-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15818,
+      "faces": 29092,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1447400,
+      "sha256": "1f7ee543f4a95665c3da016210a00de40dda4b55d935f0ddebc56810f12df3cf",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/17-铁块/a17-0.glb",
+      "runtimeBytes": 1228868,
+      "runtimeSha256": "ffc618c58f1495abe9a98a6a2fb15465c2eba7836815249f87658ddcd50c6387"
+    },
+    {
+      "id": 17,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "短休",
+      "alias": "铁块",
+      "key": "a17-1",
+      "slug": "17-铁块",
+      "file": "characters/17-铁块/1-勇者-短休.blend",
+      "preview": "previews/views/a17-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15452,
+      "faces": 28420,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1439845,
+      "sha256": "dd671754eca98ecd8b580d1885d09566eb32adb021493c4bebeafc3ae40a78ef",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/17-铁块/a17-1.glb",
+      "runtimeBytes": 1207484,
+      "runtimeSha256": "00d3c8b5aab2660b1f607926e0a22955f69820679833b05eb01ebc65f2f4274f"
+    },
+    {
+      "id": 17,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "贴身护卫",
+      "alias": "铁块",
+      "key": "a17-2",
+      "slug": "17-铁块",
+      "file": "characters/17-铁块/2-史诗-贴身护卫.blend",
+      "preview": "previews/views/a17-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15998,
+      "faces": 29344,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1461741,
+      "sha256": "c72c4036e424826e962a86a92d3cf56b42188b258c65b2ce41b4b9b788d48ea9",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/17-铁块/a17-2.glb",
+      "runtimeBytes": 1241676,
+      "runtimeSha256": "8e8afe49d957005c39dc6c160845bad2a8914ccae2328c27feff1d0fe4b2aa2e"
+    },
+    {
+      "id": 17,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "越狱前夜",
+      "alias": "铁块",
+      "key": "a17-3",
+      "slug": "17-铁块",
+      "file": "characters/17-铁块/3-传说-越狱前夜.blend",
+      "preview": "previews/views/a17-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16011,
+      "faces": 29336,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1487273,
+      "sha256": "9202cda2483c662b3cf8119a48258a846935422bcd417e0c145bcb759b607397",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/17-铁块/a17-3.glb",
+      "runtimeBytes": 1252964,
+      "runtimeSha256": "7e68661dc1096a81fe5a221126d7ab4af6f9c33c07a497f18a9c357d9a732fe1"
+    },
+    {
+      "id": 17,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "破锁之躯",
+      "alias": "铁块",
+      "key": "a17-4",
+      "slug": "17-铁块",
+      "file": "characters/17-铁块/4-星辉-破锁之躯.blend",
+      "preview": "previews/views/a17-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18163,
+      "faces": 32784,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1684719,
+      "sha256": "aa3db534a0a66927b9d9340373104cff01f1bf13cc28fddc4f247a599e9318b1",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/17-铁块/a17-4.glb",
+      "runtimeBytes": 1429264,
+      "runtimeSha256": "fd495a5f7ab4eb7defd730dbb3dedd6144a16df6555251916f3911fbe93a8851"
+    },
+    {
+      "id": 18,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "能咪",
+      "key": "a18-0",
+      "slug": "18-能咪",
+      "file": "characters/18-能咪/0-原皮.blend",
+      "preview": "previews/views/a18-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13845,
+      "faces": 24732,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1333522,
+      "sha256": "2a16df2a34bb10f40ddd2e9c4ed463558bbebdf6aee3237fa2d552666d9c17f0",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/18-能咪/a18-0.glb",
+      "runtimeBytes": 1124492,
+      "runtimeSha256": "e8c33bcc87922066e4bdd82610ef927c12e9eb6bf8b24c215203080f0620cd7c"
+    },
+    {
+      "id": 18,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "叶背脚印",
+      "alias": "能咪",
+      "key": "a18-1",
+      "slug": "18-能咪",
+      "file": "characters/18-能咪/1-勇者-叶背脚印.blend",
+      "preview": "previews/views/a18-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12652,
+      "faces": 22464,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1220274,
+      "sha256": "4e3c89dae27680442d7335ced20398e6037195ab969d1d9e1851f5f9ba050a05",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/18-能咪/a18-1.glb",
+      "runtimeBytes": 1029032,
+      "runtimeSha256": "abbeaeb8eee129f0877e93c4742e4ea0e9a42c345ccb23468b62212aa677eeec"
+    },
+    {
+      "id": 18,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "一滴露水的线索",
+      "alias": "能咪",
+      "key": "a18-2",
+      "slug": "18-能咪",
+      "file": "characters/18-能咪/2-史诗-一滴露水的线索.blend",
+      "preview": "previews/views/a18-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13368,
+      "faces": 23916,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1295491,
+      "sha256": "ae390e7b93847773e6fcdea6c2b982cf54f6841f52aea2797ef13c532e20da55",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/18-能咪/a18-2.glb",
+      "runtimeBytes": 1090744,
+      "runtimeSha256": "233aae187495413aa04eb40d2568bcf5e5f6ab38e7377d00bf6290c5b0eac244"
+    },
+    {
+      "id": 18,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "露珠里的世界",
+      "alias": "能咪",
+      "key": "a18-3",
+      "slug": "18-能咪",
+      "file": "characters/18-能咪/3-传说-露珠里的世界.blend",
+      "preview": "previews/views/a18-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15986,
+      "faces": 29176,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1498216,
+      "sha256": "815a474c24efad712697f2a3d3c386e79ae2c329b273d0791f430207d034e4de",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/18-能咪/a18-3.glb",
+      "runtimeBytes": 1289364,
+      "runtimeSha256": "d833c3e0f1b38ace5a64eba9be5622b71610594fbf9a0d6e4e7e8104791f4512"
+    },
+    {
+      "id": 18,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "露中星河",
+      "alias": "能咪",
+      "key": "a18-4",
+      "slug": "18-能咪",
+      "file": "characters/18-能咪/4-星辉-露中星河.blend",
+      "preview": "previews/views/a18-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16319,
+      "faces": 29508,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1539759,
+      "sha256": "d28fded31ced2859ee8adfec8d0f386fe7d5cdbaced401fa57b5b88b2f04c370",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/18-能咪/a18-4.glb",
+      "runtimeBytes": 1313968,
+      "runtimeSha256": "0ba76df0813d3c0754e952b38de22fef193a27389372c438156c36aa5a0512c8"
+    },
+    {
+      "id": 19,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "游侠",
+      "key": "a19-0",
+      "slug": "19-游侠",
+      "file": "characters/19-游侠/0-原皮.blend",
+      "preview": "previews/views/a19-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17199,
+      "faces": 31552,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1581247,
+      "sha256": "36d6a88592cc496c49bfac809a870f4e13108982a0653536ca57962a1b1fa8b0",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/19-游侠/a19-0.glb",
+      "runtimeBytes": 1344144,
+      "runtimeSha256": "32d5b45f81d5f783de368ee3b0aa2a10558589e2def01467b2eb40f741ac147d"
+    },
+    {
+      "id": 19,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "放学路口",
+      "alias": "游侠",
+      "key": "a19-1",
+      "slug": "19-游侠",
+      "file": "characters/19-游侠/1-勇者-放学路口.blend",
+      "preview": "previews/views/a19-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13605,
+      "faces": 24288,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1313575,
+      "sha256": "eaa86e2a4ff011f3fda4545ffae69b6a7abd105f0e7274104495696848e44bfb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/19-游侠/a19-1.glb",
+      "runtimeBytes": 1091724,
+      "runtimeSha256": "a66450f767c5e7caea54caf581d6e5b8295ca8bdeaf0b93ccbd9d657c22f92a0"
+    },
+    {
+      "id": 19,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "雨中一步",
+      "alias": "游侠",
+      "key": "a19-2",
+      "slug": "19-游侠",
+      "file": "characters/19-游侠/2-史诗-雨中一步.blend",
+      "preview": "previews/views/a19-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17133,
+      "faces": 31416,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1578648,
+      "sha256": "9ddba84a3ff4ca182a10b7d00dfe9001ac1b20ce5ea2adb7aa521256e12ea78d",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/19-游侠/a19-2.glb",
+      "runtimeBytes": 1340348,
+      "runtimeSha256": "2fb25ce68ce38cb552e2877ac0ef1df424bd1c5fd9d301c233d6ad3ffff60a17"
+    },
+    {
+      "id": 19,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "追捕线的另一边",
+      "alias": "游侠",
+      "key": "a19-3",
+      "slug": "19-游侠",
+      "file": "characters/19-游侠/3-传说-追捕线的另一边.blend",
+      "preview": "previews/views/a19-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18986,
+      "faces": 34972,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1730940,
+      "sha256": "e07bd87c2b42fa298c21be1764b3d3c41b876d009b22ab11d18f1b6535335302",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/19-游侠/a19-3.glb",
+      "runtimeBytes": 1498548,
+      "runtimeSha256": "c6709cb2f040f901b4bcc92c8f0fb3ad58c8c724d2d06a03c7cb51056b5993b9"
+    },
+    {
+      "id": 19,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "猎人的盲点",
+      "alias": "游侠",
+      "key": "a19-4",
+      "slug": "19-游侠",
+      "file": "characters/19-游侠/4-星辉-猎人的盲点.blend",
+      "preview": "previews/views/a19-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18572,
+      "faces": 33992,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1711717,
+      "sha256": "082a07aee5bccfbd1278a53036cb76a73ad776398cb154db8a1460e871857eec",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/19-游侠/a19-4.glb",
+      "runtimeBytes": 1467448,
+      "runtimeSha256": "46f98a8009ad828c2e45ee1dc44b7352fd7e31d0b81756eb9679158ff7c5258d"
+    },
+    {
+      "id": 20,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "白尼",
+      "key": "a20-0",
+      "slug": "20-白尼",
+      "file": "characters/20-白尼/0-原皮.blend",
+      "preview": "previews/views/a20-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12704,
+      "faces": 22664,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1221422,
+      "sha256": "f9d3ac5d3a08895936a5dc6cb8a7d8bc49d843d8920da7944bdc7b40638d108b",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/20-白尼/a20-0.glb",
+      "runtimeBytes": 1018600,
+      "runtimeSha256": "c8eaa05e46d400c6e86b3255d17bb0ab2cacfe212d45de846d8946b4971b06b8"
+    },
+    {
+      "id": 20,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "收据留底",
+      "alias": "白尼",
+      "key": "a20-1",
+      "slug": "20-白尼",
+      "file": "characters/20-白尼/1-勇者-收据留底.blend",
+      "preview": "previews/views/a20-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12306,
+      "faces": 21864,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1190627,
+      "sha256": "3ed6fa1b3d6df48fb897be306f5626f3beb91746b6bd1c5c9add5f6041e168fc",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/20-白尼/a20-1.glb",
+      "runtimeBytes": 991496,
+      "runtimeSha256": "6578caaa05d55773a05ea25f4a8cee5cdd9377ec4f41968c8148ca851d46812b"
+    },
+    {
+      "id": 20,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "盒中的火",
+      "alias": "白尼",
+      "key": "a20-2",
+      "slug": "20-白尼",
+      "file": "characters/20-白尼/2-史诗-盒中的火.blend",
+      "preview": "previews/views/a20-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12798,
+      "faces": 22848,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1232519,
+      "sha256": "c9549115089d80400e5a997f05b5ecf4cb1469dec38188ced340074137f83277",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/20-白尼/a20-2.glb",
+      "runtimeBytes": 1027232,
+      "runtimeSha256": "2f70655d02b8891e463d510784657199c861a0ec2afea3f92ae61f96bb3e0efe"
+    },
+    {
+      "id": 20,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "生命的价码",
+      "alias": "白尼",
+      "key": "a20-3",
+      "slug": "20-白尼",
+      "file": "characters/20-白尼/3-传说-生命的价码.blend",
+      "preview": "previews/views/a20-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 20173,
+      "faces": 37404,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1801955,
+      "sha256": "497eebed1a21e782664d90998e08327d444fd60c8fa93b49d017ad2a8f4d23ff",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/20-白尼/a20-3.glb",
+      "runtimeBytes": 1562352,
+      "runtimeSha256": "2f9680330cc88d3011ebd9e0e4ae9967ee60c2fac02477412786fc1d8aabde90"
+    },
+    {
+      "id": 20,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "火种标价人",
+      "alias": "白尼",
+      "key": "a20-4",
+      "slug": "20-白尼",
+      "file": "characters/20-白尼/4-星辉-火种标价人.blend",
+      "preview": "previews/views/a20-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19129,
+      "faces": 35528,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1751130,
+      "sha256": "df4a47a2b0cbee3532047dbe91ace46160af53d5c52e45046750be314c576f0d",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/20-白尼/a20-4.glb",
+      "runtimeBytes": 1514044,
+      "runtimeSha256": "e7a35b768dda8cdc0baa7a293f201282a757fda7c1dae0bc3406f500bbe7d26c"
+    },
+    {
+      "id": 21,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "灵响",
+      "key": "a21-0",
+      "slug": "21-灵响",
+      "file": "characters/21-灵响/0-原皮.blend",
+      "preview": "previews/views/a21-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14697,
+      "faces": 26456,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1400878,
+      "sha256": "4c445bafaa88ba79dc27ca5b1645047671dab2c486a19345a05e0c7c19737ea3",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/21-灵响/a21-0.glb",
+      "runtimeBytes": 1179024,
+      "runtimeSha256": "d1c0a2beab44d0b3a17f605486bf16b368231c1a4d4fbcb9e6286a25961f8e10"
+    },
+    {
+      "id": 21,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "前台小把戏",
+      "alias": "灵响",
+      "key": "a21-1",
+      "slug": "21-灵响",
+      "file": "characters/21-灵响/1-勇者-前台小把戏.blend",
+      "preview": "previews/views/a21-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14507,
+      "faces": 26112,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1394837,
+      "sha256": "fcedf4ea559a03ac62dccc7626d9efa5b229f4d62376fe4da5e2b9e05dcf14eb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/21-灵响/a21-1.glb",
+      "runtimeBytes": 1164896,
+      "runtimeSha256": "3078e46d25b41c121040476a77f486144378fa4d9f96a29ca00232ad2113f5fd"
+    },
+    {
+      "id": 21,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "客满请换房",
+      "alias": "灵响",
+      "key": "a21-2",
+      "slug": "21-灵响",
+      "file": "characters/21-灵响/2-史诗-客满请换房.blend",
+      "preview": "previews/views/a21-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14910,
+      "faces": 26496,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1417226,
+      "sha256": "e7a8a8bc121b0aba8eec622b7776e988b50eb8b27d76f42b46a3eb182f837c66",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/21-灵响/a21-2.glb",
+      "runtimeBytes": 1184980,
+      "runtimeSha256": "35aa9c7946182b9f857d4c2a4d62ee89db5d27dd610cd2cd17cd4efbac5e3842"
+    },
+    {
+      "id": 21,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "万门同钥",
+      "alias": "灵响",
+      "key": "a21-3",
+      "slug": "21-灵响",
+      "file": "characters/21-灵响/3-传说-万门同钥.blend",
+      "preview": "previews/views/a21-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17143,
+      "faces": 31620,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1580867,
+      "sha256": "6e2b613ffc84d6c1c98f57fa472d056a304493e09089ed547d77a70441661e73",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/21-灵响/a21-3.glb",
+      "runtimeBytes": 1369220,
+      "runtimeSha256": "b9112bc6cc77f79050883dc047d01040f59c4828ef45346ff3373be2e9bdfcd9"
+    },
+    {
+      "id": 21,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "钥匙落在哪",
+      "alias": "灵响",
+      "key": "a21-4",
+      "slug": "21-灵响",
+      "file": "characters/21-灵响/4-星辉-钥匙落在哪.blend",
+      "preview": "previews/views/a21-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15736,
+      "faces": 28348,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1485332,
+      "sha256": "e7e7a954ec15d0c68501c8b92b1073efed444f1c26e378035d0a337b4c6397af",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/21-灵响/a21-4.glb",
+      "runtimeBytes": 1257864,
+      "runtimeSha256": "0b5190946e4eb01abdad5e4bfc25be054a684e2c1f9bd56f39b4f45d6b7d2eca"
+    },
+    {
+      "id": 22,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "夜雾重",
+      "key": "a22-0",
+      "slug": "22-夜雾重",
+      "file": "characters/22-夜雾重/0-原皮.blend",
+      "preview": "previews/views/a22-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18026,
+      "faces": 33316,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1629788,
+      "sha256": "6f4de4ffc5e2ece2de77f58f468475be8d9bc4c76f688a99961268c46e7f4039",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/22-夜雾重/a22-0.glb",
+      "runtimeBytes": 1395848,
+      "runtimeSha256": "89a85a7f2c856a4aca02dbd3a615b4301b943814e2b3955834a3c37aa7dba8c0"
+    },
+    {
+      "id": 22,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "静茶",
+      "alias": "夜雾重",
+      "key": "a22-1",
+      "slug": "22-夜雾重",
+      "file": "characters/22-夜雾重/1-勇者-静茶.blend",
+      "preview": "previews/views/a22-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18120,
+      "faces": 33192,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1616263,
+      "sha256": "9ddcf466cafdb7dae2236b3210de88b95a4e62f50c131fa7ce3ac1f1419cede3",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/22-夜雾重/a22-1.glb",
+      "runtimeBytes": 1389792,
+      "runtimeSha256": "a0393e9e18455930348d48adcd6f36fb08c01be1aa00b51abb0b2edc3980c113"
+    },
+    {
+      "id": 22,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "家纹之下",
+      "alias": "夜雾重",
+      "key": "a22-2",
+      "slug": "22-夜雾重",
+      "file": "characters/22-夜雾重/2-史诗-家纹之下.blend",
+      "preview": "previews/views/a22-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18212,
+      "faces": 33624,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1637946,
+      "sha256": "cae6de8636956e75567751ef35f78e772723e34bf983ce96b36b52f89c59405f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/22-夜雾重/a22-2.glb",
+      "runtimeBytes": 1395100,
+      "runtimeSha256": "eb946b9ad50adccf0bee22a3a90b67c9fa99ea01a09b8f5102e6467abc923d95"
+    },
+    {
+      "id": 22,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "天从阁迎客",
+      "alias": "夜雾重",
+      "key": "a22-3",
+      "slug": "22-夜雾重",
+      "file": "characters/22-夜雾重/3-传说-天从阁迎客.blend",
+      "preview": "previews/views/a22-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 18867,
+      "faces": 34968,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1706781,
+      "sha256": "de25b4acc97f6ed03329c98da4c94b772f34b3051424bf7e484b11b56276bb0f",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/22-夜雾重/a22-3.glb",
+      "runtimeBytes": 1480584,
+      "runtimeSha256": "b6d4c3a57bbf5dc14828d28b5a24891b1b71743eddba097b2385a0350a7e59ec"
+    },
+    {
+      "id": 22,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "门后还有一人",
+      "alias": "夜雾重",
+      "key": "a22-4",
+      "slug": "22-夜雾重",
+      "file": "characters/22-夜雾重/4-星辉-门后还有一人.blend",
+      "preview": "previews/views/a22-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 19147,
+      "faces": 35536,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1726310,
+      "sha256": "166f6b93a7e4907ec01f026455e14f3a04ccdd33169860749a93deb5df43f2db",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/22-夜雾重/a22-4.glb",
+      "runtimeBytes": 1495156,
+      "runtimeSha256": "fe0b587a6c9a0beaf3efda9c54749e3993e3f45c3f417733a02ca65b27b9dad0"
+    },
+    {
+      "id": 23,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "薄荷",
+      "key": "a23-0",
+      "slug": "23-薄荷",
+      "file": "characters/23-薄荷/0-原皮.blend",
+      "preview": "previews/views/a23-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14008,
+      "faces": 25240,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1325571,
+      "sha256": "676e095e84723c17b1dd56a34dc429cedf2c29e512da7112839b9097f562d78c",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/23-薄荷/a23-0.glb",
+      "runtimeBytes": 1129756,
+      "runtimeSha256": "eade8e026eb145db3eda1f524534e711a3cdfe1197479ab41cba195a156f447f"
+    },
+    {
+      "id": 23,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "放学对表",
+      "alias": "薄荷",
+      "key": "a23-1",
+      "slug": "23-薄荷",
+      "file": "characters/23-薄荷/1-勇者-放学对表.blend",
+      "preview": "previews/views/a23-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13866,
+      "faces": 25128,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1319925,
+      "sha256": "bbc9c51028ebbb78ae6a3bf2e87824261a19a2338887595cf7bbf84a9169539a",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/23-薄荷/a23-1.glb",
+      "runtimeBytes": 1125244,
+      "runtimeSha256": "af980292b8ff6b5a26c6d6edba8ebbaaa5a21efd419af54133bd9d6604204d7a"
+    },
+    {
+      "id": 23,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "修表铺学徒",
+      "alias": "薄荷",
+      "key": "a23-2",
+      "slug": "23-薄荷",
+      "file": "characters/23-薄荷/2-史诗-修表铺学徒.blend",
+      "preview": "previews/views/a23-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 14040,
+      "faces": 25476,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1338848,
+      "sha256": "e5b550b5a677c0e6b0cc2aaf220362e52ab805facb2ba9b19a0adc2bcb7ce483",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/23-薄荷/a23-2.glb",
+      "runtimeBytes": 1136688,
+      "runtimeSha256": "181b976796409514e87750d31cbcf769373cb4a04770326b1d3a98b10964e28c"
+    },
+    {
+      "id": 23,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "先走的秒针",
+      "alias": "薄荷",
+      "key": "a23-3",
+      "slug": "23-薄荷",
+      "file": "characters/23-薄荷/3-传说-先走的秒针.blend",
+      "preview": "previews/views/a23-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16763,
+      "faces": 31168,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1563589,
+      "sha256": "d02ff10d858b6c1d253d7f309d7e2c8190d39dfe6912f27b89da15e29f0850d6",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/23-薄荷/a23-3.glb",
+      "runtimeBytes": 1361708,
+      "runtimeSha256": "fce79027315450fc519612813d70b40f3d45e1eb050fa494113d6f428dc7a3e9"
+    },
+    {
+      "id": 23,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "快过这一秒",
+      "alias": "薄荷",
+      "key": "a23-4",
+      "slug": "23-薄荷",
+      "file": "characters/23-薄荷/4-星辉-快过这一秒.blend",
+      "preview": "previews/views/a23-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 17256,
+      "faces": 31740,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1603482,
+      "sha256": "dac0bf45f1681c5794ae48fbdffabab2f8f03560a6a36d2af261688d83b6c53e",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/23-薄荷/a23-4.glb",
+      "runtimeBytes": 1381748,
+      "runtimeSha256": "00e621e3a928e049d8f2567941bb9dbe16e13a2b59ceab04568ece4ef9518115"
+    },
+    {
+      "id": 24,
+      "tier": 0,
+      "grade": "原皮",
+      "skin": "原皮",
+      "alias": "零",
+      "key": "a24-0",
+      "slug": "24-零",
+      "file": "characters/24-零/0-原皮.blend",
+      "preview": "previews/views/a24-0.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 12537,
+      "faces": 22676,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1180498,
+      "sha256": "33a567f80f837b2f973f63bb5ca5e105fbeedd5146d72a63e93091598b1bbe81",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/24-零/a24-0.glb",
+      "runtimeBytes": 1004248,
+      "runtimeSha256": "3671f89ce70a5778be0afce803bac6437f5543040de85d56ea36179db0ca4276"
+    },
+    {
+      "id": 24,
+      "tier": 1,
+      "grade": "勇者",
+      "skin": "单程票",
+      "alias": "零",
+      "key": "a24-1",
+      "slug": "24-零",
+      "file": "characters/24-零/1-勇者-单程票.blend",
+      "preview": "previews/views/a24-1.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 13135,
+      "faces": 23752,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1237710,
+      "sha256": "c3c9e4aacad1a23d9a1fba66d7f46f1e21413f7729ab1937f830f537441ad4bb",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/24-零/a24-1.glb",
+      "runtimeBytes": 1049912,
+      "runtimeSha256": "ceaad7e50b1924e2636bd5a15dcf9b85d886c036bc9d6e3b1f068e553683da02"
+    },
+    {
+      "id": 24,
+      "tier": 2,
+      "grade": "史诗",
+      "skin": "人潮彼端",
+      "alias": "零",
+      "key": "a24-2",
+      "slug": "24-零",
+      "file": "characters/24-零/2-史诗-人潮彼端.blend",
+      "preview": "previews/views/a24-2.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 15334,
+      "faces": 28136,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1410977,
+      "sha256": "1e9f985ce258f47bc51e9ad0838d8f67f58b045264bf1bf3732386a0468e6fd6",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/24-零/a24-2.glb",
+      "runtimeBytes": 1207540,
+      "runtimeSha256": "7c67e73d49fc31125605f4e2746fe051098bc0582f8e79e255968a28bef57e56"
+    },
+    {
+      "id": 24,
+      "tier": 3,
+      "grade": "传说",
+      "skin": "有人记得的黄昏",
+      "alias": "零",
+      "key": "a24-3",
+      "slug": "24-零",
+      "file": "characters/24-零/3-传说-有人记得的黄昏.blend",
+      "preview": "previews/views/a24-3.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16981,
+      "faces": 31408,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1551906,
+      "sha256": "5233037ce7fff86d59551423665e6b43b31cd608825ce2ab990cb397ef1c5ab7",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/24-零/a24-3.glb",
+      "runtimeBytes": 1344160,
+      "runtimeSha256": "8a1275d444d9113ec986f350818389040c7dd7e8faa6c9d71460b155160d74f7"
+    },
+    {
+      "id": 24,
+      "tier": 4,
+      "grade": "星辉",
+      "skin": "记住我的名字",
+      "alias": "零",
+      "key": "a24-4",
+      "slug": "24-零",
+      "file": "characters/24-零/4-星辉-记住我的名字.blend",
+      "preview": "previews/views/a24-4.webp",
+      "structure": "shell",
+      "meshes": 1,
+      "vertices": 16161,
+      "faces": 29808,
+      "uv": 1,
+      "materials": 1,
+      "packed": 1,
+      "shapes": [],
+      "bytes": 1489847,
+      "sha256": "363b22a36c334e0962e81e437b55a2bcef27508cbca82c5241cafd343a145a47",
+      "bones": 15,
+      "actions": {
+        "attack": [
+          0,
+          18
+        ],
+        "evade": [
+          0,
+          12
+        ],
+        "idle": [
+          0,
+          48
+        ],
+        "run": [
+          0,
+          16
+        ],
+        "skill1": [
+          0,
+          18
+        ],
+        "skill2": [
+          0,
+          18
+        ],
+        "skill3": [
+          0,
+          18
+        ]
+      },
+      "runtime": "characters/24-零/a24-4.glb",
+      "runtimeBytes": 1285816,
+      "runtimeSha256": "ea36210e7ee3d19638d1d3e5eccc005caf8d560dc47bf67194106ab45919ebce"
+    }
+  ]
+}

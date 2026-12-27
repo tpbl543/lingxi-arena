@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>灵犀宇宙 · 角色模型</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;scroll-padding-top:82px}body{margin:0;background:#111625;color:#f4f5fa;font:16px/1.6 system-ui,"Microsoft Yahei",sans-serif}main{max-width:1360px;padding:36px 4vw 80px;margin:auto}
+h1,h2,h3,p{margin:0}a{color:#bcd6fb;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,input:focus-visible+label{outline:3px solid #ffda97;outline-offset:3px}
+header{display:flex;align-items:end;gap:20px;justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(28px,3vw,44px);letter-spacing:.04em;font-weight:620}header p{color:#93bdff;font-weight:600;letter-spacing:.1em;font-size:13px}header div:last-child{display:flex;gap:20px;flex-wrap:wrap}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:18px 0}nav a{border-radius:8px;padding:5px 12px;background:#20283d;color:#d6ddec;font-size:14px}
+nav a:hover,.blend:hover{background:#374566;text-decoration:none}aside{font-size:14px;color:#aebbd2;margin:0 0 14px}
+.bar{position:sticky;top:0;background:#111625f7;padding:10px 0;display:flex;align-items:center;gap:4px;border-bottom:1px solid #343c52;z-index:3;flex-wrap:wrap}
+input{position:absolute;opacity:0;width:1px;height:1px}label{cursor:pointer;display:inline-block;color:#bfcbe1;font-size:15px;line-height:34px;padding:0 18px;border-radius:18px}input:checked+label{background:#c5deff;color:#101b30;font-weight:bold}.bar span{margin-left:auto;color:#9daac6;font-size:13px}
+section{margin:26px 0 52px}h2{display:flex;align-items:center;gap:14px;font-size:24px;letter-spacing:.04em;margin:0 0 12px}h2 a{margin-left:auto;font-size:18px;padding:0 8px}small{font-size:13px;font-weight:400;color:#adbbd3}
+.group{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}article{border:1px solid #303a51;border-radius:15px;background:#1c2436;overflow:hidden;--t:#c7d3ea}.t1{--t:#97e1d1}.t2{--t:#b4caff}.t3{--t:#f9bc90}.t4{--t:#f7dc8f}
+.frame{display:block;aspect-ratio:7/8;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#e8e7eb,#a5acc1)}img{display:block;width:300%;height:auto;max-width:none}
+main:has(#side:checked) img{transform:translateX(-33.333333%)}main:has(#rear:checked) img{transform:translateX(-66.666667%)}
+.intro{padding:13px}.grade,.blend{display:flex;justify-content:space-between;align-items:center;gap:5px}.grade{font-size:13px;color:var(--t)}.grade a{font-size:12px;color:#c2cce1}h3{font-size:17px;font-weight:600;margin:3px 0 12px;line-height:1.4}.blend{padding:6px 11px;background:#28344b;color:white;border-radius:7px;font-size:14px}.blend span{font-size:12px;color:#c6d2e6}
+@media(max-width:1000px){.group{grid-template-columns:repeat(3,minmax(0,1fr))}.bar span{display:none}}@media(max-width:690px){main{padding-top:20px}.group{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.intro{padding:9px}.grade{flex-wrap:wrap}h3{font-size:15px}nav{flex-wrap:nowrap;overflow:auto;white-space:nowrap}header div:last-child{font-size:14px;gap:12px}.blend{padding:6px}.blend span{font-size:11px}}
+</style></head><body><main id="start">
+<header><div><p>灵犀宇宙　/　25 位角色　·　125 套外观</p><h1>角色模型图册</h1></div>
+<div><a href="previews/夏萝可-动态对照.html">夏萝可动态对照 ↗</a><a href="previews/夏萝可-五套立绘与正面.png">对照立绘 ↗</a><a href="source/arena-fixed-3d.zip">源工程 ↓</a></div></header>
+<nav aria-label="跳至角色"><a href="#c5">夏萝可</a><a href="#c0">夏一跳</a><a href="#c1">唐不甩</a><a href="#c2">骆泽</a><a href="#c3">夏娃</a><a href="#c4">夏天</a><a href="#c6">马赫</a><a href="#c7">柯格勃</a><a href="#c8">梅丽莎</a><a href="#c9">麦蛇伦</a><a href="#c10">柳生变</a><a href="#c11">乌冬</a><a href="#c12">卓热</a><a href="#c13">辛烈</a><a href="#c14">花枝</a><a href="#c15">青空羽鹤</a><a href="#c16">寒鸦</a><a href="#c17">铁块</a><a href="#c18">能咪</a><a href="#c19">游侠</a><a href="#c20">白尼</a><a href="#c21">灵响</a><a href="#c22">夜雾重</a><a href="#c23">薄荷</a><a href="#c24">零</a></nav>
+<aside>每套工程含 7 段动作。夏萝可的 5 套可分件编辑，其余 120 套使用单体网格和 15 根骨骼，侧转时局部贴图可能拉伸。图册展示初版网格和 Blender 静帧。运行 npm run models:preview 后可打开<a href="http://127.0.0.1:5182/?model=a5-4">本机动作预览</a>。</aside>
+<div role="radiogroup" aria-label="全部角色的观察方向" class="bar"><input type="radio" name="view" id="front" checked><label for="front">正面</label><input type="radio" name="view" id="side"><label for="side">侧前方</label><input type="radio" name="view" id="rear"><label for="rear">背面</label><span>点人物看三视图　·　点 .blend 取工程</span></div>
+<section id="c5"><h2>夏萝可<small>分件模型 · 下颌可调</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a5-0.webp" aria-label="夏萝可 · 原皮 三角度大图"><img width="1008" height="384" loading="eager" alt="夏萝可 · 原皮" src="previews/views/a5-0.webp"></a>
+<div class="intro"><div class="grade">原皮 <a href="previews/a5-0.png">Blender 渲染 ↗</a></div>
+<h3>原皮</h3><a class="blend" href="characters/05-夏萝可/0-原皮.blend"><b>↓ .blend</b><span>5.5 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a5-1.webp" aria-label="夏萝可 · 小猫密约 三角度大图"><img width="1008" height="384" loading="eager" alt="夏萝可 · 小猫密约" src="previews/views/a5-1.webp"></a>
+<div class="intro"><div class="grade">勇者 <a href="previews/a5-1.png">Blender 渲染 ↗</a></div>
+<h3>小猫密约</h3><a class="blend" href="characters/05-夏萝可/1-勇者-小猫密约.blend"><b>↓ .blend</b><span>5.6 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a5-2.webp" aria-label="夏萝可 · 伞下巡游 三角度大图"><img width="1008" height="384" loading="eager" alt="夏萝可 · 伞下巡游" src="previews/views/a5-2.webp"></a>
+<div class="intro"><div class="grade">史诗 <a href="previews/a5-2.png">Blender 渲染 ↗</a></div>
+<h3>伞下巡游</h3><a class="blend" href="characters/05-夏萝可/2-史诗-伞下巡游.blend"><b>↓ .blend</b><span>6.6 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a5-3.webp" aria-label="夏萝可 · 给枝枝的书签 三角度大图"><img width="1008" height="384" loading="eager" alt="夏萝可 · 给枝枝的书签" src="previews/views/a5-3.webp"></a>
+<div class="intro"><div class="grade">传说 <a href="previews/a5-3.png">Blender 渲染 ↗</a></div>
+<h3>给枝枝的书签</h3><a class="blend" href="characters/05-夏萝可/3-传说-给枝枝的书签.blend"><b>↓ .blend</b><span>7.1 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a5-4.webp" aria-label="夏萝可 · 寄给枝枝 三角度大图"><img width="1008" height="384" loading="eager" alt="夏萝可 · 寄给枝枝" src="previews/views/a5-4.webp"></a>
+<div class="intro"><div class="grade">星辉 <a href="previews/a5-4.png">Blender 渲染 ↗</a></div>
+<h3>寄给枝枝</h3><a class="blend" href="characters/05-夏萝可/4-星辉-寄给枝枝.blend"><b>↓ .blend</b><span>10.4 MB</span></a></div></article></div></section><section id="c0"><h2>夏一跳<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a0-0.webp" aria-label="夏一跳 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏一跳 · 原皮" src="previews/views/a0-0.webp"></a>
+<div class="intro"><div class="grade">原皮 <a href="previews/a0-0.png">Blender 渲染 ↗</a></div>
+<h3>原皮</h3><a class="blend" href="characters/00-夏一跳/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a0-1.webp" aria-label="夏一跳 · 签收之前 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏一跳 · 签收之前" src="previews/views/a0-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>签收之前</h3><a class="blend" href="characters/00-夏一跳/1-勇者-签收之前.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a0-2.webp" aria-label="夏一跳 · 夜班第一单 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏一跳 · 夜班第一单" src="previews/views/a0-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>夜班第一单</h3><a class="blend" href="characters/00-夏一跳/2-史诗-夜班第一单.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a0-3.webp" aria-label="夏一跳 · 迟到的第七封信 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏一跳 · 迟到的第七封信" src="previews/views/a0-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>迟到的第七封信</h3><a class="blend" href="characters/00-夏一跳/3-传说-迟到的第七封信.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a0-4.webp" aria-label="夏一跳 · 此件退回 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏一跳 · 此件退回" src="previews/views/a0-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>此件退回</h3><a class="blend" href="characters/00-夏一跳/4-星辉-此件退回.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article></div></section><section id="c1"><h2>唐不甩<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a1-0.webp" aria-label="唐不甩 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="唐不甩 · 原皮" src="previews/views/a1-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/01-唐不甩/0-原皮.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a1-1.webp" aria-label="唐不甩 · 最后一片 三角度大图"><img width="1008" height="384" loading="lazy" alt="唐不甩 · 最后一片" src="previews/views/a1-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>最后一片</h3><a class="blend" href="characters/01-唐不甩/1-勇者-最后一片.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a1-2.webp" aria-label="唐不甩 · 崖边预告函 三角度大图"><img width="1008" height="384" loading="lazy" alt="唐不甩 · 崖边预告函" src="previews/views/a1-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>崖边预告函</h3><a class="blend" href="characters/01-唐不甩/2-史诗-崖边预告函.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a1-3.webp" aria-label="唐不甩 · 来者不拒 三角度大图"><img width="1008" height="384" loading="lazy" alt="唐不甩 · 来者不拒" src="previews/views/a1-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>来者不拒</h3><a class="blend" href="characters/01-唐不甩/3-传说-来者不拒.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a1-4.webp" aria-label="唐不甩 · 坠落前一秒 三角度大图"><img width="1008" height="384" loading="lazy" alt="唐不甩 · 坠落前一秒" src="previews/views/a1-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>坠落前一秒</h3><a class="blend" href="characters/01-唐不甩/4-星辉-坠落前一秒.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c2"><h2>骆泽<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a2-0.webp" aria-label="骆泽 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="骆泽 · 原皮" src="previews/views/a2-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/02-骆泽/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a2-1.webp" aria-label="骆泽 · 迟到生 三角度大图"><img width="1008" height="384" loading="lazy" alt="骆泽 · 迟到生" src="previews/views/a2-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>迟到生</h3><a class="blend" href="characters/02-骆泽/1-勇者-迟到生.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a2-2.webp" aria-label="骆泽 · 第一次生火 三角度大图"><img width="1008" height="384" loading="lazy" alt="骆泽 · 第一次生火" src="previews/views/a2-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>第一次生火</h3><a class="blend" href="characters/02-骆泽/2-史诗-第一次生火.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a2-3.webp" aria-label="骆泽 · 镜中谢幕 三角度大图"><img width="1008" height="384" loading="lazy" alt="骆泽 · 镜中谢幕" src="previews/views/a2-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>镜中谢幕</h3><a class="blend" href="characters/02-骆泽/3-传说-镜中谢幕.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a2-4.webp" aria-label="骆泽 · 镜里一簇火 三角度大图"><img width="1008" height="384" loading="lazy" alt="骆泽 · 镜里一簇火" src="previews/views/a2-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>镜里一簇火</h3><a class="blend" href="characters/02-骆泽/4-星辉-镜里一簇火.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c3"><h2>夏娃<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a3-0.webp" aria-label="夏娃 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏娃 · 原皮" src="previews/views/a3-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/03-夏娃/0-原皮.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a3-1.webp" aria-label="夏娃 · 窗边来信 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏娃 · 窗边来信" src="previews/views/a3-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>窗边来信</h3><a class="blend" href="characters/03-夏娃/1-勇者-窗边来信.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a3-2.webp" aria-label="夏娃 · 水潭边的指令 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏娃 · 水潭边的指令" src="previews/views/a3-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>水潭边的指令</h3><a class="blend" href="characters/03-夏娃/2-史诗-水潭边的指令.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a3-3.webp" aria-label="夏娃 · 静止指令 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏娃 · 静止指令" src="previews/views/a3-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>静止指令</h3><a class="blend" href="characters/03-夏娃/3-传说-静止指令.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a3-4.webp" aria-label="夏娃 · 银鱼导航 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏娃 · 银鱼导航" src="previews/views/a3-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>银鱼导航</h3><a class="blend" href="characters/03-夏娃/4-星辉-银鱼导航.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article></div></section><section id="c4"><h2>夏天<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a4-0.webp" aria-label="夏天 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏天 · 原皮" src="previews/views/a4-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/04-夏天/0-原皮.blend"><b>↓ .blend</b><span>0.9 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a4-1.webp" aria-label="夏天 · 晨跑归来 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏天 · 晨跑归来" src="previews/views/a4-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>晨跑归来</h3><a class="blend" href="characters/04-夏天/1-勇者-晨跑归来.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a4-2.webp" aria-label="夏天 · 林间试射 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏天 · 林间试射" src="previews/views/a4-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>林间试射</h3><a class="blend" href="characters/04-夏天/2-史诗-林间试射.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a4-3.webp" aria-label="夏天 · 护送至天亮 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏天 · 护送至天亮" src="previews/views/a4-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>护送至天亮</h3><a class="blend" href="characters/04-夏天/3-传说-护送至天亮.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a4-4.webp" aria-label="夏天 · 昼行护送 三角度大图"><img width="1008" height="384" loading="lazy" alt="夏天 · 昼行护送" src="previews/views/a4-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>昼行护送</h3><a class="blend" href="characters/04-夏天/4-星辉-昼行护送.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c6"><h2>马赫<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a6-0.webp" aria-label="马赫 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="马赫 · 原皮" src="previews/views/a6-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/06-马赫/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a6-1.webp" aria-label="马赫 · 屋顶晨练 三角度大图"><img width="1008" height="384" loading="lazy" alt="马赫 · 屋顶晨练" src="previews/views/a6-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>屋顶晨练</h3><a class="blend" href="characters/06-马赫/1-勇者-屋顶晨练.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a6-2.webp" aria-label="马赫 · 双重追缉 三角度大图"><img width="1008" height="384" loading="lazy" alt="马赫 · 双重追缉" src="previews/views/a6-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>双重追缉</h3><a class="blend" href="characters/06-马赫/2-史诗-双重追缉.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a6-3.webp" aria-label="马赫 · 无人追上 三角度大图"><img width="1008" height="384" loading="lazy" alt="马赫 · 无人追上" src="previews/views/a6-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>无人追上</h3><a class="blend" href="characters/06-马赫/3-传说-无人追上.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a6-4.webp" aria-label="马赫 · 追光盲区 三角度大图"><img width="1008" height="384" loading="lazy" alt="马赫 · 追光盲区" src="previews/views/a6-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>追光盲区</h3><a class="blend" href="characters/06-马赫/4-星辉-追光盲区.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article></div></section><section id="c7"><h2>柯格勃<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a7-0.webp" aria-label="柯格勃 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="柯格勃 · 原皮" src="previews/views/a7-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/07-柯格勃/0-原皮.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a7-1.webp" aria-label="柯格勃 · 搬运班 三角度大图"><img width="1008" height="384" loading="lazy" alt="柯格勃 · 搬运班" src="previews/views/a7-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>搬运班</h3><a class="blend" href="characters/07-柯格勃/1-勇者-搬运班.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a7-2.webp" aria-label="柯格勃 · 五星外勤 三角度大图"><img width="1008" height="384" loading="lazy" alt="柯格勃 · 五星外勤" src="previews/views/a7-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>五星外勤</h3><a class="blend" href="characters/07-柯格勃/2-史诗-五星外勤.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a7-3.webp" aria-label="柯格勃 · 整墙出手 三角度大图"><img width="1008" height="384" loading="lazy" alt="柯格勃 · 整墙出手" src="previews/views/a7-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>整墙出手</h3><a class="blend" href="characters/07-柯格勃/3-传说-整墙出手.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a7-4.webp" aria-label="柯格勃 · 百米之上 三角度大图"><img width="1008" height="384" loading="lazy" alt="柯格勃 · 百米之上" src="previews/views/a7-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>百米之上</h3><a class="blend" href="characters/07-柯格勃/4-星辉-百米之上.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article></div></section><section id="c8"><h2>梅丽莎<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a8-0.webp" aria-label="梅丽莎 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="梅丽莎 · 原皮" src="previews/views/a8-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/08-梅丽莎/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a8-1.webp" aria-label="梅丽莎 · 量体裁衣 三角度大图"><img width="1008" height="384" loading="lazy" alt="梅丽莎 · 量体裁衣" src="previews/views/a8-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>量体裁衣</h3><a class="blend" href="characters/08-梅丽莎/1-勇者-量体裁衣.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a8-2.webp" aria-label="梅丽莎 · 诱饵与暗线 三角度大图"><img width="1008" height="384" loading="lazy" alt="梅丽莎 · 诱饵与暗线" src="previews/views/a8-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>诱饵与暗线</h3><a class="blend" href="characters/08-梅丽莎/2-史诗-诱饵与暗线.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a8-3.webp" aria-label="梅丽莎 · 一线之间 三角度大图"><img width="1008" height="384" loading="lazy" alt="梅丽莎 · 一线之间" src="previews/views/a8-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>一线之间</h3><a class="blend" href="characters/08-梅丽莎/3-传说-一线之间.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a8-4.webp" aria-label="梅丽莎 · 丝端的筹码 三角度大图"><img width="1008" height="384" loading="lazy" alt="梅丽莎 · 丝端的筹码" src="previews/views/a8-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>丝端的筹码</h3><a class="blend" href="characters/08-梅丽莎/4-星辉-丝端的筹码.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c9"><h2>麦蛇伦<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a9-0.webp" aria-label="麦蛇伦 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="麦蛇伦 · 原皮" src="previews/views/a9-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/09-麦蛇伦/0-原皮.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a9-1.webp" aria-label="麦蛇伦 · 赴宴 三角度大图"><img width="1008" height="384" loading="lazy" alt="麦蛇伦 · 赴宴" src="previews/views/a9-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>赴宴</h3><a class="blend" href="characters/09-麦蛇伦/1-勇者-赴宴.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a9-2.webp" aria-label="麦蛇伦 · 长桌沉梦 三角度大图"><img width="1008" height="384" loading="lazy" alt="麦蛇伦 · 长桌沉梦" src="previews/views/a9-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>长桌沉梦</h3><a class="blend" href="characters/09-麦蛇伦/2-史诗-长桌沉梦.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a9-3.webp" aria-label="麦蛇伦 · 最后通牒 三角度大图"><img width="1008" height="384" loading="lazy" alt="麦蛇伦 · 最后通牒" src="previews/views/a9-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>最后通牒</h3><a class="blend" href="characters/09-麦蛇伦/3-传说-最后通牒.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a9-4.webp" aria-label="麦蛇伦 · 长夜未醒 三角度大图"><img width="1008" height="384" loading="lazy" alt="麦蛇伦 · 长夜未醒" src="previews/views/a9-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>长夜未醒</h3><a class="blend" href="characters/09-麦蛇伦/4-星辉-长夜未醒.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article></div></section><section id="c10"><h2>柳生变<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a10-0.webp" aria-label="柳生变 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="柳生变 · 原皮" src="previews/views/a10-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/10-柳生变/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a10-1.webp" aria-label="柳生变 · 缠手 三角度大图"><img width="1008" height="384" loading="lazy" alt="柳生变 · 缠手" src="previews/views/a10-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>缠手</h3><a class="blend" href="characters/10-柳生变/1-勇者-缠手.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a10-2.webp" aria-label="柳生变 · 神佑岛旧交 三角度大图"><img width="1008" height="384" loading="lazy" alt="柳生变 · 神佑岛旧交" src="previews/views/a10-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>神佑岛旧交</h3><a class="blend" href="characters/10-柳生变/2-史诗-神佑岛旧交.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a10-3.webp" aria-label="柳生变 · 一寸山河 三角度大图"><img width="1008" height="384" loading="lazy" alt="柳生变 · 一寸山河" src="previews/views/a10-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>一寸山河</h3><a class="blend" href="characters/10-柳生变/3-传说-一寸山河.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a10-4.webp" aria-label="柳生变 · 岛上余晖 三角度大图"><img width="1008" height="384" loading="lazy" alt="柳生变 · 岛上余晖" src="previews/views/a10-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>岛上余晖</h3><a class="blend" href="characters/10-柳生变/4-星辉-岛上余晖.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article></div></section><section id="c11"><h2>乌冬<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a11-0.webp" aria-label="乌冬 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="乌冬 · 原皮" src="previews/views/a11-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/11-乌冬/0-原皮.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a11-1.webp" aria-label="乌冬 · 师兄喝茶 三角度大图"><img width="1008" height="384" loading="lazy" alt="乌冬 · 师兄喝茶" src="previews/views/a11-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>师兄喝茶</h3><a class="blend" href="characters/11-乌冬/1-勇者-师兄喝茶.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a11-2.webp" aria-label="乌冬 · 归队那天 三角度大图"><img width="1008" height="384" loading="lazy" alt="乌冬 · 归队那天" src="previews/views/a11-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>归队那天</h3><a class="blend" href="characters/11-乌冬/2-史诗-归队那天.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a11-3.webp" aria-label="乌冬 · 三人一心 三角度大图"><img width="1008" height="384" loading="lazy" alt="乌冬 · 三人一心" src="previews/views/a11-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>三人一心</h3><a class="blend" href="characters/11-乌冬/3-传说-三人一心.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a11-4.webp" aria-label="乌冬 · 留一杯给老师 三角度大图"><img width="1008" height="384" loading="lazy" alt="乌冬 · 留一杯给老师" src="previews/views/a11-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>留一杯给老师</h3><a class="blend" href="characters/11-乌冬/4-星辉-留一杯给老师.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article></div></section><section id="c12"><h2>卓热<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a12-0.webp" aria-label="卓热 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="卓热 · 原皮" src="previews/views/a12-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/12-卓热/0-原皮.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a12-1.webp" aria-label="卓热 · 没说出口的谢谢 三角度大图"><img width="1008" height="384" loading="lazy" alt="卓热 · 没说出口的谢谢" src="previews/views/a12-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>没说出口的谢谢</h3><a class="blend" href="characters/12-卓热/1-勇者-没说出口的谢谢.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a12-2.webp" aria-label="卓热 · 穿火而过 三角度大图"><img width="1008" height="384" loading="lazy" alt="卓热 · 穿火而过" src="previews/views/a12-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>穿火而过</h3><a class="blend" href="characters/12-卓热/2-史诗-穿火而过.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a12-3.webp" aria-label="卓热 · 壁画燃起时 三角度大图"><img width="1008" height="384" loading="lazy" alt="卓热 · 壁画燃起时" src="previews/views/a12-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>壁画燃起时</h3><a class="blend" href="characters/12-卓热/3-传说-壁画燃起时.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a12-4.webp" aria-label="卓热 · 一饭之约 三角度大图"><img width="1008" height="384" loading="lazy" alt="卓热 · 一饭之约" src="previews/views/a12-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>一饭之约</h3><a class="blend" href="characters/12-卓热/4-星辉-一饭之约.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article></div></section><section id="c13"><h2>辛烈<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a13-0.webp" aria-label="辛烈 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="辛烈 · 原皮" src="previews/views/a13-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/13-辛烈/0-原皮.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a13-1.webp" aria-label="辛烈 · 再等五分钟 三角度大图"><img width="1008" height="384" loading="lazy" alt="辛烈 · 再等五分钟" src="previews/views/a13-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>再等五分钟</h3><a class="blend" href="characters/13-辛烈/1-勇者-再等五分钟.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a13-2.webp" aria-label="辛烈 · 请看证件 三角度大图"><img width="1008" height="384" loading="lazy" alt="辛烈 · 请看证件" src="previews/views/a13-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>请看证件</h3><a class="blend" href="characters/13-辛烈/2-史诗-请看证件.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a13-3.webp" aria-label="辛烈 · 醒雷 三角度大图"><img width="1008" height="384" loading="lazy" alt="辛烈 · 醒雷" src="previews/views/a13-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>醒雷</h3><a class="blend" href="characters/13-辛烈/3-传说-醒雷.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a13-4.webp" aria-label="辛烈 · 临场接管 三角度大图"><img width="1008" height="384" loading="lazy" alt="辛烈 · 临场接管" src="previews/views/a13-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>临场接管</h3><a class="blend" href="characters/13-辛烈/4-星辉-临场接管.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c14"><h2>花枝<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a14-0.webp" aria-label="花枝 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="花枝 · 原皮" src="previews/views/a14-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/14-花枝/0-原皮.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a14-1.webp" aria-label="花枝 · 今天我浇水 三角度大图"><img width="1008" height="384" loading="lazy" alt="花枝 · 今天我浇水" src="previews/views/a14-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>今天我浇水</h3><a class="blend" href="characters/14-花枝/1-勇者-今天我浇水.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a14-2.webp" aria-label="花枝 · 不许靠近 三角度大图"><img width="1008" height="384" loading="lazy" alt="花枝 · 不许靠近" src="previews/views/a14-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>不许靠近</h3><a class="blend" href="characters/14-花枝/2-史诗-不许靠近.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a14-3.webp" aria-label="花枝 · 书签又开花 三角度大图"><img width="1008" height="384" loading="lazy" alt="花枝 · 书签又开花" src="previews/views/a14-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>书签又开花</h3><a class="blend" href="characters/14-花枝/3-传说-书签又开花.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a14-4.webp" aria-label="花枝 · 枝枝收到了 三角度大图"><img width="1008" height="384" loading="lazy" alt="花枝 · 枝枝收到了" src="previews/views/a14-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>枝枝收到了</h3><a class="blend" href="characters/14-花枝/4-星辉-枝枝收到了.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c15"><h2>青空羽鹤<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a15-0.webp" aria-label="青空羽鹤 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="青空羽鹤 · 原皮" src="previews/views/a15-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/15-青空羽鹤/0-原皮.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a15-1.webp" aria-label="青空羽鹤 · 晨课折扇 三角度大图"><img width="1008" height="384" loading="lazy" alt="青空羽鹤 · 晨课折扇" src="previews/views/a15-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>晨课折扇</h3><a class="blend" href="characters/15-青空羽鹤/1-勇者-晨课折扇.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a15-2.webp" aria-label="青空羽鹤 · 豪士城来客 三角度大图"><img width="1008" height="384" loading="lazy" alt="青空羽鹤 · 豪士城来客" src="previews/views/a15-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>豪士城来客</h3><a class="blend" href="characters/15-青空羽鹤/2-史诗-豪士城来客.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a15-3.webp" aria-label="青空羽鹤 · 千鹤回风 三角度大图"><img width="1008" height="384" loading="lazy" alt="青空羽鹤 · 千鹤回风" src="previews/views/a15-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>千鹤回风</h3><a class="blend" href="characters/15-青空羽鹤/3-传说-千鹤回风.blend"><b>↓ .blend</b><span>1.6 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a15-4.webp" aria-label="青空羽鹤 · 折扇问镖 三角度大图"><img width="1008" height="384" loading="lazy" alt="青空羽鹤 · 折扇问镖" src="previews/views/a15-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>折扇问镖</h3><a class="blend" href="characters/15-青空羽鹤/4-星辉-折扇问镖.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c16"><h2>寒鸦<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a16-0.webp" aria-label="寒鸦 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="寒鸦 · 原皮" src="previews/views/a16-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/16-寒鸦/0-原皮.blend"><b>↓ .blend</b><span>0.9 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a16-1.webp" aria-label="寒鸦 · 末班车 三角度大图"><img width="1008" height="384" loading="lazy" alt="寒鸦 · 末班车" src="previews/views/a16-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>末班车</h3><a class="blend" href="characters/16-寒鸦/1-勇者-末班车.blend"><b>↓ .blend</b><span>0.9 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a16-2.webp" aria-label="寒鸦 · 封雪候车室 三角度大图"><img width="1008" height="384" loading="lazy" alt="寒鸦 · 封雪候车室" src="previews/views/a16-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>封雪候车室</h3><a class="blend" href="characters/16-寒鸦/2-史诗-封雪候车室.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a16-3.webp" aria-label="寒鸦 · 冰翼无声 三角度大图"><img width="1008" height="384" loading="lazy" alt="寒鸦 · 冰翼无声" src="previews/views/a16-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>冰翼无声</h3><a class="blend" href="characters/16-寒鸦/3-传说-冰翼无声.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a16-4.webp" aria-label="寒鸦 · 雪藏的羽毛 三角度大图"><img width="1008" height="384" loading="lazy" alt="寒鸦 · 雪藏的羽毛" src="previews/views/a16-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>雪藏的羽毛</h3><a class="blend" href="characters/16-寒鸦/4-星辉-雪藏的羽毛.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c17"><h2>铁块<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a17-0.webp" aria-label="铁块 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="铁块 · 原皮" src="previews/views/a17-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/17-铁块/0-原皮.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a17-1.webp" aria-label="铁块 · 短休 三角度大图"><img width="1008" height="384" loading="lazy" alt="铁块 · 短休" src="previews/views/a17-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>短休</h3><a class="blend" href="characters/17-铁块/1-勇者-短休.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a17-2.webp" aria-label="铁块 · 贴身护卫 三角度大图"><img width="1008" height="384" loading="lazy" alt="铁块 · 贴身护卫" src="previews/views/a17-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>贴身护卫</h3><a class="blend" href="characters/17-铁块/2-史诗-贴身护卫.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a17-3.webp" aria-label="铁块 · 越狱前夜 三角度大图"><img width="1008" height="384" loading="lazy" alt="铁块 · 越狱前夜" src="previews/views/a17-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>越狱前夜</h3><a class="blend" href="characters/17-铁块/3-传说-越狱前夜.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a17-4.webp" aria-label="铁块 · 破锁之躯 三角度大图"><img width="1008" height="384" loading="lazy" alt="铁块 · 破锁之躯" src="previews/views/a17-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>破锁之躯</h3><a class="blend" href="characters/17-铁块/4-星辉-破锁之躯.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c18"><h2>能咪<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a18-0.webp" aria-label="能咪 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="能咪 · 原皮" src="previews/views/a18-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/18-能咪/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a18-1.webp" aria-label="能咪 · 叶背脚印 三角度大图"><img width="1008" height="384" loading="lazy" alt="能咪 · 叶背脚印" src="previews/views/a18-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>叶背脚印</h3><a class="blend" href="characters/18-能咪/1-勇者-叶背脚印.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a18-2.webp" aria-label="能咪 · 一滴露水的线索 三角度大图"><img width="1008" height="384" loading="lazy" alt="能咪 · 一滴露水的线索" src="previews/views/a18-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>一滴露水的线索</h3><a class="blend" href="characters/18-能咪/2-史诗-一滴露水的线索.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a18-3.webp" aria-label="能咪 · 露珠里的世界 三角度大图"><img width="1008" height="384" loading="lazy" alt="能咪 · 露珠里的世界" src="previews/views/a18-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>露珠里的世界</h3><a class="blend" href="characters/18-能咪/3-传说-露珠里的世界.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a18-4.webp" aria-label="能咪 · 露中星河 三角度大图"><img width="1008" height="384" loading="lazy" alt="能咪 · 露中星河" src="previews/views/a18-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>露中星河</h3><a class="blend" href="characters/18-能咪/4-星辉-露中星河.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article></div></section><section id="c19"><h2>游侠<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a19-0.webp" aria-label="游侠 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="游侠 · 原皮" src="previews/views/a19-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/19-游侠/0-原皮.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a19-1.webp" aria-label="游侠 · 放学路口 三角度大图"><img width="1008" height="384" loading="lazy" alt="游侠 · 放学路口" src="previews/views/a19-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>放学路口</h3><a class="blend" href="characters/19-游侠/1-勇者-放学路口.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a19-2.webp" aria-label="游侠 · 雨中一步 三角度大图"><img width="1008" height="384" loading="lazy" alt="游侠 · 雨中一步" src="previews/views/a19-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>雨中一步</h3><a class="blend" href="characters/19-游侠/2-史诗-雨中一步.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a19-3.webp" aria-label="游侠 · 追捕线的另一边 三角度大图"><img width="1008" height="384" loading="lazy" alt="游侠 · 追捕线的另一边" src="previews/views/a19-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>追捕线的另一边</h3><a class="blend" href="characters/19-游侠/3-传说-追捕线的另一边.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a19-4.webp" aria-label="游侠 · 猎人的盲点 三角度大图"><img width="1008" height="384" loading="lazy" alt="游侠 · 猎人的盲点" src="previews/views/a19-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>猎人的盲点</h3><a class="blend" href="characters/19-游侠/4-星辉-猎人的盲点.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c20"><h2>白尼<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a20-0.webp" aria-label="白尼 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="白尼 · 原皮" src="previews/views/a20-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/20-白尼/0-原皮.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a20-1.webp" aria-label="白尼 · 收据留底 三角度大图"><img width="1008" height="384" loading="lazy" alt="白尼 · 收据留底" src="previews/views/a20-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>收据留底</h3><a class="blend" href="characters/20-白尼/1-勇者-收据留底.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a20-2.webp" aria-label="白尼 · 盒中的火 三角度大图"><img width="1008" height="384" loading="lazy" alt="白尼 · 盒中的火" src="previews/views/a20-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>盒中的火</h3><a class="blend" href="characters/20-白尼/2-史诗-盒中的火.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a20-3.webp" aria-label="白尼 · 生命的价码 三角度大图"><img width="1008" height="384" loading="lazy" alt="白尼 · 生命的价码" src="previews/views/a20-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>生命的价码</h3><a class="blend" href="characters/20-白尼/3-传说-生命的价码.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a20-4.webp" aria-label="白尼 · 火种标价人 三角度大图"><img width="1008" height="384" loading="lazy" alt="白尼 · 火种标价人" src="previews/views/a20-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>火种标价人</h3><a class="blend" href="characters/20-白尼/4-星辉-火种标价人.blend"><b>↓ .blend</b><span>1.5 MB</span></a></div></article></div></section><section id="c21"><h2>灵响<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a21-0.webp" aria-label="灵响 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="灵响 · 原皮" src="previews/views/a21-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/21-灵响/0-原皮.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a21-1.webp" aria-label="灵响 · 前台小把戏 三角度大图"><img width="1008" height="384" loading="lazy" alt="灵响 · 前台小把戏" src="previews/views/a21-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>前台小把戏</h3><a class="blend" href="characters/21-灵响/1-勇者-前台小把戏.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a21-2.webp" aria-label="灵响 · 客满请换房 三角度大图"><img width="1008" height="384" loading="lazy" alt="灵响 · 客满请换房" src="previews/views/a21-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>客满请换房</h3><a class="blend" href="characters/21-灵响/2-史诗-客满请换房.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a21-3.webp" aria-label="灵响 · 万门同钥 三角度大图"><img width="1008" height="384" loading="lazy" alt="灵响 · 万门同钥" src="previews/views/a21-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>万门同钥</h3><a class="blend" href="characters/21-灵响/3-传说-万门同钥.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a21-4.webp" aria-label="灵响 · 钥匙落在哪 三角度大图"><img width="1008" height="384" loading="lazy" alt="灵响 · 钥匙落在哪" src="previews/views/a21-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>钥匙落在哪</h3><a class="blend" href="characters/21-灵响/4-星辉-钥匙落在哪.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article></div></section><section id="c22"><h2>夜雾重<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a22-0.webp" aria-label="夜雾重 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="夜雾重 · 原皮" src="previews/views/a22-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/22-夜雾重/0-原皮.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a22-1.webp" aria-label="夜雾重 · 静茶 三角度大图"><img width="1008" height="384" loading="lazy" alt="夜雾重 · 静茶" src="previews/views/a22-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>静茶</h3><a class="blend" href="characters/22-夜雾重/1-勇者-静茶.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a22-2.webp" aria-label="夜雾重 · 家纹之下 三角度大图"><img width="1008" height="384" loading="lazy" alt="夜雾重 · 家纹之下" src="previews/views/a22-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>家纹之下</h3><a class="blend" href="characters/22-夜雾重/2-史诗-家纹之下.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a22-3.webp" aria-label="夜雾重 · 天从阁迎客 三角度大图"><img width="1008" height="384" loading="lazy" alt="夜雾重 · 天从阁迎客" src="previews/views/a22-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>天从阁迎客</h3><a class="blend" href="characters/22-夜雾重/3-传说-天从阁迎客.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a22-4.webp" aria-label="夜雾重 · 门后还有一人 三角度大图"><img width="1008" height="384" loading="lazy" alt="夜雾重 · 门后还有一人" src="previews/views/a22-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>门后还有一人</h3><a class="blend" href="characters/22-夜雾重/4-星辉-门后还有一人.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c23"><h2>薄荷<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a23-0.webp" aria-label="薄荷 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="薄荷 · 原皮" src="previews/views/a23-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/23-薄荷/0-原皮.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a23-1.webp" aria-label="薄荷 · 放学对表 三角度大图"><img width="1008" height="384" loading="lazy" alt="薄荷 · 放学对表" src="previews/views/a23-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>放学对表</h3><a class="blend" href="characters/23-薄荷/1-勇者-放学对表.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a23-2.webp" aria-label="薄荷 · 修表铺学徒 三角度大图"><img width="1008" height="384" loading="lazy" alt="薄荷 · 修表铺学徒" src="previews/views/a23-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>修表铺学徒</h3><a class="blend" href="characters/23-薄荷/2-史诗-修表铺学徒.blend"><b>↓ .blend</b><span>1.1 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a23-3.webp" aria-label="薄荷 · 先走的秒针 三角度大图"><img width="1008" height="384" loading="lazy" alt="薄荷 · 先走的秒针" src="previews/views/a23-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>先走的秒针</h3><a class="blend" href="characters/23-薄荷/3-传说-先走的秒针.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a23-4.webp" aria-label="薄荷 · 快过这一秒 三角度大图"><img width="1008" height="384" loading="lazy" alt="薄荷 · 快过这一秒" src="previews/views/a23-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>快过这一秒</h3><a class="blend" href="characters/23-薄荷/4-星辉-快过这一秒.blend"><b>↓ .blend</b><span>1.4 MB</span></a></div></article></div></section><section id="c24"><h2>零<small>单体网格</small><a href="#start" aria-label="返回角色列表">↑</a></h2><div class="group"><article class="t0"><a class="frame" href="previews/views/a24-0.webp" aria-label="零 · 原皮 三角度大图"><img width="1008" height="384" loading="lazy" alt="零 · 原皮" src="previews/views/a24-0.webp"></a>
+<div class="intro"><div class="grade">原皮 </div>
+<h3>原皮</h3><a class="blend" href="characters/24-零/0-原皮.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t1"><a class="frame" href="previews/views/a24-1.webp" aria-label="零 · 单程票 三角度大图"><img width="1008" height="384" loading="lazy" alt="零 · 单程票" src="previews/views/a24-1.webp"></a>
+<div class="intro"><div class="grade">勇者 </div>
+<h3>单程票</h3><a class="blend" href="characters/24-零/1-勇者-单程票.blend"><b>↓ .blend</b><span>1.0 MB</span></a></div></article><article class="t2"><a class="frame" href="previews/views/a24-2.webp" aria-label="零 · 人潮彼端 三角度大图"><img width="1008" height="384" loading="lazy" alt="零 · 人潮彼端" src="previews/views/a24-2.webp"></a>
+<div class="intro"><div class="grade">史诗 </div>
+<h3>人潮彼端</h3><a class="blend" href="characters/24-零/2-史诗-人潮彼端.blend"><b>↓ .blend</b><span>1.2 MB</span></a></div></article><article class="t3"><a class="frame" href="previews/views/a24-3.webp" aria-label="零 · 有人记得的黄昏 三角度大图"><img width="1008" height="384" loading="lazy" alt="零 · 有人记得的黄昏" src="previews/views/a24-3.webp"></a>
+<div class="intro"><div class="grade">传说 </div>
+<h3>有人记得的黄昏</h3><a class="blend" href="characters/24-零/3-传说-有人记得的黄昏.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article><article class="t4"><a class="frame" href="previews/views/a24-4.webp" aria-label="零 · 记住我的名字 三角度大图"><img width="1008" height="384" loading="lazy" alt="零 · 记住我的名字" src="previews/views/a24-4.webp"></a>
+<div class="intro"><div class="grade">星辉 </div>
+<h3>记住我的名字</h3><a class="blend" href="characters/24-零/4-星辉-记住我的名字.blend"><b>↓ .blend</b><span>1.3 MB</span></a></div></article></div></section></main></body></html>

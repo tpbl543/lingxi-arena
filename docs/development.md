@@ -12,6 +12,10 @@
 | `npm run check` | 用 vue-tsc 严格检查前后端、Vue、共享模块、脚本和测试，不生成文件 |
 | `npm run build` | 类型检查并构建 `backend/dist/game.mjs`、`worker/dist/panel.txt` 和 `gh-pages/` |
 | `npm run build -w frontend` | 仅重新构建前端 |
+| `npm run models:preview` | 在本机查看各角色的模型和动作，可逐帧对照皮肤立绘，见[预览说明](../models/viewer/README.md) |
+| `npm run models:check -- a5-4` | 用 Blender 重开并检查夏萝可星辉工程，省略编号检查全部 |
+| `npm run models:export -- a5-4` | 将保存后的工程导出为 GLB，省略编号更新所有有变化的工程。随后再构建前端，见[编辑与导出](../models/tools/blender/README.md) |
+| `npm run models:test` | 在已构建的发布页测试选角、模型加载、渲染恢复、三种画面切换、鼠标和触屏拖动镜头 |
 | `npm start` | 只启动已构建的家庭游戏服 |
 | `npm run cloud` | 应用本地 D1 迁移并启动 Wrangler |
 | `npm run test:cloud` | 隔离的 Wrangler、游戏服与浏览器回归，含迁移演练 |

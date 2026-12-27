@@ -1,0 +1,94 @@
+{
+  "schema_version": 2,
+  "request": "从现有角色 .blend 单独导出每个 GLB，保留相机、动画、材质和形态键，以便游戏和制作流程读取",
+  "catalog_sha256": "53e68a65c0b4cd4d4dddacdf396ed83cd84a752da3340ca522fd8cacfc34fb09",
+  "selected_features": [
+    "gltf-file-exchange",
+    "blend-file-open-save"
+  ],
+  "seed_refs": [
+    "bpy.ops.export_scene.html#bpy.ops.export_scene.gltf",
+    "bpy.ops.import_scene.html#bpy.ops.import_scene.gltf",
+    "bpy.ops.wm.html#bpy.ops.wm.open_mainfile",
+    "bpy.ops.wm.html#bpy.ops.wm.save_as_mainfile",
+    "bpy.path.html"
+  ],
+  "reads": [
+    {
+      "ref": "bpy.ops.export_scene.html#bpy.ops.export_scene.gltf",
+      "source_text_sha256": "e0a729119b88e84d2c2e0a6a6a6e83d373699fca201ec75564f85c915251cd92",
+      "ranges": [
+        [
+          1,
+          478
+        ]
+      ],
+      "total_lines": 478,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.wm.html#bpy.ops.wm.open_mainfile",
+      "source_text_sha256": "1c334639d356ae2ee9cdc0f9273f7a0700f9d967b8932750c3188a85d153c5f0",
+      "ranges": [
+        [
+          1,
+          106
+        ]
+      ],
+      "total_lines": 106,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    }
+  ],
+  "script_sha256": "816eaaf8bb61bd24c28e11d83303a83782ead78d35df1d8838481586a9961642",
+  "bindings": [
+    {
+      "lines": [
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        16,
+        24,
+        25
+      ],
+      "basis": "general_python",
+      "refs": [],
+      "reason": "Add optional local module path, parse queue, check filesystem paths, prepare output directories and read the binary header."
+    },
+    {
+      "lines": [
+        17
+      ],
+      "basis": "source",
+      "refs": [
+        "bpy.ops.wm.html#bpy.ops.wm.open_mainfile"
+      ],
+      "reason": "Load each project with its UI and script execution disabled."
+    },
+    {
+      "lines": [
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "basis": "source",
+      "refs": [
+        "bpy.ops.export_scene.html#bpy.ops.export_scene.gltf"
+      ],
+      "reason": "Export glTF with punctual lights and unconverted strengths, camera, materials, extras, separate actions, skinning and shape keys. Runtime format identifiers are dynamic, so leave the default untouched and check the actual binary header."
+    }
+  ],
+  "unresolved": [],
+  "evidence_policy": "Blender facts must come from bundled source or recorded runtime inspection. Pretrained Blender knowledge is not admissible.",
+  "review_note": "Select source refs and read them with docs.py --plan before implementing. Each Blender-specific statement must have a supporting source; source IDs alone do not prove semantic support."
+}

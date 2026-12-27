@@ -1,12 +1,16 @@
 import { build } from 'esbuild';
-import { copyFile, cp, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
+import { gameArt } from '../../models/tools/assets';
 
+const site = new URL('../../gh-pages/', import.meta.url);
 const out = new URL('../dist/pages/', import.meta.url);
+await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-for (const name of ['index.html', 'config.json']) {
-  await copyFile(new URL('../../gh-pages/' + name, import.meta.url), new URL(name, out));
+for (const dir of ['looks/', 'models/']) await mkdir(new URL(dir, out));
+const publicArt = Array.from(gameArt().keys(), (path) => path.slice(1));
+for (const name of ['index.html', 'config.json', ...publicArt]) {
+  await copyFile(new URL(name, site), new URL(name, out));
 }
-await cp(new URL('../../gh-pages/looks/', import.meta.url), new URL('looks/', out), { recursive: true });
 await build({
   entryPoints: ['pages/index.ts'],
   bundle: true,

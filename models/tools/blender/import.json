@@ -1,0 +1,1118 @@
+{
+  "schema_version": 2,
+  "request": "将角色每一套带动作 GLB 导入 Blender，核对贴图、相机、动作、骨骼和形态，保留剪辑并复查重开后的真实姿势变化及样片",
+  "catalog_sha256": "53e68a65c0b4cd4d4dddacdf396ed83cd84a752da3340ca522fd8cacfc34fb09",
+  "selected_features": [
+    "gltf-file-exchange",
+    "blend-file-open-save",
+    "external-assets-paths-pack",
+    "actions-nla-composition",
+    "property-keyframes",
+    "bone-pose-control",
+    "armature-bone-hierarchy",
+    "render-still-or-animation",
+    "transparent-world-background",
+    "api:bpy.ops.wm",
+    "api:bpy.data",
+    "api:bpy.types.BlendData",
+    "api:bpy.types.Mesh",
+    "api:bpy.types.Image",
+    "api:bpy.types.Scene",
+    "api:bpy.types.Object",
+    "api:bpy.types.ID",
+    "api:bpy.types.Action",
+    "api:bpy.types.AnimData",
+    "api:bpy.types.Pose",
+    "api:bpy.types.PoseBone",
+    "api:bpy.types.RenderSettings",
+    "api:bpy.types.ActionSlot",
+    "api:bpy.types.NlaTrack"
+  ],
+  "seed_refs": [
+    "bpy.data.html",
+    "bpy.ops.export_scene.html#bpy.ops.export_scene.gltf",
+    "bpy.ops.file.html#bpy.ops.file.pack_all",
+    "bpy.ops.file.html#bpy.ops.file.unpack_all",
+    "bpy.ops.import_scene.html#bpy.ops.import_scene.gltf",
+    "bpy.ops.render.html#bpy.ops.render.render",
+    "bpy.ops.wm.html",
+    "bpy.ops.wm.html#bpy.ops.wm.open_mainfile",
+    "bpy.ops.wm.html#bpy.ops.wm.save_as_mainfile",
+    "bpy.path.html",
+    "bpy.path.html#bpy.path.abspath",
+    "bpy.types.Action.html",
+    "bpy.types.Action.html#bpy.types.Action.layers",
+    "bpy.types.Action.html#bpy.types.Action.slots",
+    "bpy.types.ActionSlot.html",
+    "bpy.types.AnimData.html",
+    "bpy.types.Armature.html",
+    "bpy.types.ArmatureEditBones.html",
+    "bpy.types.ArmatureEditBones.html#bpy.types.ArmatureEditBones.new",
+    "bpy.types.BlendData.html",
+    "bpy.types.CompositorNodeAlphaOver.html",
+    "bpy.types.EditBone.html",
+    "bpy.types.ID.html",
+    "bpy.types.Image.html",
+    "bpy.types.ImageFormatSettings.html",
+    "bpy.types.Mesh.html",
+    "bpy.types.NlaStrip.html",
+    "bpy.types.NlaStrips.html",
+    "bpy.types.NlaTrack.html",
+    "bpy.types.Object.html",
+    "bpy.types.Pose.html",
+    "bpy.types.PoseBone.html",
+    "bpy.types.PoseBone.html#bpy.types.PoseBone.matrix_basis",
+    "bpy.types.RenderSettings.html",
+    "bpy.types.RenderSettings.html#bpy.types.RenderSettings.film_transparent",
+    "bpy.types.Scene.html",
+    "bpy.types.Scene.html#bpy.types.Scene.frame_set",
+    "bpy.types.bpy_struct.html#bpy.types.bpy_struct.keyframe_insert",
+    "bpy.utils.html#bpy.utils.blend_paths",
+    "info_gotchas_armatures_and_bones.html"
+  ],
+  "reads": [
+    {
+      "ref": "bpy.ops.import_scene.html#bpy.ops.import_scene.gltf",
+      "source_text_sha256": "8c444cba645f89196e96ed9c3b2328f975429c7e2f09f5a6cc0a2a98ae7242b7",
+      "ranges": [
+        [
+          1,
+          100
+        ]
+      ],
+      "total_lines": 100,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.wm.html#bpy.ops.wm.read_factory_settings",
+      "source_text_sha256": "3b49276e59d9eb83b61fb53d2599865c921a3dd0c631c203a7445ad5f65161f6",
+      "ranges": [
+        [
+          1,
+          23
+        ]
+      ],
+      "total_lines": 23,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.wm.html#bpy.ops.wm.save_as_mainfile",
+      "source_text_sha256": "0aa8aa49b76d1f87e292c4903ea1069222db400796b87e569e3113051c18a088",
+      "ranges": [
+        [
+          1,
+          106
+        ]
+      ],
+      "total_lines": 106,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.wm.html#bpy.ops.wm.open_mainfile",
+      "source_text_sha256": "1c334639d356ae2ee9cdc0f9273f7a0700f9d967b8932750c3188a85d153c5f0",
+      "ranges": [
+        [
+          1,
+          106
+        ]
+      ],
+      "total_lines": 106,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.file.html#bpy.ops.file.pack_all",
+      "source_text_sha256": "724c3e502afc8052a9bbb22b198668940116bb45370a018c2c2c1ac6216598da",
+      "ranges": [
+        [
+          1,
+          12
+        ]
+      ],
+      "total_lines": 12,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.data.html#bpy.data.data",
+      "source_text_sha256": "0127ac211f2fa6528e0135c26f4cf674c4d53c0d952552e76b1728b5418629d4",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.BlendData.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.BlendData.html#bpy.types.BlendData.meshes",
+      "source_text_sha256": "8bdba42fde1e3646ba0228cc53dd46b740a851956c724ed2ca8bd9a749183f6d",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.BlendDataMeshes.html",
+        "bpy.types.Mesh.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.BlendData.html#bpy.types.BlendData.images",
+      "source_text_sha256": "9035c00667e5b12c6feb6a540c65e8ffd2ac541dcd2f32171a74fe381811d5fa",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.BlendDataImages.html",
+        "bpy.types.Image.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.BlendData.html#bpy.types.BlendData.materials",
+      "source_text_sha256": "cad43733cbfa3a8d307dbd8e58ab0e2b96e8ed4f78e9d395145c5bb63501045c",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.BlendDataMaterials.html",
+        "bpy.types.Material.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.BlendData.html#bpy.types.BlendData.scenes",
+      "source_text_sha256": "1b8c699640d9a3ed0e1bd4c8ec7a29c144087a54630c05ac625fee27022c3785",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.BlendDataScenes.html",
+        "bpy.types.Scene.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Mesh.html#bpy.types.Mesh.vertices",
+      "source_text_sha256": "c2437667b0e269680b3bccef6dee3f8be9137884986c06000c470871aeb83828",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.MeshVertex.html",
+        "bpy.types.MeshVertices.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Mesh.html#bpy.types.Mesh.polygons",
+      "source_text_sha256": "7fe1a3a6f8a6bd8d635b1509cdc5e6176dce71b336852dec06feb61e7179a855",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.MeshPolygon.html",
+        "bpy.types.MeshPolygons.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Mesh.html#bpy.types.Mesh.uv_layers",
+      "source_text_sha256": "7d8a388c0329638497ac7c61c2c7bba03d18d3cb6852a64480ea797516a9dd49",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.MeshUVLoopLayer.html",
+        "bpy.types.UVLoopLayers.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Image.html#bpy.types.Image.packed_file",
+      "source_text_sha256": "909b3d30a39992606802dd87f6729862871b30868943dd42008eb2006a27ad83",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.PackedFile.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.objects",
+      "source_text_sha256": "0f5e42a21ead226ecea451548a698b821adc809cbc5276c394a2aa399e216e06",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Object.html",
+        "bpy.types.SceneObjects.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.camera",
+      "source_text_sha256": "34214e433e6c2d06b5ab870a3143c81818e0f12edbb334f2b2e7588ed2e3965a",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Object.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Object.html#bpy.types.Object.type",
+      "source_text_sha256": "be8a23ba4d6eff5f7cdaf7111b0c577809784120eda152f4870793f349dcdecc",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy_types_enum_items/object_type_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.render",
+      "source_text_sha256": "85f45072bf9a4a5c2fa320ea11232e16dd70455b36019e147eb44aacdccd66a9",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.RenderSettings.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_x",
+      "source_text_sha256": "a5f962d167d3720872236456afe7f3870494fa310d8305cbd18af811c31725eb",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_y",
+      "source_text_sha256": "b13858ea9b99a679e7f967814efa8867418534168596ee6ca7d5cc3b6ccd4b54",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_percentage",
+      "source_text_sha256": "5fe6c6b28d1ff4d962bf495d8c8e9cdaf8087e1ba54dd4a7eeece9f3e090a4b5",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.filepath",
+      "source_text_sha256": "2335a39e3166a2cdadea1c69c83ffb99979d78cfc1de345d7f42db3dee7e3cdd",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.film_transparent",
+      "source_text_sha256": "3b558b6402c86b3f7f5c88ee9a6d6cfe621e2fa1ebc9e84a2025ce8107bf0677",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.ops.render.html#bpy.ops.render.render",
+      "source_text_sha256": "bf1471cfb404fb4a81f30f9bbc694a9aed156b0fe7641193afe2bf1d883ab872",
+      "ranges": [
+        [
+          1,
+          38
+        ]
+      ],
+      "total_lines": 38,
+      "links": [
+        "bpy_types_enum_items/operator_return_items.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy_types_enum_items/object_type_items.html",
+      "source_text_sha256": "d47e6c29328bd3b0a78215774ab1df69e9203f7ee48266ff31572cb54725e4e6",
+      "ranges": [
+        [
+          1,
+          66
+        ]
+      ],
+      "total_lines": 66,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Mesh.html#bpy.types.Mesh.shape_keys",
+      "source_text_sha256": "d33cffb54bd8bf9dd8f8a7ca8883e45aea0b3acdf275a6e4a403cf48996b1865",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Key.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Image.html#bpy.types.Image.source",
+      "source_text_sha256": "e49a9b113f643ba0ec3f3c32cbb5ed1e66d9f194fea2f7311f63ba29a46e2912",
+      "ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "total_lines": 26,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Key.html#bpy.types.Key.key_blocks",
+      "source_text_sha256": "0df7a375f7fd0166e070efd20c56955f3bd8158a39c1924de6a66f1f055ce364",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.ShapeKey.html",
+        "bpy.types.bpy_prop_collection.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.ShapeKey.html#bpy.types.ShapeKey.name",
+      "source_text_sha256": "f7471920dcdff8a071482376e488f01f5fd76c8965b5a3095164706c69e0bde6",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.BlendData.html#bpy.types.BlendData.actions",
+      "source_text_sha256": "a0acc9c9049f0f41428f4aa4e22b085948b2d90db0f729536c3e3a660cc11f70",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Action.html",
+        "bpy.types.BlendDataActions.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Object.html#bpy.types.Object.pose",
+      "source_text_sha256": "e3f71eeaab04b11f13be90c21501f24df11e5f5679740cfa3a8288a371e7349b",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Pose.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Object.html#bpy.types.Object.matrix_world",
+      "source_text_sha256": "bf2a87a1fbb641d186db1d37e600caae2fa9c76402f088181665a0abe691c143",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "mathutils.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Object.html#bpy.types.Object.animation_data",
+      "source_text_sha256": "74257d62b7f31674d6ed7f882b0d79936d3c2e82a7ec88aa84277cba72af158c",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.AnimData.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Pose.html#bpy.types.Pose.bones",
+      "source_text_sha256": "35e9e1e3666715be603eafa94639e88641312ff48c984477b7b8ea3995f35c5d",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.PoseBone.html",
+        "bpy.types.bpy_prop_collection.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.PoseBone.html#bpy.types.PoseBone.matrix",
+      "source_text_sha256": "af59c73e5080fea8cbf6deec46bb94f57d194fbbe784552594b4c9129dfce226",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "mathutils.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Action.html#bpy.types.Action.slots",
+      "source_text_sha256": "b6df74461e60cc090652fe7057f548961e83c9185f4952a5e6137ab369fc98ef",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.ActionSlot.html",
+        "bpy.types.ActionSlots.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Action.html#bpy.types.Action.frame_range",
+      "source_text_sha256": "65beb62f6896ac96e6c51cb118c383ffa7d4d2ec798e29d45d9e63725a0a0b21",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "mathutils.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.AnimData.html#bpy.types.AnimData.action",
+      "source_text_sha256": "97474fb2668776dfebc3046aed4cc98f3275f7a34e8edeee208822943c4b1382",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Action.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.AnimData.html#bpy.types.AnimData.action_slot",
+      "source_text_sha256": "ca9db73da3802716b1d751fcc2415bb53d8814f62a2912b7665bbd280b753dea",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.ActionSlot.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.frame_set",
+      "source_text_sha256": "81ed41a339e472d69eb0289a7bc69fe055387e014bf04c5d10fc8d1b8a019f39",
+      "ranges": [
+        [
+          1,
+          12
+        ]
+      ],
+      "total_lines": 12,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.frame_start",
+      "source_text_sha256": "25b60c994623e208199695109f19aae8b7ac555c3b555ce936bbc9a7eee3b1bd",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.Scene.html#bpy.types.Scene.frame_end",
+      "source_text_sha256": "e918f03c60aa677eec9ea9093af309cbf8b618c61f604e993dc1c8ca1b6a2bd0",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.RenderSettings.html#bpy.types.RenderSettings.fps",
+      "source_text_sha256": "1cc48b16a39a55fbcb73e05990e2923530a104135923506fcc816521a7eeb062",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.ID.html#bpy.types.ID.name",
+      "source_text_sha256": "79cd8ed46a6f9f1c3ac1ebbd8c1b16e9507949cc16b22a376c7fc64e9cc66ee8",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.AnimData.html#bpy.types.AnimData.nla_tracks",
+      "source_text_sha256": "8e7e3ed0101577cf261fae7750ad1bb827970f9171d78759aa23ad894c0c9773",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.NlaTrack.html",
+        "bpy.types.NlaTracks.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.NlaTrack.html#bpy.types.NlaTrack.strips",
+      "source_text_sha256": "329cefeecf3e0689b39f22ea8a9c653ad996c03952603ec04f4d0f6fd45b4b80",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.NlaStrip.html",
+        "bpy.types.NlaStrips.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.NlaStrip.html#bpy.types.NlaStrip.action",
+      "source_text_sha256": "3ac4b8f461b16b6c5056d6f7fc97802ff094b3512f02703d0c6374c185ea305c",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.Action.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "bpy.types.NlaStrip.html#bpy.types.NlaStrip.action_slot",
+      "source_text_sha256": "3b1ea052b277c2f73dce98ebfb18b443eab7bca356bf357e463e39735e09188e",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "bpy.types.ActionSlot.html"
+      ],
+      "complete": true
+    },
+    {
+      "ref": "mathutils.html#mathutils.Matrix.row",
+      "source_text_sha256": "90dd17a85c80251c00312b2f847dcc2f610521d973d4111a0bac00e8ef1dfae1",
+      "ranges": [
+        [
+          1,
+          8
+        ]
+      ],
+      "total_lines": 8,
+      "links": [
+        "mathutils.html"
+      ],
+      "complete": true
+    }
+  ],
+  "script_sha256": "031497a6e97ea1c0aaf9a51a6cf33cdbf3bb95cd0d688ff87e2f3301f5800d2a",
+  "bindings": [
+    {
+      "lines": [
+        9,
+        10,
+        41,
+        115,
+        116,
+        117,
+        119,
+        126,
+        127,
+        128,
+        130,
+        132,
+        141,
+        143
+      ],
+      "refs": [],
+      "basis": "general_python",
+      "reason": "Read local arguments and an optional package path, check files and finite scalar values, compare plain data structures and log verification."
+    },
+    {
+      "lines": [
+        14,
+        100,
+        131,
+        140
+      ],
+      "refs": [
+        "bpy.data.html#bpy.data.data",
+        "bpy.types.BlendData.html#bpy.types.BlendData.scenes"
+      ],
+      "basis": "source",
+      "reason": "Read the current scene in a clean file and replace references after reopening."
+    },
+    {
+      "lines": [
+        15,
+        21,
+        22,
+        23,
+        24
+      ],
+      "refs": [
+        "bpy.data.html#bpy.data.data",
+        "bpy.types.BlendData.html#bpy.types.BlendData.meshes",
+        "bpy.types.Mesh.html#bpy.types.Mesh.vertices",
+        "bpy.types.Mesh.html#bpy.types.Mesh.polygons",
+        "bpy.types.Mesh.html#bpy.types.Mesh.uv_layers",
+        "bpy.types.BlendData.html#bpy.types.BlendData.materials"
+      ],
+      "basis": "source",
+      "reason": "Measure geometry, UV and material counts for comparison after reopen."
+    },
+    {
+      "lines": [
+        16,
+        17
+      ],
+      "refs": [
+        "bpy.data.html#bpy.data.data",
+        "bpy.types.BlendData.html#bpy.types.BlendData.images",
+        "bpy.types.Image.html#bpy.types.Image.source",
+        "bpy.types.Image.html#bpy.types.Image.packed_file",
+        "bpy.types.Scene.html#bpy.types.Scene.camera"
+      ],
+      "basis": "source",
+      "reason": "Check every single-file texture is packed and the active camera is available."
+    },
+    {
+      "lines": [
+        26
+      ],
+      "refs": [
+        "bpy.types.Mesh.html#bpy.types.Mesh.shape_keys",
+        "bpy.types.Key.html#bpy.types.Key.key_blocks",
+        "bpy.types.ShapeKey.html#bpy.types.ShapeKey.name"
+      ],
+      "basis": "source",
+      "reason": "Record mesh shape key names for comparison after reopening."
+    },
+    {
+      "lines": [
+        27,
+        35,
+        36,
+        37
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.objects",
+        "bpy.types.Object.html#bpy.types.Object.type",
+        "bpy_types_enum_items/object_type_items.html",
+        "bpy.types.Object.html#bpy.types.Object.pose",
+        "bpy.types.Pose.html#bpy.types.Pose.bones"
+      ],
+      "basis": "source",
+      "reason": "Find armatures and inspect the pose bones they contain."
+    },
+    {
+      "lines": [
+        28
+      ],
+      "refs": [
+        "bpy.data.html#bpy.data.data",
+        "bpy.types.BlendData.html#bpy.types.BlendData.actions",
+        "bpy.types.Action.html#bpy.types.Action.frame_range",
+        "bpy.types.ID.html#bpy.types.ID.name"
+      ],
+      "basis": "source",
+      "reason": "Get action clip names and playback ranges in frames from the imported animations."
+    },
+    {
+      "lines": [
+        33,
+        71
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.frame_set",
+        "bpy.types.Scene.html#bpy.types.Scene.frame_start"
+      ],
+      "basis": "source",
+      "reason": "Evaluate all objects at the requested frame including the beginning of playback."
+    },
+    {
+      "lines": [
+        38
+      ],
+      "refs": [
+        "bpy.types.PoseBone.html#bpy.types.PoseBone.matrix",
+        "mathutils.html#mathutils.Matrix.row"
+      ],
+      "basis": "source",
+      "reason": "Read rows of each bone final transformation matrix in armature space."
+    },
+    {
+      "lines": [
+        39,
+        40
+      ],
+      "refs": [
+        "bpy.types.Object.html#bpy.types.Object.animation_data",
+        "bpy.types.Object.html#bpy.types.Object.matrix_world",
+        "mathutils.html#mathutils.Matrix.row"
+      ],
+      "basis": "source",
+      "reason": "Read world matrices of animated rigid objects and check motion from their numeric values."
+    },
+    {
+      "lines": [
+        49,
+        50,
+        53,
+        54,
+        55,
+        56
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.objects",
+        "bpy.types.Object.html#bpy.types.Object.animation_data",
+        "bpy.types.AnimData.html#bpy.types.AnimData.nla_tracks",
+        "bpy.types.NlaTrack.html#bpy.types.NlaTrack.strips",
+        "bpy.types.NlaStrip.html#bpy.types.NlaStrip.action",
+        "bpy.types.NlaStrip.html#bpy.types.NlaStrip.action_slot",
+        "bpy.types.ID.html#bpy.types.ID.name"
+      ],
+      "basis": "source",
+      "reason": "Inspect imported strips to find the per-object slot bound to each action name."
+    },
+    {
+      "lines": [
+        64,
+        65
+      ],
+      "refs": [
+        "bpy.types.AnimData.html#bpy.types.AnimData.action",
+        "bpy.types.AnimData.html#bpy.types.AnimData.action_slot"
+      ],
+      "basis": "source",
+      "reason": "Assign the current test action with the same per-object slot used by its imported strip."
+    },
+    {
+      "lines": [
+        92,
+        93,
+        94
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.render",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_percentage",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.filepath",
+        "bpy.ops.render.html#bpy.ops.render.render"
+      ],
+      "basis": "source",
+      "reason": "Render a requested test pose to an independent image path at 50 percent of the scene resolution."
+    },
+    {
+      "lines": [
+        99
+      ],
+      "refs": [
+        "bpy.ops.wm.html#bpy.ops.wm.read_factory_settings"
+      ],
+      "basis": "source",
+      "reason": "Create an empty workspace without startup objects."
+    },
+    {
+      "lines": [
+        101
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.render",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.fps"
+      ],
+      "basis": "source",
+      "reason": "Set the frame rate before importing animation key times."
+    },
+    {
+      "lines": [
+        102,
+        103,
+        104,
+        105
+      ],
+      "refs": [
+        "bpy.ops.import_scene.html#bpy.ops.import_scene.gltf"
+      ],
+      "basis": "source",
+      "reason": "Load GLB with packed textures, original normals, unconverted light intensity, round-trip bone heuristic and no extra bone shape geometry, without selecting all objects."
+    },
+    {
+      "lines": [
+        107
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.objects",
+        "bpy.types.Scene.html#bpy.types.Scene.camera",
+        "bpy.types.Object.html#bpy.types.Object.type",
+        "bpy_types_enum_items/object_type_items.html"
+      ],
+      "basis": "source",
+      "reason": "Find the imported camera and make it the scene render camera."
+    },
+    {
+      "lines": [
+        108,
+        109,
+        110
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.render",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_x",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_y",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.resolution_percentage",
+        "bpy.types.RenderSettings.html#bpy.types.RenderSettings.film_transparent"
+      ],
+      "basis": "source",
+      "reason": "Keep the existing square transparent render settings on the new scene."
+    },
+    {
+      "lines": [
+        111
+      ],
+      "refs": [
+        "bpy.ops.file.html#bpy.ops.file.pack_all"
+      ],
+      "basis": "source",
+      "reason": "Pack all used external files in the project."
+    },
+    {
+      "lines": [
+        70,
+        77
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.frame_start",
+        "bpy.types.Scene.html#bpy.types.Scene.frame_end"
+      ],
+      "basis": "source",
+      "reason": "Read and set the scene playback range to the selected clip without its repeated final frame."
+    },
+    {
+      "lines": [
+        135
+      ],
+      "refs": [
+        "bpy.ops.wm.html#bpy.ops.wm.save_as_mainfile"
+      ],
+      "basis": "source",
+      "reason": "Save the new packed project in a compressed blend file."
+    },
+    {
+      "lines": [
+        120,
+        136
+      ],
+      "refs": [
+        "bpy.ops.wm.html#bpy.ops.wm.open_mainfile"
+      ],
+      "basis": "source",
+      "reason": "Reopen the saved project without restoring its UI or running embedded scripts."
+    },
+    {
+      "lines": [
+        76
+      ],
+      "refs": [
+        "bpy.types.Scene.html#bpy.types.Scene.objects",
+        "bpy.types.Object.html#bpy.types.Object.animation_data",
+        "bpy.types.AnimData.html#bpy.types.AnimData.action",
+        "bpy.types.ID.html#bpy.types.ID.name"
+      ],
+      "basis": "source",
+      "reason": "Identify currently active actions attached to scene objects on disk before switching clips."
+    }
+  ],
+  "unresolved": [],
+  "evidence_policy": "Blender facts must come from bundled source or recorded runtime inspection. Pretrained Blender knowledge is not admissible.",
+  "review_note": "Select source refs and read them with docs.py --plan before implementing. Each Blender-specific statement must have a supporting source; source IDs alone do not prove semantic support."
+}
