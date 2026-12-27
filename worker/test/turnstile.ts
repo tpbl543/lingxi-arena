@@ -9,6 +9,13 @@ export async function testTurnstile(origin: string) {
   const name = '验证玩家', key = 'a'.repeat(64);
   const app = await startLocal({origin, admin, verify: true, deferGame: true});
   try {
+    const formPolicy = () => fetch(app.endpoint + '/profile?verification', { headers: { origin } });
+    assert.deepEqual(await (await formPolicy()).json(), {enabled:checks,sitekey:'local-test'});
+    assert.equal((await fetch(app.endpoint + '/profile?verification')).status,200);
+    assert.equal((await fetch(app.endpoint + '/profile?verification', {headers:{origin:'https://unlisted.example'}})).status,403);
+    const runtime = await fetch(app.endpoint + '/test-siteverify');
+    assert.equal(runtime.status,200);
+    assert.deepEqual(await runtime.json(),{valid:true});
     const policy = (enabled?: unknown, auth = admin) => fetch(app.endpoint + '/admin/api/turnstile', {
       method: enabled === undefined ? 'GET' : 'POST',
       headers: { Authorization: 'Bearer ' + auth },
@@ -27,6 +34,8 @@ export async function testTurnstile(origin: string) {
       assert.deepEqual((await res.json()).challenge,{sitekey:'local-test',action:expected});
     }
     assert.equal((await act('history',{turnstile:'x'.repeat(2049)})).status,400);
+    assert.equal((await policy([])).status,200);
+    assert.deepEqual(await (await formPolicy()).json(), {enabled:[]});
     assert.equal((await policy(['suggestion'])).status,200);
     const signup = await act('register',{login:true});
     assert.equal(signup.status,200);

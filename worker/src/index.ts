@@ -51,7 +51,7 @@ async function route(req: Request, env: Env) {
   const origin = req.headers.get('origin');
   if (
     !(req.method === 'GET' && !origin && (path === routes.cards ||
-      (path === routes.profile && new URL(req.url).searchParams.has('publications')))) &&
+      (path === routes.profile && ['publications','verification'].some(key => new URL(req.url).searchParams.has(key))))) &&
     (!origin || !(await origins(env)).includes(origin))
   )
     return error(403);

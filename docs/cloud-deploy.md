@@ -145,7 +145,7 @@ curl -i -X OPTIONS "$control/profile" -H 'Origin: https://tpbl543.github.io'
 1. 在 Cloudflare 建立 Managed 组件。将实际托管游戏页面的主机名加入 [Hostname Management](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/)，例如 `tpbl543.github.io` 和 `lingxi-arena.pages.dev`。自定义托管也需要加入并配置 Worker 的 CORS 来源。
 2. 在生产配置的 `vars` 里增加 `TURNSTILE_SITE_KEY`。开发服省略该项时不加载验证。密钥放入部署机上仅本人可读的配置文件。将组件的 Secret Key 作为 `TURNSTILE_SECRET`，另用 `openssl rand -hex 32` 生成独立的 `TURNSTILE_TRUST_KEY`。使用上述 `--secrets-file` 随 Worker 版本注入，两项密钥均不得写入前端、日志或仓库。
 3. 首次启用前先更新两个站点的页面，确认支持验证提示。站点键已设置而缺密钥时，受保护请求会拒绝服务。使用相同密钥进行常规升级，轮换信任密钥后玩家需要重新验证。
-4. 在「访问设置」按需调整登录、注册、找回密码、提交建议。首次配置默认四项开启。验证服务异常时，管理员可以临时停用受影响的项目，恢复后再启用。管理台使用独立密钥，不依赖人机验证。登录页和建议表单使用 [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)。验证失败保留用户输入，刷新页面前先保存草稿。
+4. 在「访问设置」按需调整登录、注册、找回密码、提交建议。首次配置默认四项开启。验证服务异常时，管理员可以临时停用受影响的项目，恢复后再启用。管理台使用独立密钥，不依赖人机验证。登录页和建议表单使用 [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)。验证失败保留用户输入，刷新页面前先保存草稿。上线后确认两个站点均能在表单内显示验证组件，检查完整的提交链路。验证服务响应 424 时，检查 Worker 请求参数和出站访问。当前兼容日期需使用 `redirect: "manual"` 并拒绝非 2xx 响应，禁止将密钥转发到重定向地址。
 
 ## 5. 启动家庭服与花生壳
 

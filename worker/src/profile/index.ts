@@ -14,7 +14,7 @@ import { collection } from './collection';
 import { rewardRequest } from '../rewards';
 import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
-import { challenge, receipt } from './turnstile';
+import { challenge, policy, receipt } from './turnstile';
 import { auditCredential } from './ip-audit';
 import { mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
 import { query } from './sql';
@@ -41,6 +41,10 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     db = env.DB;
   const cardRoute = url.pathname === routes.cards;
   if (request.method === 'GET' && cardRoute) return cards(db, url.searchParams);
+  if (request.method === 'GET' && url.searchParams.has('verification')) {
+    const { enabled } = await policy(env);
+    return json({ enabled, sitekey: enabled.length ? env.TURNSTILE_SITE_KEY : undefined });
+  }
   if (request.method === 'GET' && url.searchParams.has('publications'))
     return published(db, url.searchParams.get('publications'));
   if (request.method !== 'POST') return fail('无效请求', 405);

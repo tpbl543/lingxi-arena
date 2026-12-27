@@ -92,7 +92,7 @@ export async function startLocal({
         '--local',
         '--inspector-port',
         String(await freePort()),
-        ...(measure ? ['test/meter.ts'] : []),
+        ...(measure ? ['test/meter.ts'] : verify ? ['test/turnstile-runtime.ts'] : []),
         '--ip',
         '127.0.0.1',
         '--port',
