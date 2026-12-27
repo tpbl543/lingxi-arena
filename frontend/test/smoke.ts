@@ -993,6 +993,10 @@ async function checkGames() {
       assert.equal(await a.innerText('#balance'),'850');
       await a.click('[data-buy="1"]');
       await a.locator('#balance',{hasText:'300'}).waitFor();
+      assert.match(await a.innerText('#refundBuy'), /550/);
+      await a.click('#refundBuy');
+      await a.locator('#balance',{hasText:'850'}).waitFor();
+      assert.ok(await a.isDisabled('#refundBuy'));
     }
     await a.locator('#debugButton').waitFor();
     assert.equal(await b.locator('#debugButton').isVisible(), false);

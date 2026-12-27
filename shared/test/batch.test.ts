@@ -132,6 +132,7 @@ test('连续动作合并保留首发和技能落点，下一步只保留持续�
     buy21: 50,
     deal1: 51,
     strike: 53,
+    refund: 54,
   })) {
     assert.equal(actionKey(code), key);
     assert.equal(actionFor(key)?.code, code);

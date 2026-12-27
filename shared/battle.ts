@@ -295,6 +295,8 @@ class Battle extends combat.tacticalRules({
   fighters: Fighter[];
   me: Fighter;
   readySeats!: number[];
+  // Successful purchases only, per seat. The view receives only its own latest receipt.
+  refunds?: Record<number, { item: number; price: number; hp: number }[]>;
   fields: Entity[];
   grenades: Entity[];
   clouds: Entity[];
@@ -371,6 +373,7 @@ class Battle extends combat.tacticalRules({
     this.size = config.size === 5 ? 5 : 3;
     this.online = !!config.online;
     this.teamGame = this.mode === 'bomb' || this.mode === 'tower' || this.mode === 'freight' || this.mode === 'gift';
+    if (this.teamGame && this.mode !== 'gift' && (!this.online || config.shopRefund)) this.refunds = {};
     if (this.mode==='gift') {this.size=4;this.storyEnabled=false}
     if (this.mode === 'duel') {
       this.size = 2;
@@ -433,6 +436,7 @@ class Battle extends combat.tacticalRules({
     this.roundBase = this.fighters.map((f) => this.performance(f));
     this.roundMvp = this.roundSilver = null;
     this.readySeats = [];
+    if (this.refunds) this.refunds = {};
     if (this.mode === 'bomb') {
       // 首局从全场等概率抽取持包人，其所在队先攻。换边后只在新攻方抽取。
       const pool = this.round === 1 ? this.fighters : this.fighters.filter((f) => f.team !== this.attacking);
@@ -566,15 +570,33 @@ class Battle extends combat.tacticalRules({
     input: Partial<Input>,
     remote: Record<number, Partial<Input>> = {},
   ) {
+    if (remaining <= 0 || this.pauseRound || this.rank) return 0;
     for (const f of this.fighters) {
       if (!f.human) continue;
       const orders = f.id ? remote[f.id] : input;
       for (const key of orders?.keys || []) {
-        if (/^buy\d{1,2}$/.test(key)) this.purchase(f, Number(key.slice(3)));
+        if (/^buy\d{1,2}$/.test(key)) {
+          const item = Number(key.slice(3));
+          const { gold, hp } = f;
+          if (this.purchase(f, item) && this.refunds)
+            (this.refunds[f.id] ??= []).push({ item, price: gold - f.gold, hp });
+        }
+        if (key === 'refund') {
+          const last = this.refunds?.[f.id]?.pop();
+          if (!last) continue;
+          f.gear[last.item]--;
+          f.gold += last.price;
+          this.resetLoadout(f);
+          // Shopping freezes combat. Undo the health actually gained, including healing modifiers.
+          f.hp = Math.min(f.max, last.hp);
+          this.text(f, '撤回 ' + combat.equipment[last.item].name, '#ffdc77');
+        }
         if (key === 'ready' && !this.readySeats.includes(f.id)) this.readySeats.push(f.id);
       }
     }
-    return this.shoppingStatus().all ? 0 : Math.max(0, remaining - elapsed);
+    const next = this.shoppingStatus().all ? 0 : Math.max(0, remaining - elapsed);
+    if (!next && this.refunds) this.refunds = {};
+    return next;
   }
   get overtime() {
     return this.mode === 'bomb' && this.score.every((n) => n >= bombRules.wins - 1);

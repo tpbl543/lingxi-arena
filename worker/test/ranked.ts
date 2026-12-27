@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import WebSocket from 'ws';
 import { createGameServer } from '../../backend/src/game/server';
 import { seasonAt } from '../src/profile/attendance';
-import { rules } from '../../shared/simulation/version';
+import { clientRules as rules } from '../../shared/simulation/version';
 import type { Notice } from '../../shared/protocol';
 import { listen, startLocal } from './local';
 

@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 import { modeNames } from '../../shared/modes';
 import { batchID } from '../../shared/lockstep/batch';
 import { routes } from '../../shared/routes';
-import { rules } from '../../shared/simulation/version';
+import { clientRules as rules } from '../../shared/simulation/version';
 import type { Mode, Notice } from '../../shared/protocol';
 
 // Run seven independent drafts on the same DO. Exercise concurrent deadlines,

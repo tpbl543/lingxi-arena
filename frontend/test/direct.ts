@@ -139,6 +139,13 @@ try {
     await click(b, 'lockRole');
     await b.waitForSelector('#game');
     if (['bomb', 'tower', 'freight'].includes(mode)) {
+      if (mode === 'bomb') {
+        await b.click('[data-buy="1"]');
+        await b.locator('#balance',{hasText:'300'}).waitFor();
+        assert.ok(await a.isDisabled('#refundBuy'));
+        await b.click('#refundBuy');
+        await b.locator('#balance',{hasText:'850'}).waitFor();
+      }
       await click(a, 'ready');
       await click(b, 'ready');
     }

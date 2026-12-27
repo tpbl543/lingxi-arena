@@ -4,7 +4,7 @@ import { gameRTC } from './network/game-rtc';
 import { pref } from './preferences';
 import { InputStream } from './network/input';
 import { Playback } from './network/playback';
-import { rules } from '../../shared/simulation/kernel';
+import { clientRules as rules } from '../../shared/simulation/version';
 import {
   assemblyMs,
   holdMs,

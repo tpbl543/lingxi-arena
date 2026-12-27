@@ -48,7 +48,36 @@ for (const mode of modes)
 
 import { save } from '../lockstep/checkpoint.ts';
 import { groupHistory, readHistory, historyID } from '../lockstep/history.ts';
-import { isWorldFrame } from '../snapshot.ts';
+import { isWorldFrame, worldView } from '../snapshot.ts';
+
+test('购物重连恢复撤回记录，分席只投影自己的最后一件，旧房间不启用', () => {
+  const config = setup('bomb', false);
+  assert.equal(createGame(config, 25).refunds, undefined);
+  config.shopRefund = true;
+  const game = createGame(config, 25);
+  const log = new Timeline(config, 25);
+  let clock = initialClock(game);
+  function batch(key: string) {
+    for (let i = 0; i < 4; i++) {
+      const inputs = log.take(i ? {} : { 1: {...sample('idle', 0, 1), keys:[key]} }, log.initial);
+      clock = stepGame(game, clock, inputs);
+    }
+    return log.flush(game, clock)!;
+  }
+  batch('buy1');
+  assert.equal(game.fighters[1].gold, 300);
+  assert.deepEqual(worldView(game, clock, 0).state.refunds, {});
+  assert.deepEqual(worldView(game, clock, 1).state.refunds, game.refunds);
+  const point = load(save(game, log.tick, clock, log.commands.control, log.commands.held));
+  assert.deepEqual(point.game.refunds, game.refunds);
+  const remote = new Receiver();
+  for (const packet of log.recover(1)) remote.decode(packet);
+  assert.deepEqual(remote.replica.game!.refunds, game.refunds);
+  remote.decode(batch('refund'));
+  const sim = remote.replica;
+  assert.equal(sim.game!.fighters[1].gold, 850);
+  assert.equal(digest(game, clock, log.tick, log.commands), digest(sim.game!, sim.clock, sim.tick, sim.commands));
+});
 
 test('休闲本机检查点只补发缺失批次，冷加入按块压缩，拒绝远端注入检查点',()=>{
   const cfg=setup('tower',true);

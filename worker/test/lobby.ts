@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { plain } from '../../shared/festival';
 import { addMember, countdown, draft, removeMember } from '../src/lobby/draft';
-import { rules } from '../../shared/simulation/kernel';
+import { clientRules as rules } from '../../shared/simulation/version';
 import { routes } from '../../shared/routes';
 import type { Command, Hello, Notice } from '../../shared/protocol';
 

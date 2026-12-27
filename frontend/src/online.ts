@@ -938,6 +938,7 @@ function readWorld(m: Frame) {
   room.motionMs = moving ? Math.max(45, Math.min(135, room.motionMs * 0.75 + interval * 0.25)) : 67;
   room.motionAt = now;
   for (const k of worldFields) Reflect.set(b, k, m.state[k]);
+  b.refunds = m.state.refunds;
   if (b.teamGame && Array.isArray(m.state.readySeats)) {
     b.readySeats = m.state.readySeats.filter((i) => Number.isInteger(i) && i >= 0 && i < b.fighters.length);
   }

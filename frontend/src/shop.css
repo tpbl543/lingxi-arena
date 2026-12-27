@@ -12,6 +12,12 @@
 .storeTitle b {font-size:21px;}
 .storeTitle > span {margin-left:auto;color:#ffda74;}
 .storeTitle button {padding:6px;}
+#refundBuy {white-space:nowrap;font-size:14px;min-height:34px;padding-inline:10px;}
+#refundBuy:enabled {color:#ffdf91;border-color:#ffda7490;background:#ffda7414;}
+@media (max-width:540px) {
+  #store .storeTitle {flex-wrap:wrap;}
+  #refundBuy {font-size:12px;padding-inline:5px;}
+}
 #rankLine {font-size:13px;color:#b6c0da;}
 #shopBody {
   display:grid;grid-template-columns:minmax(0,3.6fr) minmax(156px,1fr);

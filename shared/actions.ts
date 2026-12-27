@@ -29,6 +29,7 @@ const purchases = equipment.map((_, i) => 'buy' + i);
 register(29, 'shop', ...purchases.slice(0, 22));
 register(51, 'freight', 'deal1', 'deal2');
 register(53, 'battle', 'strike');
+register(54, 'shop', 'refund');
 // Keep the original 22 purchase codes. Reserve 64–127 for additional items.
 register(64, 'shop', ...purchases.slice(22));
 

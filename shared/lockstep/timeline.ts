@@ -40,6 +40,7 @@ export class Timeline {
     this.schedule = schedule(seed, dedicated && !relay);
     this.origin = {
       mode: config.mode,
+      shopRefund: config.shopRefund,
       map: config.map,
       size: config.size,
       level: config.level,
@@ -145,6 +146,7 @@ export class Replica {
     if (
       !valid(config) ||
       config.online !== true ||
+      (config.shopRefund !== undefined && config.shopRefund !== true) ||
       !Array.isArray(config.seats) ||
       config.seats.length !== capacity(config) ||
       !config.seats[0] ||

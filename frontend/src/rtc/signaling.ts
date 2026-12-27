@@ -1,4 +1,4 @@
-import {rules} from '../../../shared/simulation/kernel';
+import {clientRules as rules} from '../../../shared/simulation/version';
 import { deflateSync, inflateSync } from 'fflate';
 import { gatherLimit } from './ice';
 

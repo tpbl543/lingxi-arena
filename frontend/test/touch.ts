@@ -110,6 +110,9 @@ export async function checkTouch(browser: Browser, url: string) {
     assert.equal(await page.innerText('#balance'),'850');
     await page.tap('#confirmBuy');
     await page.locator('#balance',{hasText:'300'}).waitFor();
+    await page.tap('#refundBuy');
+    await page.locator('#balance',{hasText:'850'}).waitFor();
+    assert.ok(await page.isDisabled('#refundBuy'));
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

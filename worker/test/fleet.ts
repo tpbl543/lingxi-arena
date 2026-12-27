@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { createGameServer } from '../../backend/src/game/server';
-import { rules } from '../../shared/simulation/version';
+import { clientRules, rules } from '../../shared/simulation/version';
 import type { Command, Notice } from '../../shared/protocol';
 import { freePort, listen, startLocal } from './local';
 
@@ -51,7 +51,7 @@ export async function testFleet() {
     if (register) await call('/profile', { action: 'register', ...credentials });
     const { admission } = await call('/profile', { action: 'admit', ...credentials });
     const link = await connect(site.endpoint.replace('http:', 'ws:') + '/rooms');
-    link.send({ ...cmd, admission, rules } as Command);
+    link.send({ ...cmd, admission, rules: clientRules } as Command);
     return link;
   }
   async function match(first: number) {

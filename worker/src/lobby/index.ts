@@ -16,7 +16,7 @@ import {
   type Notice,
   type PublicRoom,
 } from '../../../shared/protocol';
-import { rules } from '../../../shared/simulation/version';
+import { clientRules as rules } from '../../../shared/simulation/version';
 import { power, valid } from '../../../shared/validation/config';
 import type { Env } from '../env';
 import { duelScore, playerInfo } from '../profile/index';

@@ -10,6 +10,8 @@ export function afterDuel(score: DuelScore, winner: number | null): DuelScore {
     draws: score.draws + +(winner === -1) };
 }
 export type Config = Options & {
+  // Only the host enables purchase receipts at match start.
+  shopRefund?: true;
   duelScore?: DuelScore;
   online: true;
   rotation?: number;

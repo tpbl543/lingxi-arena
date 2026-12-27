@@ -37,7 +37,7 @@ const worldFields = [
 ] as const satisfies readonly (keyof Battle)[];
 export type WorldFrame = Frame &
   Pick<Battle, 'fx' | 'fields' | 'items' | 'news' | 'towers' | 'minions' | 'caseFile' | 'personal'> & {
-    state: Pick<Battle, (typeof worldFields)[number] | 'readySeats'>;
+    state: Pick<Battle, (typeof worldFields)[number] | 'readySeats' | 'refunds'>;
     clock: number;
     doubles: DoubleView[];
     beasts: BeastView[];
@@ -72,6 +72,10 @@ function publicCase(c: import('./battle.ts').Battle['caseFile'], slot?: number) 
 }
 export function worldView(b: import('./battle.ts').Battle, clock: number, slot?: number) {
   const state: Record<string, unknown> = { readySeats: b.readySeats?.slice() };
+  if (b.refunds && slot !== undefined) {
+    const last = b.refunds[slot]?.at(-1);
+    state.refunds = last && clock > 0 ? { [slot]: [{ ...last }] } : {};
+  }
   for (const k of worldFields) {
     const value = b[k];
     state[k] = value && typeof value === 'object' ? structuredClone(value) : value;

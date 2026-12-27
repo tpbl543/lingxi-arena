@@ -112,6 +112,7 @@ type Elements = {
   '#keepCard': HTMLButtonElement;
   '#storySupply': HTMLButtonElement;
   '#readyButton': HTMLButtonElement;
+  '#refundBuy': HTMLButtonElement;
   '#suggestName': HTMLButtonElement;
   '#forgotPass': HTMLButtonElement;
   '#revealPass': HTMLButtonElement;
@@ -630,6 +631,13 @@ function refreshShop() {
   }
   if ($('#store').hidden) return;
   put($('#balance'), String(m.gold));
+  const refund = $('#refundBuy');
+  const last = clock > 0 && match.refunds?.[m.id]?.at(-1);
+  refund.hidden = !match.refunds;
+  refund.disabled = !last || !m.human || !!room?.rejoining;
+  put(refund, last ? '撤回（退款） +' + last.price : '撤回（退款）');
+  const hint = last ? '撤回' + equipment[last.item].name + '，退回 ' + last.price : clock > 0 ? '本轮暂无可撤回的装备' : '开战后无法撤回';
+  if ((refund.dataset.wireTitle ?? refund.title) !== hint) refund.title = hint;
   put(
     $('#rankLine'),
     'Lv.' + m.level + ' · ' + (m.level >= levelCap ? '已满级' : Math.floor(m.xp) + ' / 100 经验'),
@@ -1159,6 +1167,10 @@ document.addEventListener('click', async (e) => {
     case 'closeSettings':
       if (match) pauseMenu();
       else back();
+      break;
+    case 'refund':
+      if (state === 'battle' && clock > 0 && !room?.spectator && !$('#store').hidden &&
+          match?.refunds?.[match.me.id]?.length) queue.push('refund');
       break;
     case 'ready':
       if (state === 'battle' && match?.teamGame && clock > 0) queue.push('ready');

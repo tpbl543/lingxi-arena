@@ -210,6 +210,8 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('start');
   await page.waitForSelector('#store:not([hidden])');
   await page.waitForSelector('#store [data-buy] svg path', { state: 'attached' });
+  assert.ok(await page.locator('#refundBuy').isVisible());
+  assert.match(await page.innerText('#refundBuy'), /撤回/);
   assert.equal(await page.locator('#store').evaluate((el) => getComputedStyle(el).opacity), '1');
   await mono();
   await page.keyboard.press('Escape');
