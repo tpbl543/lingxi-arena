@@ -9,7 +9,7 @@ import type { Battle } from './battle.ts';
 import {createGame,stepGame} from './simulation/kernel.ts';
 import {Timeline,initialClock,controls} from './lockstep/timeline.ts';
 import {
-  capacity, lockMs, startMs, quickLevel, afterDuel, requiresFullRoster,
+  capacity, lockMs, startMs, quickLevel, afterDuel, competitiveQueue, requiresFullRoster,
   chatText,
   holdMs,
   type Command,
@@ -183,7 +183,8 @@ export class ArenaRoom {
     if (this.started || ![...this.members.values()].some(s => s.ws)) return;
     if (requiresFullRoster(this.quick, this.config) && this.members.size !== capacity(this.config)) return;
     for (const seat of this.members.values())
-      if (seat.ws?.readyState !== 1 || this.config.seats[seat.slot]?.p == null) return;
+      if (seat.ws?.readyState !== 1 || this.config.seats[seat.slot]?.p == null ||
+          (competitiveQueue(this.quick, this.config) && !this.config.seats[seat.slot]?.locked)) return;
     return true;
   }
   launch() {

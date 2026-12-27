@@ -161,6 +161,13 @@ export class Fleet {
       if ((reserved && reserved !== id) || claimed.has(room.code)) return fail('房间归属冲突', 409);
       claimed.add(room.code);
     }
+    // Preserve the original queue label when the host ran a public AI match.
+    for (const room of value.rooms) {
+      if (room.quick || !room.listed || !this.leases.publicMatch(id, room.matchId)) continue;
+      room.quick = true;
+      const entry = value.directory.find(r => r.code === room.code);
+      if (entry) entry.kind = 'competitive';
+    }
     const wasOnline = !!this.live(id);
     const sample = { value, expires: now + lifetime };
     this.samples.set(id, sample);

@@ -105,7 +105,7 @@ function valid(s: Settlement) {
 }
 
 // The unique archive insert guards the entire atomic D1 batch, including season and wallet effects.
-export async function settle(db: D1Database, s: Settlement) {
+export async function settle(db: D1Database, s: Settlement, wasQueued: (id: string) => Promise<boolean>) {
   try {
     if (!valid(s)) throw Error();
   } catch {
@@ -114,6 +114,9 @@ export async function settle(db: D1Database, s: Settlement) {
   const r = s.roster,
     t = s.played,
     season = seasonAt(t);
+  // A public AI room stays unranked. Only restore its match-history label,
+  // after validating all scoring fields against the actual host's report.
+  const source = r.source === 'room' && s.mode !== 'duel' && await wasQueued(s.uuid) ? 'quick' : r.source;
   const sql = (text: string, ...params: (string | number | null)[]) => db.prepare(text).bind(...params);
   const batch = [
     sql(
@@ -121,7 +124,7 @@ export async function settle(db: D1Database, s: Settlement) {
       s.uuid,
       t,
       s.mode,
-      r.source,
+      source,
       r.arena,
       r.room,
       s.seconds,

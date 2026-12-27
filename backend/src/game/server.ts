@@ -55,6 +55,7 @@ export function createGameServer(options: GameOptions) {
     const waiting = releases.splice(0);
     dirty = false;
     const beat: GameHeartbeat = {
+      competitiveFill: true,
       resources,
       rules,
       uptime: Math.floor(process.uptime()),

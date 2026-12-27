@@ -1,3 +1,4 @@
+import { testMatching } from './matching';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -22,6 +23,13 @@ function testCountdown() {
       countdown(r, 1000);
       assert.equal(r.deadline, i+1 === r.config.seats.length ? 6000 : 0);
     }
+    const single = draft('ABCDEFGK', { ...r.config }, true, false);
+    addMember(single, player(42), false, 0, 100);
+    single.config.seats[0]!.locked = true;
+    countdown(single, 30099);
+    assert.equal(single.deadline, 0);
+    countdown(single, 30100);
+    assert.equal(single.deadline, mode === 'duel' ? 0 : 35100);
     const first = r.members[0];
     first.awayUntil = 8000;
     countdown(r, 2000);
@@ -45,6 +53,7 @@ function testCountdown() {
 // Exercise the deployed protocol on local Wrangler. No simulation or home
 // server is involved. Synthetic SDP checks routing, consent and both commits.
 export async function testLobby(endpoint: string, origin: string) {
+  testMatching();
   testCountdown();
   const run = crypto.randomUUID().slice(0, 8);
   const players = ['甲', '乙'].map((suffix, i) => ({

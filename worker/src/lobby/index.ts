@@ -1,3 +1,5 @@
+import { tierIndex } from '../../../shared/career';
+import { accepts, matchWaiting } from './matching';
 import { withSelection } from '../../../shared/traits';
 import { loadouts } from '../profile/collection';
 import type { DurableObjectState, WebSocket } from '@cloudflare/workers-types';
@@ -6,6 +8,7 @@ import type { CloudPlayer, GameHeartbeat, GamePass, Launch } from '../../../shar
 import { allowsQueue } from '../../../shared/modes';
 import {
   chatText,
+  competitiveQueue,
   holdMs,
   isProbe,
   lockMs,
@@ -23,6 +26,7 @@ import {
   countdown,
   directory,
   draft,
+  fillAt,
   launch,
   overview,
   pickRoom,
@@ -67,12 +71,19 @@ export class Lobby {
   private version: number;
   private limits = new WeakMap<WebSocket, { second: number; count: number; chatAt: number }>();
   private alarmAt = Infinity;
+  private matchAt = Infinity;
   constructor(
     private ctx: DurableObjectState,
     private env: Env,
   ) {
     const kv = ctx.storage.kv;
     this.drafts = new Map(Array.from(kv.list<Draft>({ prefix: 'draft:' }), ([, r]) => [r.code, r]));
+    for (const r of this.drafts.values()) {
+      if (!competitiveQueue(r.quick, r.config)) continue;
+      for (const m of r.members) m.queuedAt ??= m.lockUntil - lockMs;
+      // Recompute on the first wake after hibernation, including older drafts.
+      this.matchAt = Date.now();
+    }
     this.leases = new Leases(kv);
     this.notices = new PublicationSchedule(kv);
     this.fleet = new Fleet(kv,this.leases,env.GAME_URL ?? '');
@@ -82,6 +93,7 @@ export class Lobby {
       const a: Attachment | null = ws.deserializeAttachment();
       if (a) this.attach(ws, a);
     }
+    if (Number.isFinite(this.matchAt)) this.schedule();
   }
   private attach(ws: WebSocket, a: Attachment) {
     ws.serializeAttachment(a);
@@ -118,7 +130,7 @@ export class Lobby {
       for (const subscribers of [this.presence, this.passive])
         for (const ws of subscribers) if (ws.readyState === 1) ws.send(update);
     }
-    let at = Math.min(this.leases.nextWake(), this.fleet.nextWake(), this.notices.nextWake);
+    let at = Math.min(this.matchAt, this.leases.nextWake(), this.fleet.nextWake(), this.notices.nextWake);
     for (const r of this.drafts.values()) {
       at = Math.min(at, r.negotiating?.expires ?? (r.deadline || Infinity));
       for (const m of r.members) {
@@ -183,6 +195,10 @@ export class Lobby {
       this.publish();
       return reply;
     }
+    if (path === '/public-match') {
+      const { server, matchId }: { server: number; matchId: string } = await request.json();
+      return Response.json(this.leases.publicMatch(server, matchId));
+    }
     const { id, ids, ticket, server }: { id: number; ids?: number[]; ticket: string; server:number } = await request.json();
     if (path === '/internal/redeem') {
       const pass = typeof ticket === 'string' && this.leases.redeem(ticket,server);
@@ -227,10 +243,41 @@ export class Lobby {
     this.schedule();
     this.publish();
   }
-  private roster(r: Draft) {
+  private roster(r: Draft, membership = true) {
     const now = Date.now();
+    if (membership && competitiveQueue(r.quick, r.config)) {
+      this.drafts.set(r.code, r);
+      this.match(now, r);
+      return;
+    }
+    this.broadcast(r, now);
+    this.schedule();
+    this.publish();
+  }
+  private match(now: number, updated?: Draft) {
+    const { changed, at } = matchWaiting(this.drafts.values(), now);
+    this.matchAt = at;
+    if (updated) changed.add(updated);
+    for (const r of changed) {
+      if (!r.members.length) {
+        this.drafts.delete(r.code);
+        this.ctx.storage.kv.delete('draft:' + r.code);
+        continue;
+      }
+      for (const { player } of r.members) {
+        const ws = this.seats.get(player.id);
+        if (ws) this.attach(ws, { type: 'seat', code: r.code, id: player.id });
+      }
+      this.broadcast(r, now);
+    }
+    this.schedule();
+    this.publish();
+  }
+  private broadcast(r: Draft, now: number) {
     countdown(r, now);
-    this.save(r);
+    this.drafts.set(r.code, r);
+    this.ctx.storage.kv.put('draft:' + r.code, r);
+    const fill = fillAt(r);
     for (const m of r.members)
       send(this.seats.get(m.player.id), {
         type: 'roster',
@@ -239,6 +286,12 @@ export class Lobby {
         ticket: m.ticket,
         quick: r.quick,
         config: r.config,
+        search: competitiveQueue(r.quick, r.config) ? {
+          tier: tierIndex(m.player.points),
+          elapsed: Math.max(0, now - m.queuedAt),
+          fillIn: Number.isFinite(fill) ? Math.max(0, fill - now) : undefined,
+          reselect: m.reselect,
+        } : undefined,
         lockRemaining: Math.max(0, m.lockUntil - now),
         remaining: r.deadline ? Math.max(0, r.deadline - now) : -1,
       });
@@ -350,6 +403,8 @@ export class Lobby {
         if ((r.quick || !this.fleet.choose()) && r.config.assisted && !opted)
           return reject(ws, '请先勾选「使用服务器辅助 RTC 直连」再加入此房间。');
         if (!r.config.seats.includes(null)) return reject(ws, '房间已满');
+        if (competitiveQueue(r.quick,r.config) && !accepts(r,player.points,Date.now()))
+          return reject(ws, '该房间正在搜索相近段位，建议使用竞技匹配。');
         addMember(r, player, opted);
       }
     } else {
@@ -360,7 +415,7 @@ export class Lobby {
         return reject(ws, '暂无可接收新对局的游戏服，请稍后重试或使用好友直连。');
       if (cmd.type === 'queue') {
         if (!power(cmd.p) || !allowsQueue(o.mode, !!o.casual)) return reject(ws, '匹配设置无效');
-        r = pickRoom(this.drafts.values(), o, assisted);
+        r = pickRoom(this.drafts.values(), o, assisted, player);
       }
       if (!r) {
         if (this.drafts.size >= 200) return reject(ws, '房间已满');
@@ -433,7 +488,17 @@ export class Lobby {
   private startHome(r: Draft, plan: Launch) {
     console.info('lobby.transfer', { match: plan.matchId, expected: plan.members.length });
     const target = this.fleet.choose(true);
-    if (target) this.leases.launch(r.code, plan, target.id);
+    if (target) {
+      // During a rolling home-server update, host partial non-duels through
+      // its existing authoritative public-room path. Never downgrade to relay.
+      if (competitiveQueue(plan.quick, plan.config) && plan.config.mode !== 'duel' &&
+          plan.config.seats.includes(null) && !this.fleet.live(target.id)?.competitiveFill) {
+        plan.config.queuedMatch = plan.matchId;
+        plan.quick = false;
+        plan.listed = true;
+      }
+      this.leases.launch(r.code, plan, target.id);
+    }
     for (const { player } of r.members) {
       const ws = this.seats.get(player.id);
       if (!ws) continue;
@@ -451,6 +516,7 @@ export class Lobby {
       this.alarmAt = Infinity;
       this.leases.cleanup();
       this.fleet.cleanup();
+      if (Date.now() >= this.matchAt) this.match(Date.now());
       for (const r of this.drafts.values()) {
         const now = Date.now();
         if (r.negotiating) {
@@ -556,6 +622,7 @@ export class Lobby {
         if (cmd.type === 'pick' && power(cmd.p)) {
           if (r.config.seats.some((s) => s?.p === cmd.p))
             return send(ws, { type: 'taken', message: '该能力已被选择，请另选一个。' });
+          delete sender.reselect;
           pick.p = cmd.p;
           pick.look = sender.player.look;
         } else if (cmd.type === 'lock' && pick.p !== null) {
@@ -564,7 +631,7 @@ export class Lobby {
           pick.locked = true;
         } else if (cmd.type === 'swap') swap(r, sender);
         else return;
-        this.roster(r);
+        this.roster(r, false);
       } catch {
         reject(ws, '请求无效，请稍后重试。');
       }

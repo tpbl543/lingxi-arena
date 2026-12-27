@@ -308,13 +308,46 @@ test('临时掉线更新集合人数，不重置到齐期限，过期或全员�
   }
 });
 
-test('竞技匹配拒绝缺人或未锁定的开局票，集合超时或永久离开取消整局', () => {
+test('竞技以集合到场者的段位中位数开局，超时玩家退场后难度固定', () => {
+  const plan = launch(3);
+  plan.quick = true;
+  plan.members[1].player.points = 610;
+  plan.members[2].player.points = 810;
+  const r = new Instance(code,plan);
+  const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} };
+  for (const { player } of plan.members.slice(1)) r.enter({...link},{ type:'start', code, player, launch:plan });
+  assert(r.advance(performance.now()+assemblyMs));
+  assert.equal(r.game?.level,2);
+  assert(!r.rated);
+  assert(!r.game!.fighters[0].human);
+  const {player,ticket} = plan.members[0];
+  r.enter(link,{ type:'resume', code, player, ticket });
+  assert.equal(r.game?.level,2);
+});
+
+test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定且不计排位', () => {
   const partial = launch(1);
   const pass = { type: 'start', code, player: partial.members[0].player, launch: partial } as const;
   partial.quick = true;
-  assert(!validatePass(pass));
-  partial.config.casual = true;
   assert(validatePass(pass));
+  const solo = new Instance(code, partial);
+  solo.enter({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} }, pass);
+  assert.equal(solo.game?.level, 4);
+  assert(!solo.rated);
+  const ai = solo.game!.ai;
+  const late = solo.takeover({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} },
+    { ...profile(10), points: 900 }, 1);
+  assert.equal(solo.game!.ai, ai);
+  solo.drop(late, true);
+  assert.equal(solo.game!.ai, ai);
+  solo.game!.rank = 1;
+  solo.finished = performance.now();
+  assert(solo.result()?.details.every(([, detail]) => !detail.rated));
+  delete partial.config.seats[0]!.locked;
+  assert(!validatePass(pass));
+  const half = launch(1, {mode:'duel', size:2, map:0, level:1});
+  half.quick = true;
+  assert(!validatePass({...pass, launch:half}));
   for (const leave of [true, false]) {
     const plan = launch(2, {mode:'duel', size:2, map:0, level:1});
     const [a,b] = plan.members;

@@ -291,7 +291,7 @@ test('单挑满员需锁定，拒绝第三人，返房后能按两席结算', ()
 });
 
 for (const mode of ['solo', 'duel', 'bomb', 'tower', 'freight', 'gift'] as const) {
-  test(mode + ' 竞技匹配只在真人满员且全部锁定时倒计时', () => {
+  test(mode + ' 竞技仅单挑要求真人满员，其他模式支持 AI 开局', () => {
     const r = new Room('ABCDEFGH', { ...options, mode, level:3, map:mode==='gift'?9:0,
       size: mode === 'duel' ? 2 : mode === 'gift' ? 4 : 5 }, true);
     const now = performance.now();
@@ -301,16 +301,13 @@ for (const mode of ['solo', 'duel', 'bomb', 'tower', 'freight', 'gift'] as const
       const seat = r.join(fake().ws, i);
       assert.equal(r.deadline, 0);
       r.command(seat, {type:'lock'}, now);
-      if (i < count - 1) {
-        assert.equal(r.deadline, 0);
-        r.launch();
-        assert(!r.started);
-      }
+      assert.equal(r.deadline, mode === 'duel' && i < count - 1 ? 0 : now + 5000);
     }
     assert.equal(r.deadline, now + 5000);
     r.drop(r.members.get(count - 1)!,true);
-    r.advance(now + 5001);
-    assert(!r.started);
-    assert.equal(r.deadline,0);
+    r.advance(r.deadline || now + 5001);
+    assert.equal(r.started, mode !== 'duel');
+    assert(!r.rated);
+    if (mode === 'duel') assert.equal(r.deadline, 0);
   });
 }

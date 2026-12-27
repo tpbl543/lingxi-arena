@@ -108,7 +108,10 @@ export async function startLocal({
     await ready(endpoint);
 
     if (!deferGame) await startGame();
-    return { endpoint, game, secret, startGame, stop, pid: child.pid! };
+    function seed(sql: string) {
+      execFileSync(process.execPath, [cli, 'd1', 'execute', 'DB', '--local', '--persist-to', dir, '--command', sql], options);
+    }
+    return { endpoint, game, secret, startGame, stop, seed, pid: child.pid! };
   } catch (error) {
     await stop();
     throw error;

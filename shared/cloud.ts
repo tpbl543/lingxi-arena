@@ -27,6 +27,8 @@ export type GamePass = { code: string; player: CloudPlayer } & (
 );
 export type TrafficTotals = { up: number; down: number; rx: number; tx: number };
 export type GameHeartbeat = {
+  // Only a game server can advertise that it accepts partial competitive launches.
+  competitiveFill?: true;
   resources?: import('./monitor').Resources;
   rules: number;
   uptime: number;

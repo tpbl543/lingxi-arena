@@ -15,6 +15,8 @@ export type Config = Options & {
   rotation?: number;
   opponent?: string;
   resultId?: string;
+  // A public, unranked AI match can be hosted on a server with full-roster queues.
+  queuedMatch?: string;
   directId?: string;
   assisted?: boolean;
   seats: ({ p: number | null; name?: string; takeover?: true; away?: boolean; locked?: boolean; look?: import('./festival').Look; crystals?: number; mastery?: number; points?: number; feat?: boolean } | null)[];
@@ -58,7 +60,7 @@ export type Notice =
   | { type: 'liveChoices'; available: (number | null)[]; remaining: number }
   | { type: 'assembly'; quick: boolean; code: string; ticket: string; slot: number; remaining: number;
       players: { slot: number; p: number; name: string; online: boolean }[] }
-  | { type: 'roster'; lockRemaining: number; rematch?: boolean; quick: boolean; code: string; ticket: string; slot: number; config: Config; remaining: number }
+  | { type: 'roster'; search?: { tier: number; elapsed: number; fillIn?: number; reselect?: true }; lockRemaining: number; rematch?: boolean; quick: boolean; code: string; ticket: string; slot: number; config: Config; remaining: number }
   | { type: 'votes'; swap?: boolean; ready: number; total: number; mine: boolean }
   | { type: 'substitute'; slot: number; name: string }
   | { type: 'begin'; privateRoom?: true; spectator?: boolean; rematch?: boolean; code: string; ticket: string; quick: boolean; config: Config; slot: number; openingCarrier?: number }
@@ -71,8 +73,9 @@ export type Notice =
 
 export const capacity = ({ mode, size }: Pick<Options, 'mode' | 'size'>) =>
   mode === 'duel' ? 2 : mode === 'freight' ? 10 : mode === 'solo' ? 8 : mode === 'spy' ? size : 2 * size;
-// Gold Rush belongs to competitive matchmaking even though it awards no ranking points.
-export const requiresFullRoster = (quick: boolean, config: Pick<Options, 'casual'>) => quick && !config.casual;
+export const competitiveQueue = (quick: boolean, config: Pick<Options, 'casual'>) => quick && !config.casual;
+export const requiresFullRoster = (quick: boolean, config: Pick<Options, 'casual' | 'mode'>) =>
+  competitiveQueue(quick, config) && config.mode === 'duel';
 export const chatText = (s: unknown) =>
   typeof s === 'string' && s.length <= 80
     ? s.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, ' ').trim()

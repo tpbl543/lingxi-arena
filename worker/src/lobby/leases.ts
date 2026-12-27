@@ -3,6 +3,7 @@ import type { GamePass, Launch } from '../../../shared/cloud';
 
 type Lease = { expires: number } & (
   | { kind: 'admit'; id: number }
+  | { kind: 'publicMatch'; server: number }
   | { kind: 'pass'; pass: GamePass; server: number }
   | { kind: 'launch'; launch: Launch; server: number }
 );
@@ -26,7 +27,7 @@ export class Leases {
   private take(token: string) {
     const key = 'lease:' + token;
     const value = this.entries.get(key);
-    if (!value || value.kind === 'launch') return;
+    if (!value || value.kind === 'launch' || value.kind === 'publicMatch') return;
     this.remove(key);
     if (Date.now() < value.expires) return value;
   }
@@ -52,7 +53,14 @@ export class Leases {
     if (value?.kind === 'pass') return value.pass;
   }
   launch(code: string, launch: Launch, server: number) {
+    if (launch.config.queuedMatch === launch.matchId)
+      this.put('lease:public:' + launch.matchId, { kind: 'publicMatch', server, expires: Date.now() + 86400000 });
     this.put('lease:' + code, { kind: 'launch', server, expires: Date.now() + 30000, launch });
+  }
+  publicMatch(server: number, matchId?: string) {
+    if (!matchId) return false;
+    const entry = this.entries.get('lease:public:' + matchId);
+    return entry?.kind === 'publicMatch' && entry.server === server && entry.expires > Date.now();
   }
   pending(code: string) {
     const lease = this.entries.get('lease:' + code);

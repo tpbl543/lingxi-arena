@@ -1,10 +1,12 @@
 import { withSelection } from '../../../shared/traits';
-import { levelOf } from '../../../shared/career';
+import { competitiveLevel, fillAfterMs } from '../../../shared/matchmaking';
+import { levelOf, tierIndex } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, Launch } from '../../../shared/cloud';
 import { freightSide } from '../../../shared/freight';
 import { arenas } from '../../../shared/maps';
 import {
   capacity,
+  competitiveQueue,
   lockMs,
   quickLevel,
   requiresFullRoster,
@@ -20,6 +22,8 @@ export type Member = {
   player: CloudPlayer;
   slot: number;
   ticket: string;
+  queuedAt: number;
+  reselect?: true;
   lockUntil: number;
   rtc: boolean;
   awayUntil?: number;
@@ -60,7 +64,7 @@ export function allowsRTC(r: Draft) {
   );
 }
 
-export function pickRoom(rooms: Iterable<Draft>, options: Options, assisted: boolean) {
+export function pickRoom(rooms: Iterable<Draft>, options: Options, assisted: boolean, player: CloudPlayer) {
   const matching = [...rooms].filter(
     (r) =>
       r.quick &&
@@ -72,15 +76,18 @@ export function pickRoom(rooms: Iterable<Draft>, options: Options, assisted: boo
       !!r.config.casual === !!options.casual &&
       !!r.config.assisted === assisted &&
       !r.members.some((m) => m.awayUntil) &&
-      (!assisted || allowsRTC(r)),
+      (!assisted || allowsRTC(r)) &&
+      (options.casual ||
+        (!r.deadline && r.members.every((m) => tierIndex(m.player.points) === tierIndex(player.points)))),
   );
+  if (!options.casual) matching.sort((a, b) => b.members.length - a.members.length || oldest(a) - oldest(b));
   return matching[assisted ? Math.floor(Math.random() * matching.length) : 0];
 }
 
-export function addMember(r: Draft, player: CloudPlayer, rtc: boolean, p?: number) {
+export function addMember(r: Draft, player: CloudPlayer, rtc: boolean, p?: number, now = Date.now()) {
   const slot = r.config.seats.indexOf(null);
   if (slot < 0 || r.negotiating) throw Error('房间已满或已开局');
-  const member = { player, slot, rtc, ticket: crypto.randomUUID(), lockUntil: Date.now() + lockMs };
+  const member = { player, slot, rtc, ticket: crypto.randomUUID(), queuedAt: now, lockUntil: now + lockMs };
   r.members.push(member);
   r.config.seats[slot] = {
     name: player.name,
@@ -119,9 +126,25 @@ export function swap(r: Draft, member: Member) {
   }
 }
 
+export function oldest(r: Draft) {
+  return Math.min(...r.members.map((m) => m.queuedAt));
+}
+
+export function fillAt(r: Draft) {
+  return competitiveQueue(r.quick, r.config) && !requiresFullRoster(r.quick, r.config)
+    ? oldest(r) + fillAfterMs
+    : Infinity;
+}
+
 export function countdown(r: Draft, now: number) {
+  const competitive = competitiveQueue(r.quick, r.config);
+  if (competitive) {
+    const points = r.members.filter((m) => !m.awayUntil).map((m) => m.player.points);
+    if (points.length) r.config.level = competitiveLevel(points);
+  }
   const ready =
-    r.members.length >= (requiresFullRoster(r.quick, r.config) ? capacity(r.config) : r.opponent ? 2 : 1) &&
+    r.members.length >= (r.opponent ? 2 : 1) &&
+    (!competitive || r.members.length === capacity(r.config) || now >= fillAt(r)) &&
     r.members.every((m) => !m.awayUntil && r.config.seats[m.slot]?.locked);
   r.deadline = ready ? r.deadline || now + startMs : 0;
 }
@@ -147,6 +170,7 @@ export function launch(r: Draft, matchId: string): Launch {
 export function directory(r: Draft): PublicRoom[] {
   if (
     (!r.quick && !r.listed) ||
+    (competitiveQueue(r.quick, r.config) && !!r.deadline) ||
     r.negotiating ||
     !r.members.length ||
     r.members.length >= capacity(r.config) ||

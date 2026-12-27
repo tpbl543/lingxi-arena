@@ -1,8 +1,9 @@
 import { validSelection, withSelection } from '../../../shared/traits';
+import { competitiveLevel } from '../../../shared/matchmaking';
 import { levelOf } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, GamePass, Launch, Settlement } from '../../../shared/cloud';
 import { arenas } from '../../../shared/maps';
-import { afterDuel, assemblyMs, capacity, holdMs, requiresFullRoster, type Notice } from '../../../shared/protocol';
+import { afterDuel, assemblyMs, capacity, competitiveQueue, holdMs, requiresFullRoster, type Notice } from '../../../shared/protocol';
 import { valid, power, type RoomLink, type Seat } from '../../../shared/room';
 import { BattleRoom } from '../rooms/host';
 import { calculate } from './calculate';
@@ -18,6 +19,7 @@ function playerValid(player: CloudPlayer) {
   return (
     Number.isSafeInteger(player.id) &&
     player.id > 0 &&
+    Number.isSafeInteger(player.points) && player.points >= 0 &&
     typeof player.name === 'string' &&
     (player.loadouts === undefined || validLoadouts(player.loadouts)) &&
     Array.isArray(player.mastery)
@@ -46,8 +48,9 @@ export function validatePass(pass: GamePass) {
     typeof matchId === 'string' &&
     !!matchId &&
     config.seats.length === n &&
-    (!requiresFullRoster(pass.launch.quick, config) ||
-      (members.length === n && config.seats.every(s => s?.locked && !s.away && !s.takeover))) &&
+    (!requiresFullRoster(pass.launch.quick, config) || members.length === n) &&
+    (!competitiveQueue(pass.launch.quick, config) ||
+      (!!config.seats[0] && config.seats.every(s => !s || (s.locked && !s.away && !s.takeover)))) &&
     config.seats.filter(Boolean).length === members.length &&
     members.some((m) => m.player.id === pass.player.id) &&
     new Set(members.map((m) => m.player.id)).size === members.length &&
@@ -64,7 +67,7 @@ export function validatePass(pass: GamePass) {
 }
 
 // The lobby already chose every slot. No gameplay command can move a player
-// between reservation and kickoff, or start an incomplete ranked room.
+// between reservation and kickoff, or start a duel without both players.
 export class Instance extends BattleRoom {
   private readonly profiles = new Map<number, CloudPlayer>();
   private readonly reservations = new Map<number, Launch['members'][number]>();
@@ -143,7 +146,7 @@ export class Instance extends BattleRoom {
   private cancelAssembly() {
     this.cancelled = true;
     this.progress('cancelled');
-    const notice: Notice = { type: 'error', message: '竞技玩家未到齐，本局已取消，不计战绩。请重新匹配。' };
+    const notice: Notice = { type: 'error', message: '单挑需要两名真人，本局已取消，不计战绩。请重新匹配。' };
     const text = JSON.stringify(notice);
     for (const { ws } of this.members.values()) if (ws?.readyState === 1) ws.send(text);
     return false;
@@ -168,6 +171,10 @@ export class Instance extends BattleRoom {
       return false;
     }
     this.progress(waiting.length ? 'timeout' : 'ready');
+    if (competitiveQueue(this.quick, this.config)) {
+      const points = [...this.members.values()].map(s => this.profiles.get(s.playerId!)!.points);
+      this.config.level = competitiveLevel(points);
+    }
     // Keep the locked powers for deterministic replay, including seat zero.
     // Only connected players count for the opening roster and rating.
     if (this.members.size < 2) delete this.config.opponent;

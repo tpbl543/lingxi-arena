@@ -53,7 +53,12 @@ async function route(req: Request, env: Env) {
       if (typeof data !== 'number' || !Number.isSafeInteger(data) || data < 1) return error(400);
       return Response.json(await loadouts(env.DB, data));
     }
-    if (path === '/internal/settle') return settle(env.DB, data);
+    if (path === '/internal/settle') {
+      return settle(env.DB, data, async (matchId) => {
+        const queued = await lobby(env, '/public-match', { server, matchId });
+        return queued.json<boolean>();
+      });
+    }
     return error(404);
   }
   if (path !== routes.rooms && path !== routes.profile && path !== routes.cards) return error(404);

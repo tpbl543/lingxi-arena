@@ -12,6 +12,7 @@ function duel(quick = false) {
   };
   const a = join(0),
     b = join(1);
+  for (const seat of [a, b]) room.command(seat, { type: 'lock' }, performance.now());
   room.launch();
   const vote = (s: typeof a, ready = true) => room.command(s, { type: 'rematch', ready }, performance.now());
   return { room, a, b, vote };
@@ -102,6 +103,7 @@ for (const mode of ['tower', 'freight', 'bomb', 'duel'] as const)
       ),
     );
     seats.forEach((seat, i) => (seat.playerId = i + 1));
+    for (const seat of seats) r.command(seat, { type: 'lock' }, performance.now());
     r.launch();
     const old = r.matchId,
       previous = r.game!.fighters.map((f) => f.team);
