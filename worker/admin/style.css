@@ -896,3 +896,18 @@ body:has(#pubEditor.expanded) { overflow:hidden; visibility:hidden; }
 #pubMarkdown pre,#pubMarkdown code { background:#0003; white-space:pre-wrap; padding:.1em .35em; }
 #pubMarkdown pre { padding:.75em; }
 #pubMarkdown pre code { background:none; }
+
+#fleetList { display:flex; gap:10px; padding:2px 0 5px; overflow-x:auto }
+#fleetList button { display:grid; text-align:left; grid-template-columns:1fr auto; gap:7px 16px; padding:11px 15px; min-width:232px; flex:none }
+#fleetList button[aria-pressed=true] { border-color:#434cd8; box-shadow:inset 3px 0 #434cd8; background:#f9faff }
+#fleetList strong { font-size:14px; max-width:230px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#fleetList div { grid-column:1/-1; color:#546480; font-weight:400; font-variant-numeric:tabular-nums }
+#fleetList .warn { color:#9a5603 }
+#instanceUrl { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#serverDialog { width:530px }
+#serverDialog h2 { font-size:18px; margin:0 }
+#serverDialog label { display:block; flex:1; margin:14px 0 2px }
+#serverEditor input:not([type=checkbox]) { width:100%; display:block; margin-top:6px; padding:7px }
+#serverDialog [hidden] { display:none }
+#serverMessage { display:block; color:#8b3647; margin-top:12px }
+#removeServer { color:#af2139 }

@@ -1,7 +1,7 @@
 import type { GameHeartbeat } from '../../shared/cloud';
 import { modeNames } from '../../shared/modes';
 
-type Room = GameHeartbeat['rooms'][number];
+type Room = GameHeartbeat['rooms'][number] & {server?:string};
 
 function label(text: string, style = '') {
   const span = document.createElement('span');
@@ -34,6 +34,7 @@ export function renderRooms(container: HTMLElement, rooms: Room[], kick: (id: nu
     const clock = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
     meta.textContent = [
       code,
+      info.server ?? '大厅选角',
       info.quick ? (info.casual ? '休闲匹配' : '竞技匹配') : info.listed ? '公开房间' : '私有房间',
       info.map,
       info.status,

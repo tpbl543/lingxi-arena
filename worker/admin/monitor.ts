@@ -208,22 +208,11 @@ function render(data: MonitorReport, failed = false) {
           (m.estimated ? '内存可用量含可回收缓存。' : '内存按空闲量计算，缓存可能导致占用偏高。');
 }
 
-export function monitorPanel(request: <T>(route: string) => Promise<T>) {
+export function monitorPanel() {
   const chart = trend();
-  let busy = false;
-  return async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      const data = await request<MonitorReport>('monitor');
-      render(data);
-      chart(data);
-    } catch {
-      const empty = { now: Date.now(), current: null, received: null, history: [] };
-      render(empty, true);
-      chart(empty);
-    } finally {
-      busy = false;
-    }
+  return (data?: MonitorReport) => {
+    const report = data ?? { now:Date.now(), current:null, received:null, history:[] };
+    render(report,!data);
+    chart(report);
   };
 }

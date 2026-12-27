@@ -28,7 +28,7 @@
           <button data-tab="publications">内容管理</button>
           <button data-tab="suggestions">玩家建议</button>
           <button data-tab="stats">统计信息</button>
-          <button data-tab="network">网络统计</button><button data-tab="audit">反作弊</button>
+          <button data-tab="audit">反作弊</button>
           <button data-tab="origins">访问设置</button>
         </nav>
         <section id="rooms">
@@ -49,7 +49,20 @@
         </section>
         <section id="monitor" hidden>
           <div class="bar">
-            <h1>家庭游戏服</h1>
+            <h1>服务器监控</h1>
+            <span id="fleetCount" role="status"></span>
+            <button id="editServer" disabled>配置服务器</button>
+            <button id="addServer" class="primary">＋ 添加服务器</button>
+          </div>
+          <div id="fleetList" aria-label="选择服务器"></div>
+          <div class="bar subTabs">
+            <button id="showResources" aria-pressed="true">资源监控</button>
+            <button id="showNetwork" aria-pressed="false">网络监控</button>
+            <span id="instanceUrl"></span>
+          </div>
+          <div id="resourcePanel">
+          <div class="bar">
+            <h2>资源与性能</h2>
             <strong id="healthState" role="status">正在读取</strong>
             <span id="healthTime"></span>
             <button id="healthRefresh">刷新</button>
@@ -70,6 +83,28 @@
           </div>
           <p id="healthNote"></p>
           <p>游戏服通常每 30 秒上报，页面每 15 秒检查。进程 CPU 以一个逻辑核为 100%，多线程可超过 100%。卡顿取采样周期内游戏循环定时器的最大额外延迟。</p>
+          </div>
+        <div id="network" hidden>
+          <div class="bar"><h2>流量与时延</h2><span>速率每 15 秒刷新 · 北京时间</span><button id="refreshTraffic">更新报表</button>
+            <label>WS 月预算 <input type="number" id="budget" min="1" max="100000000"> MB</label>
+            <button id="saveBudget">保存</button>
+          </div>
+          <div class="stats" id="rates"></div>
+          <p id="timing"></p>
+          <div class="bar" id="trafficPath">
+            <button id="showWs" aria-pressed="true">服务器 · WS</button>
+            <button id="showRtc" aria-pressed="false">游戏服直连 · RTC</button>
+            <h2>最近 24 小时</h2><span>收到</span><span>发出</span>
+          </div>
+          <div id="trafficTrend"></div>
+          <div class="trafficTables"><div id="usage"></div><div id="byMode"></div><div id="byRoom"></div></div>
+          <details class="trafficNotes">
+            <summary>统计口径与时间说明</summary>
+            <p>表格按本月收发总量排序，悬停可查看收发明细。蓝色模式名可打开对局。已归档的对局显示结束时间，其他行只标出本月首次计量的小时。旧版匿名记录无法关联对局。</p>
+            <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
+            <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
+          </details>
+        </div>
         </section>
         <section id="history" hidden>
           <div class="bar">
@@ -88,27 +123,6 @@
           <div class="historyHead"><span></span><span>结束时间</span><span>模式</span><span>来源</span><span>地图</span><span>时长</span><span>参与人数</span><span>真人玩家</span><span>结算</span></div>
           <div id="historyRows"></div>
           <p>北京时间 · 点击对局查看成员详情。旧记录可能只有场次统计。直连仅展示已收到的上报，不计正式战绩。</p>
-        </section>
-        <section id="network" hidden>
-          <div class="bar"><h1>网络统计</h1><span>速率每 15 秒刷新 · 北京时间</span><button id="refreshTraffic">更新报表</button>
-            <label>花生壳月预算 <input type="number" id="budget" min="1" max="100000000"> MB</label>
-            <button id="saveBudget">保存</button>
-          </div>
-          <div class="stats" id="rates"></div>
-          <p id="timing"></p>
-          <div class="bar" id="trafficPath">
-            <button id="showWs" aria-pressed="true">花生壳 · WS</button>
-            <button id="showRtc" aria-pressed="false">游戏服直连 · RTC</button>
-            <h2>最近 24 小时</h2><span>收到</span><span>发出</span>
-          </div>
-          <div id="trafficTrend"></div>
-          <div class="trafficTables"><div id="usage"></div><div id="byMode"></div><div id="byRoom"></div></div>
-          <details class="trafficNotes">
-            <summary>统计口径与时间说明</summary>
-            <p>表格按本月收发总量排序，悬停可查看收发明细。蓝色模式名可打开对局。已归档的对局显示结束时间，其他行只标出本月首次计量的小时。旧版匿名记录无法关联对局。</p>
-            <p>月预算只扣游戏服 WS 收发量，含本机访问、RTC 协商及回退后的 WS 消息。RTC 单列游戏服直连数据，不含玩家间直连。速率取最近一次游戏服上报前的 10 秒。</p>
-            <p>按应用消息载荷和十进制 MB 估算。未计 HTTP、协议头、加密、连接保活控制帧、穿透隧道和重传，心跳丢失可能漏计。实际额度以服务商为准。</p>
-          </details>
         </section>
         <section id="publications" hidden>
           <div class="bar">
@@ -399,6 +413,29 @@
             <button class="primary" type="submit">发送</button>
           </div>
         </form>
+      </dialog>
+      <dialog id="serverDialog" aria-labelledby="serverTitle">
+        <div class="bar"><h2 id="serverTitle">添加服务器</h2><span></span><button id="closeServer">关闭</button></div>
+        <form id="serverEditor" autocomplete="off">
+          <div class="bar">
+            <label>服务器名称<input name="label" maxlength="36" placeholder="例如 上海 02" required></label>
+            <label>并发房间上限<input name="limit" type="number" min="1" max="200" required></label>
+          </div>
+          <label>玩家连接地址<input name="url" type="url" required maxlength="512" placeholder="wss://game.example.com/rooms"></label>
+          <label><input type="checkbox" name="enabled"> 接收新对局</label>
+          <p>暂停后，已有对局仍可重连。更换地址、重置密钥或移除前，请先暂停并等对局结束。</p>
+          <div class="bar">
+            <button type="button" id="rotateServer">重置密钥</button>
+            <button type="button" id="removeServer">移除服务器</button>
+            <span></span><button type="submit" class="primary">保存</button>
+          </div>
+        </form>
+        <div id="issuedKey" hidden>
+          <p>密钥只显示一次，请保存在对应游戏服的环境配置里。CONTROL_URL 使用现有 Worker 的 HTTPS 地址。重启该游戏服后，等待首个心跳。</p>
+          <textarea id="serverSecret" readonly rows="3" aria-label="一次性游戏服配置"></textarea>
+          <button id="copySecret">复制配置</button>
+        </div>
+        <output id="serverMessage" role="status"></output>
       </dialog>
       <dialog id="wallet" aria-labelledby="walletTitle">
         <div class="bar"><h2 id="walletTitle">奖励发放</h2><span id="rewardAudience"></span><button id="closeWallet">关闭</button></div>

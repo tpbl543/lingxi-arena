@@ -25,7 +25,7 @@ export function renderRates(data: Data) {
     ['发出 · 10s', rate(recent.down), rate(direct.down)],
     ['今日', format(mb(today)) + ' MB', format(mb(rtc.today)) + ' MB', [today, rtc.today]],
     ['本月', format(used) + ' MB', format(mb(rtc.total)) + ' MB', [total, rtc.total]],
-    ['花生壳预估剩余', format(Math.max(0, budget - used)) + ' MB',
+    ['WS 预算剩余', format(Math.max(0, budget - used)) + ' MB',
       '本月占比 ' + (combined ? (100 * mb(rtc.total) / combined).toFixed(1) + '%' : '—')],
   ] as const) {
     const a = node('article', key);

@@ -1,11 +1,9 @@
 import type { VerificationPolicy } from '../../shared/turnstile';
 import { rewardsPanel } from './rewards';
-import { monitorPanel } from './monitor';
+import { serverPanel } from './servers';
 import { historyPanel } from './history';
-import { renderTraffic, renderRates } from './traffic';
 import { openNotification } from './notifications';
 import { openAccountDetails } from './account-details';
-import type { Data } from './traffic';
 import { modeComparison } from './comparison';
 import type { ModeSummary } from '../src/admin/mode-stats';
 import { chart, stamp, type Trend } from './trend';
@@ -20,6 +18,7 @@ type Overview = Pick<GameHeartbeat,'rooms'> & {
   accounts: number;
   uptime: number;
   serverOnline: boolean;
+  onlineServers: number;
   today: number;
 };
 const el = (id: string) => document.getElementById(id)!;
@@ -85,7 +84,11 @@ function select(name: string) {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     b.setAttribute('aria-current', String(tab === b.dataset.tab));
 }
-const monitor = monitorPanel(request);
+const monitor = serverPanel(request,run,(match,online)=>{
+  select(online ? 'rooms' : 'history');
+  if (online) requestedMatch = match;
+  run(() => online ? overview() : history(match));
+});
 const history = historyPanel(request, run);
 let loading = false;
 let nextTotals = 0;
@@ -132,7 +135,7 @@ async function overview(live = false) {
     el('presence').textContent = String(data.presence);
     el('time').textContent = new Date().toLocaleTimeString() + ' 更新';
     const runtime = data.serverOnline
-        ? '大厅在线 · 游戏服在线 · 已运行 ' + duration(data.uptime)
+        ? '大厅在线 · ' + (data.onlineServers > 1 ? data.onlineServers + ' 台游戏服在线' : '游戏服在线 · 已运行 ' + duration(data.uptime))
         : '大厅在线 · 游戏服离线 · 辅助直连仍可使用';
     el('uptime').textContent = runtime + ' · 房间每 5 秒刷新，账号概览每 5 分钟刷新';
   } finally {
@@ -422,31 +425,6 @@ el('login').onsubmit = (e) => {
   run(overview);
 };
 el('exit').onclick = () => location.reload();
-let report: Data | undefined;
-async function network(body?: { mb: number }, live = false) {
-  if (live) {
-    if (!report) return;
-    const current = version;
-    const rates = await request<Pick<Data, 'recent' | 'peak' | 'p95' | 'p99' | 'rtt'>>('network?live=1');
-    if (current === version) renderRates({ ...report, ...rates });
-    return;
-  }
-  const current = ++version;
-  report = undefined;
-  const data = await request<Data>('network', body);
-  if (tab !== 'network' || current !== version) return;
-  report = data;
-  if (body || !input('budget').value) input('budget').value = String(data.budget);
-  renderRates(data);
-  renderTraffic(data, (match, online) => {
-    select(online ? 'rooms' : 'history');
-    if (online) requestedMatch = match;
-    run(() => online ? overview() : history(match));
-  });
-}
-el('refreshTraffic').onclick = () => run(() => network());
-el('saveBudget').onclick = () => run(() => network({ mb: input('budget').valueAsNumber }));
-el('healthRefresh').onclick = () => run(monitor);
 el('refresh').onclick = () => run(overview);
 el('search').onsubmit = (e) => {
   e.preventDefault();
@@ -479,7 +457,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
             ? players()
             : tab === 'stats'
               ? stats()
-              : tab === 'network' ? network() : tab === 'audit'
+              : tab === 'audit'
                 ? audit()
                 : Promise.all([origins(), turnstile()]).then(() => {}),
       );
@@ -491,8 +469,7 @@ setInterval(() => {
 }, 5000);
 setInterval(() => {
   if (document.hidden) return;
-  if (tab === 'monitor') run(monitor, true);
-  if (tab === 'network') run(() => network(undefined, true), true);
+  if (tab === 'monitor') run(() => monitor(true), true);
   if (tab === 'audit') run(audit, true);
   if (tab === 'players') run(refreshActivity, true);
 }, 15000);
