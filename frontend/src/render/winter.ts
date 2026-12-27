@@ -4,6 +4,7 @@ import {HALF as H,WORLD} from '../../../shared/maps';
 import {phase} from '../../../shared/festival';
 import {depot} from '../../../shared/gifts';
 import {INK,basic,monoCaption,circle,glow,label,path,rect} from './brush';
+import {raisedTreasure} from './props';
 
 type C=CanvasRenderingContext2D;
 type InView = (x: number, y: number, radius: number) => boolean;
@@ -169,8 +170,8 @@ export function town(c:C,b:Battle,visible:Fighter[],reduced:boolean,inView:InVie
     else circle(c,x,y,.7+n%3*.75,'#efffff80');
   }
 }
-export function treasures(c:C,b:Battle,unit=1,inView?:InView) {
-  const mini=unit!==1,holiday=phase(Date.now());
+export function treasures(c:C,b:Battle,unit=1,inView?:InView,depth=false) {
+  const mini=unit!==1,holiday=phase(Date.now()),raised=depth&&!mini&&!basic(c);
   for(const team of [0,1]){
     const {x,y}=depot(team),color=team?red:blue;
     if (inView && !inView(x,y,145)) continue;
@@ -183,11 +184,12 @@ export function treasures(c:C,b:Battle,unit=1,inView?:InView) {
   for(const p of b.gifts!.ground) {
     const {x,y,value}=p;
     if(mini){circle(c,x*unit,y*unit,value>=5?4:2.4,value>=5?gold:'#fff');continue}
-    if (inView && !inView(x,y,50)) continue;
+    if (inView && !inView(x,y,raised?78:50)) continue;
     glow(c,x,y,46,value>=5?'#ffbe589e':'#ef86af8a');
-    if(holiday&&!basic(c))parcel(c,x,y,value);
+    if(raised)raisedTreasure(c,x,y,value,!!holiday,b.time);
+    else if(holiday&&!basic(c))parcel(c,x,y,value);
     else circle(c,x,y,16,value>=5?'#f9b82f':'#9ab6cf',gold,3);
-    label(c,'+'+value,x,y-34,17,gold,'center',4);
+    label(c,'+'+value,x,y-(raised?66:34),17,gold,'center',4);
   }
   const me=b.me;
   if(!mini && !me.dead && b.gifts!.bags[me.id]) {

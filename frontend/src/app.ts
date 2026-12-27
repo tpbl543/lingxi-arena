@@ -36,6 +36,9 @@ import { renderChangelog } from './changelog';
 import type { Mode } from '../../shared/protocol';
 import { installTheme, themeSettings, bindTheme } from './render/theme';
 import { display } from './render/display';
+import { bindCameraPan } from './render/camera-pan';
+import { groundDirection, screenOffset, stickVector } from './render/projection';
+import { use3D } from './render/actors/stage';
 import { Training, Lesson, canPractice } from './training';
 import { directory } from './directory';
 import { configReady, endpoints } from './config';
@@ -368,6 +371,7 @@ let queue: string[] = [],
   clock = 0,
   lastTick = 0;
 function clearInput() {
+  renderer?.pan.reset();
   closeInspect();
   resetSpeed();
   $('#liveBoard').hidden = true;
@@ -708,6 +712,15 @@ function refreshStory(reset = false) {
   const supply = $('#storySupply');
   supply.hidden = b.teamGame || !enabled;
   supply.disabled = !!clock || f.dead || f.gold < 100 || (f.hp >= f.max && f.energy >= 100);
+  // At an edge spawn the camera is clamped, so an expanded journal can
+  // cover the hero. Only adjust the initial state, never a player's choice.
+  if (reset && hud.open && use3D()) {
+    const box = hud.getBoundingClientRect();
+    const offset = screenOffset(renderer, f);
+    const x = renderer.w / 2 + offset.x, y = renderer.h / 2 + offset.y;
+    if (x - 40 * renderer.s < box.right && x + 40 * renderer.s > box.left &&
+        y - 90 * renderer.s < box.bottom && y > box.top) hud.open = false;
+  }
 }
 function start(config: (Config & { openingCarrier?: number }) | null = null, practice?: Mode, checkpoint?: number) {
   if (config) clearInterval(room!.countdown);
@@ -757,10 +770,10 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   setupCase();
   setupFreight(match);
   if (match.gifts || match.mode === 'duel') $('#storyHud').hidden = true;
-  refreshStory(true);
   resetMetrics();
   $('#interact').hidden = opts.mode !== 'bomb';
   renderer.draw(match, null, clock);
+  refreshStory(true);
   beep('start');
 }
 function pause() {
@@ -1264,7 +1277,7 @@ function aimPoint() {
     const reachY = y < 0 ? startY : innerHeight - startY;
     const fraction = Math.max(Math.hypot(x, y) / 66,
       Math.abs(x) / Math.max(18, reachX - 10), Math.abs(y) / Math.max(18, reachY - 10));
-    return offset(match.me, Math.atan2(y, x), 730 * Math.min(1, fraction));
+    return offset(match.me, groundDirection(x, y, renderer.groundY), 730 * Math.min(1, fraction));
   }
   return mouse ? renderer.position(mouse.x, mouse.y) : null;
 }
@@ -1479,10 +1492,16 @@ document.addEventListener('visibilitychange', () => {
     lostFocus();
   } // Reliable ordered playback detects gaps and requests recovery when necessary.
 });
+bindCameraPan(canvas, () =>
+  state === 'battle' && match && use3D() && !display.black && !alertActive() && !match.me.dead &&
+    !room?.spectator && !match.pauseRound && !match.rank && !tutorialPractice
+    ? renderer.pan : undefined,
+);
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'touch') mouse = { x: e.clientX, y: e.clientY };
+  if (e.pointerType !== 'touch' && !renderer?.pan.dragging) mouse = { x: e.clientX, y: e.clientY };
 });
 canvas.addEventListener('pointerdown', (e) => {
+  if (e.button === 2 && renderer?.pan.dragging) mouse = null;
   if (e.button === 0 && state === 'battle' && match?.teamGame && match.me.dead && !room?.spectator) {
     renderer.viewer = spectatorFocus(match, renderer.viewer, true);
     return;
@@ -1674,6 +1693,8 @@ function frame(now: number) {
   const practiceKeys = tutorialPractice ? [...queue] : [];
   if (clock > 0 || room) match.noticeTime -= dt;
   const gesture = touch.attack.read(now);
+  if (gesture.angle != null && renderer.groundY !== 1)
+    gesture.angle = groundDirection(Math.cos(gesture.angle), Math.sin(gesture.angle), renderer.groundY);
   const synchronized = !room || !!room.direct?.host || room.motionAt != null;
   const shot = resolveAttack(match, gesture, mouse && !touch.aim ? aim : null, shooting || clickPending || held.has('j'), synchronized);
   const single = shot.tap || (clickPending && !shooting);
@@ -1683,9 +1704,14 @@ function frame(now: number) {
     queue.push('strike');
     casts.strike = strikeVector(shot.angle);
   }
+  const stick = stickVector(
+    +held.has('d') - +held.has('a') + touch.move.x,
+    +held.has('s') - +held.has('w') + touch.move.y,
+    renderer.groundY,
+  );
   const input: Input = {
-    mx: +held.has('d') - +held.has('a') + touch.move.x,
-    my: +held.has('s') - +held.has('w') + touch.move.y,
+    mx: stick.x,
+    my: stick.y,
     sprint: canPractice('shift') && (held.has('shift') || touch.move.sprint),
     keys: queue,
     casts,
@@ -1744,7 +1770,7 @@ function frame(now: number) {
     }
   }
   if (!clock) dismissLineup();
-  if (practiceBefore) tutorialPractice?.track(match, input, practiceBefore, practiceKeys, renderer.touch);
+  if (practiceBefore) tutorialPractice?.track(match, input, practiceBefore, practiceKeys, renderer.touch, renderer.groundY);
   touch.sync();
   if (match.mode === 'bomb') {
     const task = match.bombAction(match.me);

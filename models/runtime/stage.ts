@@ -28,17 +28,32 @@ type Frame = {
   slot: number;
   time: number;
   heading: number;
-  loading: boolean;
+  request?: number;
+  seen: boolean;
+  missed: boolean;
   retryAt: number;
 };
 
 // Keep a single outstanding frame per visible unit. A late frame can never
 // replace a different outfit or push simulation time forward.
-export function createBattleStage(worker: Worker, hashes: readonly string[], tiers: number) {
+export function createBattleStage(worker: Worker, hashes: readonly string[], tiers: number, base = document.baseURI) {
   const frames = new Map<object, Frame>();
-  const pending = new Map<number, { frame: Frame; heading: number; unit: object }>();
+  const pending = new Map<number, { frame: Frame; heading: number }>();
   let sequence = 0;
   let closed = false;
+  function discard(unit: object, frame: Frame) {
+    if (frame.request != null) pending.delete(frame.request);
+    frame.image?.close();
+    frames.delete(unit);
+  }
+  // Only finish a frame after a complete actor pass. A pause or a held
+  // hit frame has no pass, whereas a unit leaving the camera does.
+  function finishFrame() {
+    for (const [unit, frame] of frames) {
+      if (!frame.seen) discard(unit, frame);
+      else frame.seen = false;
+    }
+  }
   function clear() {
     closed = true;
     worker.terminate();
@@ -50,18 +65,26 @@ export function createBattleStage(worker: Worker, hashes: readonly string[], tie
   worker.onmessage = ({ data }: MessageEvent<RenderedFrame>) => {
     const request = pending.get(data.id);
     pending.delete(data.id);
-    if (!request || request.frame !== frames.get(request.unit)) {
+    if (!request) {
       data.bitmap?.close();
       return;
     }
     const entry = request.frame;
-    entry.loading = false;
-    if (!data.bitmap) {
+    entry.request = undefined;
+    if (!data.bitmap?.width || !data.bitmap.height) {
+      data.bitmap?.close();
+      // Retry a single dropped frame with the latest pose without switching
+      // artwork. Repeated failures still release the bitmap and back off.
+      if (entry.image?.width && !entry.missed) {
+        entry.missed = true;
+        return;
+      }
       entry.image?.close();
       entry.image = undefined;
       entry.retryAt = performance.now() + 1500;
       return;
     }
+    entry.missed = false;
     entry.heading = request.heading;
     entry.image?.close();
     entry.image = data.bitmap;
@@ -72,35 +95,34 @@ export function createBattleStage(worker: Worker, hashes: readonly string[], tie
       return false;
     let frame = frames.get(unit);
     if (frame && (slot !== frame.slot || frame.time > pose.time)) {
-      frame.image?.close();
-      frames.delete(unit);
+      discard(unit, frame);
       frame = undefined;
     }
     if (!frame) {
       if (frames.size >= 32) {
         const key = frames.keys().next().value!;
-        frames.get(key)?.image?.close();
-        frames.delete(key);
+        discard(key, frames.get(key)!);
       }
-      frame = { slot, time: -Infinity, heading: pose.heading, loading: false, retryAt: 0 };
+      frame = { slot, time: -Infinity, heading: pose.heading, seen: true, missed: false, retryAt: 0 };
     }
     frames.delete(unit);
     frames.set(unit, frame);
+    frame.seen = true;
     const turn = Math.cos(frame.heading - pose.heading);
     if (
-      !frame.loading &&
+      frame.request == null &&
       frame.retryAt <= performance.now() &&
-      (pose.time - frame.time >= 1 / 60 - 1e-6 || turn < 0.98 || !frame.image)
+      (frame.missed || pose.time - frame.time >= 1 / 60 - 1e-6 || turn < 0.98 || !frame.image?.width)
     ) {
-      const url = new URL('./models/a' + id + '-' + tier + '.glb?v=' + hashes[slot], document.baseURI).href;
-      frame.loading = true;
+      const url = new URL('./models/a' + id + '-' + tier + '.glb?v=' + hashes[slot], base).href;
+      frame.request = ++sequence;
       frame.time = pose.time;
-      pending.set(++sequence, { frame, heading: pose.heading, unit });
+      pending.set(sequence, { frame, heading: pose.heading });
       worker.postMessage({ id: sequence, url, pose } satisfies RequestFrame);
     }
-    if (!frame.image) return false;
+    if (!frame.image?.width) return false;
     c.drawImage(frame.image, actorFrame.x, actorFrame.y, actorFrame.width, actorFrame.height);
     return true;
   }
-  return { draw, clear };
+  return { draw, finishFrame, clear };
 }

@@ -2,6 +2,7 @@ import { chapterSteps } from '../../shared/training';
 import type { Input } from '../../shared/protocol';
 import type { View } from './draw';
 import type { Battle } from '../../shared/battle';
+import { rotateGround, screenOffset } from './render/projection';
 import './training.css';
 
 export enum Lesson {
@@ -134,6 +135,7 @@ export class Training {
     before: { x: number; y: number; attack: number; cd: number[]; dash: number },
     keys: string[],
     touch: boolean,
+    groundY: number,
   ) {
     if (this.complete) return;
     const f = match.me;
@@ -142,10 +144,14 @@ export class Training {
     const step = this.step;
     const previousProgress = this.moved.size;
     if (step === Lesson.Move) {
-      if (input.my < -0.1 && dy < -0.1) this.moved.add('w');
-      if (input.mx < -0.1 && dx < -0.1) this.moved.add('a');
-      if (input.my > 0.1 && dy > 0.1) this.moved.add('s');
-      if (input.mx > 0.1 && dx > 0.1) this.moved.add('d');
+      // The tutorial teaches screen directions. A single key must not count
+      // for both axes simply because the 3D field has a small yaw.
+      const intent = groundY === 1 ? { x: input.mx, y: input.my } : rotateGround(input.mx, input.my);
+      const delta = groundY === 1 ? { x: dx, y: dy } : rotateGround(dx, dy);
+      if (intent.y < -0.1 && delta.y < -0.1) this.moved.add('w');
+      if (intent.x < -0.1 && delta.x < -0.1) this.moved.add('a');
+      if (intent.y > 0.1 && delta.y > 0.1) this.moved.add('s');
+      if (intent.x > 0.1 && delta.x > 0.1) this.moved.add('d');
       if (this.moved.size === 4) this.complete = true;
     } else if (step === Lesson.Attack) {
       if (f.attack > before.attack + 0.01) this.complete = true;
@@ -165,7 +171,7 @@ export class Training {
     if (this.complete || this.moved.size !== previousProgress) this.render(touch);
   }
   spotlight(view: View, b: Battle) {
-    const { w, h, s, touch } = view,
+    const { w, h, touch } = view,
       step = this.step;
     const tiny = w < 690 || h < 510,
       scale = w < 690 ? 0.65 : tiny ? 0.76 : 1;
@@ -210,7 +216,8 @@ export class Training {
       );
     } else {
       const r = Math.min(112, h * 0.2);
-      box(w / 2 + (b.me.x - view.x) * s - r, h / 2 + (b.me.y - view.y) * s - r, r * 2, r * 2, true);
+      const offset = screenOffset(view, b.me);
+      box(w / 2 + offset.x - r, h / 2 + offset.y - r, r * 2, r * 2, true);
     }
   }
 }

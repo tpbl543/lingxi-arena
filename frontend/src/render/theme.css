@@ -18,6 +18,38 @@
   min-width: 104px;
   padding: 0 9px;
 }
+#themeControls .battleModeRow {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#battleModes {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  width: min(100%, 360px);
+  padding: 3px;
+  gap: 3px;
+  border-radius: 8px;
+  background: #0a1025;
+}
+#battleModes button {
+  transition: transform .16s;
+  min-width: 0;
+  padding: 5px 4px;
+  height: auto;
+  min-height: 38px;
+  color: #c1c8e3;
+  background: transparent;
+  font-size: clamp(13px, 1.6vw, 15px);
+}
+#battleModes button[aria-pressed=true] {
+  background: var(--lime);
+  color: #0c1523;
+  font-weight: 800;
+}
+#battleModes button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
 #themeControls input {
   width: min(55%, 250px);
   accent-color: var(--lime);
@@ -94,7 +126,7 @@ html[data-wire] #lobby #formats button:not(:hover,:focus-visible) {
   box-shadow:inset 0 0 0 1px var(--rule);
 }
 html[data-wire] #lobby #formats button.seeking { border-left: 4px solid #eee; }
-html[data-wire] :is(#lobby,dialog) :is(.portraitArt,#skinWall > img,.skinChoices img,.wardPrint,.wardModel canvas) {
+html[data-wire] :is(#lobby,dialog) :is(.portraitArt,#skinWall > img,.skinChoices img,.wardPrint) {
   filter:var(--portrait-lens, url(#inkContours)) contrast(var(--portrait-contrast, .83));
   animation:none;
   transition: none;
@@ -107,7 +139,7 @@ html[data-wire] .picker [data-pick][aria-pressed=true] {
   --edge:#fff;
   --accent:#fff;
 }
-html[data-wire] :is(.heroBanner,.heroGallery button,#detail,.wardModel) {
+html[data-wire] :is(.heroBanner,.heroGallery button,#detail,.wardPrint) {
   background:#202020;
   box-shadow:none;
 }

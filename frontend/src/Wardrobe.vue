@@ -1,26 +1,23 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue';
 import {artUrl,players} from './portraits';
-import {POWERS} from '../../shared/powers';
 import {skinIndex,skinFor,grades,traitText} from '../../shared/skins';
 import {dailyGold,signMilestones,streakBonus,type CollectionCommand} from '../../shared/collection';
 import {book,selectedPower,revision,equipped,refreshCollection,openDaily,openLook,showDaily,owns,pending,errorNotice,selectFreeTrait} from './loadout';
 import {stories} from './skin-stories';
-import {use3D,enable3D} from './render/actors/stage';
-import {previewHeading} from './render/actors/pose';
-import {previewSkin} from './render/skins';
+import {battleMode} from './render/theme';
+import {battleModes} from './render/display';
 import {navigation} from './lobby';
 import './wardrobe.css';
 
-const closet=ref<HTMLDialogElement>(),daily=ref<HTMLDialogElement>(),stage=ref<HTMLCanvasElement>();
-const power=ref(0),skin=ref(0),slot=ref(0),pose=ref(0),inRoom=ref(false),notice=ref('');
+const closet=ref<HTMLDialogElement>(),daily=ref<HTMLDialogElement>();
+const power=ref(0),skin=ref(0),slot=ref(0),inRoom=ref(false),notice=ref('');
 const order=ref('all'),filter=ref(-1);
 const selected=computed(()=>{void revision.value;return equipped(selectedPower.value)});
 const hero=computed(()=>players.find(c=>c.p===power.value)!);
 const story=computed(()=>stories[skinIndex(power.value)]);
 const item=computed(()=>skinFor(power.value,skin.value)!);
 const skill=computed(()=>skinFor(power.value,slot.value+1)!.trait);
-const choices=computed(()=>['旋转','待机','移动',...POWERS[power.value].skills.map(x=>x[0])]);
 const usable=computed(()=>{void revision.value;return owns(power.value,skin.value)});
 const complete=computed(()=>[1,2,3].every(t=>book.value?.owned.some(r=>r.power===power.value&&r.skin===t)));
 const trial=computed(()=>book.value?.trials.find(t=>t.power===power.value&&t.skin===skin.value));
@@ -32,39 +29,8 @@ const rows=computed(()=>{
   if(order.value==='low'||order.value==='high')list.sort((a,b)=>(a.diamonds-b.diamonds)*(order.value==='low'?1:-1));
   return list;
 });
-const preview3D=ref(true),inBattle=ref(use3D()),rendered=ref(false);
-let elevation=0,lastX=0,lastY=0;
-let frame=0,began=0,manual:number|undefined;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function draw(now:number){
-  if(!closet.value?.open)return;
-  const c=stage.value?.getContext('2d');
-  if(c&&!document.hidden)rendered.value=previewSkin(c,power.value,skin.value,pose.value,reduce.matches?0:(now-began)/1000,manual,elevation,preview3D.value);
-  frame=requestAnimationFrame(draw);
-}
-function turn(e:PointerEvent){
-  if(e.type==='pointerdown' && e.button!==0)return;
-  const el=stage.value!;
-  if(e.type==='pointerdown'){
-    el.setPointerCapture(e.pointerId);
-    const elapsed=reduce.matches?0:(performance.now()-began)/1000;
-    manual??=previewHeading(pose.value,elapsed);
-    lastX=e.clientX;lastY=e.clientY;
-    return;
-  }
-  if(!el.hasPointerCapture(e.pointerId)||manual===undefined)return;
-  const rect=el.getBoundingClientRect();
-  manual-=(e.clientX-lastX)*Math.PI*2/rect.width;
-  elevation=Math.max(-.26,Math.min(.36,elevation+(e.clientY-lastY)*2/rect.height));
-  lastX=e.clientX;lastY=e.clientY;
-}
-function compareSkin(){
-  if(pose.value===0&&manual===undefined)manual=previewHeading(0,reduce.matches?0:(performance.now()-began)/1000);
-  preview3D.value=!preview3D.value;
-}
-function reset(){elevation=0;manual=undefined;began=performance.now()}
 function choose(p:number,t:number){
-  power.value=p;skin.value=t;notice.value='';reset();
+  power.value=p;skin.value=t;notice.value='';
   slot.value=t>=1&&t<=3?t-1:equipped(p).trait??0;
 }
 function next(delta:number){
@@ -73,11 +39,11 @@ function next(delta:number){
 }
 openLook.value=(p,t=equipped(p).skin,room=false)=>{
   if(!skinFor(p,t))return;
-  inRoom.value=room;pose.value=0;order.value='all';filter.value=-1;
-  choose(p,t);closet.value!.showModal();cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
+  inRoom.value=room;order.value='all';filter.value=-1;
+  choose(p,t);closet.value!.showModal();
   void refreshCollection();
 };
-function close(){cancelAnimationFrame(frame);notice.value=''}
+function close(){notice.value=''}
 function login(){closet.value?.close();daily.value?.close();document.getElementById('accountBtn')?.click()}
 async function send(cmd:CollectionCommand){
   if(pending.value)return;
@@ -141,17 +107,9 @@ const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
     <button @click="closet?.close()">返回</button>
   </div>
   <div class="wardBody">
-    <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :data-inspect="power" draggable="false" :class="{rare:skin>=3}">
-    <div class="wardModel"><canvas ref="stage" :data-inspect="power" width="560" height="510" aria-label="左右旋转角色，上下调整视角" title="左右旋转，上下调整视角" @pointerdown="turn" @pointermove="turn"></canvas>
-     <div id="poseSelect"><button v-for="(label,i) in choices" :key="i" :aria-pressed="pose===i" @click="pose=i;reset()">{{label}}</button></div>
-     <div class="modelOptions">
-      <button :aria-pressed="preview3D" @click="compareSkin">{{preview3D?'对照原图':'查看 3D'}}</button>
-      <label><input type="checkbox" :checked="inBattle" @change="enable3D(inBattle=!inBattle)"> 对局使用 3D</label>
-     </div>
-     <small>{{preview3D&&rendered?'左右旋转 · 上下调整视角':'原图 · 八向显示'}}</small>
-    </div>
+    <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :data-inspect="power" draggable="false">
     <article><small>{{hero.alias}}　/　{{grades[skin]}} {{complete?'　✦ 签名卡':''}}</small>
-     <h2>{{item.name}}</h2><p>{{story[0]}}</p><p>{{pose>=3?story[2][skin]:story[1][skin]}}</p>
+     <h2>{{item.name}}</h2><p>{{story[0]}}</p><p>{{story[1][skin]}}</p><p>{{story[2][skin]}}</p>
      <p v-if="skin===4">100 级 · 60,000 熟练度独享，旧版资格保留。{{story[3]}}</p>
      <b>对局金币 +{{item.bonus}}%　·　{{skill}}</b>
      <select v-if="skin===0||skin===4" v-model.number="slot" aria-label="选择出战属性">
@@ -170,6 +128,12 @@ const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
       <button v-if="!book&&!pending&&!inRoom" @click="login">登录查看收藏</button>
      </template>
      <p role="status">{{errorNotice||notice}}</p>
+     <div class="battleStyle">
+      <label for="wardMode">对局画面</label>
+      <select id="wardMode" v-model="battleMode">
+       <option v-for="(label,value) in battleModes" :key="value" :value="value">{{label}}</option>
+      </select>
+     </div>
     </article>
   </div>
   <div class="skinChoices" id="tierSelect">

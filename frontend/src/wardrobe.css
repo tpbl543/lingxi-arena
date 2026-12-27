@@ -27,12 +27,10 @@
 .wardBar{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .wardBar strong{font-size:1.45em;letter-spacing:.08em;margin-right:auto;color:#ffe2a4}
 .wardBar span{margin-inline:10px}
-.wardBody{display:grid;grid-template-columns:24% 42% 34%;align-items:center;background:#07143144;border-radius:10px;overflow:hidden;border:1px solid #eaf3ff29;margin-bottom:12px}
-.wardPrint{width:100%;object-fit:contain;max-height:52svh;background:#07102c}
-.wardModel{text-align:center;padding:8px;min-width:0}
-.wardModel canvas{display:block;position:static;transform:none;touch-action:none;cursor:crosshair;max-height:43svh;width:100%;height:auto;object-fit:contain}
-#poseSelect{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
-#poseSelect button{font-size:.91em;padding:5px 7px}
+.wardBody{display:grid;grid-template-columns:55% 45%;align-items:center;background:#07143144;border-radius:10px;overflow:hidden;border:1px solid #eaf3ff29;margin-bottom:12px}
+.wardPrint{display:block;width:100%;height:min(52svh,600px);object-fit:contain;background:#07102c}
+.battleStyle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;color:#d6dff2}
+.wardBody article #wardMode{width:auto;min-height:36px;margin:0}
 .wardBody article{padding:14px 16px;min-width:0}
 .wardBody article :is(select,button){margin:4px 5px 0 0;max-width:100%}
 .wardBody article select{display:block;width:100%}
@@ -45,7 +43,6 @@
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:.9em}
 .week b{border:1px solid #a1c4ff55;border-radius:8px;text-align:center;padding:10px 0}
 .week .lit{color:#ffdf9a;background:#f9c4671f}
-@media(prefers-reduced-motion:no-preference){.wardPrint.rare{animation:lookBreath 4s ease-in-out infinite alternate}@keyframes lookBreath{to{filter:brightness(1.15) saturate(1.13)}}}
 @media(min-width:701px) and (orientation:landscape){
  #lobby.characterMode .poster{bottom:3svh;gap:1svh 1vw;grid-template-columns:minmax(0,1fr) 56%;width:46vw}
  #lobby.characterMode #signature{font-size:1.55vw}
@@ -62,10 +59,9 @@
  #pickSkin button,#tierSelect button{height:46px}
  .costumeDialog{padding:9px;font-size:12px}
  .costumeDialog :is(button,select){padding:4px 5px}
- .wardBody{grid-template-columns:23% 39% 38%;margin-bottom:6px}
+ .wardBody{grid-template-columns:48% 52%;margin-bottom:6px}
  .wardBody article{padding:6px}
  .wardBody p{margin:4px 0}
- #poseSelect button{font-size:11px;padding:4px}
 }
 @media(max-aspect-ratio:1/1){
  #lobby:has(#skinWall) .entry{padding:43svh 6vw 100px}
@@ -81,16 +77,15 @@
  #lobby:has(#skinWall) #formats small{font-size:10px}
  #lobby .entryLinks{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;bottom:1svh}
  #pickSkin button{height:55px}
- .wardBody{grid-template-columns:34% 66%}
+ .wardBody{grid-template-columns:1fr}
+ .wardPrint{max-height:36svh}
  .wardBody article{grid-column:1/-1;padding:10px}
- .wardModel canvas{max-height:25svh}
  .wardBar{flex-wrap:wrap}
  .wardBar span{order:5;width:100%}
  .wardBar strong{font-size:14px}
  .costumeDialog{padding:9px;font-size:12px}
  .costumeDialog :is(button,select){padding:6px}
  .wardBody p{margin:4px 0}
- #poseSelect button{padding:4px;font-size:11px}
  .week{grid-template-columns:repeat(4,1fr)}
 }
 @media(max-aspect-ratio:1/1),(max-height:540px) and (orientation:landscape){
@@ -102,8 +97,3 @@
 .souvenir{display:flex;align-items:center;gap:12px;color:#ffe2a4}
 .souvenir img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px double currentColor}
 .souvenir b{padding:5px;border:2px dashed currentColor;transform:rotate(-5deg)}
-
-.modelOptions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:6px 0}
-.modelOptions label{display:flex;align-items:center;gap:5px;font-size:.9em;cursor:pointer}
-.modelOptions input{width:16px;height:16px;accent-color:#f1c573}
-.modelOptions button{padding:4px 9px}

@@ -1,10 +1,11 @@
-import {sheetId,octant,skinView} from './actors/views'
-export {octant} from './actors/views'
-import {drawModel,use3D} from './actors/stage'
-import {approachAngle, release, previewHeading, showcase, type Pose} from './actors/pose'
-import {coords} from './atlas'
+import {sheetId,sheetDirection} from '../../../models/shared/directions'
+export {octant} from '../../../models/shared/directions'
+import {drawModel} from './actors/stage'
+import {azimuth,groundScale,upright} from './projection'
+import {motion} from '../../../models/runtime/motion'
+export {motion} from '../../../models/runtime/motion'
+import {coords,courierFrames} from '../../../models/shared/atlas'
 import type {Battle,Fighter} from '../../../shared/battle'
-import {angle} from '../../../shared/battle'
 import {skinIndex} from '../../../shared/skins'
 import {path, circle, glow, INK} from './brush'
 const urls=coords.map((_,i)=>'./looks/'+i+'.webp')
@@ -37,10 +38,6 @@ function contact(c:CanvasRenderingContext2D,index:number){
   c.restore()
  }
 }
-export const courierFrames=[
- [0,0,438,438,201,411],[444,0,438,438,641,421],[891,0,426,438,1080,387],[1332,0,442,438,1520,426],
- [0,443,438,444,218,878],[444,443,438,444,651,878],[891,443,424,444,1081,878],[1317,443,457,444,1512,878]
-]
 function courier(c:CanvasRenderingContext2D,img:HTMLImageElement,index:number,t:number,height:number,flip:boolean){
  const [x,y,w,h,cx,cy]=courierFrames[index]
  c.save()
@@ -87,9 +84,7 @@ export function spriteFor(id:number,tier:number){
  }else if(cache.size>=24){cache.delete(n);cache.set(n,image)}
  return image
 }
-export function starPose(c:CanvasRenderingContext2D,id:number,pose:number,t:number,height:number,flip:boolean,phase=0,tier=4){
- const image=spriteFor(id,tier)
- if(!image?.naturalWidth)return
+function starPose(c:CanvasRenderingContext2D,image:HTMLImageElement,id:number,pose:number,t:number,height:number,flip:boolean,phase:number,tier:number){
  if(id===0&&tier===4){courier(c,image,pose,t,height,flip);return}
  const row=tier===4?(id-1)%4:tier
  const sheet=coords[sheetId(id,tier)]
@@ -134,19 +129,14 @@ export function readyTurn(id:number){
  turns.set(id,image)
  return image
 }
-function originalModel(c:CanvasRenderingContext2D,id:number,tier:number,idx:number,p:Pose,unit?:Fighter,elevation=0){
-  const turn=readyTurn(id),sprite=spriteFor(id,tier)
-  if(!turn.naturalWidth||!sprite.naturalWidth)return false
-  const view=skinView(id,tier,p.heading,idx,turn,sprite,courierFrames)
-  return drawModel(c,id,tier,p,view,unit,elevation)
-}
+
 export function drawOriented(c:CanvasRenderingContext2D,id:number,tier:number,pose:number,t:number,height:number,heading:number,phase:number,running:boolean,kick:number){
- const sector=octant(heading)
- const row=[-1,2,3,2,-1,1,0,1][sector]
- const flip=sector>=3&&sector<=5
  const image=readyTurn(id)
- if(row<0||!image.naturalWidth){
-   starPose(c,id,pose,t,height,Math.cos(heading)<0,phase,tier)
+ const action=spriteFor(id,tier)
+ const actionReady=action.complete && action.naturalWidth>0
+ const {row,flip}=sheetDirection(heading,actionReady)
+ if(row<0||!image.complete||!image.naturalWidth){
+   if(actionReady)starPose(c,action,id,pose,t,height,Math.cos(heading)<0,phase,tier)
    return
  }
  const [x,y,w,h,xmin,ymin,xmax,foot]=coords[32+id][row*5+tier]
@@ -165,100 +155,50 @@ export function drawOriented(c:CanvasRenderingContext2D,id:number,tier:number,po
  c.restore()
 }
 
-const steps = new WeakMap<Fighter, {yaw:number;speed:number;across:number;forward:number;charge:number;skill:number;time:number;dist:number;attack:number;cd:number[];released:number;lastShot:number;lastCast:boolean;heading:number;castAngle:number}>()
 export function battleSkin(b:Battle,f:Fighter){
  const owner=f.owner==null?f:b.fighters[f.owner]??f
  return {id:skinIndex(owner.profile?.p??owner.p),tier:owner.skin??0}
 }
-export function motion(b:Battle,unit:Fighter,previewAngle?:number){
- const t=b.time,f=unit,self=unit===b.me
-    const memo=steps.get(unit)??{yaw:f.angle,speed:0,across:0,forward:1,charge:0,skill:-1,time:t,dist:0,attack:0,cd:[0,0,0],released:-20,lastShot:-20,lastCast:false,heading:f.angle,castAngle:f.angle}
-    let stamp=memo.lastShot,sx=0,sy=0,n=0
-    for(const shot of b.shots){
-      if(shot.f!==unit||shot.firedAt==null||shot.firedAt<=memo.lastShot||b.time-shot.firedAt>.12||shot.firedAt<stamp)continue
-      const speed=Math.hypot(shot.vx,shot.vy)
-      if(!speed)continue
-      if(shot.firedAt>stamp){stamp=shot.firedAt;sx=sy=n=0}
-      sx+=shot.vx/speed;sy+=shot.vy/speed;n++
-    }
-    const volley=n&&Math.hypot(sx,sy)>.1*n?Math.atan2(sy,sx):undefined
-    memo.lastShot=stamp
-    if(n||f.attack>memo.attack+.01||f.cd.some((v,i)=>v>memo.cd[i]+.05)||memo.lastCast&&!f.windup){
-      memo.skill=f.cd.findIndex((v,i)=>v>memo.cd[i]+.05);memo.released=t;memo.heading=volley??(memo.lastCast?memo.castAngle:f.angle)
-    }
-    const elapsed=Math.max(0,Math.min(.12,t-memo.time))
-    const velocity=Math.hypot(f.vx,f.vy)
-    memo.dist+=velocity*elapsed
-    memo.time=t;memo.attack=f.attack;memo.cd=f.cd.slice();memo.lastCast=!!f.windup
-    const act=t-memo.released
-    const charge=f.windup?.heading??(self&&f.windup?.aim?angle(f,f.windup.aim):undefined)
-    memo.castAngle=charge??f.angle
-    const heading=volley??charge??(act<.065?memo.heading:previewAngle??(act<.19?memo.heading:f.angle))
-    memo.yaw=approachAngle(memo.yaw,heading,elapsed)
-    const blend=1-Math.exp(-elapsed*17)
-    memo.speed+=(Math.min(1,velocity/115)-memo.speed)*blend
-    memo.charge+=((f.windup?1:0)-memo.charge)*blend
-    if(velocity>1){
-      const delta=memo.yaw-Math.atan2(f.vy,f.vx)
-      memo.across+=(Math.sin(delta)-memo.across)*blend
-      memo.forward+=(Math.cos(delta)-memo.forward)*blend
-    }
-    const pose:Pose={time:t,heading:memo.yaw,stride:memo.dist*Math.PI/26,speed:memo.speed,
-      across:memo.across,forward:memo.forward,charge:memo.charge,strike:release(act),
-      evade:f.evade?Math.max(0,Math.min(1,(f.evade.until-t)/.16)):0,skill:memo.skill}
-    steps.set(unit,memo)
-
- return {act,heading,dist:memo.dist,pose,unit}
-}
-export function drawFighter(c:CanvasRenderingContext2D,f:Fighter,t:number,starId:number,tier:number,fr:string,moving:boolean,reduced:boolean,{act,heading,dist,pose,unit}:ReturnType<typeof motion>){
- const special=starId===0&&tier===4
-    const phase=dist/(special?15:28)
-    const idx=special?(f.windup?6:act<.22?7:moving?Math.floor(phase)%4:5):(f.windup||act<.22?3:moving?1+Math.floor(phase)%2:0)
-    c.save()
-    c.translate(0,23)
-    c.scale(1,.29)
-    circle(c,0,0,25,'#020c2480',fr,1.6)
-    circle(c,0,0,22,null,'#ffdc8988',.7)
-    c.restore()
-    c.save()
-    c.translate(0,25)
-    const kick=reduced?0:Math.max(0,1-act/.14)
-    if(reduced)pose={...pose,heading,speed:0,charge:0,strike:0,evade:0,time:Math.floor(t*6)/6}
-    if(!use3D()||!originalModel(c,starId,tier,idx,pose,unit))drawOriented(c,starId,tier,idx,t,96,heading,phase,moving&&!f.windup,kick)
-    c.restore()
-    c.save()
-    c.rotate(heading)
-    const reach=40+Math.max(0,-Math.sin(heading))**4*29
-    if(kick)glow(c,reach,0,13*kick,'#ffe4aaca')
-    path(c,[reach-6,-4,reach+4,0,reach-6,4,reach-4,0],fr,INK,1)
-    c.restore()
-
- if(f.fury)circle(c,0,0,30+Math.sin(t*10)*3,null,f.color,3)
-}
-
-import {sigil} from './power-effects';
-export function previewSkin(c:CanvasRenderingContext2D,power:number,tier:number,mode:number,t:number,manual:number|undefined,elevation=0,showModel=true){
-  const id=skinIndex(power),special=id===0&&tier===4;
-  const phase=t*(special?10:6), walking=mode===2,casting=mode>=3;
-  const heading=manual??previewHeading(mode,t);
-  const frame=special?(walking?Math.floor(phase)%4:casting&&t%1<.35?6:casting?7:5)
-    :walking?1+Math.floor(phase)%2:casting?3:0;
-
-  c.clearRect(0,0,560,510);
-  if(id<0)return false;
-  c.save();c.translate(280,465);
-  c.fillStyle='#090e22cc';c.strokeStyle='#ffdf8780';c.lineWidth=1.6;
-  c.beginPath();c.ellipse(0,0,202,25,0,0,Math.PI*2);c.fill();c.stroke();
-  const drawn=showModel&&originalModel(c,id,tier,frame,showcase(t,heading,mode),undefined,elevation)
-  if(!drawn)drawOriented(c,id,tier,frame,t,390,heading,phase,walking,casting?Math.max(0,1-t%1*7):0);
-  if(casting){
-    c.translate(102,-237);c.scale(1.5,1.5);
-    sigil(c,{x:0,y:0,msg:power*3+mode-3,color:castAccent(id,tier)||glints[id]},t%1,tier);
-  }
+export function drawFighter(
+  c: CanvasRenderingContext2D, f: Fighter, t: number, starId: number, tier: number, fr: string,
+  moving: boolean, reduced: boolean, {act, heading, dist, pose, unit}: ReturnType<typeof motion>,
+) {
+  // This path is exclusive to the 3D field. Rotate only the camera around
+  // the model, keeping its feet and the ground ring on the same point.
+  c.save();
+  upright(c);
+  heading += azimuth;
+  pose = { ...pose, heading: pose.heading + azimuth };
+  c.save();
+  c.translate(12, 9);
+  c.rotate(.65);
+  c.scale(1.38, .85);
+  glow(c, 0, 0, 32, '#020512ad');
   c.restore();
-  if(mode===0){
-    c.fillStyle='#ffe8aa';c.font='bold 27px system-ui';
-    c.fillText(['→ 右','↘ 右下','↓ 下','↙ 左下','← 左','↖ 左上','↑ 上','↗ 右上'][octant(heading)],22,45);
+  glow(c, 0, 0, 24, '#030715df');
+  circle(c, 0, 0, 25, '#020c2480', fr, 1.6);
+  circle(c, 0, 0, 22, null, '#ffdc8988', .7);
+  const kick = reduced ? 0 : Math.max(0, 1 - act / .14);
+  if (reduced) pose = {...pose, heading, speed: 0, charge: 0, strike: 0, evade: 0, time: Math.floor(t * 6) / 6};
+  if (!drawModel(c, starId, tier, pose, unit)) {
+    const special = starId === 0 && tier === 4;
+    const phase = dist / (special ? 15 : 28);
+    const idx = special
+      ? (f.windup ? 6 : act < .22 ? 7 : moving ? Math.floor(phase) % 4 : 5)
+      : (f.windup || act < .22 ? 3 : moving ? 1 + Math.floor(phase) % 2 : 0);
+    c.save();
+    // Maintain the same foot position and approximate on-screen height while
+    // loading a model or using the directional fallback on a 3D field.
+    c.scale(1, 1 / groundScale);
+    drawOriented(c, starId, tier, idx, t, 82, heading, phase, moving && !f.windup, kick);
+    c.restore();
   }
-  return drawn
+  c.save();
+  c.rotate(heading);
+  const reach = 40 + Math.max(0, -Math.sin(heading)) ** 4 * 87;
+  if (kick) glow(c, reach, 0, 13 * kick, '#ffe4aaca');
+  path(c, [reach - 6, -4, reach + 4, 0, reach - 6, 4, reach - 4, 0], fr, INK, 1);
+  c.restore();
+  c.restore();
+  if (f.fury) circle(c, 0, 0, 30 + Math.sin(t * 10) * 3, null, f.color, 3);
 }

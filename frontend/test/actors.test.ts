@@ -1,62 +1,42 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { clipNames } from '../../models/runtime/clips.ts';
+import { gameArt } from '../../models/tools/assets.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAST } from '../../shared/powers.ts';
 import { skinIndex, grades } from '../../shared/skins.ts';
-import { coords } from '../src/render/atlas.ts';
-import { volume, section } from '../src/render/actors/mesh.ts';
-import { skinView, sheetId } from '../src/render/actors/views.ts';
-import { courierFrames } from '../src/render/skins.ts';
-import { approachAngle, showcase, release } from '../src/render/actors/pose.ts';
 
-test('所有人物和档位只取原角色的朝向、动作和星辉素材', () => {
-  const images = coords.map(() => ({ naturalHeight: 1254 }) as HTMLImageElement);
+import { coords, courierFrames } from '../../models/shared/atlas.ts';
+import { sheetId, octant } from '../../models/shared/directions.ts';
+import { approachAngle, showcase, release } from '../../models/runtime/pose.ts';
+import { orbit } from '../../models/runtime/stage.ts';
+
+test('八向回退和三维视角共用当前角色的档位及发射方向', () => {
   for (const hero of CAST)
     for (const tier of grades.keys()) {
       const id = skinIndex(hero.p);
       const sheet = sheetId(id, tier);
-      const turn = images[32 + id];
-      for (let i = 0; i < 8; i++)
+      assert.equal(sheet, tier === 4 ? 25 + Math.ceil(id / 4) : id);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        const [x, , z] = orbit(angle);
+        assert.equal(octant(angle), i);
+        assert.ok(
+          Math.abs(Math.atan2(z, -x) - angle) < 1e-6 || Math.abs(Math.atan2(z, -x) + 2 * Math.PI - angle) < 1e-6,
+        );
+        const row = [-1, 2, 3, 2, -1, 1, 0, 1][i];
         for (let p = 0; p < (id === 0 && tier === 4 ? 8 : 4); p++) {
-          const view = skinView(id, tier, (i * Math.PI) / 4, p, turn, images[sheet], courierFrames);
-          const row = [-1, 2, 3, 2, -1, 1, 0, 1][i];
-          const expected =
+          const face =
             row >= 0
               ? coords[32 + id][row * 5 + tier]
               : id === 0 && tier === 4
                 ? courierFrames[p]
                 : coords[sheet][(tier === 4 ? (id - 1) % 4 : tier) * 4 + p];
-          const { image, x, y, w, h } = view.face;
-          assert.equal(image, row < 0 ? images[sheet] : turn);
-          assert.deepEqual([x, y, w, h], expected.slice(0, 4));
-          assert.equal(view.seated, id === 3);
-          assert.ok(view.face.height > 0 && view.orthogonal.height > 0);
+          assert.ok(face[2] > 0 && face[3] > 0);
         }
+      }
     }
-});
-test('原图空隙保持贯通，轮廓网格封闭且有前后体积', () => {
-  const n = 24,
-    mask = new Uint8Array(n * n).fill(1);
-  for (let y = 8; y < 14; y++) mask.fill(0, y * n + 9, y * n + 13);
-  const { vertices, indices } = volume(mask, n, section(mask, n), 0.5, 1, 1);
-  const edges = new Map<string, number>();
-  assert.ok(vertices.every(Number.isFinite));
-  const z = vertices.filter((_, i) => i % 5 === 2);
-  assert.ok(Math.max(...z) > 0.08 && Math.min(...z) < -0.08);
-  for (let i = 0; i < indices.length; i += 3) {
-    for (let j = 0; j < 3; j++) {
-      const a = indices[i + j],
-        b = indices[i + ((j + 1) % 3)];
-      assert.ok(a * 5 < vertices.length);
-      const key = [Math.min(a, b), Math.max(a, b)].join('/');
-      edges.set(key, (edges.get(key) ?? 0) + 1);
-    }
-  }
-  assert.ok([...edges.values()].every((count) => count === 2));
-  for (let i = 0; i < vertices.length; i += 5) {
-    const x = Math.round(vertices[i + 3] * n),
-      y = Math.round(vertices[i + 4] * n);
-    assert.ok(x <= 9 || x >= 13 || y <= 8 || y >= 14);
-  }
 });
 test('跨正负 π 短弧转身，出手动作循环连续', () => {
   const a = Math.PI - 0.1,
@@ -69,4 +49,49 @@ test('跨正负 π 短弧转身，出手动作循环连续', () => {
     after = showcase(1, 0, 3);
   assert.ok(Math.abs(before.charge - after.charge) < 0.001);
   assert.ok(Math.abs(before.strike - after.strike) < 0.001);
+});
+
+test('全部 Blender 工程与随包动作对应且模型可独立加载', () => {
+  const models = new URL('../../models/', import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL('manifest.json', models), 'utf8')) as {
+    files: {
+      key: string;
+      file: string;
+      runtime: string;
+      sha256: string;
+      runtimeSha256: string;
+      id: number;
+      tier: number;
+      slug: string;
+    }[];
+  };
+  const assets = gameArt();
+  const keys = new Set<string>();
+  for (const entry of manifest.files) {
+    assert.equal(entry.key, 'a' + entry.id + '-' + entry.tier);
+    assert(!keys.has(entry.key));
+    keys.add(entry.key);
+    assert.equal(entry.runtime, 'characters/' + entry.slug + '/' + entry.key + '.glb');
+    assert(entry.file.startsWith('characters/' + entry.slug + '/' + entry.tier + '-'));
+    const blend = readFileSync(new URL(entry.file, models));
+    const glb = readFileSync(assets.get('/models/' + entry.key + '.glb')!.source);
+    assert.equal(createHash('sha256').update(blend).digest('hex'), entry.sha256, entry.file);
+    assert.equal(createHash('sha256').update(glb).digest('hex'), entry.runtimeSha256, entry.runtime);
+    assert.equal(glb.toString('ascii', 0, 4), 'glTF');
+    assert.equal(glb.readUInt32LE(8), glb.length);
+    const document = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as {
+      meshes: { extras?: { targetNames?: string[] } }[];
+      skins?: { joints: number[] }[];
+      buffers: { uri?: string }[];
+      images: { bufferView: number; uri?: string }[];
+      animations: { name: string; channels: unknown[]; samplers: unknown[] }[];
+    };
+    assert.deepEqual(document.animations.map((a) => a.name).sort(), [...clipNames].sort());
+    assert(document.animations.every((a) => a.channels.length && a.samplers.length));
+    assert(document.images.length && document.images.every((i) => Number.isInteger(i.bufferView) && !i.uri));
+    assert(document.buffers.every((b) => !b.uri));
+    if (entry.id === 5) assert(document.meshes.some((m) => m.extras?.targetNames?.includes('上版下颌')));
+    else assert(document.skins?.some((s) => s.joints.length > 0));
+  }
+  assert.equal(keys.size, CAST.length * grades.length);
 });

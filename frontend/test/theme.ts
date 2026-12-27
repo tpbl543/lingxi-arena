@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import type { Browser, Page } from 'playwright-core';
 import { closeBulletin } from './bulletin.ts';
 
+async function checkSelection(page: Page, expected: 'theme3D' | 'theme2D' | 'themeToggle') {
+  const controls = await page.locator('#theme3D, #theme2D, #themeToggle').evaluateAll((buttons) =>
+    buttons.map((button) => [button.id, button.getAttribute('aria-pressed')]).sort(),
+  );
+  assert.deepEqual(controls, ['theme2D', 'theme3D', 'themeToggle'].map((id) => [id, String(id === expected)]));
+}
+
 // Sample the composited page (including the native dialog), never just the field canvas.
 async function pixels(page: Page, radius = 0, cx?: number, cy?: number) {
   const png = await page.screenshot();
@@ -74,8 +81,19 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.goto(url);
   await closeBulletin(page);
   await click('settings');
+  await checkSelection(page, 'theme3D');
+  assert.ok(await page.isVisible('#panHint'));
+  assert.ok(await page.isHidden('#themeRadius'));
+  const backgrounds = await page.locator('#battleModes button').evaluateAll(
+    buttons => buttons.map(button => getComputedStyle(button).backgroundColor),
+  );
+  assert.notEqual(backgrounds[0], backgrounds[1]);
+  await page.click('#theme2D');
+  await checkSelection(page, 'theme2D');
+  assert.ok(await page.isHidden('#panHint'));
   assert.ok(await page.isHidden('#wireTone'));
   await page.click('#themeToggle');
+  await checkSelection(page, 'themeToggle');
   await mono();
   const dark = await pixels(page);
   assert.ok(dark.brightness > 15 && dark.brightness < 110);
@@ -101,9 +119,23 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.up('Backquote');
   assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
   await page.click('#openLooks');
-  await page.locator('#closet[open] .wardModel canvas').waitFor();
+  const print = page.locator('#closet[open] .wardPrint');
+  assert.equal(await page.inputValue('#closet[open] #wardMode'), 'wire');
+  await print.evaluate((image: HTMLImageElement) => image.decode());
   await mono();
-  assert.match(await page.locator('.wardModel canvas').evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  assert.match(await print.evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  assert.match(await page.locator('#tierSelect img').first().evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  const box = await print.boundingBox();
+  assert.ok(box);
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.keyboard.down('Backquote');
+  await page.waitForFunction(() => !!document.querySelector('.wardPrint')?.getAttribute('style')?.includes('portraitLens'));
+  const revealed = await pixels(page, 110, cx, cy);
+  assert.ok(revealed.inside > 2000);
+  assert.equal(revealed.outside, 0);
+  await page.keyboard.up('Backquote');
+  await mono();
   await page.keyboard.press('Escape');
   await click('settings');
   await page.keyboard.down('Backquote');
@@ -218,6 +250,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   await click('settings');
   await page.click('#themeToggle');
+  await checkSelection(page, 'theme2D');
   assert.ok(!(await flag('wire')));
   assert.ok(!(await flag('wire-light')));
   assert.equal(await page.locator('#wireUI').count(), 0);
@@ -250,8 +283,19 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await touch.goto(url);
   await closeBulletin(touch);
   await touch.locator('[data-action=settings]:visible').first().click();
-  assert.equal(await touch.locator('#themeControls, #wireUI').count(), 0);
+  await checkSelection(touch, 'themeToggle');
+  assert.equal(await touch.locator('#themeMode, #themeRadius, #wireUI').count(), 0);
   assert.equal(await touch.evaluate(() => localStorage.getItem('lx.theme')), 'wire');
+  await touch.tap('#wireTone');
+  assert.ok(await touch.locator('html[data-wire-light]').count());
+  await touch.tap('#theme2D');
+  await checkSelection(touch, 'theme2D');
+  assert.equal(await touch.locator('html[data-wire], html[data-wire-light]').count(), 0);
+  await touch.tap('#theme3D');
+  await checkSelection(touch, 'theme3D');
+  await touch.tap('#themeToggle');
+  await checkSelection(touch, 'themeToggle');
+  assert.equal(await touch.locator('#wireUI').count(), 0);
   await touch.tap('#settingsPanel [data-action=bindings]');
   await touch.press('#padSize', 'Home');
   await touch.tap('#discardPads');

@@ -1,4 +1,10 @@
-import {motion,drawFighter,battleSkin,spriteFor,castAccent} from './render/skins';
+import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
+import { CameraPan } from './render/camera-pan';
+import { Awakening } from './render/awakening';
+import { azimuth, depthOf, fieldCamera, followSubject, groundPosition, groundScale, rotateGround, screenDirection, screenOffset, upright } from './render/projection';
+import { grassEdge, raisedBlock, raisedGrass } from './render/depth';
+import { drawPickups, raisedTower, raisedPack, raisedBomb, raisedMail } from './render/props';
+import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
 import { markViewer } from './render/spectator-hud';
@@ -20,7 +26,7 @@ import { lesson, Lesson } from './training';
 import { chargeLane, companion, eagle, prey } from './render/beasts';
 import { marked, pack, wolfPoint } from '../../shared/beasts.ts';
 import { UDON, copies, exchange, reach, stationPose, tint } from '../../shared/doubles.ts';
-import { viewWidth, viewHeight, WORLD, laneY, HALF, gate, arenas, CENTER, layout, spawns, duel } from '../../shared/maps.ts';
+import { WORLD, laneY, HALF, gate, arenas, CENTER, layout, spawns, duel } from '../../shared/maps.ts';
 import {
   offset,
   lanes,
@@ -372,7 +378,7 @@ function themedBlock(c: CanvasRenderingContext2D, b: Entity, id: number) {
     for (const x of [14, w - 14]) for (const y of [12, h - 22]) circle(c, x, y, 5, '#c7b783', '#3c4937', 2);
     path(c, [w / 2, 0, w / 2 + 8, h / 2, w / 2, h - 12], null, '#a9c98a99', 3);
   } else if (id >= 5) {
-    const roof = ['#426690', '#8f3848', '#36765c'][id - 5];
+    const roof = ['#426690', '#8f3848', '#36765c'][id - 5] ?? '#426690';
     panel(c, 5, -6, w - 10, h - 16, roof, tint);
     for (let i = 8; i < w - 11; i += 18) {
       rect(c, i, -3, 5, h - 23, '#14152f45');
@@ -412,7 +418,7 @@ function themedBlock(c: CanvasRenderingContext2D, b: Entity, id: number) {
   }
   if (id !== 2) emblem(c, id, w / 2, h / 2 - 9, Math.min(w, h) * 0.26);
 }
-function block(c: CanvasRenderingContext2D, b: Entity, id: number) {
+function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = false) {
   const w = b.w,
     h = b.h;
   c.save();
@@ -441,7 +447,7 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number) {
     c.restore();
     return;
   }
-  rect(c, 5, 7, w + 1, h + 3, '#090d245e');
+  if (!raised) rect(c, 5, 7, w + 1, h + 3, '#090d245e');
   rect(c, -2, -2, w + 4, h + 4, '#10172d');
   if (b.type === 'ice') {
     rect(c, 0, -6, w, h, '#9aeafe');
@@ -530,7 +536,8 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number) {
   }
   c.restore();
 }
-function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback, reduced: boolean, previewAngle?:number) {
+function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback,
+  reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[]) {
   const unit = f;
   const hunted = marked(b, f.id, b.me.team);
   if (hunted) prey(c, f);
@@ -558,7 +565,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   c.scale(1, 0.45);
   const {id,tier}=battleSkin(b,unit);
   const step=motion(b,unit,previewAngle);
-  const dressed=!basic(c)&&id>=0&&spriteFor(id,tier).naturalWidth>0;
+  const dressed = !!labels && id >= 0;
   if (!basic(c)&&!dressed) circle(c, 0, 10, 29, '#070d2688');
   c.restore();
   if (self || f.awake) {
@@ -572,81 +579,29 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   }
   if (f.ghost) c.globalAlpha = 0.66;
   if (f.invis) c.globalAlpha = 0.5;
-  const moving = Math.hypot(f.vx, f.vy) > 1,
-    wave = Math.sin(t * 16 + f.id) * (moving ? 5 : 0);
+  const moving = Math.hypot(f.vx, f.vy) > 1;
   if (basic(c)) {
-    figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark,step.heading);
-  } else if(dressed){
-    drawFighter(c,f,t,id,tier,fr,moving,reduced,step);
-  } else {
-    circle(c, 0, -5, 24, INK, '#080b19', 3);
-    circle(c, 0, -5, 23, null, self ? '#8fff98' : fr, 2);
-    // 衣摆、围巾和手臂随行进方向旋转
+    figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark, step.heading);
+  } else if (dressed) {
+    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step);
+  } else if (onscreen) {
+    // Copies share the visible owner's equipment. The portrait stays upright
+    // and stationary, with only the small arrow following the shot.
+    const source = owner ?? unit;
+    const portrait = players.find(card => card.p === (source.profile?.p ?? source.p));
+    const skin = portrait && skinCard(portrait, tier);
+    circle(c, 0, 0, 24, INK, fr, 2.5);
     c.save();
-    c.rotate(f.angle);
-    path(c, [-10, -6, -32, -8 + wave, -44, 1 + wave, -30, 2 + wave, -37, 8 + wave, -10, 6], color, INK, 2);
-    for (let j of [-1, 1]) {
-      circle(c, wave * j - 5, j * 10, 7, INK);
-      circle(c, wave * j - 6, j * 10, 4, '#535777');
-      circle(c, 11, j * 12, 8, INK);
-      circle(c, 12, j * 12, 5, color);
-    }
-    path(c, [4, -6, 31, -4, 31, 4, 4, 6], INK, INK, 2);
-    rect(c, 18, -3, 12, 6, color);
-    rect(c, 26, -2, 5, 4, WHITE);
-    if (f.attack > 0.23) circle(c, 34, 0, 6, '#ffe3ab');
+    circle(c, 0, 0, 21);
+    c.clip();
+    if (skin?.image.naturalWidth) paintPortrait(c, skin, -21, -21, 42, 42, true);
+    else circle(c, 0, 0, 17, color);
     c.restore();
-    c.translate(0, -7 + Math.abs(wave * 0.43));
-    if (f.profile) {
-      circle(c, 0, 0, 22, INK, fr, 2.5);
-      c.save();
-      circle(c, 0, 0, 20);
-      c.clip();
-      const portrait = players.find(card => card.p === f.profile.p);
-      const legend = tier === 4;
-      const skin = tier && portrait?.image ? skinCard(portrait,tier) : undefined;
-      if (portrait) paintPortrait(c, skin?.image.naturalWidth ? skin : portrait, -20, -20, 40, 40, true);
-      c.restore();
-      if (legend) {
-        c.save();
-        c.rotate(reduced ? 0 : t * 0.9);
-        for (let i=0; i<3; i++) {
-          c.rotate(Math.PI*2/3);
-          path(c, [19,0,24,-3,29,0,24,3], '#ffec94', INK, 1);
-        }
-        c.restore();
-      }
-      if (f.fury) circle(c, 0, 0, 30 + Math.sin(t * 10) * 3, null, color, 3);
-    } else {
-      circle(c, 0, 0, 18, INK);
-      circle(c, 0, -1, 15, color);
-      if (Math.cos(f.angle) < 0) c.scale(-1, 1);
-      path(
-        c,
-        [
-          -13, 3, -18, -6, -14, -6, -20, -14, -10, -13, -14, -20, -1, -17, 6, -23, 9, -16, 20, -17, 14, -10, 17, -2,
-          8, -5, 4, 1, 0, -3, -8, 5,
-        ],
-        !self ? color : '#edeeff',
-        INK,
-        2,
-      );
-      path(c, [-10, -6, -11, -12, -3, -10, 2, -15, 2, -8], '#ffffff88');
-      path(c, [-8, 3, 0, -2, 15, 0, 13, 9, 5, 13, -6, 9], INK);
-      path(c, [-3, 2, 4, 4, 3, 7, -2, 6], fr);
-      path(c, [9, 4, 14, 2, 12, 6, 9, 7], fr);
-    }
-    if (f.profile) {
-      // 头像边缘有不同轮廓的能力徽记，外侧短线显示队色。
-      const n = [4, 3, 6, 5, 2, 3, 8, 5][f.profile.index ?? players.findIndex(card => card.p === f.profile.p)] || 4;
-      c.save();
-      c.rotate((f.awake ? 2 : 0.25) * t);
-      for (let j = 0; j < n; j++) {
-        c.rotate(TAU / n);
-        path(c, [-4, -22, 0, f.awake ? -34 : -27, 5, -22], f.awake ? LIME : fr, INK, 1);
-      }
-      c.restore();
-    }
+    c.save();
+    c.rotate(step.heading);
+    path(c, [23, -6, 34, 0, 23, 6], fr, INK, 1);
+    c.restore();
+    if (f.fury) circle(c, 0, 0, 28, null, color, 3);
   }
   impact(c, Math.max(feedback.intensity(unit), f.flash ? 0.7 : 0));
   c.restore();
@@ -680,25 +635,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       3,
     );
   }
-  const y = f.y - (dressed ? 82 : 39);
-  const tag = (self ? '▼ ' : mark ? (ally ? '◇ ' : '识破 · ') : '') + (b.teamGame ? f.level + ' · ' : '') + f.name;
-  if (f.windup) {
-    circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
-    rect(c, f.x - 39, y - 35, 78, 6, INK);
-    rect(c, f.x - 38, y - 34, 76 * (1 - f.windup.left / windupSeconds), 4, '#ffce56');
-    label(c, '蓄力 · 可打断', f.x, y - 47, 13, '#ffe492', 'center', 4);
-  } else if (f.red || f.blue) {
-    label(
-      c,
-      [f.red ? '赤焰 ' + Math.ceil(f.red) : '', f.blue ? '蓝泉 ' + Math.ceil(f.blue) : ''].join(' '),
-      f.x,
-      y - 31,
-      12,
-      WHITE,
-      'center',
-      3,
-    );
-  }
+  if (f.windup) circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
   // 卧底的站点动作仅是外观提示，真假角色共用，不显示其他人的真实进度。
   const pose = b.caseFile && !moving && !f.stun && !f.windup && stationPose(b, f);
   if (pose) {
@@ -712,8 +649,38 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     rect(c, f.x - 23, f.y + 45, 46, 4, INK);
     rect(c, f.x - 22, f.y + 46, 44 * Math.min(1, f.action / (f.feint ? 3 : b.bombAction(f)?.duration || 3)), 2, '#ffe492');
   }
-  label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
-  healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266');
+  if (!onscreen && labels) return;
+  // Draw above the foreground and keep text upright while ground circles tilt.
+  const nameplate = () => {
+    if (labels) {
+      c.save();
+      c.translate(f.x, f.y);
+      upright(c);
+      c.scale(1, 1 / groundScale);
+      c.translate(-f.x, -f.y);
+    }
+    const y = f.y - (dressed ? 96 : 39);
+    const tag = (self ? '▼ ' : mark ? (ally ? '◇ ' : '识破 · ') : '') + (b.teamGame ? f.level + ' · ' : '') + f.name;
+    if (f.windup) {
+      rect(c, f.x - 39, y - 35, 78, 6, INK);
+      rect(c, f.x - 38, y - 34, 76 * (1 - f.windup.left / windupSeconds), 4, '#ffce56');
+      label(c, '蓄力 · 可打断', f.x, y - 47, 13, '#ffe492', 'center', 4);
+    } else if (f.red || f.blue) {
+      const buffs = [f.red ? '赤焰 ' + Math.ceil(f.red) : '', f.blue ? '蓝泉 ' + Math.ceil(f.blue) : ''];
+      label(c, buffs.join(' '), f.x, y - 31, 12, WHITE, 'center', 3);
+    }
+    label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
+    healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266');
+    if (labels && b.mode === 'bomb' && b.bomb.owner === (owner ?? unit).id) {
+      // The carrier's visible doubles need the same badge, above the model.
+      rect(c, f.x + 38, y - 8, 23, 17, INK);
+      rect(c, f.x + 40, y - 6, 19, 13, '#ffcf58');
+      label(c, '◆', f.x + 50, y, 11, INK);
+    }
+    if (labels) c.restore();
+  };
+  if (labels) labels.push(nameplate);
+  else nameplate();
 }
 function area(c: CanvasRenderingContext2D, z: Entity, t: number) {
   const color = z.color;
@@ -853,8 +820,9 @@ function timeText(n: number) {
   return [Math.floor(n / 60), Math.floor(n % 60)].map((k) => String(k).padStart(2, '0')).join(':');
 }
 const campColor = (u: Entity) => (u.buff === 'blue' ? '#5edcfe' : u.buff === 'red' ? '#ff795a' : '#ffd66c');
-function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number) {
-  for (const g of b.brush) {
+function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number, depth: boolean, inView: View['inView']) {
+  if (depth) raisedGrass(c, b.brush, inView);
+  else for (const g of b.brush) {
     if (basic(c)) { stipple(c, g.x, g.y, g.r, false); continue; }
     c.save();
     c.translate(g.x, g.y);
@@ -964,13 +932,16 @@ function drawTowerPack(c: CanvasRenderingContext2D, pack: Entity, time: number) 
   }
   glow(c, x, y, 52, '#33e99a80');
   circle(c, x, y, towerPack.radius, '#1d715435', '#6affb780', 1.5);
-  const py = y + 3 * Math.sin(time * 3 + x);
-  rect(c, x - 9, py - 22, 18, 9, mint);
-  rect(c, x - 6, py - 19, 12, 6, INK);
-  panel(c, x - 22, py - 15, 44, 32, '#103b37', INK);
-  panel(c, x - 20, py - 14, 40, 28, '#138558', mint);
-  rect(c, x - 10, py - 3, 20, 6, WHITE);
-  rect(c, x - 3, py - 10, 6, 20, WHITE);
+  if (use3D() && !basic(c)) raisedPack(c, x, y, time);
+  else {
+    const py = y + 3 * Math.sin(time * 3 + x);
+    rect(c, x - 9, py - 22, 18, 9, mint);
+    rect(c, x - 6, py - 19, 12, 6, INK);
+    panel(c, x - 22, py - 15, 44, 32, '#103b37', INK);
+    panel(c, x - 20, py - 14, 40, 28, '#138558', mint);
+    rect(c, x - 10, py - 3, 20, 6, WHITE);
+    rect(c, x - 3, py - 10, 6, 20, WHITE);
+  }
   label(c, '回血 ' + Math.round(towerPack.fraction * 100) + '%', x, y + 30, 13, mint, 'center', 3);
 }
 function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter) {
@@ -986,7 +957,7 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
     }
     const q = b.bomb,
       v = q.owner == null ? q : b.fighters[q.owner];
-    if (q.owner === -1) return;
+    if (q.owner === -1 || (q.owner != null && use3D() && !basic(c))) return;
     if (q.owner != null) for (const d of copies(b, b.fighters[q.owner])) {
       if (!b.visible(d, viewer)) continue;
       rect(c, d.x - 14, d.y - 89, 28, 20, INK);
@@ -995,9 +966,12 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
     }
     if (q.owner != null && !b.visible(v, viewer)) return;
     const y = v.y - (q.owner == null ? 0 : 79);
-    rect(c, v.x - 14, y - 10, 28, 20, INK);
-    rect(c, v.x - 11, y - 7, 22, 14, '#ffcf58');
-    label(c, '◆', v.x, y, 13, INK);
+    if (q.owner == null && use3D() && !basic(c)) raisedBomb(c, v.x, y, q.site >= 0, b.time);
+    else {
+      rect(c, v.x - 14, y - 10, 28, 20, INK);
+      rect(c, v.x - 11, y - 7, 22, 14, '#ffcf58');
+      label(c, '◆', v.x, y, 13, INK);
+    }
     if (q.site >= 0) {
       circle(c, v.x, y, 88, null, '#ff5a69', 3);
       label(c, timeText(Math.ceil(b.timer)), v.x, y + 33, 17, WHITE, 'center', 4);
@@ -1039,6 +1013,8 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
           points.push(p.x, p.y);
         }
         path(c, points, u.team === b.me.team ? WHITE : INK, u.team === b.me.team ? null : WHITE, 2);
+      } else if (use3D()) {
+        raisedTower(c, u, tint, b.time);
       } else if (u.core) {
         const v = y + Math.sin(b.time * 3) * 4;
         path(c, [x, v - 34, x + 24, v, x, v + 34, x - 24, v, x, v - 34], tint, WHITE, 2);
@@ -1085,18 +1061,19 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
         );
         rect(c, x - 6, y, 12, 18, INK);
       }
+      const top = y - r - (use3D() && !basic(c) ? 18 : 0);
       label(
         c,
         (u.core ? '水晶' : '防御塔') + (locked ? ' · 护盾' : u.core ? ' · 减伤 ' + (u.guard ?? 0) + '%' : ''),
         x,
-        y - r - 28,
+        top - 28,
         14,
         tint,
         'center',
         4,
       );
-      rect(c, x - 46, y - r - 16, 92, 10, INK);
-      rect(c, x - 44, y - r - 14, (88 * u.hp) / u.max, 6, tint);
+      rect(c, x - 46, top - 16, 92, 10, INK);
+      rect(c, x - 44, top - 14, (88 * u.hp) / u.max, 6, tint);
     }
     for (const u of b.minions) {
       const t = TEAM_COLORS[u.team],
@@ -1203,8 +1180,9 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
     const a = angle(m, goal),
       p = offset(m, a, 100);
     c.save();
-    c.translate(((p.x - this.x) * this.s) / ratio + w / 2, ((p.y - this.y) * this.s) / ratio + h / 2);
-    c.rotate(a);
+    const delta = screenOffset(this, p);
+    c.translate(delta.x / ratio + w / 2, delta.y / ratio + h / 2);
+    c.rotate(screenDirection(a, this.groundY));
     path(c, [16, 0, -7, -10, -2, 0, -7, 10], b.mode === 'bomb' ? '#ffda64' : pack ? '#6affb7' : LIME, INK, 2);
     c.restore();
   }
@@ -1400,6 +1378,9 @@ class View {
   private sampleRevision = -1;
   private lens?: CanvasRenderingContext2D | null;
   private readonly motion = new HitMotion();
+  private readonly awakening = new Awakening();
+  readonly pan = new CameraPan();
+  groundY = 1;
 
   private actors: Fighter[] = [];
   private readonly reduced = matchMedia('(prefers-reduced-motion:reduce)');
@@ -1422,6 +1403,9 @@ class View {
     document.documentElement.classList.toggle('touchScreen', this.touch);
   }
   release() {
+    this.pan.reset();
+    this.awakening.reset();
+    clearModels();
     this.surfaces.release();
     this.nextSample = 0;
     this.canvas.width = 0;
@@ -1429,7 +1413,7 @@ class View {
     else this.lens = undefined;
     if (this.backdrop) this.backdrop.canvas.width = 0;
   }
-  private camera(b: Battle) {
+  private camera(b: Battle, now: number, countdown: number) {
     const rect = this.canvas.getBoundingClientRect(),
       w = (this.w = Math.max(1, rect.width)),
       h = (this.h = Math.max(1, rect.height)),
@@ -1438,35 +1422,39 @@ class View {
         : Math.min(1, 1280 / Math.max(w, h), Math.sqrt(1280 * 720 / (w * h)));
     resizeSurface(this.c.canvas, Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
     this.dpr = dpr;
-    this.s = clamp(Math.max(w / viewWidth, h / viewHeight), 0.64, 2.5);
-    const focus = spectatorFocus(b, this.viewer);
-    this.viewer = focus;
-    this.x = clamp(focus.x, w / 2 / this.s, WORLD - w / 2 / this.s);
-    this.y = clamp(focus.y, h / 2 / this.s, WORLD - h / 2 / this.s);
+    const tilted = use3D();
+    this.viewer = spectatorFocus(b, this.viewer);
+    if (!tilted || b.me.dead || this.guest || b.pauseRound || b.rank) this.pan.reset();
+    const look = this.pan.sample(now, this.reduced.matches);
+    const active = !this.guest && !b.me.dead && !countdown && !b.rank && !b.pauseRound && !b.caseFile?.poll;
+    const zoom = this.awakening.sample(now, active ? b.me.awake : 0, this.reduced.matches);
+    const view = followSubject(fieldCamera(w, h, this.viewer, tilted, look, zoom), this.viewer, w, h, look);
+    this.s = view.s;
+    this.groundY = view.groundY;
+    this.x = view.x;
+    this.y = view.y;
   }
   position(mx: number, my: number) {
     const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: this.x + (mx - rect.left - this.w / 2) / this.s,
-      y: this.y + (my - rect.top - this.h / 2) / this.s,
-    };
+    return groundPosition(this, mx - rect.left - this.w / 2, my - rect.top - this.h / 2);
   }
   draw(b: Battle, aim: Point | null, countdown: number, preview = -1, sight?: Sight) {
     if (display.black) return;
     const field = this.surfaces.target(this.canvas, this.primary);
     if (!field) return;
     this.c = field;
-    this.camera(b);
     const now = performance.now();
+    this.camera(b, now, countdown);
     this.health.begin(now);
     const enabled = !this.reduced.matches && !countdown && !b.rank && !b.pauseRound &&
       !b.me.dead && !b.caseFile?.poll;
     const hit = enabled ? b.fx.find(e => e.type === 'heavy' && this.visibleEffect(e, b) &&
       e.d - lifeLeft(e, now) < 0.1 && (e.personal || e.attacker === b.me.id || e.subject === b.me.id)) : undefined;
-    const surface = [field.canvas.width, field.canvas.height, field === this.primary, display.wire, display.observing, b.round, this.surfaces.revision].join('/');
+    const surface = [field.canvas.width, field.canvas.height, field === this.primary, display.wire, display.observing, this.groundY, b.round, this.surfaces.revision].join('/');
     const { hold, dx, dy } = this.motion.sample(b, now, surface, enabled, hit);
     if (hold) return;
     this.actors = b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
+    if (use3D()) this.actors.sort((a, b) => depthOf(a) - depthOf(b));
     for(const f of this.actors) this.health.track(f);
     configure(field, display.wire ? wire : standard);
     this.paint(b, aim, countdown, preview, dx, dy, now, sight);
@@ -1499,9 +1487,12 @@ class View {
     }
   }
   // Use the current spectator camera and leave room for hit shake. Never cull the minimap.
-  private readonly inView = (x: number, y: number, radius: number) =>
-    Math.abs(x - this.x) <= this.w / (2 * this.s) + radius + 8 &&
-    Math.abs(y - this.y) <= this.h / (2 * this.s) + radius + 8;
+  private readonly inView = (x: number, y: number, radius: number) => {
+    const dx = x - this.x, dy = y - this.y;
+    const relative = this.groundY === 1 ? { x: dx, y: dy } : rotateGround(dx, dy);
+    return Math.abs(relative.x) <= this.w / (2 * this.s) + radius + 8 &&
+      Math.abs(relative.y) <= this.h / (2 * this.s * this.groundY) + radius + 8;
+  };
   private visibleEffect(e: Entity, b: Battle) {
     if (e.subject == null || b.screened) return true;
     const f = e.subject < 0 ? b.combatants().find(v => v.id === e.subject) : b.fighters[e.subject];
@@ -1514,10 +1505,12 @@ class View {
     rect(c, 0, 0, w, h, INK);
     c.save();
     c.translate(w / 2 + dx, h / 2 + dy);
-    c.scale(s, s);
+    c.scale(s, s * this.groundY);
+    if (this.groundY !== 1) c.rotate(azimuth);
     c.translate(-x, -y);
+    const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
     this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
-    drawWilderness(c, b, t);
+    drawWilderness(c, b, t, depth, this.inView);
     if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
     const q = b.delivery;
     if (!q.done) {
@@ -1530,8 +1523,11 @@ class View {
         circle(c, p.x, p.y, target ? 80 : 32, '#181833aa', color, 3);
         label(c, target ? '签收站' : arenas[b.map].parcel, p.x, p.y - (target ? 0 : 53), 16, color, 'center', 4);
         if (!target && q.owner == null) {
-          rect(c, p.x - 17, p.y - 12, 34, 24, color);
-          path(c, [p.x - 17, p.y - 12, p.x, p.y + 2, p.x + 17, p.y - 12], null, INK, 3);
+          if (depth) raisedMail(c, p.x, p.y, color, t);
+          else {
+            rect(c, p.x - 17, p.y - 12, 34, 24, color);
+            path(c, [p.x - 17, p.y - 12, p.x, p.y + 2, p.x + 17, p.y - 12], null, INK, 3);
+          }
         }
       }
     }
@@ -1541,15 +1537,18 @@ class View {
         label(c, '剧情联络站', p.x, p.y + 39, 15, '#a3f9ff', 'center', 4);
       }
     }
-    for (const b1 of b.blocks)
-      if (Math.abs(b1.x - x) < w / s / 2 + b1.w / 2 + 16 && Math.abs(b1.y - y) < h / s / 2 + b1.h / 2 + 16)
-        block(c, b1, b.map);
+    const walls: Entity[] = [];
+    for (const wall of b.blocks) {
+      if (!this.inView(wall.x, wall.y, Math.max(wall.w, wall.h) / 2 + 72)) continue;
+      if (depth && wall.hp) walls.push(wall);
+      else block(c, wall, b.map);
+    }
     if (lesson === Lesson.Map) {
       c.restore();
       return;
     }
     if (b.caseFile) paintCase(c, b);
-    else if (b.gifts) treasures(c, b, 1, this.inView);
+    else if (b.gifts) treasures(c, b, 1, this.inView, depth);
     else if (b.freight) paintFreight(c, b);
     else if (b.teamGame) drawObjectives(c, b, this.viewer);
     else {
@@ -1560,21 +1559,7 @@ class View {
       c.fill('evenodd');
       circle(c, HALF, HALF, b.radius, null, '#ff7194', 5);
     }
-    for (let p of b.items) {
-      const col = p.kind === 'hp' ? '#5cffad' : '#70ddff',
-        py = p.y + Math.sin(t * 3 + p.x) * 3;
-      glow(c, p.x, py, 33, col + '8a');
-      circle(c, p.x, py, 14, INK, col, 2);
-      if (p.kind === 'hp') {
-        rect(c, p.x - 8, py - 3, 16, 6, col);
-        rect(c, p.x - 3, py - 8, 6, 16, col);
-      } else
-        path(
-          c,
-          [p.x + 4, py - 11, p.x - 7, py + 2, p.x, py + 2, p.x - 3, py + 11, p.x + 7, py - 3, p.x + 1, py - 3],
-          col,
-        );
-    }
+    drawPickups(c, b.items, t, this.inView, depth);
     for (let z of b.fields) area(c, z, t);
     // 招式铺在地面和角色之间，命中与文字最后绘制。
     for (const e of b.fx) {
@@ -1584,10 +1569,27 @@ class View {
     }
     drawUtility(c, b);
     if (sight && preview < 0) drawSight(c,b,sight,s);
+    // Only the already visible actors may influence foreground occlusion.
+    const edge = (wall: Entity) => depthOf(wall) + (wall.h * Math.cos(azimuth) - wall.w * Math.sin(azimuth)) / 2;
+    walls.sort((a, b) => edge(a) - edge(b));
+    let wallIndex = 0;
+    const paintThrough = (y: number) => {
+      while (wallIndex < walls.length && edge(walls[wallIndex]) <= y) {
+        const wall = walls[wallIndex++];
+        raisedBlock(c, wall, this.actors, () => block(c, wall, b.map, true), b.map);
+      }
+    };
+    const labels: (() => void)[] = [];
     for (const f of this.actors) {
+      if (depth) paintThrough(depthOf(f));
       const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
-      actor(c, f, t, b, this.health, this.reduced.matches,heading);
+      const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
+      actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading, depth ? labels : undefined);
+      if (depth && onscreen) grassEdge(c, b.brush, f, f === this.viewer || f.team === this.viewer.team);
     }
+    if (depth) finishModelFrame();
+    paintThrough(Infinity);
+    for (const paintLabel of labels) paintLabel();
     if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
       markViewer(c, this.viewer);
     for (const q of b.shots) comet(c, q);
@@ -1603,6 +1605,7 @@ class View {
     if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
 
     c.restore();
+    this.awakening.paint(c, w, h);
     if (!b.pauseRound && !b.me.dead && (b.me.flash || distance(b.me, CENTER) > b.radius)) {
       if (basic(c)) {
         c.strokeStyle = '#fff';
@@ -1617,20 +1620,25 @@ class View {
       }
     }
     if (b.caseFile?.black > b.time && !b.me.dead) {
-      const px = w / 2 + (b.me.x - x) * s,
-        py = h / 2 + (b.me.y - y) * s;
+      const center = screenOffset(this, b.me);
+      const px = w / 2 + center.x + dx, py = h / 2 + center.y + dy;
+      c.save();
+      c.translate(px, py);
+      c.scale(1, this.groundY);
+      const left = -px, top = -py / this.groundY;
       if (basic(c)) {
         c.beginPath();
-        c.rect(0, 0, w, h);
-        c.arc(px, py, 110 * s, 0, TAU);
+        c.rect(left, top, w, h / this.groundY);
+        c.arc(0, 0, 110 * s, 0, TAU);
         c.fillStyle = '#000';
         c.fill('evenodd');
       } else {
-        const dark = c.createRadialGradient(px, py, 110 * s, px, py, 240 * s);
+        const dark = c.createRadialGradient(0, 0, 110 * s, 0, 0, 240 * s);
         dark.addColorStop(0, '#03061500');
         dark.addColorStop(1, '#030615f5');
-        rect(c, 0, 0, w, h, dark);
+        rect(c, left, top, w, h / this.groundY, dark);
       }
+      c.restore();
     }
     if (b.me.blind) {
       c.save();
@@ -1807,8 +1815,9 @@ class View {
     if (danger) {
       const d = angle(m, CENTER);
       c.save();
-      c.translate(((m.x - this.x) * this.s) / ratio + width / 2, ((m.y - this.y) * this.s) / ratio + height / 2);
-      c.rotate(d);
+      const delta = screenOffset(this, m);
+      c.translate(delta.x / ratio + width / 2, delta.y / ratio + height / 2);
+      c.rotate(screenDirection(d, this.groundY));
       path(c, [76, 0, 54, -12, 59, 0, 54, 12], LIME, INK, 2);
       c.restore();
     }

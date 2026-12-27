@@ -19,6 +19,7 @@ import { checkAlerts } from './alerts';
 import { checkPanel } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
 import { CAST, CHARLOTTE, POWERS } from '../../shared/powers.ts';
+import { grades, skinFor, skinIndex, traitText } from '../../shared/skins.ts';
 // Runs against the actual gh-pages build on a separate HTTP origin.
 import type { BrowserContext, Page } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -69,13 +70,46 @@ async function checkStartup() {
   assert.equal(await closet.locator('[aria-label=图鉴角色] option').count(), 25);
   const tiers = closet.locator('#tierSelect button');
   assert.equal(await tiers.count(), 5);
-  await tiers.nth(4).click();
+  const mode = closet.getByRole('combobox', { name: '对局画面' });
+  assert.equal(await mode.inputValue(), '3d');
+  await mode.selectOption('2d');
+  await closet.locator('[aria-label=图鉴角色]').selectOption(String(CHARLOTTE));
+  const print = closet.locator('img.wardPrint');
+  for (const tier of grades.keys()) {
+    await tiers.nth(tier).click();
+    await print.evaluate((img: HTMLImageElement) => img.decode());
+    assert.equal(await print.getAttribute('src'), `./looks/a${skinIndex(CHARLOTTE)}-${tier}.jpg`);
+    assert.equal(await tiers.nth(tier).getAttribute('aria-pressed'), 'true');
+    assert.equal(await closet.locator('canvas, .wardModel, #poseSelect').count(), 0);
+    assert.equal(await mode.inputValue(), '2d');
+  }
   await closet.locator('article', { hasText: '60,000' }).waitFor();
   assert.equal(await closet.locator('article button.wearNow').count(), 0);
-  await closet.locator('img.wardPrint').evaluate((img: HTMLImageElement) => img.decode());
   await startup.keyboard.press('Escape');
   await startup.locator('#openLooks').waitFor();
   await closet.waitFor({state:'hidden'});
+  await startup.reload();
+  await startup.locator('#lobby[aria-busy=false]').waitFor();
+  await click(startup, 'single');
+  await startup.click('[data-format=solo]');
+  await startup.click(`.portrait[data-power="${CHARLOTTE}"]`);
+  const pick = startup.locator('#pickSkin button');
+  assert.equal(await pick.count(), grades.length);
+  await pick.nth(1).click();
+  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
+  assert.match(await closet.locator('article').innerText(), /金币.*兑换/);
+  assert.equal(await mode.inputValue(), '2d');
+  await mode.selectOption('wire');
+  assert.equal(await startup.locator('html[data-wire]').count(), 1);
+  await mode.selectOption('3d');
+  assert.equal(await startup.locator('html[data-wire]').count(), 0);
+  assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '1');
+  assert.equal(await closet.locator('canvas').count(), 0);
+  await tiers.first().click();
+  await closet.locator('[aria-label=选择出战属性]').selectOption('2');
+  await closet.locator('button.wearNow').click();
+  await closet.waitFor({state:'hidden'});
+  assert.equal(await startup.locator('#pickSkin .pickLabel small').innerText(), traitText[skinFor(CHARLOTTE,3)!.trait]);
   await startup.close();
 }
 

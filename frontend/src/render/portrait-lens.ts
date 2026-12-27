@@ -1,8 +1,8 @@
-// Reveal the original pixels of the same image or live model through the lens.
+// Reveal the original portrait pixels through the lens.
 // The outer popover handles colour. Each intersecting portrait needs only its
 // local mask position. Reuse filters across pointer moves and menu changes.
 const mask = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 2 2%22%3E%3Ccircle cx=%221%22 cy=%221%22 r=%221%22 fill=%22white%22/%3E%3C/svg%3E';
-const targets = ':is(#lobby, dialog[open]) :is(.portraitArt, #skinWall > img, .skinChoices img, .wardPrint, .wardModel canvas)';
+const targets = ':is(#lobby, dialog[open]) :is(.portraitArt, #skinWall > img, .skinChoices img, .wardPrint)';
 
 function createFilter(index: number) {
   const base = document.getElementById('inkContours')!;
