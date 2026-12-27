@@ -61,10 +61,13 @@ export async function testTurnstile(origin: string) {
     const result = await challenge(req,env,data,time);
     assert.ok(result instanceof Response && result.status === 428);
   }
+  await assert.rejects(verifyTurnstile('test', 'game.example', 'login', 'once', null,
+    async () => Response.redirect('https://example.org/')), /验证服务暂不可用/);
   const target = { success:true, hostname:'game.example', action:'login' };
   for (const delta of [{}, {success:false}, {hostname:'another.example'}, {action:'register'}]) {
     const result = await verifyTurnstile('test-secret',target.hostname,'login','test-token',null,async (url,init) => {
       assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+      assert.equal(init?.redirect, 'manual');
       assert.equal((init?.body as URLSearchParams).get('response'),'test-token');
       return Response.json({...target,...delta});
     });

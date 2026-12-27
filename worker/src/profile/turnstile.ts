@@ -54,7 +54,8 @@ export async function verifyTurnstile(
   const form = new URLSearchParams({ secret, response });
   if (ip) form.set('remoteip', ip);
   const result = await send('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(8000),
+    // This workerd compatibility date only supports manual/follow. Never forward the secret.
+    method: 'POST', body: form, redirect: 'manual', signal: AbortSignal.timeout(8000),
   });
   if (!result.ok) throw Error('验证服务暂不可用');
   const check = await result.json() as { success?: boolean; hostname?: string; action?: string };
