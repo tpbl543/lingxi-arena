@@ -1,12 +1,15 @@
 import type { Battle, Fighter } from './battle.ts';
 
 export const rankPoints = { win: 30, loss: -15, gold: 10, silver: 5 } as const;
+// The caller verifies the competitive queue and each player's participation.
+export function rankedRoster(mode: string, starters: number) {
+  return starters > 0 && (mode === 'duel' ? starters === 2 : ['solo', 'bomb', 'tower', 'freight'].includes(mode));
+}
 export function seasonDelta(
   detail: { rated: boolean; win: boolean; disconnected?: true },
   medals: { mvp: number; silver?: number },
 ) {
-  if (!detail.rated) return 0;
-  if (detail.disconnected) return rankPoints.loss;
+  if (!detail.rated || detail.disconnected) return 0;
   const base = detail.win ? rankPoints.win : rankPoints.loss;
   // In solo, second through fourth can earn both a placement win and silver.
   if (medals.mvp && detail.win) return base + rankPoints.gold;

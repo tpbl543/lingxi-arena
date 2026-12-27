@@ -280,6 +280,7 @@ export class Instance extends BattleRoom {
 
   private resultRoster(): Settlement['roster'] {
     return {
+      individualRating: true,
       source: this.config.casual ? 'casual' : this.quick ? 'quick' : 'room',
       arena: this.config.map,
       room: this.code,
@@ -306,6 +307,7 @@ export class Instance extends BattleRoom {
         this.config.casual,
         new Set(roster.members.filter((m) => m.takeover).map((m) => m.slot)),
         this.rated,
+        this.aiPlayed,
       );
       if (!scores) return;
       this.nextScore();

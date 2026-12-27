@@ -318,14 +318,35 @@ test('竞技以集合到场者的段位中位数开局，超时玩家退场后�
   for (const { player } of plan.members.slice(1)) r.enter({...link},{ type:'start', code, player, launch:plan });
   assert(r.advance(performance.now()+assemblyMs));
   assert.equal(r.game?.level,2);
-  assert(!r.rated);
+  assert(r.rated);
   assert(!r.game!.fighters[0].human);
   const {player,ticket} = plan.members[0];
   r.enter(link,{ type:'resume', code, player, ticket });
   assert.equal(r.game?.level,2);
 });
 
-test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定且不计排位', () => {
+test('同局有人掉线后重连、有人接管 AI，只有全程自己打的开局真人计分', () => {
+  const plan = launch(2);
+  plan.quick = true;
+  const room = new Instance(code, plan);
+  const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} };
+  const seats = plan.members.map(({ player }) =>
+    room.enter({ ...link }, { type: 'start', code, player, launch: plan }));
+  const [first, second] = plan.members;
+  room.drop(seats[0], false);
+  assert(!room.game!.fighters[0].human);
+  room.enter({ ...link }, { type: 'resume', code, player: first.player, ticket: first.ticket });
+  assert(room.game!.fighters[0].human);
+  room.takeover({ ...link }, profile(10), 2);
+  room.finished = performance.now();
+  room.game!.rank = 1;
+  const result = room.result()!;
+  assert.deepEqual(result.details.map(([id, d]) => [id, d.rated]),
+    [[first.player.id, false], [second.player.id, true]]);
+  assert.equal(result.roster.members.length, 3);
+});
+
+test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定，开局真人独立计分', () => {
   const partial = launch(1);
   const pass = { type: 'start', code, player: partial.members[0].player, launch: partial } as const;
   partial.quick = true;
@@ -333,7 +354,7 @@ test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定且不计�
   const solo = new Instance(code, partial);
   solo.enter({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} }, pass);
   assert.equal(solo.game?.level, 4);
-  assert(!solo.rated);
+  assert(solo.rated);
   const ai = solo.game!.ai;
   const late = solo.takeover({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} },
     { ...profile(10), points: 900 }, 1);
@@ -342,7 +363,7 @@ test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定且不计�
   assert.equal(solo.game!.ai, ai);
   solo.game!.rank = 1;
   solo.finished = performance.now();
-  assert(solo.result()?.details.every(([, detail]) => !detail.rated));
+  assert.deepEqual(solo.result()?.details.map(([id, d]) => [id, d.rated]), [[pass.player.id, true]]);
   delete partial.config.seats[0]!.locked;
   assert(!validatePass(pass));
   const half = launch(1, {mode:'duel', size:2, map:0, level:1});

@@ -202,6 +202,11 @@ export class Lobby {
     const { id, ids, ticket, server }: { id: number; ids?: number[]; ticket: string; server:number } = await request.json();
     if (path === '/internal/redeem') {
       const pass = typeof ticket === 'string' && this.leases.redeem(ticket,server);
+      if (pass && (pass.type === 'resume' || pass.type === 'recover')) {
+        const beat = this.fleet.live(server);
+        const room = !beat?.individualRating && beat?.rooms.find(r => r.code === pass.code);
+        if (room) this.leases.recordAbsence(server, room, pass.player.id);
+      }
       return pass ? Response.json(pass) : new Response(null, { status: 403 });
     }
     if (path === '/kick') {
@@ -497,7 +502,7 @@ export class Lobby {
         plan.quick = false;
         plan.listed = true;
       }
-      this.leases.launch(r.code, plan, target.id);
+      this.leases.launch(r.code, plan, target.id, this.fleet.live(target.id)?.individualRating);
     }
     for (const { player } of r.members) {
       const ws = this.seats.get(player.id);

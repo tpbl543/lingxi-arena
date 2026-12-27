@@ -104,7 +104,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       <button data-versus="${i}">发起单挑</button></article>`).join('') || '<p>与其他真人完成服务器正式对局，即可在这里查看交手记录。</p>');
     return `<div class="rankRoad">${tiers.map((t,i) => '<div class="' + (tier(page.current.points) === t ? 'current' : '') + '">' +
       crest(i*100) + '<b>' + t + '</b><small>' + (i*100) + ' 分</small></div>').join('')}</div>
-      <p>北京时间每季度开启新赛季。仅全员真人开局的竞技匹配计分，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。乱斗前四按胜场计分。离线至结算按负计分且无奖牌加分。金币争夺战、补位和再战不计排位。</p>
+      <p>北京时间每季度开启新赛季。竞技匹配按个人计分，开局补 AI 不影响真人，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。乱斗前四按胜场计分。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI、金币争夺战和再战不计排位。</p>
       <h3>历季最高段位</h3>` + (page.seasons.map(s => `<div class="standing"><b>${s.season}</b>
         <span>${s.games} 场</span><strong>${tier(s.peak)} · ${s.peak} 分</strong></div>`).join('') || '<p>完成第一场排位后会记录赛季最高段位。</p>');
   }

@@ -7,7 +7,7 @@ import { skinFor } from '../../shared/skins';
 import { validGiftScore } from '../../shared/gift-score';
 import { giftColumns, giftBindings } from './profile/gift-score';
 import { earnings } from './profile/earnings';
-import { seasonDelta } from '../../shared/career';
+import { rankedRoster, seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
 
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
@@ -91,10 +91,7 @@ function valid(s: Settlement) {
         Number.isInteger(d.team) &&
         [d.feat, d.rated, d.win].every((v) => typeof v === 'boolean') &&
         (!d.rated ||
-          (s.mode !== 'gift' &&
-            r.source === 'quick' &&
-            s.participants === r.capacity &&
-            !r.members.some((p) => p.takeover))) &&
+          (r.source === 'quick' && rankedRoster(s.mode, s.rows.length))) &&
         (!d.journey ||
           (s.seconds >= 45 && !d.disconnected &&
             (d.journey.skin === undefined || !!skinFor(row.power,d.journey.skin)) &&
@@ -105,7 +102,7 @@ function valid(s: Settlement) {
 }
 
 // The unique archive insert guards the entire atomic D1 batch, including season and wallet effects.
-export async function settle(db: D1Database, s: Settlement, wasQueued: (id: string) => Promise<boolean>) {
+export async function settle(db: D1Database, s: Settlement, openingPlayers: (id: string) => Promise<number[] | null>) {
   try {
     if (!valid(s)) throw Error();
   } catch {
@@ -114,9 +111,9 @@ export async function settle(db: D1Database, s: Settlement, wasQueued: (id: stri
   const r = s.roster,
     t = s.played,
     season = seasonAt(t);
-  // A public AI room stays unranked. Only restore its match-history label,
-  // after validating all scoring fields against the actual host's report.
-  const source = r.source === 'room' && s.mode !== 'duel' && await wasQueued(s.uuid) ? 'quick' : r.source;
+  const eligible = !r.individualRating && (r.source === 'room' || (r.source === 'quick' && rankedRoster(s.mode, s.rows.length)))
+    ? await openingPlayers(s.uuid) : null;
+  const source = r.source === 'room' && s.mode !== 'duel' && eligible ? 'quick' : r.source;
   const sql = (text: string, ...params: (string | number | null)[]) => db.prepare(text).bind(...params);
   const batch = [
     sql(
@@ -156,7 +153,10 @@ export async function settle(db: D1Database, s: Settlement, wasQueued: (id: stri
   for (const [id, row] of s.rows) {
     const d = details.get(id)!,
       j = d.journey;
-    const delta = seasonDelta(d, row);
+    // A takeover has no row. Exclude only the affected starter if AI took over.
+    const rated = !d.disconnected && source === 'quick' && rankedRoster(s.mode, s.rows.length)
+      && (eligible ? eligible.includes(id) : d.rated);
+    const delta = seasonDelta({ ...d, rated }, row);
     batch.push(
       sql(
         `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta,${giftColumns})
@@ -179,14 +179,14 @@ export async function settle(db: D1Database, s: Settlement, wasQueued: (id: stri
         row.towers ?? 0,
         d.team,
         +d.feat,
-        +d.rated,
+        +rated,
         delta,
         id,
         season,
         ...giftBindings(row.gift),
       ),
     );
-    if (d.rated)
+    if (rated)
       batch.push(
         sql(
           `INSERT INTO seasons VALUES(?,?,?,?,1)

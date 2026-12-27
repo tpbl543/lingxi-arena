@@ -1,7 +1,8 @@
 import { actionFor } from '../../../shared/actions.ts';
 import type { Input } from '../../../shared/input.ts';
 import { Witnesses } from './relay';
-import { capacity, type Command } from '../../../shared/protocol.ts';
+import { rankedRoster } from '../../../shared/career';
+import type { Command } from '../../../shared/protocol.ts';
 import { ArenaRoom, type RoomLink, type Seat } from '../../../shared/room.ts';
 
 export class BattleRoom extends ArenaRoom {
@@ -34,11 +35,14 @@ export class BattleRoom extends ArenaRoom {
   readonly players = new Map<number, number>();
   matchId: string = crypto.randomUUID();
   rated = false;
+  // Server-only settlement state. Resuming restores control, never the lost eligibility.
+  protected readonly aiPlayed = new Set<number>();
   honors?: (player: number, power: number) => { mastery: number; points: number; feat: boolean };
   scores?: (a: number, b: number) => import('../../../shared/protocol').DuelScore;
   protected override resetResult() {
     this.matchId = crypto.randomUUID();
     this.players.clear();
+    this.aiPlayed.clear();
     this.listed = this.rated = false;
     this.witnesses.reset();
   }
@@ -80,6 +84,8 @@ export class BattleRoom extends ArenaRoom {
   }
   override drop(s: Seat, leave: boolean) {
     this.witnesses.reset();
+    if (this.rated && this.started && !this.finished && this.game?.fighters[s.slot]?.human)
+      this.aiPlayed.add(s.slot);
     super.drop(s, leave);
   }
   override advance(now: number) {
@@ -98,10 +104,9 @@ export class BattleRoom extends ArenaRoom {
       b = this.members.get(1)?.playerId;
     if (this.config.mode === 'duel') this.config.duelScore = a && b ? this.scores?.(a, b) : undefined;
     this.rated =
-      this.config.mode !== 'gift' &&
       this.quick &&
       !this.config.casual &&
-      this.members.size === capacity(this.config) &&
+      rankedRoster(this.config.mode, this.members.size) &&
       [...this.members.values()].every((s) => s.playerId && s.ws?.readyState === 1);
     super.launch();
     if (this.started)

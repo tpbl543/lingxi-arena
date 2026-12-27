@@ -1,3 +1,4 @@
+import { rankedRoster } from '../../../shared/career';
 import { giftScore } from '../../../shared/gift-score';
 import type { Battle } from '../../../shared/battle';
 import type { Score } from '../../../shared/accounts';
@@ -13,6 +14,7 @@ export function calculate(
   casual = false,
   takeovers?: ReadonlySet<number>,
   competitive = false,
+  aiPlayed?: ReadonlySet<number>,
 ) {
   if (!game.rank || !players.size) return;
   const played = Date.now();
@@ -41,12 +43,7 @@ export function calculate(
     silver = game.bestPlayer(false, true)?.id;
   const rows: [number, Score][] = [];
   const details = new Map<number, Detail>();
-  const rated =
-    game.mode !== 'gift' &&
-    competitive &&
-    !takeovers?.size &&
-    session.participants === game.fighters.length &&
-    game.fighters.every((f) => players.has(f.id));
+  const rated = competitive && rankedRoster(game.mode, session.participants - (takeovers?.size ?? 0));
   for (const [slot, id] of players) {
     // A takeover stays in the room archive, never in personal results.
     if (takeovers?.has(slot)) continue;
@@ -60,7 +57,7 @@ export function calculate(
       journey,
       team: f.team,
       feat: !!f.feat,
-      rated,
+      rated: rated && f.human && !aiPlayed?.has(slot),
       disconnected: f.human ? undefined : true,
       win: f.human && (game.mode === 'solo' ? rank <= game.fighters.length / 2 : rank === 1),
     });

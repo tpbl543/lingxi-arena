@@ -1,9 +1,10 @@
+import { rankedRoster } from '../../../shared/career';
 import type { SyncKvStorage } from '@cloudflare/workers-types';
-import type { GamePass, Launch } from '../../../shared/cloud';
+import type { GameHeartbeat, GamePass, Launch } from '../../../shared/cloud';
 
 type Lease = { expires: number } & (
   | { kind: 'admit'; id: number }
-  | { kind: 'publicMatch'; server: number }
+  | { kind: 'publicMatch'; server: number; eligible?: number[] }
   | { kind: 'pass'; pass: GamePass; server: number }
   | { kind: 'launch'; launch: Launch; server: number }
 );
@@ -52,15 +53,31 @@ export class Leases {
     const value = this.take(ticket);
     if (value?.kind === 'pass') return value.pass;
   }
-  launch(code: string, launch: Launch, server: number) {
-    if (launch.config.queuedMatch === launch.matchId)
-      this.put('lease:public:' + launch.matchId, { kind: 'publicMatch', server, expires: Date.now() + 86400000 });
+  launch(code: string, launch: Launch, server: number, individualRating = false) {
+    const { config, members, matchId } = launch;
+    const listed = config.queuedMatch === matchId;
+    // Older homes report only a room-wide rating. Keep their original roster
+    // on the lobby side until settlement, scoped to a single server and match.
+    if (listed || (!individualRating && launch.quick && !config.casual && rankedRoster(config.mode, members.length)))
+      this.put('lease:public:' + matchId, {
+        kind: 'publicMatch', server, eligible: members.map(m => m.player.id), expires: Date.now() + 86400000,
+      });
     this.put('lease:' + code, { kind: 'launch', server, expires: Date.now() + 30000, launch });
   }
   publicMatch(server: number, matchId?: string) {
-    if (!matchId) return false;
+    if (!matchId) return null;
     const entry = this.entries.get('lease:public:' + matchId);
-    return entry?.kind === 'publicMatch' && entry.server === server && entry.expires > Date.now();
+    return entry?.kind === 'publicMatch' && entry.server === server && entry.expires > Date.now()
+      ? entry.eligible ?? [] : null;
+  }
+  recordAbsence(server: number, room: GameHeartbeat['rooms'][number], returning?: number) {
+    if (!room.matchId || (room.status !== '对战中' && room.status !== '暂停')) return;
+    const key = 'lease:public:' + room.matchId;
+    const entry = this.entries.get(key);
+    if (entry?.kind !== 'publicMatch' || entry.server !== server || !entry.eligible?.length) return;
+    const eligible = entry.eligible.filter(id =>
+      !room.players.some(p => p.id === id && (!p.online || returning === id)));
+    if (eligible.length !== entry.eligible.length) this.put(key, { ...entry, eligible });
   }
   pending(code: string) {
     const lease = this.entries.get('lease:' + code);

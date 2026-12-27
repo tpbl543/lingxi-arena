@@ -12,7 +12,7 @@ test('排位分区分胜利、奖牌和未完成对局，乱斗前四可以获�
   assert.equal(seasonDelta(loss, { mvp: 0 }), -15);
   assert.equal(seasonDelta(loss, silver), -10);
   for (const medal of [gold, silver]) {
-    assert.equal(seasonDelta({ ...loss, disconnected: true }, medal), -15);
+    assert.equal(seasonDelta({ ...loss, disconnected: true }, medal), 0);
     assert.equal(seasonDelta({ ...win, rated: false }, medal), 0);
   }
 });

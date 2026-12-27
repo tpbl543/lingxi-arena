@@ -54,7 +54,7 @@ test('中途接管计入参与人数，获胜也不生成个人战绩或奖励',
   assert.equal(result.session.participants, 2);
   assert.deepEqual(result.rows.map(([id]) => id), [1]);
   assert.deepEqual([...result.details.keys()], [1]);
-  assert.equal(result.details.get(1)!.rated, false);
+  assert.equal(result.details.get(1)!.rated, true);
 });
 
 test('分项违规等级独立衰减，解除后清零', async () => {
@@ -98,7 +98,7 @@ test('单挑根据账号确定胜负，真人不足、补位、非竞技及平�
   assert.equal(official.details.get(2)?.feat, false);
   win.me.human = false;
   const left = calculate(win, pair, 'left', 100, false, undefined, true)!.details.get(1)!;
-  assert.deepEqual([left.rated, left.win, left.disconnected], [true, false, true]);
+  assert.deepEqual([left.rated, left.win, left.disconnected], [false, false, true]);
   const swapped = calculate(
     duel(1),
     new Map([

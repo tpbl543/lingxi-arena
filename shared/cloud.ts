@@ -29,6 +29,7 @@ export type TrafficTotals = { up: number; down: number; rx: number; tx: number }
 export type GameHeartbeat = {
   // Only a game server can advertise that it accepts partial competitive launches.
   competitiveFill?: true;
+  individualRating?: true;
   resources?: import('./monitor').Resources;
   rules: number;
   uptime: number;
@@ -79,6 +80,7 @@ export type Settlement = {
   seconds: number;
   roster: {
     source: string;
+    individualRating?: true;
     arena: number;
     room: string;
     capacity: number;

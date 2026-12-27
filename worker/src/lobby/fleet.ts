@@ -163,6 +163,7 @@ export class Fleet {
     }
     // Preserve the original queue label when the host ran a public AI match.
     for (const room of value.rooms) {
+      if (!value.individualRating) this.leases.recordAbsence(id, room);
       if (room.quick || !room.listed || !this.leases.publicMatch(id, room.matchId)) continue;
       room.quick = true;
       const entry = value.directory.find(r => r.code === room.code);

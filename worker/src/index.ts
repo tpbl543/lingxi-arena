@@ -56,7 +56,8 @@ async function route(req: Request, env: Env) {
     if (path === '/internal/settle') {
       return settle(env.DB, data, async (matchId) => {
         const queued = await lobby(env, '/public-match', { server, matchId });
-        return queued.json<boolean>();
+        if (!queued.ok) throw Error('Missing match context');
+        return queued.json<number[] | null>();
       });
     }
     return error(404);
