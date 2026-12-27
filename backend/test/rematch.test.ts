@@ -84,7 +84,7 @@ for (const mode of ['tower', 'freight', 'bomb', 'duel'] as const)
     const r = new Room(
       'ABCD2345',
       { mode, size: mode === 'duel' ? 2 : mode === 'freight' ? 5 : 3, level: 1, map: 0 },
-      true,
+      mode === 'duel',
     );
     const boot: Uint8Array[] = [];
     const seats = [0, 1].map((i) =>

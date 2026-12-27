@@ -7,6 +7,7 @@ import {
   capacity,
   lockMs,
   quickLevel,
+  requiresFullRoster,
   startMs,
   type Config,
   type Options,
@@ -120,7 +121,7 @@ export function swap(r: Draft, member: Member) {
 
 export function countdown(r: Draft, now: number) {
   const ready =
-    r.members.length >= (r.opponent ? 2 : 1) &&
+    r.members.length >= (requiresFullRoster(r.quick, r.config) ? capacity(r.config) : r.opponent ? 2 : 1) &&
     r.members.every((m) => !m.awayUntil && r.config.seats[m.slot]?.locked);
   r.deadline = ready ? r.deadline || now + startMs : 0;
 }

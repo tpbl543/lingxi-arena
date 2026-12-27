@@ -82,6 +82,7 @@ test('家庭服仅开放游戏连接，真实 WebSocket 验票、重连、断开
   assert.equal((await fetch(game + '/profile')).status, 404);
   assert.equal((await fetch(game + '/admin')).status, 404);
   const plan = launch(1);
+  plan.listed = true;
   const { player, ticket: rosterTicket } = plan.members[0];
   async function connect(ticket: string, serverRTC = false) {
     const ws = new WebSocket(game.replace('http', 'ws') + '/rooms', { origin });
@@ -243,8 +244,9 @@ test('等待其他玩家时回送探测，开战后才尝试游戏服 RTC', asyn
   assert.equal(events.filter(event => event === 'rtc').length, 1);
 });
 
-test('集合超时保留原角色及返房票，先到者继续开战，迟到者不计战绩', () => {
+test('自建房集合超时保留原角色及返房票，先到者继续开战，迟到者不计战绩', () => {
   const plan = launch(8);
+  plan.quick = false;
   const room = new Instance(code, plan);
   const messages: Notice[] = [];
   const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
@@ -303,5 +305,36 @@ test('临时掉线更新集合人数，不重置到齐期限，过期或全员�
       room.advance(now + holdMs + 1);
       assert.throws(() => room.enter(link, { type: 'resume', code, player, ticket }));
     }
+  }
+});
+
+test('竞技匹配拒绝缺人或未锁定的开局票，集合超时或永久离开取消整局', () => {
+  const partial = launch(1);
+  const pass = { type: 'start', code, player: partial.members[0].player, launch: partial } as const;
+  partial.quick = true;
+  assert(!validatePass(pass));
+  partial.config.casual = true;
+  assert(validatePass(pass));
+  for (const leave of [true, false]) {
+    const plan = launch(2, {mode:'duel', size:2, map:0, level:1});
+    const [a,b] = plan.members;
+    const start = { type: 'start', code, player: a.player, launch: plan } as const;
+    delete plan.config.seats[1]!.locked;
+    assert(!validatePass(start));
+    plan.config.seats[1]!.locked = true;
+    assert(validatePass(start));
+    const room = new Instance(code, plan);
+    const messages: Notice[] = [];
+    const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
+      send(data: string | Uint8Array) { if (typeof data === 'string') messages.push(JSON.parse(data)); } };
+    room.enter(link, start);
+    if (leave) room.release(b.player.id);
+    else assert(room.advance(performance.now() + assemblyMs - 1000));
+    assert.equal(room.advance(performance.now() + (leave ? 0 : assemblyMs)), false);
+    assert.equal(room.started, false);
+    assert.equal(room.result(), undefined);
+    assert(!messages.some(m => m.type === 'begin'));
+    assert.equal(messages.at(-1)?.type, 'error');
+    assert.throws(() => room.enter({ ...link }, { ...start, player: b.player }));
   }
 });

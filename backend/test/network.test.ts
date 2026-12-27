@@ -134,7 +134,7 @@ for (const mode of ['tower', 'bomb', 'solo', 'spy', 'freight', 'duel','gift'] as
   });
 }
 test('锁定后不能换角，加入打断倒计时，超时者移除后重新计时', () => {
-  const r = new Room('ABCDEFGH', options, true);
+  const r = new Room('ABCDEFGH', options, false);
   const a = r.join(fake().ws, 1);
   const now = performance.now();
   r.command(a, {type:'lock'},now);
@@ -156,7 +156,7 @@ test('锁定后不能换角，加入打断倒计时，超时者移除后重新�
 
 for (const mode of ['solo', 'duel', 'bomb', 'tower', 'spy', 'freight', 'gift'] as const) {
   test(mode + ' 锁定后开战，手动接管 AI，保留进度并按本人视野返房', () => {
-    const r = new Room('ABCDEFGH', { ...options, level: 3, mode, map:mode==='gift'?9:0, size: mode === 'duel' ? 2 : mode === 'gift' ? 4 : 5 }, true);
+    const r = new Room('ABCDEFGH', { ...options, mode, map:mode==='gift'?9:0, size: mode === 'duel' ? 2 : mode === 'gift' ? 4 : 5 }, false);
     const opening = fake();
     const host = r.join(opening.ws, 0);
     host.playerId = 1;
@@ -289,3 +289,28 @@ test('单挑满员需锁定，拒绝第三人，返房后能按两席结算', ()
   assert.ok(game.rank);
   assert.deepEqual(result,game.fighters.map(f=>f.rank));
 });
+
+for (const mode of ['solo', 'duel', 'bomb', 'tower', 'freight', 'gift'] as const) {
+  test(mode + ' 竞技匹配只在真人满员且全部锁定时倒计时', () => {
+    const r = new Room('ABCDEFGH', { ...options, mode, level:3, map:mode==='gift'?9:0,
+      size: mode === 'duel' ? 2 : mode === 'gift' ? 4 : 5 }, true);
+    const now = performance.now();
+    const count = r.config.seats.length;
+    assert.equal(r.config.level, 1);
+    for (let i=0;i<count;i++) {
+      const seat = r.join(fake().ws, i);
+      assert.equal(r.deadline, 0);
+      r.command(seat, {type:'lock'}, now);
+      if (i < count - 1) {
+        assert.equal(r.deadline, 0);
+        r.launch();
+        assert(!r.started);
+      }
+    }
+    assert.equal(r.deadline, now + 5000);
+    r.drop(r.members.get(count - 1)!,true);
+    r.advance(now + 5001);
+    assert(!r.started);
+    assert.equal(r.deadline,0);
+  });
+}

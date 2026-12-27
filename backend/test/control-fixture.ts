@@ -29,7 +29,7 @@ export function launch(
     p < count ? { p, locked: true, name: members[p].player.name } : null,
   );
   return {
-    quick: true,
+    quick: count === capacity(options),
     listed: false,
     matchId: crypto.randomUUID(),
     members,

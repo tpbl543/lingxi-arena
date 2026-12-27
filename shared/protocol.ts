@@ -71,6 +71,8 @@ export type Notice =
 
 export const capacity = ({ mode, size }: Pick<Options, 'mode' | 'size'>) =>
   mode === 'duel' ? 2 : mode === 'freight' ? 10 : mode === 'solo' ? 8 : mode === 'spy' ? size : 2 * size;
+// Gold Rush belongs to competitive matchmaking even though it awards no ranking points.
+export const requiresFullRoster = (quick: boolean, config: Pick<Options, 'casual'>) => quick && !config.casual;
 export const chatText = (s: unknown) =>
   typeof s === 'string' && s.length <= 80
     ? s.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, ' ').trim()

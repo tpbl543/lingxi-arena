@@ -2,13 +2,50 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
+import { plain } from '../../shared/festival';
+import { addMember, countdown, draft, removeMember } from '../src/lobby/draft';
 import { rules } from '../../shared/simulation/kernel';
 import { routes } from '../../shared/routes';
 import type { Command, Hello, Notice } from '../../shared/protocol';
 
+function testCountdown() {
+  const player = (id: number) => ({ id, name: '玩家' + id, mastery: [], points: 0, crystals: 0, look: plain() });
+  const options = { mode: 'tower', size: 3, map: 0, level: 1 } as const;
+  for (const mode of ['solo','duel','bomb','tower','freight','gift'] as const) {
+    const r = draft('ABCDEFGH', { ...options, mode, size: mode === 'gift' ? 4 : mode === 'duel' ? 2 : 3,
+      map: mode === 'gift' ? 9 : 0 }, true, false);
+    for (let i=0; i<r.config.seats.length; i++) {
+      const m = addMember(r, player(i+1), false, i);
+      countdown(r, 1000);
+      assert.equal(r.deadline, 0);
+      r.config.seats[m.slot]!.locked = true;
+      countdown(r, 1000);
+      assert.equal(r.deadline, i+1 === r.config.seats.length ? 6000 : 0);
+    }
+    const first = r.members[0];
+    first.awayUntil = 8000;
+    countdown(r, 2000);
+    assert.equal(r.deadline, 0);
+    delete first.awayUntil;
+    countdown(r, 3000);
+    assert.equal(r.deadline, 8000);
+    removeMember(r, first);
+    r.deadline = 8000; // A stored countdown from before the full-roster rule.
+    countdown(r, 8000);
+    assert.equal(r.deadline, 0);
+  }
+  for (const r of [draft('ABCDEFGH', options, false, false), draft('ABCDEFGH', {...options, casual:true}, true, true)]) {
+    addMember(r, player(1), true, 0);
+    r.config.seats[0]!.locked = true;
+    countdown(r, 1000);
+    assert.equal(r.deadline, 6000);
+  }
+}
+
 // Exercise the deployed protocol on local Wrangler. No simulation or home
 // server is involved. Synthetic SDP checks routing, consent and both commits.
 export async function testLobby(endpoint: string, origin: string) {
+  testCountdown();
   const run = crypto.randomUUID().slice(0, 8);
   const players = ['甲', '乙'].map((suffix, i) => ({
     name: '大厅' + suffix + run,

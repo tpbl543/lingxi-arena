@@ -9,7 +9,7 @@ import type { Battle } from './battle.ts';
 import {createGame,stepGame} from './simulation/kernel.ts';
 import {Timeline,initialClock,controls} from './lockstep/timeline.ts';
 import {
-  capacity, lockMs, startMs, quickLevel, afterDuel,
+  capacity, lockMs, startMs, quickLevel, afterDuel, requiresFullRoster,
   chatText,
   holdMs,
   type Command,
@@ -163,7 +163,8 @@ export class ArenaRoom {
   }
   roster(now = performance.now()) {
     const seats = [...this.members.values()];
-    const ready = seats.length >= this.minimumPlayers && seats.every(s =>
+    const required = requiresFullRoster(this.quick, this.config) ? capacity(this.config) : this.minimumPlayers;
+    const ready = seats.length >= required && seats.every(s =>
       s.ws?.readyState === 1 && this.config.seats[s.slot]?.locked);
     this.deadline = ready ? this.deadline || now + startMs : 0;
     for (const s of seats)
@@ -180,8 +181,9 @@ export class ArenaRoom {
   }
   protected prepareLaunch() {
     if (this.started || ![...this.members.values()].some(s => s.ws)) return;
+    if (requiresFullRoster(this.quick, this.config) && this.members.size !== capacity(this.config)) return;
     for (const seat of this.members.values())
-      if (!seat.ws || this.config.seats[seat.slot]?.p == null) return;
+      if (seat.ws?.readyState !== 1 || this.config.seats[seat.slot]?.p == null) return;
     return true;
   }
   launch() {

@@ -444,7 +444,17 @@ export class Lobby {
             this.drop(r, m, true);
           }
         }
-        if (r.members.length && r.deadline && now >= r.deadline) await this.start(r, true);
+        if (r.members.length && r.deadline && now >= r.deadline) {
+          // Alarms can wake an older draft after a deployment or race a socket close.
+          const lost = r.members.filter(m => !m.awayUntil && this.seats.get(m.player.id)?.readyState !== 1);
+          if (lost.length) {
+            for (const m of lost) this.drop(r, m, false);
+            continue;
+          }
+          countdown(r, now);
+          if (r.deadline) await this.start(r, true);
+          else this.roster(r);
+        }
       }
       this.publish();
       this.schedule();

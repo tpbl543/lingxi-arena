@@ -2,7 +2,7 @@ import { validSelection, withSelection } from '../../../shared/traits';
 import { levelOf } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, GamePass, Launch, Settlement } from '../../../shared/cloud';
 import { arenas } from '../../../shared/maps';
-import { afterDuel, assemblyMs, capacity, holdMs, type Notice } from '../../../shared/protocol';
+import { afterDuel, assemblyMs, capacity, holdMs, requiresFullRoster, type Notice } from '../../../shared/protocol';
 import { valid, power, type RoomLink, type Seat } from '../../../shared/room';
 import { BattleRoom } from '../rooms/host';
 import { calculate } from './calculate';
@@ -46,6 +46,8 @@ export function validatePass(pass: GamePass) {
     typeof matchId === 'string' &&
     !!matchId &&
     config.seats.length === n &&
+    (!requiresFullRoster(pass.launch.quick, config) ||
+      (members.length === n && config.seats.every(s => s?.locked && !s.away && !s.takeover))) &&
     config.seats.filter(Boolean).length === members.length &&
     members.some((m) => m.player.id === pass.player.id) &&
     new Set(members.map((m) => m.player.id)).size === members.length &&
@@ -66,6 +68,7 @@ export function validatePass(pass: GamePass) {
 export class Instance extends BattleRoom {
   private readonly profiles = new Map<number, CloudPlayer>();
   private readonly reservations = new Map<number, Launch['members'][number]>();
+  private cancelled = false;
   private arrivalsUntil = performance.now() + assemblyMs;
   get assembling() {
     return this.arrivalsUntil > 0;
@@ -137,7 +140,20 @@ export class Instance extends BattleRoom {
     }
   }
 
+  private cancelAssembly() {
+    this.cancelled = true;
+    this.progress('cancelled');
+    const notice: Notice = { type: 'error', message: '竞技玩家未到齐，本局已取消，不计战绩。请重新匹配。' };
+    const text = JSON.stringify(notice);
+    for (const { ws } of this.members.values()) if (ws?.readyState === 1) ws.send(text);
+    return false;
+  }
+
   private kickoff(now: number) {
+    if (requiresFullRoster(this.quick, this.config) &&
+        (this.reservations.size !== capacity(this.config) ||
+         [...this.reservations.values()].some(m => this.members.get(m.slot)?.ws?.readyState !== 1)))
+      return this.cancelAssembly();
     const waiting: Seat[] = [];
     for (const { slot, player, ticket } of this.reservations.values()) {
       if (this.members.get(slot)?.ws?.readyState === 1) continue;
@@ -163,6 +179,7 @@ export class Instance extends BattleRoom {
   }
 
   override drop(seat: Seat, leave: boolean) {
+    if (this.cancelled) return;
     if (!this.assembling) return super.drop(seat, leave);
     if (leave) return this.release(seat.playerId!);
     seat.ws = undefined;
@@ -185,6 +202,10 @@ export class Instance extends BattleRoom {
         old?.close(4001);
       }
       this.progress('left', slot);
+      if (requiresFullRoster(this.quick, this.config)) {
+        this.cancelAssembly();
+        return;
+      }
       this.updateAssembly();
       return;
     }
@@ -197,6 +218,7 @@ export class Instance extends BattleRoom {
 
   enter(ws: RoomLink, pass: Exclude<GamePass, { type: 'join' }>) {
     const id = pass.player.id;
+    if (this.cancelled) throw Error('Assembly cancelled');
     if (pass.type === 'recover' && pass.leave) throw Error('Release only');
     if (pass.type !== 'resume' && pass.launch && this.matchId !== pass.launch.matchId)
       throw Error('Expired launch');
@@ -244,6 +266,7 @@ export class Instance extends BattleRoom {
   }
 
   override advance(now: number) {
+    if (this.cancelled) return false;
     if (this.assembling) return now < this.arrivalsUntil || this.kickoff(now);
     return super.advance(now);
   }
