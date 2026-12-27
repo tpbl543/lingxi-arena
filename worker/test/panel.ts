@@ -230,7 +230,14 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.waitForSelector('#users tr');
     assert.ok((await page.innerText('#users')).includes('本地测试'));
     assert.equal(await page.locator('#users button').count(),0);
-    assert.ok(await page.isDisabled('[data-op=wallet]'));
+    assert.equal(await page.locator('[data-tab=deliveryAdmin]').count(),0);
+    await page.getByRole('button',{name:'奖励发放'}).click();
+    assert.ok(await page.isDisabled('[data-reward=wallet]'));
+    await page.locator('#grantLog tbody tr').first().waitFor();
+    await page.click('[data-reward=event]');
+    await page.locator('#challengeLog tbody tr').first().waitFor();
+    assert.equal(await page.inputValue('#rewardEditor [name=title]'),'雪夜运送');
+    await page.click('#closeWallet');
     assert.ok(await page.isDisabled('[data-op=details]'));
     assert.ok(await page.isDisabled('[data-op=notify]'));
     async function notify(title: string, body: string, count: number) {
@@ -278,6 +285,12 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('[data-op=wallet]');
     assert.match(await page.innerText('#balance'),/本地测试.*本地管理/);
     assert.ok(await page.isHidden('#ledger'));
+    await page.click('[data-reward=grant]');
+    assert.equal((await page.inputValue('#rewardEditor [name=ids]')).split(' ').sort().join(' '),
+      (await page.locator('#users input:checked').evaluateAll(nodes=>nodes.map(n=>(n as HTMLInputElement).value))).sort().join(' '));
+    await page.click('[data-reward=event]');
+    assert.match(await page.inputValue('#rewardEditor [name=ids]'),/^\d+ \d+$/);
+    await page.click('[data-reward=wallet]');
     await page.fill('#wallet [name=coins]', '3');
     await page.fill('#wallet [name=reason]', '批量赠送');
     await page.click('#wallet button[type=submit]');

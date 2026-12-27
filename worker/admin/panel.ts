@@ -3,7 +3,6 @@ import { rewardsPanel } from './rewards';
 import { monitorPanel } from './monitor';
 import { historyPanel } from './history';
 import { renderTraffic, renderRates } from './traffic';
-import { openWallet } from './wallet';
 import { openNotification } from './notifications';
 import { openAccountDetails } from './account-details';
 import type { Data } from './traffic';
@@ -82,7 +81,7 @@ function select(name: string) {
   if (name !== tab) window.scrollTo(0, 0);
   tab = name;
   requestedMatch = undefined;
-  document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== tab));
+  document.querySelectorAll<HTMLElement>('#panel > section').forEach((s) => (s.hidden = s.id !== tab));
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     b.setAttribute('aria-current', String(tab === b.dataset.tab));
 }
@@ -158,7 +157,7 @@ function selection() {
     (b) =>
       (b.disabled =
         busy ||
-        !chosen.size ||
+        (!chosen.size && b.dataset.op !== 'wallet') ||
         chosen.size > 200 ||
         (manager && !['wallet', 'details', 'notify'].includes(b.dataset.op!)) ||
         (['rename', 'reset', 'details'].includes(b.dataset.op!) && chosen.size !== 1)),
@@ -230,7 +229,7 @@ async function players(append = false) {
     box.dataset.name = p.name;
     if (p.manager) {
       box.dataset.manager = '1';
-      box.title = '管理员账号支持查看详情、发通知和钱包发放，全选不包含管理员';
+      box.title = '管理员账号支持查看详情、发通知和奖励发放，全选不包含管理员';
     }
     box.setAttribute('aria-label', '选择 ' + p.name);
     box.onchange = () => {
@@ -280,10 +279,11 @@ buttons.forEach(
       run(async () => {
         const ids = [...chosen.keys()],
           action = b.dataset.op!;
-        if (busy || !ids.length || b.disabled) return;
+        if (busy || b.disabled) return;
+        if (action === 'wallet') return rewards([...chosen].map(([id, name]) => ({ id, name })));
+        if (!ids.length) return;
         if (action === 'details') return openAccountDetails(ids[0], request);
         if (action === 'notify') return openNotification(chosen, request);
-        if (action === 'wallet') return openWallet([...chosen].map(([id, name]) => ({ id, name })), request);
         const who = ids.length === 1 ? '「' + chosen.get(ids[0]) + '」' : ids.length + ' 个账号';
         const name =
           action === 'rename'
@@ -365,7 +365,7 @@ async function stats() {
 }
 input('hours').onchange = () => run(stats);
 const publications = publicationPanel(request, run);
-const rewards = rewardsPanel(request, run);
+const rewards = rewardsPanel(request);
 const suggestions = suggestionPanel(request, run);
 async function audit() {
   const v = ++version;
@@ -471,7 +471,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
       if (tab === 'monitor') return run(monitor);
       if (tab === 'history') return run(history);
       if (tab === 'publications') return run(publications);
-      if (tab === 'deliveryAdmin') return run(rewards);
       if (tab === 'suggestions') return run(suggestions);
       run(() =>
         tab === 'rooms'

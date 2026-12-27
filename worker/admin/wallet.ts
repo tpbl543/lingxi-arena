@@ -1,28 +1,29 @@
 import type { BatchGrant, Ledger } from '../src/admin/wallet';
 import { stamp } from './trend';
 
-export function openWallet(
+export function bindWallet(
   players: BatchGrant['players'],
   request: <T>(route: string, body?: object) => Promise<T>,
+  busyChanged: (busy:boolean) => void,
 ) {
   const player = players[0],
     batch = players.length > 1;
   const who = batch ? players.length + ' 个账号' : '「' + player.name + '」#' + player.id;
   const dialog = document.querySelector<HTMLDialogElement>('#wallet')!;
-  const form = dialog.querySelector('form')!;
+  const form = dialog.querySelector<HTMLFormElement>('#walletPage form')!;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   const submit = form.querySelector('button')!;
-  const message = dialog.querySelector('output')!;
-  const history = dialog.querySelector('tbody')!;
+  const message = dialog.querySelector<HTMLOutputElement>('#walletPage output')!;
+  const history = dialog.querySelector<HTMLTableSectionElement>('#ledger tbody')!;
   const more = dialog.querySelector<HTMLButtonElement>('#olderGrants')!;
-  const close = dialog.querySelector<HTMLButtonElement>('#closeWallet')!;
   const balance = dialog.querySelector<HTMLElement>('#balance')!;
   const route = 'players/' + player.id + '/wallet';
   let before = 0,
     pending: BatchGrant | undefined,
     active = true;
   function lock(busy: boolean) {
-    close.disabled = more.disabled = submit.disabled = busy;
+    busyChanged(busy);
+    more.disabled = submit.disabled = busy;
     for (const input of form.querySelectorAll('input')) input.readOnly = busy || !!pending;
     submit.textContent = pending ? '重试同一笔发放' : batch ? '批量发放' : '发放';
   }
@@ -64,20 +65,12 @@ export function openWallet(
       if (active) lock(false);
     }
   }
-  dialog.querySelector('h2')!.textContent = who + ' · ' + (batch ? '批量发放' : '钱包');
   dialog.querySelector<HTMLElement>('#ledger')!.hidden = batch;
   form.reset();
   form.hidden = more.hidden = true;
   history.replaceChildren();
   message.textContent = '';
   balance.textContent = batch ? players.map((p) => p.name + ' #' + p.id).join('　·　') : '正在读取余额…';
-  close.onclick = () => dialog.close();
-  dialog.oncancel = (e) => {
-    if (close.disabled) e.preventDefault();
-  };
-  dialog.onclose = () => {
-    active = false;
-  };
   more.onclick = () => void load(true);
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -143,4 +136,5 @@ export function openWallet(
     lock(false);
     field('coins').focus();
   } else void load();
+  return { dispose() { active = false; }, pending: () => !!pending };
 }

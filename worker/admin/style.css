@@ -710,15 +710,15 @@ select {
 #notificationComposer input, #notificationComposer textarea { display:block; width:100%; font:inherit; margin:4px 0 12px; padding:6px 9px; }
 #notificationComposer [readonly] { background:#f4f6fa; }
 #notificationComposer output { color:#275668; margin-right:auto; }
-#wallet { width:min(860px,96vw); max-height:90dvh; color:#273856; }
+#wallet { width:min(1150px,96vw); max-height:90dvh; color:#273856; }
 #wallet h2 { margin:0; font-size:19px; }
 #balance { background:#eef1ff; padding:12px; font-weight:700; }
-#wallet form:not([hidden]) { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
-#wallet label { flex:1 1 110px; }
-#wallet label:last-of-type { flex:3 1 220px; }
-#wallet input { display:block; margin-top:5px; width:100%; box-sizing:border-box; }
-#wallet output { display:block; margin-top:10px; }
-#wallet td:last-child { min-width:140px; white-space:normal; overflow-wrap:anywhere; }
+#walletPage form:not([hidden]) { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+#walletPage label { flex:1 1 110px; }
+#walletPage label:last-of-type { flex:3 1 220px; }
+#walletPage input { display:block; margin-top:5px; width:100%; box-sizing:border-box; }
+#walletPage output { display:block; margin-top:10px; }
+#walletPage td:last-child { min-width:140px; white-space:normal; overflow-wrap:anywhere; }
 #wallet .scroll { max-height:36vh; }
 #wallet th { position:sticky; top:0; }
 #balance { max-height: 128px; overflow: auto; line-height:1.65; overflow-wrap:anywhere; }
@@ -803,7 +803,17 @@ select {
 #rewardEditor label.grow { flex:1 }
 #rewardEditor input[type=number] { width:126px }
 #deliveryAdmin td { max-width:290px; overflow-wrap:anywhere; white-space:pre-line }
-#deliveryAdmin [hidden] { display:none }
+#wallet [hidden], #monitor [hidden] { display:none }
+.subTabs { gap:4px; margin:14px 0; padding-bottom:8px; border-bottom:1px solid #e1e6f0 }
+.subTabs button[aria-pressed=true] { background:#e9edff; color:#313bb7; border-color:#bbc5ff }
+.subTabs button { padding:5px 14px }
+#rewardAudience { max-width:70%; max-height:56px; overflow:auto; overflow-wrap:anywhere }
+#rewardEditor input, #rewardEditor select { width:100%; min-width:0 }
+#rewardEditor select { font:inherit; border:1px solid #ccd4e6; padding:3px 6px; border-radius:3px }
+#rewardEditor output { color:#285877 }
+#deliveryAdmin article { background:#f7f9fd }
+#deliveryAdmin h3 { margin:18px 0 7px }
+#balance { max-height:90px; overflow:auto }
 nav { flex-wrap:wrap }
 
 #verificationPolicy fieldset { display:flex; align-items:center; gap:22px; border:none; padding:0; margin:12px 0; }
