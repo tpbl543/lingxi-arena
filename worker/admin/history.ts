@@ -1,3 +1,4 @@
+import { pickedCoins } from '../../shared/gift-score';
 import { modeNames, isMode } from '../../shared/modes';
 import type { gameHistory } from '../src/admin/history';
 import { stamp } from './trend';
@@ -72,16 +73,15 @@ function renderGame(g: Game) {
     else {
       const table = document.createElement('table');
       const header = table.createTHead().insertRow();
+      const coins = g.mode === 'gift';
       for (const key of [
         '席位',
         '玩家',
         '角色',
         '阵营',
         '结果',
-        '击败 / 阵亡 / 助攻',
-        '伤害',
-        '攻城 / 拆塔',
-        '排位变化',
+        ...(coins ? ['拾取', '送回', '掉落', '未送回', '送达分'] :
+          ['击败 / 阵亡 / 助攻', '伤害', '攻城 / 拆塔', '排位变化']),
       ]) {
         const th = document.createElement('th');
         th.textContent = key;
@@ -109,10 +109,18 @@ function renderGame(g: Game) {
             ? '—'
             : ((g.mode === 'freight' ? factions : ['蓝方', '红方'])[m.team] ?? '—'),
           result + medal,
-          m.kills === null ? '—' : [m.kills, m.deaths, m.assists].join(' / '),
-          m.damage ?? '—',
-          g.mode === 'tower' && m.siege !== null ? m.siege + ' / ' + m.towers : '—',
-          m.rated ? (Number(m.delta) > 0 ? '+' : '') + m.delta : '—',
+          ...(coins ? [
+            m.gift ? pickedCoins(m.gift) : '—',
+            m.gift?.delivered ?? m.legacyDelivered ?? '—',
+            m.gift?.dropped ?? '—',
+            m.gift?.carried ?? '—',
+            m.gift?.points ?? '—',
+          ] : [
+            m.kills === null ? '—' : [m.kills, m.deaths, m.assists].join(' / '),
+            m.damage ?? '—',
+            g.mode === 'tower' && m.siege !== null ? m.siege + ' / ' + m.towers : '—',
+            m.rated ? (Number(m.delta) > 0 ? '+' : '') + m.delta : '—',
+          ]),
         ])
           tr.insertCell().textContent = String(value);
         if (m.won && m.verified) tr.cells[4].className = 'active';

@@ -68,6 +68,7 @@ export type Score = Record<Stat, number> & {
   silver?: number;
   siege?: number;
   towers?: number;
+  gift?: import('./gift-score').GiftScore;
 };
 export type Action = {
   turnstile?: string;
@@ -104,6 +105,7 @@ export type HistoryPage = {
   roomCode?: string;
   controls?: import('./controls').Controls[];
   breakdown?:PerformanceRow[];
+  giftTotals?: import('./gift-score').GiftScore & { games: number };
   look?: import('./festival.ts').Look;
   crystals?: number;
   heroes?: import('./career.ts').Mastery[];
@@ -115,7 +117,7 @@ export type HistoryPage = {
   wins: number;
   mvp: number;
   silver: number;
-  history: (Omit<Score, 'uuid'> & { id: number; verified: number; direct?: number; agreement?: number | null })[];
+  history: (Omit<Score, 'uuid'> & { id: number; legacyDelivered?: number; verified: number; direct?: number; agreement?: number | null })[];
   more: boolean;
   recovery?: string;
 };

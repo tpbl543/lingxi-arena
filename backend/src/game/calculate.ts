@@ -1,3 +1,4 @@
+import { giftScore } from '../../../shared/gift-score';
 import type { Battle } from '../../../shared/battle';
 import type { Score } from '../../../shared/accounts';
 import type { Settlement } from '../../../shared/cloud';
@@ -82,6 +83,7 @@ export function calculate(
         damage: Math.round(f.total),
         siege: Math.round(f.siegeDamage),
         towers: f.towerTakes,
+        gift: game.gifts ? giftScore(game, f) : undefined,
       },
     ]);
   }

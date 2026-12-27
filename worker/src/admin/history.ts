@@ -1,3 +1,4 @@
+import { selectGift, withGift, type GiftColumns } from '../profile/gift-score';
 import { isMode } from '../../../shared/modes';
 import { CAST } from '../../../shared/powers';
 import { arenas } from '../../../shared/maps';
@@ -104,9 +105,9 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
   const more = games.length > 25;
   if (more) games.pop();
   const members = games.length
-    ? await db.many<Member>(
+    ? await db.many<Member & GiftColumns>(
         `SELECT g.*,p.name,c.alias,m.verified,m.rank,m.won,m.kills,m.deaths,m.assists,
-      m.damage,m.siege,m.towers,m.mvp,m.silver,m.team,m.rated,m.delta
+      m.damage,m.siege,m.towers,m.mvp,m.silver,m.team,m.rated,m.delta,${selectGift}
     FROM game_members g JOIN players p ON p.id=g.player
     LEFT JOIN character_cards c ON c.p=g.power
     LEFT JOIN matches m ON m.player=g.player AND m.uuid=g.uuid
@@ -122,7 +123,7 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
       members: members
         .filter((m) => m.uuid === g.uuid)
         .map((m) => ({
-          ...m,
+          ...withGift(m),
           hero: m.alias ?? CAST.find((c) => c.p === m.power)?.alias ?? null,
         })),
     })),

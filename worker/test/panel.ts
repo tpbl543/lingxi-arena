@@ -53,7 +53,10 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.route(
       (url) => url.pathname === '/admin/api/history' && url.searchParams.get('match') === match,
       (route) => route.fulfill({ json: {
-        games: [{ uuid: match, ended, mode: 'gift', source: 'quick', seconds: 70, members: [] }],
+        games: [{ uuid: match, ended, mode: 'gift', source: 'quick', seconds: 70, members: [
+          { slot: 0, player: 1, name: '玩家', team: 0, verified: 1, won: 1,
+            gift: { delivered: 2, carried: 3, dropped: 1, points: 12 } },
+        ] }],
         more: false,
       } }),
       { times: 1 },
@@ -65,6 +68,9 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.locator('#byRoom button', { hasText: '金币争夺战' }).click();
     await page.locator('#historyRows details[open] .historyDetail', { hasText: match }).waitFor();
     assert.equal(await page.inputValue('#historyFilters [name=q]'), match);
+    const coinTable = page.locator('#historyRows details[open] table');
+    assert.deepEqual((await coinTable.locator('th').allTextContents()).slice(5), ['拾取','送回','掉落','未送回','送达分']);
+    assert.deepEqual((await coinTable.locator('td').allTextContents()).slice(5), ['6','2','1','3','12']);
     await page.click('[data-tab=suggestions]');
     const suggestion = page.locator('#suggestionRows tr', { hasText: '改进大厅' });
     await suggestion.waitFor();

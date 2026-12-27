@@ -1,3 +1,4 @@
+import { validGiftScore } from './gift-score';
 import { isMode } from './modes';
 import { supportsMap } from './maps';
 import { POWERS } from './powers';
@@ -13,7 +14,7 @@ export function validDirect(r: DirectScore | undefined): r is DirectScore {
   const bounded = (v: number, max: number) => Number.isSafeInteger(v) && v >= 0 && v <= max;
   return !!r && typeof r.auto === 'boolean' && typeof r.uuid === 'string' &&
     /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(r.uuid) &&
-    isMode(r.mode) && r.mode!=='spy' && supportsMap(r.mode,r.arena) && bounded(r.power,POWERS.length-1) &&
+    isMode(r.mode) && validGiftScore(r.mode, r.gift) && r.mode!=='spy' && supportsMap(r.mode,r.arena) && bounded(r.power,POWERS.length-1) &&
     bounded(r.played,8640000000000000) && Array.isArray(r.ranks) &&
     r.ranks.length >= 2 && r.ranks.length <= 10 && r.ranks.every(n=>bounded(n,10)) &&
     bounded(r.slot,r.ranks.length-1) && r.rank === r.ranks[r.slot] &&

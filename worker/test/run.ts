@@ -1,3 +1,4 @@
+import { testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
 import { serveLook } from '../../frontend/test/looks';
 import { createServer } from 'node:http';
@@ -49,6 +50,8 @@ try {
   await testPublicationReads(endpoint, origin, admin);
   await testInbox(endpoint, origin, admin, secret);
   await testProfileTotals(endpoint, origin);
+  await testGiftScore(endpoint, origin, admin, secret);
+  console.log('Gift history, verified averages, legacy delivery and direct reports OK');
   console.log('Wrangler admin, announcements, private messages, grants and idempotent settlement OK');
   await instance.startGame();
   await testModes(endpoint, origin, game, admin);

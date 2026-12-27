@@ -1,3 +1,4 @@
+import { giftBindings, giftColumns, selectGift, withGift, type GiftColumns } from './gift-score';
 import { unreadNotifications } from './inbox';
 import type { D1Database } from '@cloudflare/workers-types';
 import { validDirect, type DirectScore } from '../../../shared/direct-score';
@@ -31,8 +32,8 @@ export async function saveDirect(db: D1Database, player: number, r?: DirectScore
   await db.batch([
     query(
       db,
-      `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified)
-      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,0) ON CONFLICT(player,uuid) DO NOTHING`,
+      `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,${giftColumns})
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?) ON CONFLICT(player,uuid) DO NOTHING`,
       player,
       uuid,
       r.played,
@@ -49,6 +50,7 @@ export async function saveDirect(db: D1Database, player: number, r?: DirectScore
       r.silver ?? 0,
       r.siege ?? 0,
       r.towers ?? 0,
+      ...giftBindings(r.gift),
     ),
     query(
       db,
@@ -130,21 +132,26 @@ async function summary(db: D1Database, id: number, cursor: number) {
     heroes.set(power, hero);
     return row;
   });
-  return { ...totals, breakdown, heroes: [...heroes.values()].sort((a, b) => a.power - b.power) };
+  const giftTotals = groups.some(g => g.mode === 'gift')
+    ? await query(db, 'SELECT games,delivered,dropped,carried,points FROM gift_totals WHERE player=?', id)
+        .first<NonNullable<HistoryPage['giftTotals']>>() ?? undefined
+    : undefined;
+  return { ...totals, breakdown, giftTotals, heroes: [...heroes.values()].sort((a, b) => a.power - b.power) };
 }
 
 export async function history(db: D1Database, id: number, cursor: number) {
   const [stats, results, look, statsPage, unread] = await Promise.all([
     summary(db, id, cursor),
-    many<HistoryPage['history'][number]>(
+    many<HistoryPage['history'][number] & GiftColumns>(
       db,
       `SELECT id,verified,(uuid LIKE 'rtc:%' OR uuid LIKE 'auto:%') AS direct,
       CASE WHEN uuid LIKE 'auto:%' THEN
         (SELECT CASE WHEN count(DISTINCT outcome)>1 THEN -1 WHEN count(outcome)=count(*) AND count(*)>0 THEN 1 ELSE 0 END
-         FROM direct_seats WHERE uuid=matches.uuid) ELSE 0 END AS agreement,
+         FROM direct_seats WHERE uuid=m.uuid) ELSE 0 END AS agreement,
        played,mode,arena,power,online,won,(won AND mvp) AS mvp,
-       (NOT won AND (mvp OR silver)) AS silver,siege,towers,kills,deaths,assists,damage,rank
-       FROM matches WHERE player=? ${cursor ? 'AND id<?' : ''} ORDER BY id DESC LIMIT 21`,
+       (NOT won AND (mvp OR silver)) AS silver,siege,towers,kills,deaths,assists,damage,rank,
+       ${selectGift}
+       FROM matches m WHERE player=? ${cursor ? 'AND id<?' : ''} ORDER BY id DESC LIMIT 21`,
       id,
       ...(cursor ? [cursor] : []),
     ),
@@ -158,6 +165,6 @@ export async function history(db: D1Database, id: number, cursor: number) {
     look,
     crystals: statsPage ? crystals(statsPage) : undefined,
     more: results.length > 20,
-    history: results.slice(0, 20),
+    history: results.slice(0, 20).map(withGift),
   };
 }

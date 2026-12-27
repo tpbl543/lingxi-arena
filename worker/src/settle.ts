@@ -4,6 +4,8 @@ import { isMode } from '../../shared/modes';
 import { supportsMap } from '../../shared/maps';
 import { power } from '../../shared/validation/config';
 import { skinFor } from '../../shared/skins';
+import { validGiftScore } from '../../shared/gift-score';
+import { giftColumns, giftBindings } from './profile/gift-score';
 import { earnings } from './profile/earnings';
 import { seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
@@ -75,6 +77,8 @@ function valid(s: Settlement) {
         !m.takeover &&
         row.uuid === s.uuid &&
         row.mode === s.mode &&
+        validGiftScore(s.mode, row.gift) &&
+        (!row.gift || !d.journey || row.gift.delivered === d.journey.gifts) &&
         row.played === s.played &&
         row.arena === r.arena &&
         m.power === row.power &&
@@ -152,8 +156,8 @@ export async function settle(db: D1Database, s: Settlement) {
     const delta = seasonDelta(d, row);
     batch.push(
       sql(
-        `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta)
-      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM seasons WHERE player=? AND season=?),0)))`,
+        `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta,${giftColumns})
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM seasons WHERE player=? AND season=?),0)),?,?,?,?)`,
         id,
         s.uuid,
         t,
@@ -176,6 +180,7 @@ export async function settle(db: D1Database, s: Settlement) {
         delta,
         id,
         season,
+        ...giftBindings(row.gift),
       ),
     );
     if (d.rated)

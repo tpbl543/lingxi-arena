@@ -122,3 +122,21 @@ test('单挑根据账号确定胜负，真人不足、补位、非竞技及平�
     assert([...result.details.values()].every((detail) => !detail.rated));
   }
 });
+
+test('金币争夺战独立记录送达分与枚数，未获奖励也有拾取统计，接管席位除外', () => {
+  const game = new Battle(0, 1, undefined, CAST, { mode: 'gift', map: 9, size: 4, seed: 2027 });
+  game.time = 300;
+  game.rank = 1;
+  game.winner = 0;
+  Object.assign(game.me, { delivered: 2, objectives: 12 });
+  game.giftDrops![0] = 1;
+  game.gifts!.counts[0] = 3;
+  game.giftDrops![1] = 2;
+  const result = calculate(game, new Map([[0, 1], [1, 2], [2, 3]]), 'coins', 300, false, new Set([2]))!;
+  assert.deepEqual(result.rows.map(([, row]) => row.gift), [
+    { delivered: 2, dropped: 1, carried: 3, points: 12 },
+    { delivered: 0, dropped: 2, carried: 0, points: 0 },
+  ]);
+  assert.equal(result.details.get(1)?.journey?.gifts, 2);
+  assert.equal(result.details.get(2)?.journey, undefined);
+});
