@@ -1,4 +1,6 @@
 import type { VerificationPolicy } from '../../shared/turnstile';
+import { tier } from '../../shared/career';
+import { openRating } from './ratings';
 import { rewardsPanel } from './rewards';
 import { serverPanel } from './servers';
 import { historyPanel } from './history';
@@ -162,7 +164,7 @@ function selection() {
         busy ||
         (!chosen.size && b.dataset.op !== 'wallet') ||
         chosen.size > 200 ||
-        (manager && !['wallet', 'details', 'notify'].includes(b.dataset.op!)) ||
+        (manager && !['wallet', 'details', 'notify', 'rating'].includes(b.dataset.op!)) ||
         (['rename', 'reset', 'details'].includes(b.dataset.op!) && chosen.size !== 1)),
   );
 }
@@ -198,15 +200,18 @@ async function refreshActivity() {
     renderActivity(cell, live.has(player), live.get(player));
   }
 }
-async function players(append = false) {
+let listedSeason = '';
+async function players(append = false): Promise<void> {
   const id = ++version;
   const term = append ? query : input('query').value.trim();
   const offset = append ? cursor : 0;
-  const data = await request<{ players: Player[]; more: boolean }>(
+  const data = await request<{ players: Player[]; more: boolean; season: string }>(
     'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir }),
   );
   if (id !== version) return;
   const list = el('users');
+  if (append && listedSeason !== data.season) return players(false);
+  listedSeason = data.season;
   if (!append) {
     chosen.clear();
     query = term;
@@ -220,6 +225,7 @@ async function players(append = false) {
       p.name,
       p.manager ? '管理员' : p.disabled ? '已停用' : p.until ? '禁赛至 ' + stamp(p.until) : '正常',
       '',
+      tier(p.points) + ' · ' + p.points,
       stamp(p.created),
       p.login ? stamp(p.login) : '—',
       duration(Math.floor(p.duration / 1000)),
@@ -230,9 +236,10 @@ async function players(append = false) {
     box.type = 'checkbox';
     box.value = String(p.id);
     box.dataset.name = p.name;
+    box.dataset.points = String(p.points);
     if (p.manager) {
       box.dataset.manager = '1';
-      box.title = '管理员账号支持查看详情、发通知和奖励发放，全选不包含管理员';
+      box.title = '管理员账号支持查看详情、发通知、奖励发放和调整段位分，全选不包含管理员';
     }
     box.setAttribute('aria-label', '选择 ' + p.name);
     box.onchange = () => {
@@ -246,7 +253,7 @@ async function players(append = false) {
     };
   }
   cursor += data.players.length;
-  empty(list, '没有匹配的账号', 8);
+  empty(list, '没有匹配的账号', 9);
   el('more').hidden = !data.more;
   selection();
 }
@@ -285,6 +292,11 @@ buttons.forEach(
         if (busy || b.disabled) return;
         if (action === 'wallet') return rewards([...chosen].map(([id, name]) => ({ id, name })));
         if (!ids.length) return;
+        if (action === 'rating') {
+          const targets = Array.from(el('users').querySelectorAll<HTMLInputElement>('input:checked'),
+            box => ({id: Number(box.value), name: box.dataset.name!, points: Number(box.dataset.points)}));
+          return openRating(targets, listedSeason, request, () => run(() => players()));
+        }
         if (action === 'details') return openAccountDetails(ids[0], request);
         if (action === 'notify') return openNotification(chosen, request);
         const who = ids.length === 1 ? '「' + chosen.get(ids[0]) + '」' : ids.length + ' 个账号';

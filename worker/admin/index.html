@@ -312,6 +312,7 @@
             <button data-op="details">账号详情</button>
             <button data-op="notify" aria-haspopup="dialog">发通知</button>
             <button data-op="wallet" class="primary" aria-haspopup="dialog">奖励发放</button>
+            <button data-op="rating" aria-haspopup="dialog">调整段位分</button>
             <button data-op="rename">强制改名</button><button data-op="reset">生成重置码</button>
             <button data-op="kick">踢出对局</button><button data-op="unban">解除禁赛</button>
             <button data-op="enable">恢复</button><button data-op="disable">停用</button>
@@ -325,6 +326,7 @@
                   <th><button data-sort="name">昵称</button></th>
                   <th><button data-sort="state">状态</button></th>
                   <th><button data-sort="online">在线 / 当前对局</button></th>
+                  <th><button data-sort="points">段位分</button></th>
                   <th><button data-sort="created">注册时间</button></th>
                   <th><button data-sort="login">最后登录</button></th>
                   <th><button data-sort="duration">累计在线</button></th>
@@ -434,6 +436,31 @@
           <button id="copySecret">复制配置</button>
         </div>
         <output id="serverMessage" role="status"></output>
+      </dialog>
+      <dialog id="rating" aria-labelledby="rankTitle">
+        <div class="bar">
+          <h2 id="rankTitle">调整段位分</h2><span id="rankAudience"></span>
+          <button id="closeRating">关闭</button>
+        </div>
+        <p>正数加分，负数扣分，最低 0 分。只调整本赛季积分，保留历史最高分，不增加场次。</p>
+        <form autocomplete="off">
+          <label>每人调整分数<input name="delta" inputmode="text" placeholder="例如 +30 或 -15" required></label>
+          <label>调整原因<input name="reason" maxlength="120" placeholder="填写原因，保留在管理记录中" required></label>
+          <button type="submit" class="primary">确认调整</button>
+        </form>
+        <output id="rankStatus" role="status"></output>
+        <div class="scroll">
+          <table><thead><tr><th>玩家</th><th>当前段位分</th><th>实际变动</th><th>调整后</th></tr></thead>
+            <tbody id="rankPreview"></tbody></table>
+        </div>
+        <section>
+          <h3>手动调整记录</h3>
+          <div class="scroll"><table>
+            <thead><tr><th>时间</th><th>赛季</th><th>操作人</th><th>申请</th><th>实际变动</th><th>调整前 → 后</th><th>原因</th></tr></thead>
+            <tbody id="rankRows"></tbody>
+          </table></div>
+          <button id="moreRatings" hidden>更早记录</button>
+        </section>
       </dialog>
       <dialog id="wallet" aria-labelledby="walletTitle">
         <div class="bar"><h2 id="walletTitle">奖励发放</h2><span id="rewardAudience"></span><button id="closeWallet">关闭</button></div>

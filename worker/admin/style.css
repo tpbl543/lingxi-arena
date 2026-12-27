@@ -710,6 +710,19 @@ select {
 #notificationComposer input, #notificationComposer textarea { display:block; width:100%; font:inherit; margin:4px 0 12px; padding:6px 9px; }
 #notificationComposer [readonly] { background:#f4f6fa; }
 #notificationComposer output { color:#275668; margin-right:auto; }
+#rating { width:min(900px,96vw); max-height:90dvh; padding:20px; }
+#rating h2 { margin:0; font-size:19px }
+#rating form { display:grid; grid-template-columns:175px 1fr auto; align-items:end; gap:12px }
+#rating label { display:grid; gap:6px; font-weight:600 }
+#rating input { width:100%; min-width:0; font-weight:400 }
+#rating input, #rating button[type=submit] { height:34px }
+#rating .scroll { max-height:26vh; font-variant-numeric:tabular-nums }
+#rating th { position:sticky; top:0; background:#eef1fa }
+#rating td[colspan] { padding:16px }
+#rating section td:last-child { white-space:normal; overflow-wrap:anywhere; min-width:130px }
+#rankStatus:not(:empty) { display:block; margin-top:12px; color:#353fad }
+#rating .gain { color:#067858; font-weight:700 }
+#rating .loss, #rankStatus.error:not(:empty) { color:#c03145; font-weight:700 }
 #wallet { width:min(1150px,96vw); max-height:90dvh; color:#273856; }
 #wallet h2 { margin:0; font-size:19px; }
 #balance { background:#eef1ff; padding:12px; font-weight:700; }
