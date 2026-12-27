@@ -544,10 +544,26 @@ async function checkAccount() {
   await profile.click('[data-format=solo]');
   await click(profile, 'quick');
   assert.ok(await profile.locator('#levels').isHidden());
-  await profile.getByText('AI 难度 · 普通').waitFor();
+  await profile.getByText('全真人 · 满员开战').waitFor();
   assert.equal(await profile.getByRole('slider',{name:'最长匹配时间'}).count(),0);
   await click(profile, 'match');
   await profile.locator('#queueStatus', { hasText: '锁定剩余' }).waitFor();
+  for (const [width,height] of [[1366,768],[844,390],[390,844],[360,740]]) {
+    await profile.setViewportSize({width, height});
+    const buttons = await profile.locator('.picker .roomFooter button').evaluateAll(nodes => nodes.map(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect(), label = range.getBoundingClientRect();
+      return { height:box.height, padding:Math.min(label.left-box.left,box.right-label.right), width:box.width };
+    }));
+    assert.equal(buttons.length,3);
+    assert.ok(buttons.every(btn => btn.height >= 40 && btn.height === buttons[0].height && btn.padding >= 10),
+      JSON.stringify({width,buttons}));
+  }
+  await profile.setViewportSize({width:1440,height:960});
+  await click(profile, 'lockRole');
+  await profile.locator('#queueStatus', {hasText:'还差 7 人'}).waitFor();
+  assert.doesNotMatch(await profile.innerText('.roomSummary'), /AI|全员锁定/);
   await profile.click('.picker [data-action=back].secondary');
   await click(profile, 'previous');
   await profile.click('#casual');

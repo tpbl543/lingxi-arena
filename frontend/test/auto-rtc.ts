@@ -193,33 +193,53 @@ async function assisted() {
   }
 }
 async function quickRematch() {
-  const player = await open(url);
-  await click(player,'accounts');
-  await player.fill('#gameName','queue');
-  await player.fill('#gamePass','smoke-' + Date.now());
-  await player.click('#accountForm [type=submit]');
-  await player.locator('#recoveryCode').waitFor();
-  await player.locator('#modal [data-action=back]').last().click();
-  await click(player,'competitive');
-  await player.click('[data-format=duel]');
-  await click(player,'quick');
-
-  await click(player,'match');
-  await click(player,'lockRole');
-  await player.waitForSelector('#game');
-  await player.keyboard.down('j');
-  await player.locator('.resultActions [data-action=rematch]').waitFor({timeout:135000});
-  await player.keyboard.up('j');
-  await click(player,'rematch');
-  try {
-    await player.locator('#queueStatus').waitFor();
-  } catch (cause) {
-    throw Error('再匹配失败 ' + (await player.innerText('#modal')).slice(0,150) + ' ' + errors.join(', '), {cause});
+  const players = await Promise.all([open(url), open(url)]);
+  const [a,b] = players;
+  await Promise.all(players.map(async (p,i) => {
+    await click(p,'accounts');
+    await p.fill('#gameName','queue' + i);
+    await p.fill('#gamePass','smoke-' + Date.now());
+    await p.click('#accountForm [type=submit]');
+    await p.locator('#recoveryCode').waitFor();
+    await p.locator('#modal [data-action=back]').last().click();
+    await click(p,'competitive');
+    await p.click('[data-format=duel]');
+    await click(p,'quick');
+  }));
+  await click(a,'match');
+  await a.click('[data-pick="0"]');
+  await click(a,'lockRole');
+  const waiting = a.locator('#queueStatus',{hasText:'还差 1 人'});
+  await waiting.waitFor();
+  await a.waitForTimeout(5500);
+  assert(await waiting.isVisible());
+  await click(b,'match');
+  await b.click('[data-pick="1"]');
+  await click(b,'lockRole');
+  await a.locator('#queueStatus',{hasText:'秒后自动开战'}).waitFor();
+  await b.click('.picker .roomFooter [data-action=back]');
+  await waiting.waitFor();
+  await click(b,'quick');
+  await click(b,'match');
+  await b.click('[data-pick="1"]');
+  await click(b,'lockRole');
+  await Promise.all(players.map(p => p.waitForSelector('#game')));
+  await a.waitForTimeout(3200);
+  await a.keyboard.down('d');
+  await a.waitForTimeout(2150);
+  await a.keyboard.up('d');
+  await a.keyboard.down('j');
+  await Promise.all(players.map(p => p.locator('.resultActions [data-action=requeue]').waitFor({timeout:135000})));
+  await a.keyboard.up('j');
+  await Promise.all(players.map(p => click(p,'requeue')));
+  for (const [i,p] of players.entries()) {
+    await p.locator('#queueStatus').waitFor();
+    await p.click('[data-pick="' + i + '"]');
+    await click(p,'lockRole');
   }
-  await click(player,'lockRole');
-  await player.waitForSelector('#game');
+  await Promise.all(players.map(p => p.waitForSelector('#game')));
   assert.deepEqual(errors,[]);
-  console.log('quick rematch ok');
+  console.log('competitive waits for both humans, cancels countdown on leave, and requeues after duel');
 }
 try {
   const part = process.argv[2];

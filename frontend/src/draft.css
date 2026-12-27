@@ -21,7 +21,7 @@ dialog[open].picker {
 .picker .seat[data-slot=picking] canvas {background:radial-gradient(circle at 50% 36%,#737f9e 17%,transparent 19%),radial-gradient(circle at 50% 94%,#737f9e 34%,transparent 36%);}
 .picker .seat[data-slot=away] {filter:grayscale(1);opacity:.65;}
 .picker .seat small {color:var(--side);font-size:11px;}
-.picker .roomSummary {display:flex;justify-content:space-between;margin:9px 0;color:#bfc9e9;font-weight:700;}
+.picker .roomSummary {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;justify-content:space-between;margin:9px 0;color:#bfc9e9;font-weight:700;}
 .picker #roomCount {margin:0;}
 .picker .draft {
   display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);
@@ -47,9 +47,27 @@ dialog[open].picker {
 .picker #chatLog {height:clamp(30px,7svh,86px);}
 .picker .roomFooter {flex:none;padding-top:8px;gap:clamp(4px,1vw,12px);}
 .picker .roomFooter>div {min-width:0;flex:1;}
-.picker .roomFooter button {width:auto;white-space:nowrap;}
+.picker .roomFooter button {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:auto;min-width:6.4em;height:clamp(42px,6.5svh,54px);
+  padding:0 1.25em;margin:0;white-space:nowrap;
+  font:800 clamp(15px,1.3vw,18px)/1.25 var(--headline);
+  letter-spacing:.04em;
+}
+.picker .roomFooter #draftWardrobe {min-width:5em;background:#364461;}
+.picker .roomFooter .secondary:enabled:hover {background:#495575;}
+.picker .roomFooter #draftWardrobe:disabled {opacity:.6;}
+.picker .roomFooter .primary::before,.picker .roomFooter .primary::after {width:17%;}
+.picker .roomFooter [data-action=lockRole] {min-width:7.2em;}
 @media(max-width:480px) {
-  .picker .roomFooter {flex-wrap:wrap;}
+  .picker .roomFooter {flex-wrap:wrap;column-gap:3px;}
+  .picker .roomFooter button,.picker .roomFooter #draftWardrobe,.picker .roomFooter [data-action=lockRole] {
+    flex:1;min-width:0;padding-inline:.72em;font-size:clamp(12px,3.6vw,15px);
+  }
+  .picker .roomFooter #draftWardrobe {flex:.65;}
+  .picker .roomSummary>span:first-child {flex-basis:100%;}
+  .picker .roomSummary #queueStatus {font-size:13px;}
+
   .picker .roomFooter>div {flex-basis:100%;font-size:11px;}
 }
 @media(max-width:900px), (max-height:620px) {
@@ -57,10 +75,10 @@ dialog[open].picker {
   .picker #castPicks {grid-template-rows:repeat(5,70px);}
   .picker #castPicks span {font-size:11px;}
   .picker .draft {gap:12px;}
-  .picker .roomFooter button {padding:7px;}
+  .picker .roomFooter button {height:42px;}
   #pickPreview>div {padding:10px;font-size:11px;gap:4px;}
   #pickPreview .heroStat {display:none;}
-  .picker .seat.playerFace {min-width:84px;font-size:11px;}
+  .picker .seat.playerFace {min-width:118px;font-size:11px;}
   .picker .roomSummary {font-size:12px;margin:4px 0;}
   .picker .teamList {overflow:auto;}
   .picker #chat {padding:4px;}

@@ -53,7 +53,7 @@ import { Negotiation } from './rtc/handoff';
 import { DirectSession } from './rtc/session';
 import { suspendPresence } from './presence-ui';
 import { Session, readReturn, heldRoom, rememberRoom, type Events } from './network.ts';
-import { quickLevel, chatText as cleanChat } from '../../shared/protocol.ts';
+import { quickLevel, requiresFullRoster, chatText as cleanChat } from '../../shared/protocol.ts';
 import type { Config, Input, Options, Mode, Frame, Notice } from '../../shared/protocol.ts';
 import { isWorldFrame } from '../../shared/snapshot.ts';
 import { predictWalk, type Motion } from './prediction.ts';
@@ -111,7 +111,9 @@ function quickMenu() {
       abilityLabel(selected) +
       '</p>' +
       (wantsQuickRTC() ? '<p>随机加入休闲 RTC 等待房，没有合适的房间时自动创建。</p>' : '') +
-      '<p>进房后请在 60 秒内锁定角色。全员锁定 5 秒后开战，空位由 AI 补齐。</p>' +
+      (navigation.casual
+        ? '<p>请在 60 秒内锁定角色。全员锁定 5 秒后开战，空位由 AI 补齐。</p>'
+        : '<p>请在 60 秒内锁定角色。竞技匹配只限真人，满员并全部锁定后倒计时 5 秒开战。</p>') +
       button('match', '开始匹配') +
       button('back', '返回', 'secondary'),
   );
@@ -119,10 +121,12 @@ function quickMenu() {
 function updateQueue(r: ClientRoom) {
   if (r !== room || r.active || !r.ready || !r.config) return;
   const mine = r.config.seats[r.slot];
+  const missing = r.config.seats.filter(s => !s || s.away).length;
   const now = performance.now();
   const seconds = (end:number) => Math.max(0, Math.ceil((end-now)/1000));
   const text = r.rejoining ? '正在重新连接…' : r.negotiation ? '正在建立 RTC 直连…' :
     r.deadline ? (r.deadline > now ? seconds(r.deadline)+' 秒后自动开战' : '准备开战…') :
+    mine?.locked && missing && requiresFullRoster(r.quick, r.config) ? '还差 ' + missing + ' 人，等待满员' :
     mine?.locked ? (r.direct && r.config.seats.filter(Boolean).length < 2 ? '等待好友加入' : '等待其他玩家锁定') :
     '锁定剩余 ' + seconds(r.lockUntil!) + ' 秒';
   const status = $('#queueStatus');
@@ -334,7 +338,9 @@ function showAssembly(r: ClientRoom, m: Extract<Notice, { type: 'assembly' }>) {
     if ($('#castPicks')) $('#game').append($('#chat'));
     show('正在集合',
       '<div class="assemblyHead">已连接 <strong id="assemblyCount" role="status"></strong><span id="assemblyTime"></span></div>' +
-      '<div id="arrivalSeats"></div><p>到齐立即开战，超时未到的玩家由 AI 暂代。</p>' +
+      '<div id="arrivalSeats"></div><p>到齐立即开战。' +
+      (m.quick && !r.config ? '竞技匹配须全员到齐。' :
+        m.quick && !r.config?.casual ? '竞技匹配超时未到齐将取消本局。' : '超时未到的玩家由 AI 暂代。') + '</p>' +
       button('back', '退出房间', 'secondary'));
   }
   $('#assemblyCount').textContent = m.players.filter(p => p.online).length + ' / ' + m.players.length;
@@ -350,7 +356,7 @@ function showAssembly(r: ClientRoom, m: Extract<Notice, { type: 'assembly' }>) {
   const time = $('#assemblyTime');
   const update = () => {
     const seconds = Math.ceil((until - performance.now()) / 1000);
-    time.textContent = seconds > 0 ? '最多等待 ' + seconds + ' 秒' : '正在开战…';
+    time.textContent = seconds > 0 ? '最多等待 ' + seconds + ' 秒' : '正在确认连接…';
   };
   update();
   r.countdown = window.setInterval(update, 250);
@@ -697,6 +703,7 @@ function showLiveChoices(r: ClientRoom, available: (number|null)[], remaining: n
 function buildPicker(r: ClientRoom) {
   if (!r.config) return;
   const conf = r.config;
+  const competitive = requiresFullRoster(r.quick, conf);
   show(
     r.direct ? '好友直连' : r.quick ? (conf.mode==='gift'?'钟城匹配 · 不计排位':conf.casual ? '休闲匹配 · 不计战绩' : '竞技匹配') : '服务器房间',
     button('back', icon('cross') + '<span class="sr">离开房间</span>', 'close') +
@@ -710,15 +717,15 @@ function buildPicker(r: ClientRoom) {
           : '<div class="invite"><strong>' +
             r.code +
             '</strong><button data-action="copy">复制邀请</button></div><small id="roomRoute" role="status"></small>') +
-      '<div class="seats"></div><div class="roomSummary">' + modeTitle(conf.mode, conf.size) +
-      ' · AI 难度 ' + LEVELS[conf.level].name + ' · ' + arenas[conf.map].name +
+      '<div class="seats"></div><div class="roomSummary"><span>' + modeTitle(conf.mode, conf.size) +
+      (competitive ? ' · 全真人' : ' · AI 难度 ' + LEVELS[conf.level].name) + ' · ' + arenas[conf.map].name + '</span>' +
       '<strong id="queueStatus"></strong><span id="roomCount"></span></div>' +
       '<div class="draft"><section class="teamList"><div id="pickPreview"></div></section>' +
       '<section><h3>选择出战角色 <small class="inspectTip">右键或长按查看图鉴</small></h3><div id="castPicks"></div></section></div>' +
       '<div class="roomFooter"><div><strong id="myPick"></strong><div id="netStatus" role="status"></div></div>' +
       (r.quick ? button('back', '取消匹配', 'secondary') :
         r.slot !== 0 && !['solo','spy','duel'].includes(conf.mode) ? button('switchTeam','切换阵营','secondary') : '') +
-      '<button type="button" id="draftWardrobe">换装</button>' +
+      '<button type="button" id="draftWardrobe" class="secondary">换装</button>' +
       button('lockRole','锁定角色') +
       '</div></div>',
   );
@@ -756,7 +763,7 @@ function showSeats() {
   if (!r.quick)
     $('#roomRoute').textContent = r.direct ? '请保持页面在前台，房主离开将结束对局。' : conf.assisted ? '使用服务器辅助 RTC 直连' : '服务器直连';
   const count = conf.seats.filter((s) => s && !s.away).length;
-  const waiting = conf.seats.filter((s) => s && !s.locked).length;
+  const waiting = conf.seats.filter((s) => s && !s.away && !s.locked).length;
   const mine = conf.seats[r.slot]!.p;
   const team = (i: number) => (conf.mode === 'freight' ? freightSide(i, conf.firstSide, conf.rotation) : (i + (conf.rotation ?? 0)) % 2);
   const seatName = (i: number) =>
@@ -804,8 +811,9 @@ function showSeats() {
     btn.setAttribute('aria-pressed', String(owner === r.slot));
     btn.querySelector('small')!.textContent = owner < 0 ? '' : owner === r.slot ? '你' : 'P' + (owner + 1);
   }
-  $('#roomCount').textContent =
-    count + ' / ' + conf.seats.length + ' 真人　·　' + (waiting ? waiting + ' 人未锁定' : '全员锁定');
+  const short = requiresFullRoster(r.quick, conf) && count < conf.seats.length;
+  $('#roomCount').textContent = count + ' / ' + conf.seats.length + ' 真人 · ' +
+    (waiting ? waiting + ' 人未锁定' : short ? '等待加入' : '全员锁定');
   $('#myPick').textContent =
     seatName(r.slot) +
     '　' +
