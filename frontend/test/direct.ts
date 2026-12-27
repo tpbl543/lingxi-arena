@@ -152,6 +152,12 @@ try {
     assert.ok(await b.isVisible('#game'));
     assert.ok(await a.isVisible('#game'));
     assert.deepEqual(errors, []);
+    if (mode === 'gift') {
+      await b.keyboard.down('Tab');
+      await b.locator('#liveStats', { hasText: '拾取 / 送回 / 掉落' }).waitFor();
+      assert.equal(await b.innerText('#liveExtra'), '送达分');
+      await b.keyboard.up('Tab');
+    }
     if (mode === 'solo') {
       await b.keyboard.press('e');
       await b.keyboard.press('q');

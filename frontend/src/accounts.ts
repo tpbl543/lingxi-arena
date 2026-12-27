@@ -2,6 +2,7 @@ import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
 import { loadControls } from './control-profile';
+import { giftRecord } from './gift-score';
 import { mvpBadge, performanceCharts, recordSummary } from './records';
 import { uploads } from './rtc/uploads';
 import { activityTracker } from './game-activity';
@@ -746,7 +747,7 @@ function profiles() {
       if (!list.isConnected || user !== u) return;
       if (data.breakdown) recordSummary($('#cloudStats'), data);
       status.textContent = '仅统计服务器结算的竞技匹配和自建房对局。休闲匹配、卧底和单挑平局不计战绩。';
-      if(data.breakdown)performanceCharts($('#performanceCharts'), data.breakdown);
+      if(data.breakdown)performanceCharts($('#performanceCharts'), data.breakdown, data.giftTotals);
       for (const r of data.history) {
         const row = document.createElement('article'),
           title = document.createElement('strong'),
@@ -766,17 +767,10 @@ function profiles() {
           portrait(r.power,cardLabel(r.power)),
           title,
           document.createTextNode(
-            cardLabel(r.power) +
-              '　' +
-              r.kills +
-              ' 击败 / ' +
-              r.deaths +
-              ' 阵亡 / ' +
-              r.assists +
-              ' 助攻　' +
-              r.damage +
-              ' 伤害' +
-              (r.mode === 'tower' ? ' · 攻城 ' + (r.siege || 0) + ' · 参与拆塔 ' + (r.towers || 0) : ''),
+            cardLabel(r.power) + '　' + (r.mode === 'gift'
+              ? giftRecord(r.gift, r.legacyDelivered)
+              : r.kills + ' 击败 / ' + r.deaths + ' 阵亡 / ' + r.assists + ' 助攻　' + r.damage + ' 伤害' +
+                (r.mode === 'tower' ? ' · 攻城 ' + (r.siege || 0) + ' · 参与拆塔 ' + (r.towers || 0) : '')),
           ),
           detail,
         );

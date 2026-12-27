@@ -1740,7 +1740,7 @@ class View {
       m.color,
       'left',
     );
-    label(c, '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
+    label(c, b.gifts ? '送回 ' + (m.delivered ?? 0) : '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
     const bar = (y: number, v: number, col: string, txt: string) => {
       if (basic(c)) return meter(c, 30, y, 202, 14, v);
       rect(c, 30, y, 202, 17, '#c7daff36');

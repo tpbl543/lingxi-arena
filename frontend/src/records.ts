@@ -1,5 +1,6 @@
 import type { HistoryPage, PerformanceRow } from '../../shared/accounts';
 import { modeNames } from '../../shared/modes';
+import { giftLabels, giftValues } from './gift-score';
 import { cardLabel } from './portraits';
 import { portrait } from './render/lineup';
 
@@ -64,7 +65,7 @@ export function recordSummary(root: HTMLElement, data: Pick<HistoryPage, 'games'
 function sum(rows: PerformanceRow[], field: Exclude<keyof PerformanceRow, 'mode' | 'power'>) {
   return rows.reduce((v, r) => v + r[field], 0);
 }
-export function performanceCharts(root: HTMLElement, rows: PerformanceRow[]) {
+export function performanceCharts(root: HTMLElement, rows: PerformanceRow[], totals?: HistoryPage['giftTotals']) {
   const modes = node('section'),
     heroes = node('section');
   root.replaceChildren(modes, heroes);
@@ -109,6 +110,21 @@ export function performanceCharts(root: HTMLElement, rows: PerformanceRow[]) {
     ring.append(node('b', groups.length + ' 位角色'));
     chart.append(ring, legend);
     const avg = node('div', '', 'recordAvg');
+    if (subset.every(row => row.mode === 'gift')) {
+      heroes.append(chart);
+      if (!totals?.games) {
+        heroes.append(node('small', '这些对局未记录完整的金币明细。'));
+        return;
+      }
+      const values = giftValues(totals);
+      giftLabels.forEach((label, i) => {
+        const item = node('span', '场均' + label);
+        item.prepend(node('b', (values[i] / totals.games).toFixed(1)));
+        avg.append(item);
+      });
+      heroes.append(avg, node('small', '按有完整明细的 ' + totals.games + ' 场统计，掉落后再捡会重复计入拾取。', 'kdaNote'));
+      return;
+    }
     const kda = node('span', 'KDA');
     const ratio = (sum(subset, 'kills') + sum(subset, 'assists')) / Math.max(1, sum(subset, 'deaths'));
     kda.prepend(node('b', ratio.toFixed(2)));

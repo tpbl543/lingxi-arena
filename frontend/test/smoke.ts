@@ -513,9 +513,12 @@ async function checkAccount() {
     const json=await response.json();
     assert.deepEqual(json.breakdown,[]);
     const row={kills:4,deaths:2,assists:1,damage:600,wins:1};
-    await route.fulfill({response,json:{...json,games:4,wins:2,breakdown:[
-      {...row,mode:'solo',power:0,games:3},{...row,mode:'bomb',power:1,games:1},
-    ]}});
+    const gift={delivered:2,carried:3,dropped:1,points:12};
+    const record={...row,mode:'gift',power:0,arena:9,played:Date.now(),verified:1,won:1,rank:1};
+    await route.fulfill({response,json:{...json,games:4,wins:2,giftTotals:{...gift,games:1},breakdown:[
+      {...row,mode:'solo',power:0,games:1,wins:0},{...row,mode:'bomb',power:1,games:1},
+      {...row,mode:'gift',power:0,games:2},
+    ], history:[{...record,gift},{...record,legacyDelivered:0}]}});
   },{times:1});
   await profile.click('#accountBtn');
   await profile.waitForSelector('.pickRing');
@@ -528,6 +531,13 @@ async function checkAccount() {
   assert.equal(await profile.locator('.pickRow b').first().textContent(),'75%');
   await profile.locator('#performanceCharts button').nth(2).click();
   assert.equal(await profile.locator('.pickRow b').textContent(),'100%');
+  await profile.locator('#performanceCharts button', {hasText:'金币争夺战'}).click();
+  assert.deepEqual(await profile.locator('.recordAvg b').allTextContents(), ['6.0','2.0','1.0','3.0','12.0']);
+  assert.doesNotMatch(await profile.innerText('.recordAvg'), /KDA|阵亡|击败/);
+  const ledger = await profile.innerText('#matchHistory');
+  assert.match(ledger,/拾取 6 枚.*送达 12 分/);
+  assert.match(ledger,/送回 0 枚.*未记录拾取数/);
+  assert.doesNotMatch(ledger,/击败|阵亡|伤害/);
   await profile.click('#modal .close');
   await submitSuggestion(profile);
   await click(profile, 'competitive');
@@ -944,6 +954,13 @@ async function checkGames() {
     await b.reload();
     await b.locator('#game').waitFor();
     assert.ok(restored);
+    if (mode === 'gift') {
+      await b.keyboard.down('Tab');
+      await b.locator('#liveStats', { hasText: '拾取 / 送回 / 掉落' }).waitFor();
+      assert.equal(await b.innerText('#liveExtra'), '送达分');
+      assert.match(await b.locator('#liveRows .mine td').nth(1).innerText(), /^\d+ \/ \d+ \/ \d+$/);
+      await b.keyboard.up('Tab');
+    }
     assert.equal(transfers.size, 2, '开战、重连都必须另领一次性对局票');
     if (mode === 'tower') {
       const before = frames;

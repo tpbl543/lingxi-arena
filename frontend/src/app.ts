@@ -1,6 +1,7 @@
+import { giftScore } from '../../shared/gift-score';
 import {installRewards} from './rewards';
 import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
-import { giftSummary, giftCounts } from './gift-score';
+import { giftSummary, giftCounts, giftRecap, giftRow } from './gift-score';
 import { spectatorFocus } from './render/spectate';
 import { eligiblePlayers } from '../../shared/simulation/pace';
 import { updateSpectator } from './render/spectator-hud';
@@ -848,6 +849,7 @@ function finish() {
       mode: match.mode, arena: match.map, power: f.p, rank: ranks[room.slot],
       kills: f.kills, deaths: f.deaths, assists: f.assists, damage: Math.round(f.total),
       siege: Math.round(f.siegeDamage), towers: f.towerTakes,
+      gift: match.gifts ? giftScore(match, f) : undefined,
       mvp: +(!draw && (match.mvpId ?? match.bestPlayer()?.id) === f.id),
       silver: +(!draw && (match.silverId ?? match.bestPlayer(false,true)?.id) === f.id),
     });
@@ -867,7 +869,7 @@ function finish() {
   const draw = match.mode === 'duel' && match.winner === -1;
   const awards = '<div id="medal"></div>';
   const medal = match.gifts
-    ? '<p class="storyResult">本局个人　' + giftSummary(match, match.me) + '</p>' + awards
+    ? giftRecap(match) + awards
     : match.mode === 'duel' ? awards
     : awards + '<p class="storyResult">' + (match.freight ? freightStats(match) : storySummary(match)) + '</p>';
   function showMedal() {
@@ -923,7 +925,7 @@ function finish() {
   if (match.mode === 'duel' || match.teamGame || match.online || trial) {
     const m = match;
     const result = m.mode === 'duel' ? (draw ? '单挑平局' : won ? '单挑胜利' : '单挑失利') : m.teamGame ? (won ? '团队胜利' : '团队失利') : won ? '对战胜利' : '本局第 ' + m.rank + ' 名';
-    const summary = m.gifts ? '雪夜钟城 · '+m.reason : m.mode === 'duel' ? (draw ? '同时出局 · 不计正式战绩' : '1v1 单挑 · ' + arenas[m.map].name) : m.freight ? m.reason + '　' + freightSummary(m) :
+    const summary = m.gifts ? '雪夜钟城 · 按送达分排名，同分看送回枚数' : m.mode === 'duel' ? (draw ? '同时出局 · 不计正式战绩' : '1v1 单挑 · ' + arenas[m.map].name) : m.freight ? m.reason + '　' + freightSummary(m) :
       m.mode === 'bomb'
         ? m.score[0] + ' ∶ ' + m.score[1] + '　' + m.reason
         : m.mode === 'tower'
@@ -934,13 +936,11 @@ function finish() {
       .sort((a, b) => (m.teamGame ? a.team - b.team || m.performance(b) - m.performance(a) || (m.gifts ? (b.delivered ?? 0) - (a.delivered ?? 0) : 0) : a.rank - b.rank));
     const rows = order
       .map(
-        (v) =>
-          '<div class="scoreRow"><b style="color:' +
-          (v === f ? LIME : m.teamGame ? TEAM_COLORS[v.team] : WHITE) +
-          '"></b><span>' +
-          (m.gifts ? giftCounts(m, v) : [v.kills, v.deaths, v.assists].join(' / ')) +
+        (v) => m.gifts ? giftRow(m, v) :
+          '<div class="scoreRow"><b></b><span>' +
+          [v.kills, v.deaths, v.assists].join(' / ') +
           '</span><span>' +
-          (m.gifts ? v.objectives : Math.round(v.total)) +
+          Math.round(v.total) +
           (m.mode === 'tower' ? ' / ' + Math.round(v.siegeDamage) : '') +
           '</span></div>',
       )
@@ -951,10 +951,10 @@ function finish() {
       medal + (online ? '<div id="earned" role="status"></div>' : '') +
         '<p><strong id="summary"></strong>　' +
         timeText(m.time) +
-        '</p><div class="scoreRow"><span>选手</span><span>' +
-        (m.gifts ? '拾取 / 送回 / 掉落' : '击败 / 阵亡 / 助攻') + '</span><span>' +
-        (m.gifts ? '送达分' : m.mode === 'tower' ? '英雄 / 攻城' : '伤害') +
-        '</span></div>' +
+        '</p>' +
+        (m.gifts ? giftRow(m) :
+          '<div class="scoreRow"><span>选手</span><span>击败 / 阵亡 / 助攻</span><span>' +
+          (m.mode === 'tower' ? '英雄 / 攻城' : '伤害') + '</span></div>') +
         rows +
         resultActions(),
     );
@@ -984,10 +984,13 @@ function finish() {
           m.fighters[m.roundMvp ?? -1].name +
           (m.fighters[m.roundSilver ?? -1] ? ' · 银牌 ' + m.fighters[m.roundSilver ?? -1].name : '')
         : '');
-    document.querySelectorAll<HTMLElement>('.scoreRow b').forEach((el,i)=>applyInk(el,outfit(m,order[i].id)?.look));
-    document
-      .querySelectorAll('.scoreRow b')
-      .forEach((el, i) => (el.textContent = (order[i] === f ? '你 · ' : '') + (m.freight ? factions[order[i].team] + ' · ' : '') + resultName(order[i])));
+    modal.querySelectorAll<HTMLElement>('.scoreRow b').forEach((el, i) => {
+      const v = order[i];
+      el.style.color = v === f ? LIME : m.teamGame ? TEAM_COLORS[v.team] : WHITE;
+      applyInk(el, outfit(m, v.id)?.look);
+      const team = m.freight ? factions[v.team] : m.gifts ? ['蓝', '红'][v.team] : '';
+      el.textContent = (v === f ? '你 · ' : '') + (team ? team + ' · ' : '') + resultName(v);
+    });
     return;
   }
   const k = 'bestCast' + difficulty,

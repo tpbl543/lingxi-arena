@@ -60,7 +60,8 @@ export function localHistory(list: HTMLElement) {
       const detail = document.createElement('small');
       detail.textContent = date + ' · ' + source;
       const name = power && POWERS[+power] ? cardLabel(+power) + '　' : '';
-      row.append(title, document.createTextNode(name + score), detail);
+      const summary = mode === modeNames.gift && !score.includes('拾取') ? '未记录金币明细' : score;
+      row.append(title, document.createTextNode(name + summary), detail);
     } else row.textContent = text;
     list.append(row);
   }
