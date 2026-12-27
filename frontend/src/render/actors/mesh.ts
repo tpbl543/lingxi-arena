@@ -1,0 +1,150 @@
+// A shell in local body coordinates. Each occupied grid cell contributes to both
+// surfaces. Boundary edges are sewn together, including holes between limbs.
+export interface Cut {
+  image: HTMLImageElement;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  center: number;
+  foot: number;
+  height: number;
+}
+export interface View {
+  face: Cut;
+  orthogonal: Cut;
+  mirror: boolean;
+  heading: number;
+  seated: boolean;
+  side: boolean;
+}
+export function section(mask: Uint8Array, n: number) {
+  const widths = new Float32Array(n);
+  for (let y = 0; y < n; y++) {
+    let left = n,
+      right = -1;
+    for (let x = 0; x < n; x++)
+      if (mask[y * n + x]) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+    widths[y] = Math.max(0, right - left + 1) / n;
+  }
+  return widths;
+}
+
+// Chamfer distance to the silhouette, with a second projection to constrain girth.
+export function volume(
+  mask: Uint8Array,
+  n: number,
+  widths: Float32Array,
+  center: number,
+  foot: number,
+  height: number,
+) {
+  const d = Float32Array.from(mask, (v) => (v ? n : 0));
+  for (const s of [1, -1]) {
+    for (let k = 0; k < n * n; k++) {
+      const i = s > 0 ? k : n * n - 1 - k,
+        x = i % n;
+      if (!d[i]) continue;
+      if (!x || x === n - 1 || i < n || i >= n * (n - 1)) {
+        d[i] = 1;
+        continue;
+      }
+      d[i] = Math.min(d[i], 1 + d[i - s], 1 + d[i - s * n], 1.414 + d[i - s * n - s], 1.414 + d[i - s * n + s]);
+    }
+  }
+  const side = n + 1,
+    vertices: number[] = [],
+    triangles: number[] = [];
+  const pairs = new Int32Array(side * side).fill(-1);
+  function pair(x: number, y: number) {
+    const key = y * side + x;
+    if (pairs[key] >= 0) return pairs[key];
+    let r = 0,
+      count = 0;
+    for (const b of [y - 1, y])
+      for (const a of [x - 1, x]) {
+        if (a < 0 || a >= n || b < 0 || b >= n) continue;
+        const value = d[b * n + a];
+        if (value) {
+          count++;
+          r += value;
+        }
+      }
+    const u = x / n,
+      v = y / n,
+      py = (foot - v) / height;
+    const radius = Math.min(
+      0.185,
+      Math.max(0.048, (widths[Math.min(n - 1, Math.max(0, Math.floor(n * (1 - py))))] || 0.24) * 0.43),
+    );
+    const t = Math.max(0, (r / Math.max(1, count) - 1.61) / (n * height * radius));
+    const z = 0.0001 + (count === 4 ? radius * Math.tanh(1.29 * t) : 0);
+    const i = vertices.length / 5;
+    for (const depth of [z, -z]) vertices.push((u - center) / height, py, depth, u, v);
+    return (pairs[key] = i);
+  }
+  function stitch(a: number, b: number) {
+    triangles.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = y * n + x;
+      if (!mask[i]) continue;
+      const a = pair(x, y),
+        b = pair(x + 1, y),
+        c = pair(x, y + 1),
+        e = pair(x + 1, y + 1);
+      triangles.push(a, c, b, b, c, e, a + 1, b + 1, c + 1, b + 1, e + 1, c + 1);
+      if (!x || !mask[i - 1]) stitch(c, a);
+      if (x === n - 1 || !mask[i + 1]) stitch(b, e);
+      if (!mask[i - n]) stitch(a, b);
+      if (!mask[i + n]) stitch(e, c);
+    }
+  return { vertices: new Float32Array(vertices), indices: new Uint32Array(triangles) };
+}
+
+function sample(cut: Cut, n: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = cut.w;
+  canvas.height = cut.h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(cut.image, cut.x, cut.y, cut.w, cut.h, 0, 0, cut.w, cut.h);
+  const pixels = ctx.getImageData(0, 0, cut.w, cut.h).data;
+  const mask = new Uint8Array(n * n);
+  for (let y = 0; y < cut.h; y++)
+    for (let x = 0; x < cut.w; x++) {
+      if (pixels[(y * cut.w + x) * 4 + 3] > 3) mask[Math.floor((y * n) / cut.h) * n + Math.floor((x * n) / cut.w)] = 1;
+    }
+  return { canvas, mask };
+}
+export function reconstruct(view: View, n: number) {
+  const { face, orthogonal } = view;
+  const { canvas, mask } = sample(face, n);
+  const widths = section(sample(orthogonal, n).mask, n);
+  const profile = Float32Array.from(widths, (_, i) => {
+    const row = Math.floor(((orthogonal.foot - orthogonal.y - orthogonal.height * (1 - i / n)) * n) / orthogonal.h);
+    let sum = 0,
+      weight = 0;
+    const span = Math.ceil(n * 0.095);
+    for (let j = -span; j <= span; j++)
+      if (widths[row + j]) {
+        const w = span + 1 - Math.abs(j);
+        sum += widths[row + j] * w;
+        weight += w;
+      }
+    return ((sum / Math.max(1, weight)) * orthogonal.w) / orthogonal.height;
+  });
+  const mesh = volume(
+    mask,
+    n,
+    profile,
+    (face.center - face.x) / face.w,
+    (face.foot - face.y) / face.h,
+    face.height / face.h,
+  );
+  for (let i = 0; i < mesh.vertices.length; i += 5) mesh.vertices[i] *= face.w / face.h;
+  return { ...mesh, canvas };
+}

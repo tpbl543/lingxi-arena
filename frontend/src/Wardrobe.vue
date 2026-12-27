@@ -6,6 +6,8 @@ import {skinIndex,skinFor,grades,traitText} from '../../shared/skins';
 import {dailyGold,signMilestones,streakBonus,type CollectionCommand} from '../../shared/collection';
 import {book,selectedPower,revision,equipped,refreshCollection,openDaily,openLook,showDaily,owns,pending,errorNotice,selectFreeTrait} from './loadout';
 import {stories} from './skin-stories';
+import {use3D,enable3D} from './render/actors/stage';
+import {previewHeading} from './render/actors/pose';
 import {previewSkin} from './render/skins';
 import {navigation} from './lobby';
 import './wardrobe.css';
@@ -18,7 +20,7 @@ const hero=computed(()=>players.find(c=>c.p===power.value)!);
 const story=computed(()=>stories[skinIndex(power.value)]);
 const item=computed(()=>skinFor(power.value,skin.value)!);
 const skill=computed(()=>skinFor(power.value,slot.value+1)!.trait);
-const choices=computed(()=>['八向','待机','移动',...POWERS[power.value].skills.map(x=>x[0])]);
+const choices=computed(()=>['旋转','待机','移动',...POWERS[power.value].skills.map(x=>x[0])]);
 const usable=computed(()=>{void revision.value;return owns(power.value,skin.value)});
 const complete=computed(()=>[1,2,3].every(t=>book.value?.owned.some(r=>r.power===power.value&&r.skin===t)));
 const trial=computed(()=>book.value?.trials.find(t=>t.power===power.value&&t.skin===skin.value));
@@ -30,24 +32,37 @@ const rows=computed(()=>{
   if(order.value==='low'||order.value==='high')list.sort((a,b)=>(a.diamonds-b.diamonds)*(order.value==='low'?1:-1));
   return list;
 });
+const preview3D=ref(true),inBattle=ref(use3D()),rendered=ref(false);
+let elevation=0,lastX=0,lastY=0;
 let frame=0,began=0,manual:number|undefined;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function draw(now:number){
   if(!closet.value?.open)return;
   const c=stage.value?.getContext('2d');
-  if(c&&!document.hidden)previewSkin(c,power.value,skin.value,pose.value,reduce.matches?0:(now-began)/1000,manual);
+  if(c&&!document.hidden)rendered.value=previewSkin(c,power.value,skin.value,pose.value,reduce.matches?0:(now-began)/1000,manual,elevation,preview3D.value);
   frame=requestAnimationFrame(draw);
 }
 function turn(e:PointerEvent){
   if(e.type==='pointerdown' && e.button!==0)return;
   const el=stage.value!;
-  if(e.type==='pointerdown')el.setPointerCapture(e.pointerId);
-  if(!el.hasPointerCapture(e.pointerId))return;
+  if(e.type==='pointerdown'){
+    el.setPointerCapture(e.pointerId);
+    const elapsed=reduce.matches?0:(performance.now()-began)/1000;
+    manual??=previewHeading(pose.value,elapsed);
+    lastX=e.clientX;lastY=e.clientY;
+    return;
+  }
+  if(!el.hasPointerCapture(e.pointerId)||manual===undefined)return;
   const rect=el.getBoundingClientRect();
-  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
-  if(Math.hypot(x,y)>5){pose.value=0;manual=Math.atan2(y,x)}
+  manual-=(e.clientX-lastX)*Math.PI*2/rect.width;
+  elevation=Math.max(-.26,Math.min(.36,elevation+(e.clientY-lastY)*2/rect.height));
+  lastX=e.clientX;lastY=e.clientY;
 }
-function reset(){manual=undefined;began=performance.now()}
+function compareSkin(){
+  if(pose.value===0&&manual===undefined)manual=previewHeading(0,reduce.matches?0:(performance.now()-began)/1000);
+  preview3D.value=!preview3D.value;
+}
+function reset(){elevation=0;manual=undefined;began=performance.now()}
 function choose(p:number,t:number){
   power.value=p;skin.value=t;notice.value='';reset();
   slot.value=t>=1&&t<=3?t-1:equipped(p).trait??0;
@@ -127,8 +142,13 @@ const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
   </div>
   <div class="wardBody">
     <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :data-inspect="power" draggable="false" :class="{rare:skin>=3}">
-    <div class="wardModel"><canvas ref="stage" :data-inspect="power" width="560" height="510" aria-label="拖动查看八个朝向" @pointerdown="turn" @pointermove="turn"></canvas>
+    <div class="wardModel"><canvas ref="stage" :data-inspect="power" width="560" height="510" aria-label="左右旋转角色，上下调整视角" title="左右旋转，上下调整视角" @pointerdown="turn" @pointermove="turn"></canvas>
      <div id="poseSelect"><button v-for="(label,i) in choices" :key="i" :aria-pressed="pose===i" @click="pose=i;reset()">{{label}}</button></div>
+     <div class="modelOptions">
+      <button :aria-pressed="preview3D" @click="compareSkin">{{preview3D?'对照原图':'查看 3D'}}</button>
+      <label><input type="checkbox" :checked="inBattle" @change="enable3D(inBattle=!inBattle)"> 对局使用 3D</label>
+     </div>
+     <small>{{preview3D&&rendered?'左右旋转 · 上下调整视角':'原图 · 八向显示'}}</small>
     </div>
     <article><small>{{hero.alias}}　/　{{grades[skin]}} {{complete?'　✦ 签名卡':''}}</small>
      <h2>{{item.name}}</h2><p>{{story[0]}}</p><p>{{pose>=3?story[2][skin]:story[1][skin]}}</p>
