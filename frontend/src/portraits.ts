@@ -291,6 +291,7 @@ function paintPortrait(
 }
 const painted=new WeakMap<HTMLCanvasElement,Portrait>();
 function fillCanvas(canvas: HTMLCanvasElement, card: Portrait, closeUp = false) {
+  canvas.classList.add('portraitArt');
   painted.set(canvas,card);
   const render = () => painted.get(canvas)===card && paintPortrait(canvas.getContext('2d')!, card, 0, 0, canvas.width, canvas.height, closeUp);
   if (card.image.complete) render();

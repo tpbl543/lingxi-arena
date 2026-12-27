@@ -41,9 +41,20 @@
   height: 100%;
   background: transparent;
 }
+html[data-wire] {
+  --wire-filter: grayscale(1);
+  --paper: #161616;
+  --rule: #525252;
+  --base: var(--paper);
+  --ink:#161616;
+}
+html[data-wire-light] {
+  --wire-filter: grayscale(1) invert(1);
+  --base: #e9e9e9;
+}
 html[data-observe] #wireUI {
-  -webkit-backdrop-filter: grayscale(1);
-  backdrop-filter: grayscale(1);
+  -webkit-backdrop-filter: var(--wire-filter);
+  backdrop-filter: var(--wire-filter);
   mask-image: radial-gradient(
     circle var(--lens-size) at var(--lens-x) var(--lens-y),
     transparent 99%,
@@ -52,16 +63,88 @@ html[data-observe] #wireUI {
 }
 /* A browser without top-layer filters still gets readable monochrome menus. */
 html[data-wire] body {
-  background: #000;
+  background: var(--base);
 }
-html[data-wire] dialog::backdrop {
+html[data-wire-light] dialog::backdrop {background: rgb(238 238 238 / 40%);}
+html[data-wire]:not([data-wire-light]) dialog::backdrop {
   background: rgb(5 5 5 / 35%);
 }
 html[data-wire]:not([data-observe]) :is(#lobby, #screenNotice, #bootStatus, dialog, #game),
-html[data-wire]:not(:has(#wireUI))
-  :is(#lobby, #screenNotice, #bootStatus, dialog, #game > :not(#field, #detailField)) {
-  filter: grayscale(1);
+html[data-wire][data-observe]:not(:has(#wireUI))
+  :is(#lobby, #screenNotice, #bootStatus, dialog, #game > :not(#detailField)) {
+  filter: var(--wire-filter);
 }
+/* Keep the battle surface at full contrast. Inversion is applied once at
+   each top layer, or outside the lens when the detail view is active. */
+html[data-wire] body :is(#lobby, #art, #splash, #modal, #closet, #screenNotice, #bootStatus, dialog[open]) {
+  background: var(--paper);
+}
+html[data-wire] body :is(#lobby, #art, #splash, #modal, #closet, dialog[open]) {
+  box-shadow: none;
+}
+html[data-wire] #lobby .horizon,
+html[data-wire] #lobby::before, html[data-wire] #lobby::after,
+html[data-wire] #lobby h1::before, html[data-wire] #lobby h1::after { display:none; }
+html[data-wire] #skinWall::after, html[data-wire] #splash::after {
+  background: linear-gradient(0deg, var(--paper) 0%, transparent 52%, transparent 78%, #161616aa);
+}
+html[data-wire] #lobby h1 { -webkit-text-stroke: 0; }
+html[data-wire] #lobby #formats button:not(:hover,:focus-visible) {
+  background:#1d1d1d;
+  box-shadow:inset 0 0 0 1px var(--rule);
+}
+html[data-wire] #lobby #formats button.seeking { border-left: 4px solid #eee; }
+html[data-wire] :is(#lobby,dialog) :is(.portraitArt,#skinWall > img,.skinChoices img,.wardPrint,.wardModel canvas) {
+  filter:var(--portrait-lens, url(#inkContours)) contrast(var(--portrait-contrast, .83));
+  animation:none;
+  transition: none;
+}
+html[data-wire] :is(.portrait,.skinChoices,.heroGallery,#castPicks) {
+  --portrait-contrast:.72;
+}
+html[data-wire] #lobby .portrait[aria-pressed=true],
+html[data-wire] .picker [data-pick][aria-pressed=true] {
+  --edge:#fff;
+  --accent:#fff;
+}
+html[data-wire] :is(.heroBanner,.heroGallery button,#detail,.wardModel) {
+  background:#202020;
+  box-shadow:none;
+}
+html[data-wire] body #modal:is(.records,:has(#career)) :is(.passArt,.portraitArt,.heroPicker canvas,img,.frameArt,.ringArt) {
+  display:none;
+}
+html[data-wire] #modal #career .heroPass {
+  grid-template-columns:1fr;
+  padding:1.25em 1.5em;
+  background:none;
+  border:1px solid var(--rule);
+  box-shadow:none;
+}
+html[data-wire] #modal #career .heroPass::before {content:none}
+html[data-wire] #modal #career .heroPass .featMark {display:none}
+html[data-wire] #modal #career .heroPicker button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  background:none; color:white; border:1px solid var(--rule); aspect-ratio:auto; min-height:60px; clip-path:none;
+}
+html[data-wire] #modal #career .heroPicker button:hover,
+html[data-wire] #modal #career .heroPicker button[aria-pressed=true] { border-color:white; background:#333; }
+html[data-wire] #modal #career .heroPicker :is(span,i) {
+  position:static; background:none; text-shadow:none; color:inherit; padding:0; width:auto; white-space:normal;
+}
+html[data-wire] #modal.records #medal section {background:none; padding-left:1em; border:1px solid var(--rule)}
+html[data-wire] #modal:is(.records,:has(#career)) :is(#cloudStats,.localStats,.recordNav,#performanceCharts section,.resultActions, .victoryRate,.mvpBadge,.winCount,.pickRing b) {
+  background:var(--paper);
+  box-shadow:none;
+}
+html[data-wire] #modal :is(.recordRow,.pickRow,.giftRecap) {
+  border:1px solid var(--rule);
+  border-left-width:3px;
+  background:transparent;
+}
+html[data-wire] #modal .records .mvpBadge svg { display:none; }
+html[data-wire] #modal #cloudStats .mvpBadge {grid-template-columns:1fr; text-align:center;}
+html[data-wire] #modal #career :is(.standing,.rival) {background:none; border-bottom:1px solid var(--rule);}
 html[data-wire][data-observe] #detailField {
   display: block;
   position: absolute;

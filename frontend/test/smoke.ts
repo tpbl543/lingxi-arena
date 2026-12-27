@@ -508,6 +508,9 @@ async function checkAccount() {
   assert.equal(await profile.locator('#modal [data-action=signIn]').count(), 0);
   await closeBulletin(profile);
   assert.equal(await profile.locator('[data-action=edit]').count(), 0);
+  await click(profile, 'settings');
+  await profile.click('#themeToggle');
+  await profile.keyboard.press('Escape');
   await profile.route('**/profile', async route=>{
     const response=await route.fetch();
     const json=await response.json();
@@ -525,8 +528,15 @@ async function checkAccount() {
   assert.equal(await profile.innerText('#cloudStats .winRing .winCount'),'2 / 4');
   assert.equal(await profile.locator('#cloudStats .mvpBadge').count(),2);
   assert.equal(await profile.locator('#modal #changePass,#modal #newCode').count(),0);
+  assert.equal(await profile.locator('#career canvas:visible,#career img:visible').count(),0);
+  assert.ok(await profile.locator('#career .pickRow').first().innerText());
+  if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-records.png'});
   await profile.click('#career [data-tab="0"]');
   await profile.locator('.heroPass').waitFor();
+  assert.equal(await profile.locator('#career canvas:visible,#career img:visible').count(),0);
+  assert.ok(await profile.innerText('.heroPass h3'));
+  assert.equal(await profile.locator('#career .heroPicker button span:visible').count(),25);
+  if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-mastery.png'});
   await profile.click('#career [data-tab="5"]');
   assert.equal(await profile.locator('.pickRow b').first().textContent(),'75%');
   await profile.locator('#performanceCharts button').nth(2).click();
@@ -539,6 +549,9 @@ async function checkAccount() {
   assert.match(ledger,/送回 0 枚.*未记录拾取数/);
   assert.doesNotMatch(ledger,/击败|阵亡|伤害/);
   await profile.click('#modal .close');
+  await click(profile, 'settings');
+  await profile.click('#themeToggle');
+  await profile.keyboard.press('Escape');
   await submitSuggestion(profile);
   await click(profile, 'competitive');
   await profile.click('[data-format=solo]');

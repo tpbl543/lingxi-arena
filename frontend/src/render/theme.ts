@@ -1,11 +1,14 @@
 import { keyboard as keyProfile } from '../control-profile';
 import { pref, save } from '../preferences';
+import { portraitLens } from './portrait-lens';
 import { display } from './display';
 import './theme.css';
 
 const root = document.documentElement;
+const portraits = portraitLens();
 const desktop = !matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints === 0;
 let radius = desktop ? Math.min(200, Math.max(60, Number(pref('lensSize', 110)) || 110)) : 110;
+let light = desktop && pref('wireLight', '0') === '1';
 let toggleLens = desktop && pref('lensToggle', '0') === '1';
 let x = innerWidth / 2,
   y = innerHeight / 2;
@@ -25,6 +28,7 @@ const dialogs = new MutationObserver(raiseFilter);
 
 function positionLens() {
   if (!display.observing) return;
+  portraits.position(x, y, radius);
   root.style.setProperty('--lens-x', x + 'px');
   root.style.setProperty('--lens-y', y + 'px');
   root.style.setProperty('--lens-size', radius + 'px');
@@ -37,9 +41,13 @@ function observe(on: boolean) {
   display.observing = on;
   if (on) {
     repaintField();
+    portraits.start();
     positionLens();
     raiseFilter();
-  } else if (overlay?.matches(':popover-open')) overlay.hidePopover();
+  } else {
+    portraits.stop();
+    if (overlay?.matches(':popover-open')) overlay.hidePopover();
+  }
   root.toggleAttribute('data-observe', on);
 }
 
@@ -80,6 +88,7 @@ function enable(on: boolean) {
   if (!desktop || display.wire === on) return;
   display.wire = on;
   root.toggleAttribute('data-wire', on);
+  root.toggleAttribute('data-wire-light', on && light);
   if (!on) {
     observe(false);
     dialogs.disconnect();
@@ -162,6 +171,7 @@ export function themeSettings() {
   if (!desktop) return '';
   return `<div id="themeControls">
     <div class="settingRow">画面主题<button type="button" id="themeToggle"></button></div>
+    <div class="settingRow" id="wireToneRow">线稿配色<button type="button" id="wireTone" aria-label="浅色线稿"></button></div>
     <div class="settingRow">观察方式<button type="button" id="themeMode"></button></div>
     <label class="settingRow" for="themeRadius"><span>观察半径 <output>${radius}</output> px</span>
     <input type="range" min="60" max="200" step="5" value="${radius}" id="themeRadius"></label>
@@ -171,13 +181,23 @@ export function bindTheme() {
   const controls = document.getElementById('themeControls');
   if (!controls) return;
   const toggle = controls.querySelector<HTMLButtonElement>('#themeToggle')!;
+  const tone = controls.querySelector<HTMLButtonElement>('#wireTone')!;
   const mode = controls.querySelector<HTMLButtonElement>('#themeMode')!;
   const slider = controls.querySelector<HTMLInputElement>('#themeRadius')!;
   const update = () => {
     toggle.textContent = display.wire ? '黑白线稿' : '普通';
     toggle.setAttribute('aria-pressed', String(display.wire));
+    controls.querySelector<HTMLElement>('#wireToneRow')!.hidden = !display.wire;
+    tone.textContent = light ? '浅色 · 反色' : '深色';
+    tone.setAttribute('aria-pressed', String(light));
     mode.textContent = toggleLens ? '持续观察' : '按住观察';
     mode.setAttribute('aria-pressed', String(toggleLens));
+  };
+  tone.onclick = () => {
+    light = !light;
+    save('wireLight', light ? '1' : '0');
+    root.toggleAttribute('data-wire-light', display.wire && light);
+    update();
   };
   mode.onclick = () => {
     observe(false);

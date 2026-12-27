@@ -3,10 +3,10 @@ import type { Browser, Page } from 'playwright-core';
 import { closeBulletin } from './bulletin.ts';
 
 // Sample the composited page (including the native dialog), never just the field canvas.
-async function pixels(page: Page, radius = 0) {
+async function pixels(page: Page, radius = 0, cx?: number, cy?: number) {
   const png = await page.screenshot();
   return page.evaluate(
-    async ({ src, radius }) => {
+    async ({ src, radius, cx, cy }) => {
       const image = new Image();
       image.src = src;
       await image.decode();
@@ -16,6 +16,7 @@ async function pixels(page: Page, radius = 0) {
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(image, 0, 0);
       const data = ctx.getImageData(0, 0, image.width, image.height).data;
+      let total = 0;
       let lit = 0,
         inside = 0,
         outside = 0;
@@ -23,20 +24,21 @@ async function pixels(page: Page, radius = 0) {
         const r = data[i],
           g = data[i + 1],
           b = data[i + 2];
+        total += r;
         if (r || g || b) lit++;
         if (r === g && g === b) continue;
         const px = i / 4;
         if (
           radius &&
-          Math.hypot((px % image.width) - image.width / 2, Math.floor(px / image.width) - image.height / 2) <=
+          Math.hypot((px % image.width) - (cx ?? image.width / 2), Math.floor(px / image.width) - (cy ?? image.height / 2)) <=
             radius + 2
         )
           inside++;
         else outside++;
       }
-      return { lit, inside, outside };
+      return { lit, inside, outside, brightness: total * 4 / data.length };
     },
-    { src: 'data:image/png;base64,' + png.toString('base64'), radius },
+    { src: 'data:image/png;base64,' + png.toString('base64'), radius, cx, cy },
   );
 }
 
@@ -72,14 +74,37 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.goto(url);
   await closeBulletin(page);
   await click('settings');
+  assert.ok(await page.isHidden('#wireTone'));
   await page.click('#themeToggle');
   await mono();
+  const dark = await pixels(page);
+  assert.ok(dark.brightness > 15 && dark.brightness < 110);
+  await page.click('#wireTone');
+  assert.ok(await flag('wire-light'));
+  const light = await pixels(page);
+  assert.equal(light.outside, 0);
+  assert.ok(light.brightness > 145);
   assert.equal(await page.locator('#themeToggle').innerText(), '黑白线稿');
   assert.equal(await page.locator('#modal').evaluate((el) => getComputedStyle(el).opacity), '1');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#lobby').evaluate((el) => getComputedStyle(el).opacity), '1');
   assert.equal(await page.locator('#accountBtn').innerText(), '注册 / 登录');
   await lens('Backquote', 110);
+  const art = page.locator('#skinWall > img');
+  assert.match(await art.evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  await page.mouse.move(827, 280);
+  await page.keyboard.down('Backquote');
+  await page.waitForFunction(() => !!document.querySelector('#skinWall img')?.getAttribute('style')?.includes('portraitLens'));
+  const underLens = await pixels(page, 110, 827, 280);
+  assert.ok(underLens.inside > 2000);
+  assert.equal(underLens.outside, 0);
+  await page.keyboard.up('Backquote');
+  assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
+  await page.click('#openLooks');
+  await page.locator('#closet[open] .wardModel canvas').waitFor();
+  await mono();
+  assert.match(await page.locator('.wardModel canvas').evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  await page.keyboard.press('Escape');
   await click('settings');
   await page.keyboard.down('Backquote');
   // Moving between controls and replacing the modal both fire descendant blur/leave.
@@ -108,6 +133,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.press('#themeRadius', 'End');
   await page.reload();
   await page.waitForSelector('#wireUI', { state: 'attached' });
+  assert.ok(await flag('wire-light'));
   await page.waitForSelector('#lobby[aria-busy=false]');
   assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
   await click('notice');
@@ -133,6 +159,8 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.click('[data-map="1"]');
   await page.locator('[data-power="24"]').click({ button: 'right' });
   await page.locator('#heroInspect[open] .heroName').waitFor();
+  for (const selector of ['#splash canvas', '#heroInspect canvas', '.portrait canvas'])
+    assert.match(await page.locator(selector).first().evaluate(el => getComputedStyle(el).filter), /inkContours/);
   await mono();
   await lens('Backslash', 200);
   await page.keyboard.press('Escape');
@@ -189,6 +217,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('settings');
   await page.click('#themeToggle');
   assert.ok(!(await flag('wire')));
+  assert.ok(!(await flag('wire-light')));
   assert.equal(await page.locator('#wireUI').count(), 0);
   assert.ok((await pixels(page)).outside > 1000);
   if (loginUrl) {
