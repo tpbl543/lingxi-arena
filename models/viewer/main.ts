@@ -9,17 +9,34 @@ const hero = byId<HTMLSelectElement>('hero'), skin = byId<HTMLSelectElement>('sk
 const progress = byId<HTMLInputElement>('progress'), speed = byId<HTMLSelectElement>('speed');
 const play = byId('play'), clock = byId<HTMLOutputElement>('clock');
 const notice = byId<HTMLDivElement>('notice');
-const original = byId<HTMLImageElement>('reference'), compare = byId('compare');
+const compare = byId('compare');
+let original = byId<HTMLImageElement>('reference');
 let comparing = false;
 function showComparison() {
   original.hidden = !comparing || compare.hidden;
   compare.setAttribute('aria-pressed', String(!original.hidden));
 }
 compare.onclick = () => { comparing = !comparing; showComparison(); };
-original.onerror = () => {
-  compare.hidden = true;
+function showReference(item: Skin) {
+  // A reused image can keep the previous portrait until the new one decodes.
+  // Its URL must also remain valid when the thumbnail list changes.
+  const next = new Image();
+  next.id = original.id;
+  next.alt = original.alt;
+  next.onerror = () => {
+    if (original !== next) return;
+    compare.hidden = true;
+    showComparison();
+  };
+  const photo = files.get(item.key + '.jpg');
+  if (photo) next.src = URL.createObjectURL(photo);
+  else if (!offline && item.id >= 0) next.src = '/looks/' + item.key + '.jpg';
+  if (original.src.startsWith('blob:')) URL.revokeObjectURL(original.src);
+  original.replaceWith(next);
+  original = next;
+  compare.hidden = !original.src;
   showComparison();
-};
+}
 function message(value: string) {
   notice.textContent = value;
   notice.hidden = !value;
@@ -111,25 +128,37 @@ const catalogue: Skin[] = import.meta.env.ARENA_CATALOG;
 const offline = location.protocol === 'file:';
 const files = new Map<string, File>();
 const previews: string[] = [];
-let request: AbortController | undefined;
+type Selection = { item: Skin; file?: File };
+let current: Selection | undefined;
+let pending: (Selection & { controller: AbortController }) | undefined;
 let list = offline ? [] : catalogue;
 let group: Skin[] = [];
-async function show(item: Skin) {
-  request?.abort();
-  request = new AbortController();
-  const { signal } = request;
-  stage.clear();
-  bindClips([]);
+
+function displaySkin(item: Skin, clips: AnimationClip[]) {
   byId('title').textContent = item.alias + ' · ' + item.skin;
-  status.value = item.grade;
-  const portrait = byId('skins').querySelector<HTMLImageElement>('button[aria-pressed=true] img');
-  compare.hidden = !portrait;
-  if (portrait) original.src = portrait.src;
-  else original.removeAttribute('src');
-  showComparison();
-  message('正在载入模型…');
+  status.value = item.grade + '　·　' + (clips.length ? clips.length + ' 段动作' : '静态模型');
+  showReference(item);
+  bindClips(clips);
+  stage.render(0, time);
+}
+
+async function show(item: Skin) {
+  const file = files.get(item.key + '.glb');
+  // A newly imported file may replace a skin under the same catalogue key.
+  const same = (entry: Selection) => entry.item.key === item.key && entry.file === file;
+  if (pending && same(pending)) return;
+  pending?.controller.abort();
+  if (current && same(current)) {
+    pending = undefined;
+    message('');
+    return;
+  }
+  const controller = new AbortController();
+  pending = { item, file, controller };
+  const { signal } = controller;
+  if (!current) bindClips([]);
+  message('正在载入「' + item.alias + ' · ' + item.skin + '」…');
   try {
-    const file = files.get(item.key + '.glb');
     let data: ArrayBuffer;
     if (file) data = await file.arrayBuffer();
     else {
@@ -141,24 +170,34 @@ async function show(item: Skin) {
     if (signal.aborted) return;
     const clips = await stage.load(data, signal);
     if (!clips || signal.aborted) return;
-    bindClips(clips);
-    status.value = item.grade + '　·　' + (clips.length ? clips.length + ' 段动作' : '静态模型');
+    current = { item, file };
+    displaySkin(item, clips);
     message('');
   } catch (error) {
     if (signal.aborted) return;
-    stage.clear();
+    if (current) {
+      const active = current.item;
+      hero.value = String(active.id);
+      rebuildSkins();
+      markSkin(group.findIndex(row => row.key === active.key));
+    }
     message('未能载入该模型。请检查文件，或重新导入含贴图的 GLB。');
     console.error(error);
+  } finally {
+    if (!signal.aborted) pending = undefined;
   }
 }
 
-function changeSkin(index: number) {
+function markSkin(index: number) {
   skin.selectedIndex = index;
   const buttons = byId('skins').children;
   for (const [i, btn] of Array.from(buttons).entries()) btn.setAttribute('aria-pressed', String(index === i));
+}
+function changeSkin(index: number) {
+  markSkin(index);
   void show(group[index]);
 }
-function changeHero(tier = group[skin.selectedIndex]?.tier ?? 4) {
+function rebuildSkins() {
   group = list.filter(x => x.id === Number(hero.value));
   for (const url of previews.splice(0)) URL.revokeObjectURL(url);
   const box = byId<HTMLDivElement>('skins');
@@ -186,6 +225,9 @@ function changeHero(tier = group[skin.selectedIndex]?.tier ?? 4) {
     box.append(button);
     skin.add(new Option(row.grade === row.skin ? row.skin : row.grade + ' · ' + row.skin, row.key));
   });
+}
+function changeHero(tier = group[skin.selectedIndex]?.tier ?? 4) {
+  rebuildSkins();
   changeSkin(Math.max(0, group.findIndex(row => row.tier === tier)));
 }
 function populate(start?: Skin) {

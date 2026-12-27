@@ -18,26 +18,31 @@ export function createStage(canvas: HTMLCanvasElement, onZoom: (value: number) =
   const center = new T.Vector3();
   const size = new T.Vector3(1, 2, 1);
   let model: GLTF | undefined, mixer: T.AnimationMixer | undefined, action: T.AnimationAction | undefined;
-  let dirty = true;
+  let dirty = true, layout = true;
   controls.addEventListener('change', () => {
     dirty = true;
     onZoom(camera.zoom);
   });
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
-    if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(w, h, false);
+    if (!w || !h) return false;
+    const ratio = Math.min(devicePixelRatio, 2);
+    if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
+      renderer.setDrawingBufferSize(w, h, ratio);
     const half = Math.max(size.y, Math.hypot(size.x, size.z) * h / w) * .61;
     camera.top = half;
     camera.bottom = -half;
     camera.right = half * w / h;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
-    dirty = true;
+    layout = false;
+    return true;
   }
-  new ResizeObserver(resize).observe(canvas);
-  canvas.addEventListener('webglcontextrestored', () => { dirty = true; });
+  // Changing either backing dimension clears WebGL. Resize only inside the
+  // frame that will immediately repaint it, including while playback is paused.
+  function invalidateLayout() { layout = dirty = true; }
+  new ResizeObserver(invalidateLayout).observe(canvas);
+  canvas.addEventListener('webglcontextrestored', invalidateLayout);
 
   function zoom(factor: number) {
     camera.zoom = T.MathUtils.clamp(factor, controls.minZoom, controls.maxZoom);
@@ -75,10 +80,14 @@ export function createStage(canvas: HTMLCanvasElement, onZoom: (value: number) =
     const gltf = await new GLTFLoader(manager).parseAsync(data, '');
     if (signal.aborted) { dispose(gltf); return; }
     const box = new T.Box3().setFromObject(gltf.scene, true);
-    if (box.isEmpty() || !Number.isFinite(box.getSize(size).length()) || size.y <= 0) {
+    const nextSize = box.getSize(new T.Vector3());
+    if (box.isEmpty() || !Number.isFinite(nextSize.length()) || nextSize.y <= 0) {
       dispose(gltf);
       throw Error('无有效模型');
     }
+    // The displayed scene and camera stay valid while another GLB is loading.
+    clear();
+    size.copy(nextSize);
     box.getCenter(center);
     model = gltf;
     mixer = new T.AnimationMixer(gltf.scene);
@@ -92,7 +101,7 @@ export function createStage(canvas: HTMLCanvasElement, onZoom: (value: number) =
       rim.position.set(4, 3, -5);
       world.add(key, rim);
     }
-    resize();
+    invalidateLayout();
     frame(0);
     return gltf.animations.filter(clip => clip.duration > 0);
   }
@@ -107,10 +116,10 @@ export function createStage(canvas: HTMLCanvasElement, onZoom: (value: number) =
       dirty = true;
     }
     if (controls.autoRotate) controls.update(dt);
-    if (!dirty) return;
+    if (!dirty || !model || (layout && !resize())) return;
     mixer?.update(0);
     renderer.render(world, camera);
     dirty = false;
   }
-  return { clear, load, select, render, frame, controls, magnify: (amount: number) => zoom(camera.zoom * amount) };
+  return { load, select, render, frame, controls, magnify: (amount: number) => zoom(camera.zoom * amount) };
 }
