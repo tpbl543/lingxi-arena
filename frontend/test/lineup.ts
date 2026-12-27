@@ -16,7 +16,7 @@ const bundle = await build({
   globalName: 'lineup',
   outdir: 'dist',
   loader: { '.ttf': 'dataurl' },
-  define: { 'import.meta.env.DEV': 'false' },
+  define: { 'import.meta.env': JSON.stringify({ DEV: false, ARENA_BACKEND: '', ARENA_WORKER_ORIGIN: '', ARENA_CREDENTIAL_ORIGIN: '' }) },
 });
 const browser = await chromium.launch(
   process.env.CHROME_PATH
@@ -72,6 +72,8 @@ try {
   await page.evaluate(() => window.lineup.victory());
   assert.equal(await page.locator('.victorySeal').count(), 0);
   assert.ok(await page.locator('.resultActions').isVisible());
+  assert.equal(await page.locator('.mvpBadge, .rankDelta, .standingsEntry').evaluateAll(elements =>
+    elements.every(el => getComputedStyle(el).animationName === 'none')), true);
   await page.evaluate(() => document.querySelector('dialog')!.remove());
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => window.lineup.animatedIntro(.1));
@@ -84,10 +86,10 @@ try {
   assert.equal(await debut.locator('canvas').evaluate((e) => getComputedStyle(e).animationName), 'starEntry');
   await page.locator('#matchIntro').waitFor({ state:'hidden', timeout:4000 });
 
-  for (const [width, height] of [[1440, 900], [844, 390], [320, 568]]) {
+  for (const [width, height] of [[1440, 900], [844, 390], [390, 844], [320, 568]]) {
     await page.setViewportSize({width, height});
     await page.evaluate(() => {
-      document.documentElement.toggleAttribute('data-wire', innerWidth < 1000);
+      document.documentElement.toggleAttribute('data-wire', innerWidth === 844 || innerWidth === 320);
       window.lineup.victory();
     });
     const word = page.locator('.victoryWord');
@@ -112,6 +114,31 @@ try {
     await page.locator('.resultActions').waitFor();
     assert.equal(await page.locator('.victorySeal').count(), 0);
     assert.ok((await word.boundingBox())!.y < height * .1);
+    const medals = page.locator('#medal .mvpBadge');
+    assert.deepEqual(await medals.evaluateAll(nodes => nodes.map(el =>
+      [el.getAttribute('data-medal'), getComputedStyle(el).animationName])),
+    [['gold','mvpMedalEnter'], ['silver','mvpMedalEnter']]);
+    assert.equal(await page.locator('#medal .mvpSelf').count(), 1);
+    const rows = page.locator('.matchStandings .standingsEntry');
+    const delays = await rows.evaluateAll(nodes => nodes.map(el => {
+      const style = getComputedStyle(el);
+      return style.animationName === 'standingsArrival' ? parseFloat(style.animationDelay) : 0;
+    }));
+    assert.equal(delays.length, 8);
+    assert.ok(delays.every((t, i) => t > (i ? delays[i - 1] : .36)));
+    assert.match(await rows.first().textContent() ?? '', /^#1/);
+    assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), '结算页超宽 ' + width);
+    if (process.env.RESULT_PREVIEW) {
+      for (const ms of [610, 1650]) {
+        await page.evaluate(time => {
+          for (const animation of document.querySelector('dialog')!.getAnimations({ subtree: true })) {
+            animation.pause();
+            animation.currentTime = time;
+          }
+        }, ms);
+        await page.screenshot({path: process.env.RESULT_PREVIEW + '-' + width + '-' + ms + '.png'});
+      }
+    }
     await page.evaluate(() => document.querySelector('dialog')!.remove());
   }
   console.log('Lineup across seven modes, second duel seat, phone and desktop layouts OK');

@@ -44,7 +44,7 @@ import { paintFreight, freightHud } from './freight-ui.ts';
 import { route, marketAt, garageAt } from '../../shared/freight.ts';
 import { paintCase, caseHud } from './case-ui.ts';
 // 预渲染静态街道。掩体、角色、技能与 HUD 每帧单独绘制。
-import { rect, path, circle, label, panel, glow, LIME, INK, WHITE } from './render/brush';
+import { rect, path, circle, label, panel, glow, LIME, INK, WHITE, TEAM_COLORS } from './render/brush';
 import type { Battle, Point, Entity, Fighter } from '../../shared/battle.ts';
 import type { Mode } from '../../shared/protocol.ts';
 const TAU = Math.PI * 2;
@@ -852,7 +852,6 @@ function effect(c: CanvasRenderingContext2D, e: Entity, now: number, look?: Retu
 function timeText(n: number) {
   return [Math.floor(n / 60), Math.floor(n % 60)].map((k) => String(k).padStart(2, '0')).join(':');
 }
-const TEAM_COLORS = ['#57d8ff', '#ff7489', '#cf9bff'];
 const campColor = (u: Entity) => (u.buff === 'blue' ? '#5edcfe' : u.buff === 'red' ? '#ff795a' : '#ffd66c');
 function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number) {
   for (const g of b.brush) {

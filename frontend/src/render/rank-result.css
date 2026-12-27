@@ -1,0 +1,46 @@
+#earned > div { min-width:0; overflow-wrap:anywhere; }
+#earned .rankChange { display:inline-block; white-space:nowrap; }
+#earned .rankDelta {
+  display:inline-block;
+  color:#edf2ff;
+  font:900 1.12em/1.2 var(--headline);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+#earned .rankDelta[data-change="loss"] { color:#ffb9b0; }
+#earned .rankDelta[data-change="gain"] {
+  position:relative;
+  overflow:hidden;
+  padding:.04em .32em;
+  border:1px solid #ffdc8a80;
+  border-radius:.26em;
+  background:linear-gradient(110deg,#654425,#492d22);
+  color:#ffe598;
+  font-size:clamp(18px,2.5vw,24px);
+  text-shadow:0 1px 2px #371d0c;
+}
+/* A hidden scoreboard starts these effects on reveal. Late rewards start
+   on insertion and never replay the animation of the entire panel. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wire]) #earned .rankDelta[data-change="gain"] {
+    animation:rankGainArrival .53s .36s cubic-bezier(.18,.85,.26,1) both;
+  }
+  html:not([data-wire]) #earned .rankDelta[data-change="gain"]::after {
+    content:"";
+    pointer-events:none;
+    position:absolute;
+    inset:0;
+    background:linear-gradient(110deg,transparent 25%,#fff8cf80 49%,transparent 72%);
+    animation:rankGainShine .44s .69s ease-out both;
+  }
+}
+@keyframes rankGainArrival {
+  from { opacity:0; transform:translateY(.55em) scale(.76); }
+  65% { opacity:1; transform:translateY(-.08em) scale(1.12); box-shadow:0 0 .65em #ffcf6188; }
+  to { opacity:1; transform:none; box-shadow:none; }
+}
+@keyframes rankGainShine {
+  from { transform:translateX(-100%); }
+  to { transform:translateX(100%); }
+}

@@ -1,0 +1,78 @@
+#medal section > b.mvpBadge {
+  --arrival: .15s;
+  --badge-size: clamp(44px, 4.6vw, 58px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-self: start;
+  grid-template-columns: auto auto;
+  justify-items: center;
+  align-items: baseline;
+  gap: 2px 4px;
+  color: var(--tone);
+  line-height: 1;
+  font-size: clamp(21px, 2vw, 27px);
+  text-shadow: 0 2px 0 var(--shade);
+}
+#medal section > b.mvpBadge[data-medal=silver] { --arrival: .27s; }
+#medal section > b.mvpBadge em {
+  color: var(--glint);
+  font: 800 12px/1.2 system-ui, sans-serif;
+}
+#medal section > b.mvpBadge svg {
+  grid-column: 1 / -1;
+  width: var(--badge-size);
+  height: auto;
+  filter: drop-shadow(0 3px 0 #080c1b88) drop-shadow(0 0 9px var(--shade));
+}
+#medal section.mvpSelf {
+  outline: 2px solid #ffe490;
+  outline-offset: -2px;
+}
+#medal section.mvpSelf.silver { outline-color: #d3eeff; }
+#medal section > :is(span, small) { overflow-wrap: anywhere; }
+@media (max-width: 560px), (max-height: 540px) {
+  #medal section > b.mvpBadge {
+    --badge-size: 34px;
+    --badge-center: 17px;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    font-size: 21px;
+  }
+  #medal section > b.mvpBadge svg { grid-column: auto; }
+}
+html[data-wire] #medal section > b.mvpBadge { text-shadow: none; }
+html[data-wire] #medal section > b.mvpBadge svg { filter: none; }
+
+/* The parent is display:none until the Victory heading reaches its final
+   position. CSS delays therefore start at the actual reveal, even on resize. */
+@media (prefers-reduced-motion: no-preference) {
+  #medal section > b.mvpBadge {
+    animation: mvpMedalEnter .56s var(--arrival) cubic-bezier(.2,.75,.25,1) both;
+  }
+  html:not([data-wire]) #medal section.mvpSelf > b.mvpBadge::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    left: var(--badge-center, 50%);
+    top: calc(var(--badge-size) / 2);
+    translate: -50% -50%;
+    width: calc(var(--badge-size) * 2.1);
+    aspect-ratio: 1;
+    background: repeating-conic-gradient(var(--glint) 0 3deg, transparent 3deg 24deg);
+    mask-image: radial-gradient(transparent 35%, #000 47%, transparent 68%);
+    animation: mvpMedalRays .52s calc(var(--arrival) + .2s) ease-out both;
+  }
+}
+@keyframes mvpMedalEnter {
+  from { opacity: 0; transform: translateY(-14px) scale(1.6) rotate(-8deg); }
+  42% { opacity: 1; transform: translateY(2px) scale(.91) rotate(2deg); }
+  67% { transform: translateY(-1px) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mvpMedalRays {
+  from { opacity: 0; transform: scale(.6); }
+  22% { opacity: .95; }
+  to { opacity: 0; transform: scale(1.4) rotate(15deg); }
+}

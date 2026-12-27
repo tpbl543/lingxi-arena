@@ -1,7 +1,7 @@
 import { giftScore } from '../../shared/gift-score';
 import {installRewards} from './rewards';
 import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
-import { giftSummary, giftCounts, giftRecap, giftRow } from './gift-score';
+import { giftCounts, giftRecap } from './gift-score';
 import { spectatorFocus } from './render/spectate';
 import { eligiblePlayers } from '../../shared/simulation/pace';
 import { updateSpectator } from './render/spectator-hud';
@@ -14,7 +14,9 @@ import {touchSettings,bindPads} from './touch-settings';
 import {basics,modeGuide,faq} from './help';
 import { strikeVector, stop } from '../../shared/input';
 import './records.css';
-import { celebrate } from './render/victory';
+import { celebrate, revealRows } from './render/victory';
+import { medalCard } from './render/mvp';
+import { showStandings } from './render/standings';
 import { AttackSight, resolveAttack } from './attack';
 import { dress } from './render/mastery';
 import { series } from './render/honors';
@@ -49,7 +51,7 @@ import { Battle, type Fighter, shoppingSeconds, offset } from '../../shared/batt
 import { editor } from './card-editor.ts';
 import { players, fillCanvas, syncCards, skinCard } from './portraits.ts';
 import { headline } from './render/feedback';
-import { mapPreview, View, timeText, LIME, TEAM_COLORS, WHITE } from './draw.ts';
+import { mapPreview, View, timeText } from './draw.ts';
 import {
   toggleChat,directMenu,inviteFriend,
   room,
@@ -80,7 +82,6 @@ import { setupFreight, refreshFreight, freightSummary, freightStats } from './fr
 import { factions } from '../../shared/freight.ts';
 import { setupCase, finishCase, refreshCase } from './case-ui.ts';
 import {outfit} from './render/mastery';
-import {tint as applyInk} from './render/regalia';
 import { remaining } from './festival';
 import { midnight, closing } from '../../shared/festival';
 import { gameProfiles } from './accounts.ts';
@@ -869,6 +870,7 @@ function finish() {
   }
   if (match.caseFile) {
     finishCase(won, resultActions());
+    revealRows(modal.querySelectorAll<HTMLElement>('#caseRoster > div'));
     if (won) celebrate(modal);
     return;
   }
@@ -893,40 +895,7 @@ function finish() {
     }
     for (const star of [gold, silver]) {
       if (!star) continue;
-      const first = star === gold;
-      const card = document.createElement('section');
-      card.className = first ? 'gold' : 'silver';
-      card.innerHTML = '<b>MVP</b><span></span><small></small>';
-      const portrait = players.find(p => p.p === star.p);
-      if (portrait) {
-        const art = document.createElement('canvas');
-        art.width = 330;
-        art.height = 300;
-        art.setAttribute('aria-hidden', 'true');
-        fillCanvas(art, skinCard(portrait,star.skin), true);
-        card.prepend(art);
-        card.style.setProperty('--hero', portrait.color);
-      }
-      const costume=outfit(finished,star.id);
-      applyInk(card.querySelector('span')!,costume?.look);
-      if(first&&costume?.look?.frame===6)card.classList.add('mythMvp');
-      card.querySelector('span')!.textContent =
-        (finished.teamGame ? (first ? '胜方' : '败方') : first ? '冠军' : '银牌') +
-        ' · ' +
-        resultName(star) +
-        (star === f ? ' · 你' : '');
-      card.querySelector('small')!.textContent = finished.gifts ? giftSummary(finished, star) :
-        star.kills +
-        ' 击败 · ' +
-        star.assists +
-        ' 助攻 · ' +
-        Math.round(star.total) +
-        ' 伤害' +
-        (finished.mode === 'tower'
-          ? ' · 攻城 ' + Math.round(star.siegeDamage) + ' · 参与拆塔 ' + star.towerTakes
-          : '') +
-        (star.objectives ? ' · 目标分 ' + star.objectives : '');
-      $('#medal').append(card);
+      $('#medal').append(medalCard(finished, star, star === gold, resultName(star)));
     }
   }
   if (!draw) beep(won ? 'win' : 'lose');
@@ -939,20 +908,6 @@ function finish() {
         : m.mode === 'tower'
           ? '敌我核心攻防 · ' + m.reason
           : '个人乱斗';
-    const order = m.fighters
-      .slice()
-      .sort((a, b) => (m.teamGame ? a.team - b.team || m.performance(b) - m.performance(a) || (m.gifts ? (b.delivered ?? 0) - (a.delivered ?? 0) : 0) : a.rank - b.rank));
-    const rows = order
-      .map(
-        (v) => m.gifts ? giftRow(m, v) :
-          '<div class="scoreRow"><b></b><span>' +
-          [v.kills, v.deaths, v.assists].join(' / ') +
-          '</span><span>' +
-          Math.round(v.total) +
-          (m.mode === 'tower' ? ' / ' + Math.round(v.siegeDamage) : '') +
-          '</span></div>',
-      )
-      .join('');
     const online = m.online;
     show(
       result,
@@ -960,13 +915,10 @@ function finish() {
         '<p><strong id="summary"></strong>　' +
         timeText(m.time) +
         '</p>' +
-        (m.gifts ? giftRow(m) :
-          '<div class="scoreRow"><span>选手</span><span>击败 / 阵亡 / 助攻</span><span>' +
-          (m.mode === 'tower' ? '英雄 / 攻城' : '伤害') + '</span></div>') +
-        rows +
         resultActions(),
     );
     showMedal();
+    const order = showStandings(modal, m, resultName);
     if(m.gifts) {
       const train=document.createElement('div');train.className='victoryExpress';
       for(const winner of order.filter(v=>v.team===m.winner)) {
@@ -992,13 +944,6 @@ function finish() {
           m.fighters[m.roundMvp ?? -1].name +
           (m.fighters[m.roundSilver ?? -1] ? ' · 银牌 ' + m.fighters[m.roundSilver ?? -1].name : '')
         : '');
-    modal.querySelectorAll<HTMLElement>('.scoreRow b').forEach((el, i) => {
-      const v = order[i];
-      el.style.color = v === f ? LIME : m.teamGame ? TEAM_COLORS[v.team] : WHITE;
-      applyInk(el, outfit(m, v.id)?.look);
-      const team = m.freight ? factions[v.team] : m.gifts ? ['蓝', '红'][v.team] : '';
-      el.textContent = (v === f ? '你 · ' : '') + (team ? team + ' · ' : '') + resultName(v);
-    });
     return;
   }
   const k = 'bestCast' + difficulty,
@@ -1024,6 +969,7 @@ function finish() {
       resultActions(),
   );
   showMedal();
+  showStandings(modal, finished, resultName);
 }
 watch(() => directory.status, (status) => {
   if (status !== 'offline' || !directory.browsing || room) return;

@@ -1961,13 +1961,11 @@ dialog.picker h2 {
 }
 @media (prefers-reduced-motion:no-preference) {
   #medal section canvas { animation:mvpArrival .76s cubic-bezier(.14,.72,.19,1) both; }
-  #medal .gold b { animation:mvpStamp .42s .19s cubic-bezier(.15,.85,.32,1.21) both; }
   #medal .gold::after { animation:mvpGlint .86s .35s both; }
   @keyframes mvpArrival {
     from { opacity:0; transform:translateX(-26%) scale(1.42); filter:brightness(1.8); }
     to { opacity:1; transform:none; filter:brightness(1); }
   }
-  @keyframes mvpStamp { from { opacity:0; transform:scale(1.6) rotate(-9deg); } }
   @keyframes mvpGlint { from { transform:translateX(-116%); } }
 }
 .scoreRow { grid-template-columns: 1.3fr 1.2fr 1fr; }

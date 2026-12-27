@@ -45,3 +45,14 @@ body dialog.records[open]:has(.victorySeal) {
 }
 @keyframes victoryResults { from {opacity:0; transform:translateY(6px)} }
 @media(prefers-reduced-motion:reduce) { .victorySeal {animation:none} }
+
+.matchStandings .scoreRow b { min-width:0; overflow-wrap:anywhere }
+@media (prefers-reduced-motion:no-preference) {
+  .standingsEntry {
+    animation:standingsArrival .28s var(--row-delay) cubic-bezier(.2,.72,.25,1) backwards;
+  }
+}
+@keyframes standingsArrival {
+  from { opacity:0; transform:translateX(-12px) }
+  to { opacity:1; transform:none }
+}

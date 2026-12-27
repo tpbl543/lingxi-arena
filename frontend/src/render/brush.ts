@@ -1,3 +1,4 @@
+export const TEAM_COLORS = ['#57d8ff', '#ff7489', '#cf9bff'];
 export const LIME = '#dbff46',
   INK = '#0c0f20',
   WHITE = '#f3f6ff';

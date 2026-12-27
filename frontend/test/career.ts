@@ -99,6 +99,14 @@ try {
   await b.click('[data-pick="1"]');
   await round(a,b);
   assert.match(await a.innerText('#earned'),/\+40/);
+  const gain = a.locator('#earned .rankDelta[data-change=gain]');
+  assert.equal(await gain.innerText(), '+40');
+  assert.equal(await gain.evaluate(el => getComputedStyle(el).animationName), 'rankGainArrival');
+  assert.equal(await b.locator('#earned .rankDelta[data-change=gain]').count(), 0);
+  for (const [page, medal] of [[a, 'gold'], [b, 'silver']] as const) {
+    assert.equal(await page.locator('#medal section.mvpSelf .mvpBadge[data-medal=' + medal + '] svg').count(), 1);
+    assert.equal(await page.locator('.matchStandings .standingsEntry').count(), 2);
+  }
   assert.equal(await a.innerText('#medal .duelSeries b'),'1 ∶ 0');
   assert.equal(await b.innerText('#medal .duelSeries b'),'0 ∶ 1');
   if (process.env.CAREER_PREVIEW) {
@@ -111,6 +119,7 @@ try {
   assert.equal(await a.innerText('#battleLine .duelSeries b'),'1 ∶ 0');
   assert.equal(await a.innerText('#medal .duelSeries b'),'2 ∶ 0');
   assert.match(await a.innerText('#earned'),/不计排位/);
+  assert.equal(await a.locator('#earned .rankDelta').count(), 0);
   await b.click('[data-action=rematch]');
   await a.click('[data-action=rematch]');
   await a.click('[data-pick="0"]');
@@ -119,13 +128,24 @@ try {
   await a.locator('.picker [data-action=back]').click();
   await b.locator('.picker [data-action=back]').click();
   await Promise.all([a,b].map(async p => {
+    // A reload can restore the previous draft seat before the lobby processes
+    // both leave messages. Release only this local test account's old seat.
+    const recover = p.locator('#recoverRoom');
+    await p.addLocatorHandler(recover, async () => {
+      await p.click('#releaseRoom');
+      await p.click('#confirmRelease');
+      await p.locator('#modal').waitFor({ state: 'hidden' });
+    }, { times: 1 });
     await p.reload();
     await closeBulletin(p);
     await click(p,'accounts');
     await p.locator('#career header h3').waitFor();
+    await p.removeLocatorHandler(recover);
   }));
   await a.click('[data-tab="2"]');
   await a.locator('.careerBody .standing', { hasText:'小满' }).waitFor();
+  assert.equal(await a.locator('.careerBody .standing[data-place]').first().evaluate(el =>
+    getComputedStyle(el).animationName), 'standingsArrival');
   await a.click('[data-tab="4"]');
   if (process.env.CAREER_PREVIEW) {
     await a.waitForTimeout(700);

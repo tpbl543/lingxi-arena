@@ -18,3 +18,12 @@ export function celebrate(dialog: HTMLDialogElement) {
   if (rise) void rise.finished.then(reveal, reveal);
   else reveal();
 }
+
+// Keep the last entry within one second of the first, even on season boards.
+export function revealRows(rows: NodeListOf<HTMLElement>, start = 0) {
+  const step = Math.min(85, 900 / Math.max(1, rows.length - 1));
+  rows.forEach((row, index) => {
+    row.classList.add('standingsEntry');
+    row.style.setProperty('--row-delay', Math.round(start + index * step) + 'ms');
+  });
+}

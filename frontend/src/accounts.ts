@@ -9,8 +9,10 @@ import { activityTracker } from './game-activity';
 import { bindAccountFrames, station } from './festival';
 import { portraitRing, tint } from './render/regalia';
 import { plain } from '../../shared/festival';
-import { feats, levelOf, tier, titleOf, milestones } from '../../shared/career';
+import { feats, levelOf, titleOf, milestones } from '../../shared/career';
 import { crest, mark } from './render/honors';
+import { renderRank, rankResult } from './render/rank-result';
+import './render/rank-result.css';
 import { openCareer } from './career';
 import { cacheHeroes, cacheOutfit, localHero } from './render/mastery';
 import { pref, save } from './preferences';
@@ -835,11 +837,10 @@ function profiles() {
         const level = levelOf(localHero(power)?.xp ?? 0);
         const previous = levelOf(old?.xp ?? 0), points = data.current.points;
         const reward = milestones.find(([l]) => l > previous && l <= level);
-        const promotion = last.rated && last.delta > 0 && tier(points) !== tier(points-last.delta);
-        panel.classList.toggle('promoted', !!(promotion || reward || (last.feat && !old?.feat)));
+        const rank = rankResult(points, last);
+        panel.classList.toggle('promoted', !!(rank.promotion || reward || (last.feat && !old?.feat)));
         panel.innerHTML = crest(points) + '<div><strong></strong><small></small></div>' + mark(power);
-        panel.querySelector('strong')!.textContent = (promotion ? '晋级！' : '') + tier(points) + ' ' + points + ' 分　' +
-          (last.rated ? (last.delta > 0 ? '+' : '') + last.delta : '本局不计排位');
+        renderRank(panel.querySelector('strong')!, rank);
         panel.querySelector('small')!.textContent = [
           (level > previous ? '升级！' : '') + titleOf(level) + ' Lv.' + level + '　熟练度 +' + last.xp,
           reward && '解锁' + reward[2],

@@ -2,6 +2,11 @@ import '../style.css';
 import '../src/career.css';
 import '../src/records.css';
 import { celebrate } from '../src/render/victory';
+import { medalCard } from '../src/render/mvp';
+import { showStandings } from '../src/render/standings';
+import { rankResult, renderRank } from '../src/render/rank-result';
+import '../src/render/rank-result.css';
+import { crest, mark } from '../src/render/honors';
 import '../src/festival.css';
 import '../src/render/theme.css';
 import { Battle } from '../../shared/battle';
@@ -82,11 +87,30 @@ export function animatedIntro(elapsed = 0) {
 }
 
 export function victory() {
+  const seats = ['夏一跳', '卓热', '小满', '白露', '浮光', '阿星', '风铃', '月影'].map((name, p) => ({ name, p }));
+  const battle = new Battle(0, 1, undefined, players, {
+    mode: 'solo', size: 3, online: true, map: 0, level: 1, rotation: 1, seats, seed: 42,
+  });
+  battle.fighters.forEach((f, i) => {
+    f.rank = i + 1;
+    f.kills = [3, 2, 1, 1, 0, 0, 0, 0][i];
+    f.deaths = i ? 1 : 0;
+    f.total = 721 - i * 89;
+  });
   const dialog = document.createElement('dialog');
+  dialog.id = 'modal';
   dialog.className = 'records';
-  dialog.innerHTML = '<h2 id="menuTitle">单挑胜利</h2><div id="medal">MVP</div><div class="resultActions"><button>再来一局</button></div>';
+  dialog.innerHTML = '<h2 id="menuTitle">对战胜利</h2><div id="medal"></div>' +
+    '<div id="earned" role="status">' + crest(40) + '<div><strong></strong><small>初识 Lv.2　熟练度 +16</small></div>' +
+    mark(0) + '</div><p><strong>个人乱斗</strong>　03:16</p>' +
+    '<div class="resultActions"><button class="primary">再来一局</button></div>';
   document.body.append(dialog);
   dialog.showModal();
   celebrate(dialog);
   celebrate(dialog);
+  for (const f of battle.fighters.slice(0, 2)) {
+    dialog.querySelector('#medal')!.append(medalCard(battle, f, f.rank === 1, seats[f.id].name));
+  }
+  renderRank(dialog.querySelector('#earned strong')!, rankResult(40, { rated: 1, delta: 40 }));
+  showStandings(dialog, battle, f => seats[f.id].name);
 }
