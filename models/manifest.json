@@ -17,16 +17,25 @@
       "file": "characters/00-夏一跳/0-原皮.blend",
       "preview": "previews/views/a0-0.webp",
       "blenderRender": "previews/a0-0.png",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14222,
-      "faces": 25864,
-      "uv": 1,
-      "materials": 1,
-      "packed": 1,
-      "shapes": [],
-      "bytes": 1332962,
-      "sha256": "e824723c4fd6391180186a1e5e5a6ce3dbf1e9fcd65732a919a71c5740f3e708",
+      "structure": "segmented",
+      "meshes": 27,
+      "vertices": 80816,
+      "faces": 77224,
+      "uv": 27,
+      "materials": 70,
+      "packed": 2,
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3629380,
+      "sha256": "49907ecbd3dabc904e0a3df531049029a67f213f34a5edae127a76475f47e2cd",
       "bones": 15,
       "actions": {
         "attack": [
@@ -59,8 +68,8 @@
         ]
       },
       "runtime": "characters/00-夏一跳/a0-0.glb",
-      "runtimeBytes": 1129476,
-      "runtimeSha256": "41b10ab2b8ef8948298791d2b2e0ed701040a906a136301643d202a70b6a2497"
+      "runtimeBytes": 6152740,
+      "runtimeSha256": "5815e5bb003f3b019202316d1e23b751d85f9c59cbdddebe42d46e26378f0696"
     },
     {
       "id": 0,
@@ -72,16 +81,25 @@
       "slug": "00-夏一跳",
       "file": "characters/00-夏一跳/1-勇者-签收之前.blend",
       "preview": "previews/views/a0-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14024,
-      "faces": 25460,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 54440,
+      "faces": 52142,
+      "uv": 40,
+      "materials": 42,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1324826,
-      "sha256": "3bfed3fd7e063829b4a69162b1359689c485b9f1bbbbe5cd9ea94eda7127c68b",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2762207,
+      "sha256": "e595e86b0118f80c46d2f335da5eb4c3217e41dfd6c6b92259deb59cd3bc623c",
       "bones": 15,
       "actions": {
         "attack": [
@@ -114,8 +132,8 @@
         ]
       },
       "runtime": "characters/00-夏一跳/a0-1.glb",
-      "runtimeBytes": 1118808,
-      "runtimeSha256": "67a25765f0eaa8414f644d661f19d30f83621812e6707c93ad2f2e03dd7185bb"
+      "runtimeBytes": 4425988,
+      "runtimeSha256": "4b2da7ce655cb3907b657e0980ca3af6a75a419073eef765cfe9645fd6027be1"
     },
     {
       "id": 0,
@@ -127,16 +145,19 @@
       "slug": "00-夏一跳",
       "file": "characters/00-夏一跳/2-史诗-夜班第一单.blend",
       "preview": "previews/views/a0-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15336,
-      "faces": 28308,
-      "uv": 1,
-      "materials": 1,
-      "packed": 1,
-      "shapes": [],
-      "bytes": 1443320,
-      "sha256": "d68043ecbd03d0888a75a2876767364a04b681df104bba630c1328c024dc2a2e",
+      "structure": "segmented",
+      "meshes": 28,
+      "vertices": 145628,
+      "faces": 139760,
+      "uv": 28,
+      "materials": 80,
+      "packed": 2,
+      "shapes": [
+        "对称基础",
+        "下颌收窄"
+      ],
+      "bytes": 5489436,
+      "sha256": "37e9374d3682f26a957190cb0fcffbfb80112b9c6cf0ffe6c2b8d3d25c4941f6",
       "bones": 15,
       "actions": {
         "attack": [
@@ -169,8 +190,8 @@
         ]
       },
       "runtime": "characters/00-夏一跳/a0-2.glb",
-      "runtimeBytes": 1229056,
-      "runtimeSha256": "52790b4118d5265a348ee07ab1678622e077537b13fdf637fca74dc0fe32239b"
+      "runtimeBytes": 9993160,
+      "runtimeSha256": "13bcf5872873bbe3bab83c55114b6fb8ca11cb3c4b548bf25348452e27a0e414"
     },
     {
       "id": 0,
@@ -182,16 +203,25 @@
       "slug": "00-夏一跳",
       "file": "characters/00-夏一跳/3-传说-迟到的第七封信.blend",
       "preview": "previews/views/a0-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16874,
-      "faces": 31008,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 60939,
+      "faces": 58732,
+      "uv": 38,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1546223,
-      "sha256": "74ff10e3d5e077bb0514b86c1cf9e347e0d8a89bc412c99dcce2dd7c7819dcda",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3014114,
+      "sha256": "6177cf8d0a00a6067e8788272c085b3bca245274e019bc07bc9c290ec43e1585",
       "bones": 15,
       "actions": {
         "attack": [
@@ -224,8 +254,8 @@
         ]
       },
       "runtime": "characters/00-夏一跳/a0-3.glb",
-      "runtimeBytes": 1331780,
-      "runtimeSha256": "0abe24bdf73486b280a0f5f6366010a0b233a8f41c4b4bfbb1158a432f92417f"
+      "runtimeBytes": 4858908,
+      "runtimeSha256": "e174dca17cc983a6a620a461954283fc2424eb16cd2105c01811c12f2ec34360"
     },
     {
       "id": 0,
@@ -237,16 +267,25 @@
       "slug": "00-夏一跳",
       "file": "characters/00-夏一跳/4-星辉-此件退回.blend",
       "preview": "previews/views/a0-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17392,
-      "faces": 31972,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 61487,
+      "faces": 59294,
+      "uv": 41,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1600936,
-      "sha256": "2ecad9e71ac5e1cc0e16593062ce235ce1df4bbad5c348856daf63db22351453",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3034524,
+      "sha256": "9f82db2b886ca0f5320989a528bc64dead13c17ea69a1dbebf630d43798c7753",
       "bones": 15,
       "actions": {
         "attack": [
@@ -279,8 +318,8 @@
         ]
       },
       "runtime": "characters/00-夏一跳/a0-4.glb",
-      "runtimeBytes": 1377860,
-      "runtimeSha256": "03b097d9408aaa9a47730f6c70a4590db00bdadc99c3ca7135821713fb299044"
+      "runtimeBytes": 4927136,
+      "runtimeSha256": "25ceded17b1a2af2acbc009890135d2f0a35084d00c05074404fccd0280e0527"
     },
     {
       "id": 1,
@@ -292,16 +331,28 @@
       "slug": "01-唐不甩",
       "file": "characters/01-唐不甩/0-原皮.blend",
       "preview": "previews/views/a1-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13115,
-      "faces": 23768,
-      "uv": 1,
-      "materials": 1,
-      "packed": 1,
-      "shapes": [],
-      "bytes": 1245155,
-      "sha256": "9945d04ae7f7ebd1011e1c2476fe755b714af4f41fc237fc9269dc3d0c8c20fb",
+      "structure": "segmented",
+      "meshes": 24,
+      "vertices": 69801,
+      "faces": 66953,
+      "uv": 24,
+      "materials": 52,
+      "packed": 2,
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "帽檐弧度",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3518649,
+      "sha256": "07e4710eaffa68947c31810fa9248770eeb906b722a8e6ae9dd6229038ce6a49",
       "bones": 15,
       "actions": {
         "attack": [
@@ -334,8 +385,8 @@
         ]
       },
       "runtime": "characters/01-唐不甩/a1-0.glb",
-      "runtimeBytes": 1048792,
-      "runtimeSha256": "078c0070c513a205585cc8890e2038d72b214f8a9bba2f074d98e1d7f6e25b01"
+      "runtimeBytes": 5701180,
+      "runtimeSha256": "062dc65efa0d904973408f4f1bd9f04dc7a658fc7ec66d10a294d24bbc5881af"
     },
     {
       "id": 1,
@@ -347,16 +398,28 @@
       "slug": "01-唐不甩",
       "file": "characters/01-唐不甩/1-勇者-最后一片.blend",
       "preview": "previews/views/a1-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13174,
-      "faces": 24032,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 58831,
+      "faces": 56611,
+      "uv": 39,
+      "materials": 41,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1256630,
-      "sha256": "48149d148f9a96248792e1d88456e87c7462ab934737d81c20b3710c5a2971bf",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "帽檐弧度",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3070484,
+      "sha256": "dd02ecf619cb5e5a9fc71922a219977ef76747d12f1ba4defa8cc290e6ad7950",
       "bones": 15,
       "actions": {
         "attack": [
@@ -389,8 +452,8 @@
         ]
       },
       "runtime": "characters/01-唐不甩/a1-1.glb",
-      "runtimeBytes": 1058148,
-      "runtimeSha256": "35953bc5997f71affdd60e9245a37e1aa44442338eced2c51de3d781164c726b"
+      "runtimeBytes": 4983500,
+      "runtimeSha256": "df08192b2aadb4c25991a0dfc994ed7968cee8303f5cbafcd6d9bbb50925811c"
     },
     {
       "id": 1,
@@ -402,16 +465,28 @@
       "slug": "01-唐不甩",
       "file": "characters/01-唐不甩/2-史诗-崖边预告函.blend",
       "preview": "previews/views/a1-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14294,
-      "faces": 25832,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 60071,
+      "faces": 57843,
+      "uv": 39,
+      "materials": 39,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1361464,
-      "sha256": "2dca92112be87f8b625486887fdd974135e896788c8bd5e6dcac6f8394e1b995",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "帽檐弧度",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3086004,
+      "sha256": "fd8a291ca650a9bd083d590ebdfbb5ef8068c9d42828b6031860a5536e5a9649",
       "bones": 15,
       "actions": {
         "attack": [
@@ -444,8 +519,8 @@
         ]
       },
       "runtime": "characters/01-唐不甩/a1-2.glb",
-      "runtimeBytes": 1144420,
-      "runtimeSha256": "c2bf78c9c2edf54dc79269d1471afff4ffb9e833a38068942feeb3d5ccf5320c"
+      "runtimeBytes": 5063088,
+      "runtimeSha256": "ceff4d0bfa8800faeffb7e02b75130dd499d64416e3ea9e67830cafa44eaa0cd"
     },
     {
       "id": 1,
@@ -457,16 +532,27 @@
       "slug": "01-唐不甩",
       "file": "characters/01-唐不甩/3-传说-来者不拒.blend",
       "preview": "previews/views/a1-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16094,
-      "faces": 29648,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 66785,
+      "faces": 64548,
+      "uv": 39,
+      "materials": 34,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1517703,
-      "sha256": "092c7175b56c04c56c02a52acbf83095b235960f878a3945f6e0afe7b6ea1426",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3240735,
+      "sha256": "5cb501431dac684a919e373c98d5ae25bfc3ca7c22eaf30797ba586eec441a4f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -499,8 +585,8 @@
         ]
       },
       "runtime": "characters/01-唐不甩/a1-3.glb",
-      "runtimeBytes": 1299080,
-      "runtimeSha256": "811cac390d2fe25516c11d476848ce9017b4dae70726c07a6d7aee4dac62f64b"
+      "runtimeBytes": 5306912,
+      "runtimeSha256": "f45f044341c5368e73e988dc4d80df308693ab0dbd56fa3c840fec59e740f742"
     },
     {
       "id": 1,
@@ -512,16 +598,28 @@
       "slug": "01-唐不甩",
       "file": "characters/01-唐不甩/4-星辉-坠落前一秒.blend",
       "preview": "previews/views/a1-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17811,
-      "faces": 32672,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 43,
+      "vertices": 75899,
+      "faces": 73177,
+      "uv": 43,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1643335,
-      "sha256": "0b07b1895f920e4ffd4815b6bc2dfd9324bf3f19e4c22761ad8e9da69fd39df0",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "帽檐弧度",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3635906,
+      "sha256": "74026bcd7eee86ad19ec3fa607e640be1104f8106d4abff6e30bda68c92a18cd",
       "bones": 15,
       "actions": {
         "attack": [
@@ -554,8 +652,8 @@
         ]
       },
       "runtime": "characters/01-唐不甩/a1-4.glb",
-      "runtimeBytes": 1415020,
-      "runtimeSha256": "fa91ae8929971ac81f82612c7c8acfd646ea91bcdcaada87c7e8f621b7af1e9b"
+      "runtimeBytes": 6120672,
+      "runtimeSha256": "f31c44cf516b8213fc33b8667cf7e914f79bb295a4341b015cae5a06a1905813"
     },
     {
       "id": 2,
@@ -567,16 +665,20 @@
       "slug": "02-骆泽",
       "file": "characters/02-骆泽/0-原皮.blend",
       "preview": "previews/views/a2-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13551,
-      "faces": 23856,
-      "uv": 1,
-      "materials": 1,
-      "packed": 1,
-      "shapes": [],
-      "bytes": 1291533,
-      "sha256": "8dde64a853826fff157d0e44ddd0954e4393c77950df22a1f9664401b26f87aa",
+      "structure": "segmented",
+      "meshes": 28,
+      "vertices": 100374,
+      "faces": 95528,
+      "uv": 28,
+      "materials": 62,
+      "packed": 2,
+      "shapes": [
+        "基础",
+        "脸型调整",
+        "鼻唇与颏部微调"
+      ],
+      "bytes": 3858913,
+      "sha256": "df63650f6b82a0a0cf9f3965813e880da9145d8ab3952c07f7cec182f8ea90f4",
       "bones": 15,
       "actions": {
         "attack": [
@@ -609,8 +711,8 @@
         ]
       },
       "runtime": "characters/02-骆泽/a2-0.glb",
-      "runtimeBytes": 1079404,
-      "runtimeSha256": "db9feb22cc79d1e2b1679fd2901277376ca20681ed6d784cc39a213de21f9966"
+      "runtimeBytes": 7038828,
+      "runtimeSha256": "f6058b0b6f929ce0c72bceb30d9e2930ebf819a206ee8afcf3b30cc11d0c61db"
     },
     {
       "id": 2,
@@ -622,16 +724,25 @@
       "slug": "02-骆泽",
       "file": "characters/02-骆泽/1-勇者-迟到生.blend",
       "preview": "previews/views/a2-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12852,
-      "faces": 22652,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 73157,
+      "faces": 70365,
+      "uv": 39,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1227741,
-      "sha256": "e0387f585f3982ae23b5e75d3232f7af4cc3849b5f1d4818788a59421e2df7fb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3496481,
+      "sha256": "640319e9359cfdc0a1c920711c69c0e72a672821d9aae0e16ce773e578f0aded",
       "bones": 15,
       "actions": {
         "attack": [
@@ -664,8 +775,8 @@
         ]
       },
       "runtime": "characters/02-骆泽/a2-1.glb",
-      "runtimeBytes": 1031796,
-      "runtimeSha256": "cbad0a4bab9b3eebb277d8594cc35451ccc49f5d4b67d30f739c9382ab10166e"
+      "runtimeBytes": 5749756,
+      "runtimeSha256": "307ca17ef480220afae6f6f6ce6b83ac2be19ce5e32e5e8fc6d7b58383cd77d0"
     },
     {
       "id": 2,
@@ -677,16 +788,25 @@
       "slug": "02-骆泽",
       "file": "characters/02-骆泽/2-史诗-第一次生火.blend",
       "preview": "previews/views/a2-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13806,
-      "faces": 24536,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 77613,
+      "faces": 74645,
+      "uv": 40,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1316799,
-      "sha256": "30616e21dca3a6b22b75b23ae440ee316d0f29fb9f282980a00aa494b80460b8",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3608392,
+      "sha256": "dac9ecea74496639811f18c4d669cb7bae91ad292cfb2a15ec73f2462c36f809",
       "bones": 15,
       "actions": {
         "attack": [
@@ -719,8 +839,8 @@
         ]
       },
       "runtime": "characters/02-骆泽/a2-2.glb",
-      "runtimeBytes": 1100140,
-      "runtimeSha256": "ff78a7a9f07eb587e25237a758bd34a009ffff492829f4c7dcb95af2e5bade5d"
+      "runtimeBytes": 6042632,
+      "runtimeSha256": "d3befaa1ec4ac10d6181ec1707b62cda0f913c0ca750a7e7bd2207494e37420e"
     },
     {
       "id": 2,
@@ -732,16 +852,25 @@
       "slug": "02-骆泽",
       "file": "characters/02-骆泽/3-传说-镜中谢幕.blend",
       "preview": "previews/views/a2-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18960,
-      "faces": 34464,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 87743,
+      "faces": 84579,
+      "uv": 40,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1755139,
-      "sha256": "21f6dae6f289035e312b60efdb741378e7ae4fa6a7bec2812da9203cb97b69dd",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3999204,
+      "sha256": "1a6087df88c550f78cc2401920c9357320b916e8aa0bec07da335aa1100ed93b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -774,8 +903,8 @@
         ]
       },
       "runtime": "characters/02-骆泽/a2-3.glb",
-      "runtimeBytes": 1503516,
-      "runtimeSha256": "78760e24e5801a76e818183ad6dc88bbc3c83f7b50d03796d253f920c6f9a8d3"
+      "runtimeBytes": 6708724,
+      "runtimeSha256": "580e67915c1d1fb13dafb6933bb8876e5564ef1473867d05e5734a631042eed4"
     },
     {
       "id": 2,
@@ -787,16 +916,25 @@
       "slug": "02-骆泽",
       "file": "characters/02-骆泽/4-星辉-镜里一簇火.blend",
       "preview": "previews/views/a2-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18265,
-      "faces": 33148,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 42,
+      "vertices": 87815,
+      "faces": 84717,
+      "uv": 42,
+      "materials": 41,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1678213,
-      "sha256": "c4750b53442d4eba0dce01767e4cd01374aa18153ad8e67e36f866ab9286c29c",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 4005275,
+      "sha256": "a5bff5cc3dbaaeff2f39e896a3eb4e54c875eb7e15cdc729ba8b31528cf3346b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -829,8 +967,8 @@
         ]
       },
       "runtime": "characters/02-骆泽/a2-4.glb",
-      "runtimeBytes": 1425772,
-      "runtimeSha256": "88cab2c04df61243db0e9858565690969e39a2ffb9b9038edf9fe0764621f440"
+      "runtimeBytes": 6742356,
+      "runtimeSha256": "d8d6be07782fa0d065479c62983a9cd4eb1a288a4215f2ae013ec0d3a41a7bca"
     },
     {
       "id": 3,
@@ -842,16 +980,25 @@
       "slug": "03-夏娃",
       "file": "characters/03-夏娃/0-原皮.blend",
       "preview": "previews/views/a3-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21560,
-      "faces": 39584,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 51,
+      "vertices": 97551,
+      "faces": 92509,
+      "uv": 51,
+      "materials": 59,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1782541,
-      "sha256": "cc215168a1070bfb12cf8ab08102b59c29b703777f6bddbd907b35de3db77c3f",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4020686,
+      "sha256": "292b808f1534013d598f77508140b6966f07470c0df2d103090d3e133422cb7e",
       "bones": 15,
       "actions": {
         "attack": [
@@ -884,8 +1031,8 @@
         ]
       },
       "runtime": "characters/03-夏娃/a3-0.glb",
-      "runtimeBytes": 1635132,
-      "runtimeSha256": "73b00b3e47f49143960794dd39dbd32539180260fba084fe226804ca6e8e0d93"
+      "runtimeBytes": 7245104,
+      "runtimeSha256": "a6fe4a72a9be51f0ff2bac0446c311140542fa4660ed8c0cfe03363a2f492d77"
     },
     {
       "id": 3,
@@ -897,16 +1044,25 @@
       "slug": "03-夏娃",
       "file": "characters/03-夏娃/1-勇者-窗边来信.blend",
       "preview": "previews/views/a3-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21181,
-      "faces": 39144,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 51,
+      "vertices": 97551,
+      "faces": 92509,
+      "uv": 51,
+      "materials": 59,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1766330,
-      "sha256": "5a70f0c57b70a40798daba738957babc2c48303f8b80c172802fc846e4d39452",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3967297,
+      "sha256": "76f6fe8aa1a8044e10fb8549f498ba41602c5f7de4561f801a5080d3b6da5de8",
       "bones": 15,
       "actions": {
         "attack": [
@@ -939,8 +1095,8 @@
         ]
       },
       "runtime": "characters/03-夏娃/a3-1.glb",
-      "runtimeBytes": 1606504,
-      "runtimeSha256": "b6a33955d55ac9c339f347536d022a50a59308de902ea9d157fe9c6061b18660"
+      "runtimeBytes": 7140008,
+      "runtimeSha256": "4295488141013546b5d59474c5ee22e631d48f53f92d3a3f8ba8df949c922945"
     },
     {
       "id": 3,
@@ -952,16 +1108,25 @@
       "slug": "03-夏娃",
       "file": "characters/03-夏娃/2-史诗-水潭边的指令.blend",
       "preview": "previews/views/a3-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21155,
-      "faces": 39108,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 54,
+      "vertices": 89675,
+      "faces": 85536,
+      "uv": 54,
+      "materials": 73,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1765744,
-      "sha256": "a8f9a92b55304bc01302427425b662a729dc3c1c4c03d7b910dec42ae0a37c7a",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3927996,
+      "sha256": "4c4cf6e47725276074c530a1caec37e0670f86d6ada8ea365ced2746863e5f22",
       "bones": 15,
       "actions": {
         "attack": [
@@ -994,8 +1159,8 @@
         ]
       },
       "runtime": "characters/03-夏娃/a3-2.glb",
-      "runtimeBytes": 1605508,
-      "runtimeSha256": "fb24a54b7e91da32b2fb23d5f00fa679dc809c1a84d2c61bbba6e5a9c7a32066"
+      "runtimeBytes": 6670236,
+      "runtimeSha256": "0f8e48f69beb36c48d1def4ba63bfb5eac2635ccd6d9d3a309cb782adac0b1e1"
     },
     {
       "id": 3,
@@ -1007,16 +1172,25 @@
       "slug": "03-夏娃",
       "file": "characters/03-夏娃/3-传说-静止指令.blend",
       "preview": "previews/views/a3-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 22049,
-      "faces": 40396,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 50,
+      "vertices": 97760,
+      "faces": 93883,
+      "uv": 50,
+      "materials": 53,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1825399,
-      "sha256": "7b43dc1074475a24cb5f295620afb00951b5c5b0f7aa21c41e58986c4ac07fe2",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4034960,
+      "sha256": "23ec7056e9e85d1ec84a3671e6fd80c335cc00cd467c9a8d8aa4860b0f64e2a0",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1049,8 +1223,8 @@
         ]
       },
       "runtime": "characters/03-夏娃/a3-3.glb",
-      "runtimeBytes": 1686096,
-      "runtimeSha256": "5476dfa5c301ca861e29a89ef9103cc50702c5bd8078d524978674932df5a63d"
+      "runtimeBytes": 7232716,
+      "runtimeSha256": "314013aae59e86d4482dd0a8aa22bcaaffbb7228ac6365e428e530af955b4d2b"
     },
     {
       "id": 3,
@@ -1062,16 +1236,25 @@
       "slug": "03-夏娃",
       "file": "characters/03-夏娃/4-星辉-银鱼导航.blend",
       "preview": "previews/views/a3-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21904,
-      "faces": 40356,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 53,
+      "vertices": 96982,
+      "faces": 93177,
+      "uv": 53,
+      "materials": 60,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1851673,
-      "sha256": "6b173428c21f125feea78a62e3244bd834820d8cc74f2cb9843f2f415b332fd7",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4318267,
+      "sha256": "a936ade3a321dde889a4b06e3611c008da884aa3c51c99579119f24099a62466",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1104,8 +1287,8 @@
         ]
       },
       "runtime": "characters/03-夏娃/a3-4.glb",
-      "runtimeBytes": 1703040,
-      "runtimeSha256": "5d5681f55aa388ac8364d4e504f4d1f95afad7058a4d383bb8d74a796c6ae79d"
+      "runtimeBytes": 7311844,
+      "runtimeSha256": "5895805dd760bcba63e7b8286062bf640d3768c62bd23e8de516d7cc5b069eb6"
     },
     {
       "id": 4,
@@ -1117,16 +1300,20 @@
       "slug": "04-夏天",
       "file": "characters/04-夏天/0-原皮.blend",
       "preview": "previews/views/a4-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12136,
-      "faces": 20900,
-      "uv": 1,
-      "materials": 1,
-      "packed": 1,
-      "shapes": [],
-      "bytes": 1164768,
-      "sha256": "fc8053b3834eb29bc4896e154af2aecbdc99635a57ee0643448c7e5f205a7b97",
+      "structure": "segmented",
+      "meshes": 27,
+      "vertices": 91931,
+      "faces": 89199,
+      "uv": 27,
+      "materials": 45,
+      "packed": 2,
+      "shapes": [
+        "基础",
+        "脸型调整",
+        "鼻唇与颏部微调"
+      ],
+      "bytes": 3910396,
+      "sha256": "b689b9c510fec56baedeb001c93334ffab514cde083eeceb5419f5dccfe66370",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1159,8 +1346,8 @@
         ]
       },
       "runtime": "characters/04-夏天/a4-0.glb",
-      "runtimeBytes": 974336,
-      "runtimeSha256": "78a05d3ea9fb413f03f5d8b5736dace4fdcb8db1bb3934b0fbb653ab9fbdf51c"
+      "runtimeBytes": 7049220,
+      "runtimeSha256": "8b4d40eebd14041dcd819eab838839e276127bc52bcfa9fade506ec67d1b1879"
     },
     {
       "id": 4,
@@ -1172,16 +1359,27 @@
       "slug": "04-夏天",
       "file": "characters/04-夏天/1-勇者-晨跑归来.blend",
       "preview": "previews/views/a4-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12365,
-      "faces": 21456,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 67989,
+      "faces": 65840,
+      "uv": 38,
+      "materials": 32,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1187351,
-      "sha256": "81190fc74c3dcd26763eb3a2caa95956816c0fef35309f11231dea0caaf1f9db",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3408584,
+      "sha256": "5420d84e8fef99d444c0846aef50ce694e0be9eb8773f5fd74d46a4ff975c492",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1214,8 +1412,8 @@
         ]
       },
       "runtime": "characters/04-夏天/a4-1.glb",
-      "runtimeBytes": 994552,
-      "runtimeSha256": "1e81d3aed24471123665bb625e3f2f33831e6c423907f4cf7dac16b5c28dc422"
+      "runtimeBytes": 5523660,
+      "runtimeSha256": "c6a8b81787a98bd60f8bddb7ccedc96750affe0a18d3d1ba3da37504f4bd5782"
     },
     {
       "id": 4,
@@ -1227,16 +1425,27 @@
       "slug": "04-夏天",
       "file": "characters/04-夏天/2-史诗-林间试射.blend",
       "preview": "previews/views/a4-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12869,
-      "faces": 22312,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 67832,
+      "faces": 65560,
+      "uv": 40,
+      "materials": 39,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1233905,
-      "sha256": "c81dfc6066326fc24577584c147294ef994b041dfc89b9dc9b4acd7a0e62f790",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3377134,
+      "sha256": "03ea60af92ae8290175ce381740be158ec256fb594460dd018dd3f71d41224e6",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1269,8 +1478,8 @@
         ]
       },
       "runtime": "characters/04-夏天/a4-2.glb",
-      "runtimeBytes": 1034232,
-      "runtimeSha256": "78241a4bc1df1c9c2aa63b34a7aa26f52c8ca05935cc9d6062bcbcfa2cd0dca0"
+      "runtimeBytes": 5422388,
+      "runtimeSha256": "7b9a643b482d25f302267ea3ad072fc72e33ed34a836e232eacdf115b5e2cc4b"
     },
     {
       "id": 4,
@@ -1282,16 +1491,27 @@
       "slug": "04-夏天",
       "file": "characters/04-夏天/3-传说-护送至天亮.blend",
       "preview": "previews/views/a4-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16392,
-      "faces": 28912,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 58,
+      "vertices": 100391,
+      "faces": 96352,
+      "uv": 58,
+      "materials": 53,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1561417,
-      "sha256": "3c438c732368c630487381e2c701b39a1637ffd62df4ed281d1429d48e91ab29",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4372002,
+      "sha256": "194eb2df9f0c25a75c5329a883e02c4350d38cb7ce2242143f53c150d4cee371",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1324,8 +1544,8 @@
         ]
       },
       "runtime": "characters/04-夏天/a4-3.glb",
-      "runtimeBytes": 1313124,
-      "runtimeSha256": "ae362df8c737e951b0b896a5f8359150602e8f6a3461526656ae86a5e29a789f"
+      "runtimeBytes": 7466356,
+      "runtimeSha256": "10042bc0306226048087bd00dea6121b0de7c4538ad4ac2d27a2498a614bf6ee"
     },
     {
       "id": 4,
@@ -1337,16 +1557,27 @@
       "slug": "04-夏天",
       "file": "characters/04-夏天/4-星辉-昼行护送.blend",
       "preview": "previews/views/a4-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18681,
-      "faces": 33140,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 63,
+      "vertices": 103337,
+      "faces": 99064,
+      "uv": 63,
+      "materials": 65,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1745761,
-      "sha256": "e732640e5576f23a0a9182bb250c7434ba41a330db28b681cd909489cdc3c133",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4496810,
+      "sha256": "517366a6964690c1315251c87995ce882ce525e9f1f57ff26c80b86b21925ed3",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1379,8 +1610,8 @@
         ]
       },
       "runtime": "characters/04-夏天/a4-4.glb",
-      "runtimeBytes": 1487440,
-      "runtimeSha256": "6f5994eabf8cf53f4fd3e126c5d4baf35b6348dca32c964a2205064ca12bde04"
+      "runtimeBytes": 7812816,
+      "runtimeSha256": "25307b4c10c59e719594eb9860b50b7d6c861ab31f9785a40d531c8c4ca6b016"
     },
     {
       "id": 5,
@@ -1402,10 +1633,12 @@
       "packed": 5,
       "shapes": [
         "Basis",
-        "上版下颌"
+        "上版下颌",
+        "颏部过渡微调",
+        "原画微调 · 眼尾与下颌"
       ],
-      "bytes": 5636826,
-      "sha256": "859a4a3ee7320552ffa263143742c3185ffcb9ea735fd02ce39a4dd629c4eb2f",
+      "bytes": 5878302,
+      "sha256": "5a48c18fc11edf20fb3ec064e2905aebdf160805536514c7e0206c40b42350cc",
       "bones": 0,
       "actions": {
         "attack": [
@@ -1438,8 +1671,8 @@
         ]
       },
       "runtime": "characters/05-夏萝可/a5-0.glb",
-      "runtimeBytes": 6555488,
-      "runtimeSha256": "70f899dd67a56da89ae7a9587375ca8ea6a4ef186d85953bf76fd0b175ec7c52"
+      "runtimeBytes": 7837436,
+      "runtimeSha256": "7033dd746a7142c641e20143fa12dd5846c42076a475a0a8e98eb25b8a1f1163"
     },
     {
       "id": 5,
@@ -1461,10 +1694,12 @@
       "packed": 6,
       "shapes": [
         "Basis",
-        "上版下颌"
+        "上版下颌",
+        "颏部过渡微调",
+        "原画微调 · 眼尾与下颌"
       ],
-      "bytes": 5728631,
-      "sha256": "acbee6b2333e3532048331b400dbc66bf70741efdbe42bc8189943ab81e58134",
+      "bytes": 6402970,
+      "sha256": "a58ac131d8d733ba9f7a505d8b5e2800627ad7880631f04355ca8420689e61ca",
       "bones": 0,
       "actions": {
         "attack": [
@@ -1497,8 +1732,8 @@
         ]
       },
       "runtime": "characters/05-夏萝可/a5-1.glb",
-      "runtimeBytes": 7371976,
-      "runtimeSha256": "09253be7f9728a3b050cbb3650c2afc6a9f68b2bfe8e18e4585010965f21f418"
+      "runtimeBytes": 8654872,
+      "runtimeSha256": "d32dd8c417bfc3b6eee589aedef7fdd3d5683affe4ff9646b4cf3c82e55de331"
     },
     {
       "id": 5,
@@ -1520,10 +1755,12 @@
       "packed": 7,
       "shapes": [
         "Basis",
-        "上版下颌"
+        "上版下颌",
+        "颏部过渡微调",
+        "原画微调 · 眼尾与下颌"
       ],
-      "bytes": 6759723,
-      "sha256": "3cc7d3471a7d7b0a23a7d22a49b12bed12d01e02cc550d08c2d79bedcc0ff825",
+      "bytes": 7131724,
+      "sha256": "afe6eaf28a6ca0347cb3627ae6de4ad3ad8fb15801fdf11f3cc2b8045fcb467a",
       "bones": 0,
       "actions": {
         "attack": [
@@ -1556,8 +1793,8 @@
         ]
       },
       "runtime": "characters/05-夏萝可/a5-2.glb",
-      "runtimeBytes": 8043552,
-      "runtimeSha256": "181f44e42bf8962a94482febb39a58506105ec657e132532bd1d0d3ae3c8478a"
+      "runtimeBytes": 9325780,
+      "runtimeSha256": "584d281d7ffc5cc8b7460d984fab0663e474e0477fca1436068a73b266ff89bb"
     },
     {
       "id": 5,
@@ -1579,10 +1816,12 @@
       "packed": 8,
       "shapes": [
         "Basis",
-        "上版下颌"
+        "上版下颌",
+        "颏部过渡微调",
+        "原画微调 · 眼尾与下颌"
       ],
-      "bytes": 7351817,
-      "sha256": "2ad6dfa170316744e7df484d25e6f28289f5adae554777066f14dab48487233f",
+      "bytes": 7715444,
+      "sha256": "10087de7b7d3618ec91dc04d5b42a68a835ed25083b51cfd96efe08b53cf77c9",
       "bones": 0,
       "actions": {
         "attack": [
@@ -1615,8 +1854,8 @@
         ]
       },
       "runtime": "characters/05-夏萝可/a5-3.glb",
-      "runtimeBytes": 9242352,
-      "runtimeSha256": "9f913aeea7e4627e4722621c8d0228d0d988260af51fe3662c29376037085285"
+      "runtimeBytes": 10526916,
+      "runtimeSha256": "55b097b9b8d8062c835ac4add1fef7e358cb78b472ce47049fb0491e153e93e8"
     },
     {
       "id": 5,
@@ -1638,10 +1877,12 @@
       "packed": 9,
       "shapes": [
         "Basis",
-        "上版下颌"
+        "上版下颌",
+        "颏部过渡微调",
+        "原画微调 · 眼尾与下颌"
       ],
-      "bytes": 10703953,
-      "sha256": "1ac2e0f9801e41d2dbf2a3853b84a8e32c483a39b580913ed4db7b887dd48501",
+      "bytes": 11066768,
+      "sha256": "be046450c36b389627f75652f69db347b2f5d8cd20e19fbefc2584a38dfce592",
       "bones": 0,
       "actions": {
         "attack": [
@@ -1674,8 +1915,8 @@
         ]
       },
       "runtime": "characters/05-夏萝可/a5-4.glb",
-      "runtimeBytes": 11966728,
-      "runtimeSha256": "d38851c772bf58dd6d00912bc87dcc0c4d1723783fefc97b4aff413e35fe7fe9"
+      "runtimeBytes": 13245328,
+      "runtimeSha256": "5fa9d288f82923d892ce75d77b2120df5a8974aaceab8cfbe665e6269fedd7e5"
     },
     {
       "id": 6,
@@ -1687,16 +1928,25 @@
       "slug": "06-马赫",
       "file": "characters/06-马赫/0-原皮.blend",
       "preview": "previews/views/a6-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14546,
-      "faces": 25592,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 60215,
+      "faces": 57920,
+      "uv": 38,
+      "materials": 48,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1379649,
-      "sha256": "49b9f10429f243bce3842cc7a9bedf2215252389b1dfc18dfa3aa4cd54dedbf2",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3073435,
+      "sha256": "8791b8912285294104d4565bb1e9f350b48b3ccb43d177c464cc566bcc9e2ffb",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1729,8 +1979,8 @@
         ]
       },
       "runtime": "characters/06-马赫/a6-0.glb",
-      "runtimeBytes": 1148476,
-      "runtimeSha256": "9d82ad21e43b411fb985b56167ca37c30a9b1ec08e959bd662993f8278e43422"
+      "runtimeBytes": 4913844,
+      "runtimeSha256": "eb3bc0e7e72df24495347fa3133f366a052369ff2e150a3902efb1a1a8105423"
     },
     {
       "id": 6,
@@ -1742,16 +1992,25 @@
       "slug": "06-马赫",
       "file": "characters/06-马赫/1-勇者-屋顶晨练.blend",
       "preview": "previews/views/a6-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13537,
-      "faces": 24304,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 54342,
+      "faces": 52248,
+      "uv": 36,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1305537,
-      "sha256": "3df3c05d75e2d1b1e7b783a4cd7f9f413bcd10afd4099b9ff42af26008a30076",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2882091,
+      "sha256": "98499a1656dd52ab6bd32b7a3471b66d2d29aaf60e415a16ede5bf919274c556",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1784,8 +2043,8 @@
         ]
       },
       "runtime": "characters/06-马赫/a6-1.glb",
-      "runtimeBytes": 1085592,
-      "runtimeSha256": "99ff2a2c7e5b83b201c1ed1fc66730a00eec0f22e97badb146fd04f330840ddd"
+      "runtimeBytes": 4476752,
+      "runtimeSha256": "d7ac4d0023aa9862c326bb96d5d27f41d02bf329e9b9cefdc089bde0581b20c3"
     },
     {
       "id": 6,
@@ -1797,16 +2056,25 @@
       "slug": "06-马赫",
       "file": "characters/06-马赫/2-史诗-双重追缉.blend",
       "preview": "previews/views/a6-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14337,
-      "faces": 25608,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 60745,
+      "faces": 58466,
+      "uv": 38,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1364138,
-      "sha256": "d2aba9b0788fdb9409840ac2820e12fde348eb39b3fa5947668feda20f2f10f4",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3045374,
+      "sha256": "2fe61453dfc75870a2886780a1689becf16592e372f1f8a66443facab72f36b4",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1839,8 +2107,8 @@
         ]
       },
       "runtime": "characters/06-马赫/a6-2.glb",
-      "runtimeBytes": 1134568,
-      "runtimeSha256": "9f70ef3a31617ca1b83c46b69992d2cdf083fb9fef7912847aa476b3a4775d08"
+      "runtimeBytes": 4871776,
+      "runtimeSha256": "17ceb4b675201c9627a5d47a13548143e95d7baeb1c0cf34ec2edbc241b400e5"
     },
     {
       "id": 6,
@@ -1852,16 +2120,25 @@
       "slug": "06-马赫",
       "file": "characters/06-马赫/3-传说-无人追上.blend",
       "preview": "previews/views/a6-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18724,
-      "faces": 33704,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 67694,
+      "faces": 65476,
+      "uv": 38,
+      "materials": 40,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1752559,
-      "sha256": "2cbb5df5e0d10ec7eda5c9e2d54f28874fa75c3e8ad67c4fcb3b1f9af2c029fa",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3285872,
+      "sha256": "37befca9c67b0a59e39fe43a95c1fb9f339d1c48010c525c11506554200b5d35",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1894,8 +2171,8 @@
         ]
       },
       "runtime": "characters/06-马赫/a6-3.glb",
-      "runtimeBytes": 1477120,
-      "runtimeSha256": "f0582e90004d78736e5c617b74d4f2396d1c5142908a46dbcc5ea387104420b8"
+      "runtimeBytes": 5364192,
+      "runtimeSha256": "07ed27cc2564f8a8e8a174714e0da9e24a033e701da1091c866678e5e0287452"
     },
     {
       "id": 6,
@@ -1907,16 +2184,25 @@
       "slug": "06-马赫",
       "file": "characters/06-马赫/4-星辉-追光盲区.blend",
       "preview": "previews/views/a6-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16768,
-      "faces": 29888,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 69100,
+      "faces": 66792,
+      "uv": 41,
+      "materials": 48,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1597493,
-      "sha256": "4c827950988f5f8b6a51da3a7d9b62e90e2aa547fbb440aeda8c58ae78dd8b01",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3338785,
+      "sha256": "4e33eaf9fd9eb2bde785a0710edacea30d7c7dd9b788425ce37e86dad10b2589",
       "bones": 15,
       "actions": {
         "attack": [
@@ -1949,8 +2235,8 @@
         ]
       },
       "runtime": "characters/06-马赫/a6-4.glb",
-      "runtimeBytes": 1341480,
-      "runtimeSha256": "fac1dbafcc5440990a0a8b83e00206ca9b2248931c2011dc423eb9d3f19fef67"
+      "runtimeBytes": 5512020,
+      "runtimeSha256": "da55be2d54051f26ccfec147485fe64a3f7b5d1a6dc67b0dfe30a63bb0f55c22"
     },
     {
       "id": 7,
@@ -1962,16 +2248,27 @@
       "slug": "07-柯格勃",
       "file": "characters/07-柯格勃/0-原皮.blend",
       "preview": "previews/views/a7-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15978,
-      "faces": 29000,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 65804,
+      "faces": 62750,
+      "uv": 38,
+      "materials": 52,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1499596,
-      "sha256": "24244185726d63914f1d3b2c897d39677cf6ff11bf3f6fe3195e6ed06f7d0ccc",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3499067,
+      "sha256": "9db73d7d52d43b64797adf6afe08feafa0abc302c758cf5c3d8313274c98493b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2004,8 +2301,8 @@
         ]
       },
       "runtime": "characters/07-柯格勃/a7-0.glb",
-      "runtimeBytes": 1262568,
-      "runtimeSha256": "20347fc15f22009667d1898a781ce0a933df869f23414f5d9e0a63144f47261c"
+      "runtimeBytes": 5519832,
+      "runtimeSha256": "1f5a01ed0a3fae51612626f46ae9d40f4f9f662cf90610b4d5201895f322f675"
     },
     {
       "id": 7,
@@ -2017,16 +2314,27 @@
       "slug": "07-柯格勃",
       "file": "characters/07-柯格勃/1-勇者-搬运班.blend",
       "preview": "previews/views/a7-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16008,
-      "faces": 28992,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 64692,
+      "faces": 61742,
+      "uv": 37,
+      "materials": 51,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1521486,
-      "sha256": "50a73f4277a5a536e79f5d6a8e53fc7af424ab35316b98c531c88eafddac0578",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3468469,
+      "sha256": "f6e08366252a22fd553e27dfa71bb4907513e1820b55cd19da4fa3ba2c844b9c",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2059,8 +2367,8 @@
         ]
       },
       "runtime": "characters/07-柯格勃/a7-1.glb",
-      "runtimeBytes": 1281716,
-      "runtimeSha256": "8b6e747eb6c14bc758d8a960aed6771ebf02d496d17be64f356c70b0def1c6db"
+      "runtimeBytes": 5451124,
+      "runtimeSha256": "5c21ac2de3b518ff859c221ce23fed088652d2d2978292ad12da1b81c55c2a97"
     },
     {
       "id": 7,
@@ -2072,16 +2380,27 @@
       "slug": "07-柯格勃",
       "file": "characters/07-柯格勃/2-史诗-五星外勤.blend",
       "preview": "previews/views/a7-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16197,
-      "faces": 29396,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 69933,
+      "faces": 66672,
+      "uv": 39,
+      "materials": 51,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1518865,
-      "sha256": "ff477fbf2f5dc6ba332e5dcf94f4ab5be7f8606fbcc5787f4deafd1fd1b861f1",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3578248,
+      "sha256": "7fb2be575545a2396a225adf4bf9d5b53187deab30d0b225cfebbbee6223500f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2114,8 +2433,8 @@
         ]
       },
       "runtime": "characters/07-柯格勃/a7-2.glb",
-      "runtimeBytes": 1275640,
-      "runtimeSha256": "d7fad977a91f236968d3c4506657777b386143ecb33d5d83561d8bfffe4cd319"
+      "runtimeBytes": 5783204,
+      "runtimeSha256": "bbf958bcfb06589e7180d460f480fdecdfb2d49c117ae34ccd6a1ae99a16316f"
     },
     {
       "id": 7,
@@ -2127,16 +2446,27 @@
       "slug": "07-柯格勃",
       "file": "characters/07-柯格勃/3-传说-整墙出手.blend",
       "preview": "previews/views/a7-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18113,
-      "faces": 33140,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 65856,
+      "faces": 62748,
+      "uv": 40,
+      "materials": 50,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1678484,
-      "sha256": "1897678ea7e538e1996f6397d04abc69202bd42e71a5675a827ea9e54d2ed943",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3430993,
+      "sha256": "d0275441d8d8133938e812bb0d731b503c33da55ac077396e28cc6dfb247d711",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2169,8 +2499,8 @@
         ]
       },
       "runtime": "characters/07-柯格勃/a7-3.glb",
-      "runtimeBytes": 1421304,
-      "runtimeSha256": "45d1489d01f8fcb3665091832b561ff520232b2b6891b7b46a3a504f6bc540a6"
+      "runtimeBytes": 5520012,
+      "runtimeSha256": "d741a171bbe41ffa1c3b633fdbc43e6837cf78b59b672b33bc739d0a4d4805be"
     },
     {
       "id": 7,
@@ -2182,16 +2512,27 @@
       "slug": "07-柯格勃",
       "file": "characters/07-柯格勃/4-星辉-百米之上.blend",
       "preview": "previews/views/a7-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 20844,
-      "faces": 38136,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 75310,
+      "faces": 72302,
+      "uv": 41,
+      "materials": 52,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1882266,
-      "sha256": "7ebcdc5b8bdd1dba6815c72e7e138ecdba4ae6b47639c8b0b81c008dcee8d69a",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3826615,
+      "sha256": "1210d07fff7ab24c1514aaf55a677991b7010ef47c7ca88e785694c0fdaacd4b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2224,8 +2565,8 @@
         ]
       },
       "runtime": "characters/07-柯格勃/a7-4.glb",
-      "runtimeBytes": 1680056,
-      "runtimeSha256": "1a06e86a3d9aec26725cda5f97e5bb3fe0e72aef039777ac29485e47b1e81e99"
+      "runtimeBytes": 6193040,
+      "runtimeSha256": "69344bc2069ce33d0e21b72ffd579f50465e892bc749771d83a752d222d0fa79"
     },
     {
       "id": 8,
@@ -2237,16 +2578,26 @@
       "slug": "08-梅丽莎",
       "file": "characters/08-梅丽莎/0-原皮.blend",
       "preview": "previews/views/a8-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14014,
-      "faces": 24956,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 51,
+      "vertices": 85878,
+      "faces": 82712,
+      "uv": 51,
+      "materials": 56,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1305229,
-      "sha256": "3515c7bd66a568cf86934f86099880f531bacc10b2d2747f3d7cf5f37ba594fb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 4075435,
+      "sha256": "ce005e1c90bda8508bacae73002f891e3e20cdf9787c9d8cf6fb281d8569ae28",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2279,8 +2630,8 @@
         ]
       },
       "runtime": "characters/08-梅丽莎/a8-0.glb",
-      "runtimeBytes": 1095552,
-      "runtimeSha256": "841a65b32947715c7970561d67777d30ef8c5000507ba3260d7b8aaeb1e05eb9"
+      "runtimeBytes": 6617496,
+      "runtimeSha256": "800e65017df49ec7fd747581feb1135038bf8916cd7dc260b5637d11e4f5b948"
     },
     {
       "id": 8,
@@ -2292,16 +2643,26 @@
       "slug": "08-梅丽莎",
       "file": "characters/08-梅丽莎/1-勇者-量体裁衣.blend",
       "preview": "previews/views/a8-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13556,
-      "faces": 24096,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 69183,
+      "faces": 66656,
+      "uv": 37,
+      "materials": 42,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1277216,
-      "sha256": "ac1a9c437c29e67211f5a2cfe240735ac16792ed009854f93152db1f39e46183",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3526969,
+      "sha256": "1233706cd0de03376ea96490b661d581be77176491960cfc1e88549f44cd8688",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2334,8 +2695,8 @@
         ]
       },
       "runtime": "characters/08-梅丽莎/a8-1.glb",
-      "runtimeBytes": 1073488,
-      "runtimeSha256": "af1ed193f26488582eab6cb2c0fb09b05de92df35ba12e89700446d3e1971aa8"
+      "runtimeBytes": 5677256,
+      "runtimeSha256": "da13da6042ac308edb77a05366e132c89f685892020f96b5f7743a5db66d37eb"
     },
     {
       "id": 8,
@@ -2347,16 +2708,26 @@
       "slug": "08-梅丽莎",
       "file": "characters/08-梅丽莎/2-史诗-诱饵与暗线.blend",
       "preview": "previews/views/a8-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13627,
-      "faces": 24232,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 52,
+      "vertices": 88186,
+      "faces": 84750,
+      "uv": 52,
+      "materials": 60,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1281050,
-      "sha256": "be4a7e84901bc024be09111edf16311f5613c9a33cec6d77be69c2622e15ea8b",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 4096635,
+      "sha256": "2bfe555ab4619c6ca243ad73e9fbff8bd6d5c0540864ae891b1fe60e7215da07",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2389,8 +2760,8 @@
         ]
       },
       "runtime": "characters/08-梅丽莎/a8-2.glb",
-      "runtimeBytes": 1073436,
-      "runtimeSha256": "dd008affcfba95c8b42800978bf87932206e64ba90cd1b2d68b253140170ead0"
+      "runtimeBytes": 6794300,
+      "runtimeSha256": "7f221390ec33ceb981efd7238832b475284491025616c9bbd2bd8db3f7e664fb"
     },
     {
       "id": 8,
@@ -2402,16 +2773,26 @@
       "slug": "08-梅丽莎",
       "file": "characters/08-梅丽莎/3-传说-一线之间.blend",
       "preview": "previews/views/a8-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17183,
-      "faces": 30992,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 77677,
+      "faces": 75150,
+      "uv": 36,
+      "materials": 32,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1594234,
-      "sha256": "99d77767a5a0ccb7db81dc333b4e095dc2c54b8dda735e1d17feee32de439340",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3789433,
+      "sha256": "0f6c598d05c670fc99f29b4cb72e7fb0d3bcfc08cfdda6c46d918b3172ad27ab",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2444,8 +2825,8 @@
         ]
       },
       "runtime": "characters/08-梅丽莎/a8-3.glb",
-      "runtimeBytes": 1352044,
-      "runtimeSha256": "d223666999451e507b7b0fbe7f267c681e1bf9b99263fad74d3370359cd8a759"
+      "runtimeBytes": 6160964,
+      "runtimeSha256": "83dbdcf0246086ebd2c2382f0dc91e007f064c3f3fd84470ef8aa985b692f362"
     },
     {
       "id": 8,
@@ -2457,16 +2838,26 @@
       "slug": "08-梅丽莎",
       "file": "characters/08-梅丽莎/4-星辉-丝端的筹码.blend",
       "preview": "previews/views/a8-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19249,
-      "faces": 34952,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 42,
+      "vertices": 85620,
+      "faces": 82674,
+      "uv": 42,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1795464,
-      "sha256": "a598eab1eef519a123740bf407b8cbaa426a5e616453c7c4000f7d48b2db0b54",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3993941,
+      "sha256": "7719d313f84aec7fafba262226a478a3d6b86eb979370e96e8ba18042d77de70",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2499,8 +2890,8 @@
         ]
       },
       "runtime": "characters/08-梅丽莎/a8-4.glb",
-      "runtimeBytes": 1540420,
-      "runtimeSha256": "ff87cfb312ba25b5a340efaa6a7b03afd3efef5a6d13a6fdd2ac014cc64d3030"
+      "runtimeBytes": 6641816,
+      "runtimeSha256": "8d07c2a5beed677a964df74d20635a0adab7d7b3050992ed475ab109e8c13c97"
     },
     {
       "id": 9,
@@ -2512,16 +2903,23 @@
       "slug": "09-麦蛇伦",
       "file": "characters/09-麦蛇伦/0-原皮.blend",
       "preview": "previews/views/a9-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21662,
-      "faces": 39556,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 58245,
+      "faces": 55718,
+      "uv": 36,
+      "materials": 60,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1854770,
-      "sha256": "0220ad432c7e9ea3c6940536aaf32297501c0d90594934212bef7a071c4115a3",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2812625,
+      "sha256": "0e882db43abbaa6f64e889cea74f75075fe7a252238a1bbd49df07461eed3e0e",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2554,8 +2952,8 @@
         ]
       },
       "runtime": "characters/09-麦蛇伦/a9-0.glb",
-      "runtimeBytes": 1670900,
-      "runtimeSha256": "adb6fc357833aae175a9314c8539816072875a898d5c02e641c89fb58c7b2d1b"
+      "runtimeBytes": 4560664,
+      "runtimeSha256": "f2854eca430bc04256507053ca386792eceea79e1272e7918da846f9b4556472"
     },
     {
       "id": 9,
@@ -2567,16 +2965,23 @@
       "slug": "09-麦蛇伦",
       "file": "characters/09-麦蛇伦/1-勇者-赴宴.blend",
       "preview": "previews/views/a9-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15310,
-      "faces": 27988,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 46875,
+      "faces": 44812,
+      "uv": 36,
+      "materials": 47,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1420820,
-      "sha256": "08d3968aa962f0dec9864e60fe9934e32fca8ffac0d61e317e567f98e1d54f14",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2442919,
+      "sha256": "b3a09db476e2cb76e09ba3d87131293982f80c75cc0abc5ecd79695d64458730",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2609,8 +3014,8 @@
         ]
       },
       "runtime": "characters/09-麦蛇伦/a9-1.glb",
-      "runtimeBytes": 1200248,
-      "runtimeSha256": "887c6260019cc5131f15f8bb6c02ac8dde61d1272feabca8b90905d2aa590179"
+      "runtimeBytes": 3853808,
+      "runtimeSha256": "429a502213c27d0a73604ddf9c157d798e61d2029588c3d3bfc3385e2f17716f"
     },
     {
       "id": 9,
@@ -2622,16 +3027,23 @@
       "slug": "09-麦蛇伦",
       "file": "characters/09-麦蛇伦/2-史诗-长桌沉梦.blend",
       "preview": "previews/views/a9-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 20740,
-      "faces": 37900,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 59301,
+      "faces": 56654,
+      "uv": 36,
+      "materials": 60,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1788534,
-      "sha256": "7965a1815c2d04edae490d6ab97b7665383b7c6bdbc89a726b9968bd75c6991e",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2834152,
+      "sha256": "7fccca13596d61751a02bbee0aadd0cec7502c3764100ebffc48fd5baf1063e2",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2664,8 +3076,8 @@
         ]
       },
       "runtime": "characters/09-麦蛇伦/a9-2.glb",
-      "runtimeBytes": 1586408,
-      "runtimeSha256": "da6cd66622ae234930e11d79b038c9a7f8fd7eb56572828b674430068f17e6f2"
+      "runtimeBytes": 4618376,
+      "runtimeSha256": "fca1912f804087faf3bb47e3920dfb720b7d444c5292c005b6f0dcfe905a62e9"
     },
     {
       "id": 9,
@@ -2677,16 +3089,23 @@
       "slug": "09-麦蛇伦",
       "file": "characters/09-麦蛇伦/3-传说-最后通牒.blend",
       "preview": "previews/views/a9-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18702,
-      "faces": 34864,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 45305,
+      "faces": 43324,
+      "uv": 35,
+      "materials": 42,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1682604,
-      "sha256": "64e3b0f9ac1b2d085bd6957b35749b9a4e6195d1a2c5ab9570e173d3c33dad62",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2392946,
+      "sha256": "062edf26c6a326f9390fbbb7ad660bd8851dfdf0329cb8485f527e2c7b513160",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2719,8 +3138,8 @@
         ]
       },
       "runtime": "characters/09-麦蛇伦/a9-3.glb",
-      "runtimeBytes": 1470316,
-      "runtimeSha256": "f81ca4a6c9068b5292c02591da49ab00ecaba56515553b9726dc9e84c746fd95"
+      "runtimeBytes": 3762804,
+      "runtimeSha256": "d0c7e381b9913433c54280c6723e5d643ba6b74d9a6c78f61a3e39756fd33662"
     },
     {
       "id": 9,
@@ -2732,16 +3151,23 @@
       "slug": "09-麦蛇伦",
       "file": "characters/09-麦蛇伦/4-星辉-长夜未醒.blend",
       "preview": "previews/views/a9-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 22702,
-      "faces": 41756,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 63241,
+      "faces": 60524,
+      "uv": 37,
+      "materials": 59,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1938432,
-      "sha256": "d0e56bc6c22f15b3b0faa250529c23779ef65d027a0774cb5090007237f62d82",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3003733,
+      "sha256": "fe6f6dc3e62416d8afaa2cda39fe432755acdc971ed61f56c68156b8251ce2c4",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2774,8 +3200,8 @@
         ]
       },
       "runtime": "characters/09-麦蛇伦/a9-4.glb",
-      "runtimeBytes": 1762232,
-      "runtimeSha256": "e5e6b553bb6cb0bc26c28e3665ed06f0dabef1c6c66232e273c4259492fa0ed3"
+      "runtimeBytes": 4907948,
+      "runtimeSha256": "29f03938230a6a833e5af1607de50acf78a59a27f4e9413aa0cf776da5a4ff1c"
     },
     {
       "id": 10,
@@ -2787,16 +3213,23 @@
       "slug": "10-柳生变",
       "file": "characters/10-柳生变/0-原皮.blend",
       "preview": "previews/views/a10-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13923,
-      "faces": 24964,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 55755,
+      "faces": 53615,
+      "uv": 35,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1315134,
-      "sha256": "ce3063518c32165ba044a430bf85b9bc85a0be3624b30dced4ed587c26134b5f",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2867246,
+      "sha256": "0d7ad79821aa2733127778f7b7dd35d5f66ea0a2b135e34476021a5fa7d581b1",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2829,8 +3262,8 @@
         ]
       },
       "runtime": "characters/10-柳生变/a10-0.glb",
-      "runtimeBytes": 1095476,
-      "runtimeSha256": "712e19955267ff29e8d20fa4c2cb76b16f8825e9bebd9d72aa1bad91a47b5d17"
+      "runtimeBytes": 4545476,
+      "runtimeSha256": "21cd1dc014c1d54d9c4c069922f9840cbbd067e8f82a41ee73c523c09685838e"
     },
     {
       "id": 10,
@@ -2842,16 +3275,23 @@
       "slug": "10-柳生变",
       "file": "characters/10-柳生变/1-勇者-缠手.blend",
       "preview": "previews/views/a10-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14165,
-      "faces": 25428,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 55755,
+      "faces": 53615,
+      "uv": 35,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1333799,
-      "sha256": "247b4ef904ab9928004d11366c12d7e203d9caab5b801ee608f8eb25ccf40fdb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2881344,
+      "sha256": "c57436886eb13ff90af94b5a9f3eb937e8d391f8ba30f56050c1d89a10bffbf3",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2884,8 +3324,8 @@
         ]
       },
       "runtime": "characters/10-柳生变/a10-1.glb",
-      "runtimeBytes": 1114748,
-      "runtimeSha256": "72b1ca90f6f494665c0647ba87101e3e7fd7c6e5061e8d575d7a5a48b04fd77b"
+      "runtimeBytes": 4560276,
+      "runtimeSha256": "1c67faa0b07c63fcc3b7501eec3a993fff430033e78677b1bab95eea051a7b6b"
     },
     {
       "id": 10,
@@ -2897,16 +3337,23 @@
       "slug": "10-柳生变",
       "file": "characters/10-柳生变/2-史诗-神佑岛旧交.blend",
       "preview": "previews/views/a10-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15569,
-      "faces": 28440,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 33,
+      "vertices": 60699,
+      "faces": 58483,
+      "uv": 33,
+      "materials": 36,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1432727,
-      "sha256": "5af17b07368a76b818cc9e26ebf32bf02a745b0e882b90a6499c7a9a591f951d",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3037860,
+      "sha256": "dbaa52cf7d4243980e3e950795cfe100fcb1db4cb64f86de9ecbb26710e29d66",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2939,8 +3386,8 @@
         ]
       },
       "runtime": "characters/10-柳生变/a10-2.glb",
-      "runtimeBytes": 1210296,
-      "runtimeSha256": "15c2ac901f8cdf44d9138892c40f9b3b595b8208bcf09bb8dd842c55bbe8a4f2"
+      "runtimeBytes": 4875496,
+      "runtimeSha256": "e497bb094d50a7bcad94b4876af8623f28c0acf29fad5f0f6269175cae8cc442"
     },
     {
       "id": 10,
@@ -2952,16 +3399,23 @@
       "slug": "10-柳生变",
       "file": "characters/10-柳生变/3-传说-一寸山河.blend",
       "preview": "previews/views/a10-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16554,
-      "faces": 30264,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 63169,
+      "faces": 60715,
+      "uv": 34,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1539797,
-      "sha256": "0c2fb383eec35932e093e4f2e41d00a4b54eac90d7e43bebe997b480c90c3e94",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3078826,
+      "sha256": "6c0b0e66398fdbc4cf73154626e1d02fdac13562ae49a5b49e90c9eefff183de",
       "bones": 15,
       "actions": {
         "attack": [
@@ -2994,8 +3448,8 @@
         ]
       },
       "runtime": "characters/10-柳生变/a10-3.glb",
-      "runtimeBytes": 1310736,
-      "runtimeSha256": "9257418bc85302424db664ceb1ec8759d2bed1390469899ab3d9247b7028e389"
+      "runtimeBytes": 5050660,
+      "runtimeSha256": "604430a08e93d33f49642422a067cf52665f419106404f081370d21660b6fa15"
     },
     {
       "id": 10,
@@ -3007,16 +3461,23 @@
       "slug": "10-柳生变",
       "file": "characters/10-柳生变/4-星辉-岛上余晖.blend",
       "preview": "previews/views/a10-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17088,
-      "faces": 31432,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 61885,
+      "faces": 59599,
+      "uv": 35,
+      "materials": 34,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1589090,
-      "sha256": "fb432e66039ecbc357328e35245cb02bc5b212c0166faa3d4f21b144c2d17e07",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3115789,
+      "sha256": "b8b0853f61f03c671362dcd87c6942f8b5255d7bad6f601e4aea70a4ee3aef8a",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3049,8 +3510,8 @@
         ]
       },
       "runtime": "characters/10-柳生变/a10-4.glb",
-      "runtimeBytes": 1377336,
-      "runtimeSha256": "54099b481d69e99011f0c90cfa501bb2fb929ca921056e1fcdfbde7c2780b914"
+      "runtimeBytes": 4963712,
+      "runtimeSha256": "20ea32de83c0fab269c427d2ce1bce6a16e3b5fdb3d4df1a4ca6b7e920cd3e25"
     },
     {
       "id": 11,
@@ -3062,16 +3523,23 @@
       "slug": "11-乌冬",
       "file": "characters/11-乌冬/0-原皮.blend",
       "preview": "previews/views/a11-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16066,
-      "faces": 29184,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 47772,
+      "faces": 45914,
+      "uv": 36,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1493255,
-      "sha256": "841ecb4997e93a58ad297544c7940bcb89844d8d71d49fd754c8b38fc89f6539",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2437244,
+      "sha256": "07ba1787657af0052fe97d87011f902a0cab5407c4b80f6be1b04c71717f4590",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3104,8 +3572,8 @@
         ]
       },
       "runtime": "characters/11-乌冬/a11-0.glb",
-      "runtimeBytes": 1265016,
-      "runtimeSha256": "e6867df15a378c253f4fb3bea300e6c0319d7de0c33beb81b8157a9e3d25e459"
+      "runtimeBytes": 3973540,
+      "runtimeSha256": "8d113dccaa8c35db5de362064384c986131c212b991ba37982212af42606bd19"
     },
     {
       "id": 11,
@@ -3117,16 +3585,23 @@
       "slug": "11-乌冬",
       "file": "characters/11-乌冬/1-勇者-师兄喝茶.blend",
       "preview": "previews/views/a11-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14841,
-      "faces": 27092,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 47772,
+      "faces": 45914,
+      "uv": 36,
+      "materials": 40,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1402507,
-      "sha256": "5b128b251c6ccaa32e2745764ef33f8342655787f9101baec99e3f35db8685f8",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2268246,
+      "sha256": "8afb9898d9e0f41a370119371e7c9b3ca2de1dd0b432d1f8cb280e3a34c6be8a",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3159,8 +3634,8 @@
         ]
       },
       "runtime": "characters/11-乌冬/a11-1.glb",
-      "runtimeBytes": 1184608,
-      "runtimeSha256": "5db5eebb368b5a80f821d0bbc82d0d759c7670934c2db22d3cbcf645daf6bc32"
+      "runtimeBytes": 3846952,
+      "runtimeSha256": "2d4a25210419f67b4d3c77ed101e6a09bfa71617cde7d637cf74984807ec9c43"
     },
     {
       "id": 11,
@@ -3172,16 +3647,23 @@
       "slug": "11-乌冬",
       "file": "characters/11-乌冬/2-史诗-归队那天.blend",
       "preview": "previews/views/a11-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15159,
-      "faces": 27552,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 48444,
+      "faces": 46730,
+      "uv": 35,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1429010,
-      "sha256": "9e783b0d11b1b5f4daa5bfbc7fa287751b4f0a0a88085eab6fa82e4043aa01eb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2308388,
+      "sha256": "a271c8d70a0b3527acad1264357cfcbf42fcf5b1339bcac90dfbb5db3f072684",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3214,8 +3696,8 @@
         ]
       },
       "runtime": "characters/11-乌冬/a11-2.glb",
-      "runtimeBytes": 1203876,
-      "runtimeSha256": "ed8a44e806e127b7f4392341348e2f6ae6bbb8e1f913bd7b09b6b17e10d5879c"
+      "runtimeBytes": 3890784,
+      "runtimeSha256": "9af025f01940fdc49f7183612b6fce873c29bb80fcfc1dcb4d37e699493b4317"
     },
     {
       "id": 11,
@@ -3227,16 +3709,23 @@
       "slug": "11-乌冬",
       "file": "characters/11-乌冬/3-传说-三人一心.blend",
       "preview": "previews/views/a11-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15100,
-      "faces": 27556,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 33,
+      "vertices": 47744,
+      "faces": 45864,
+      "uv": 33,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1412925,
-      "sha256": "b6f7258f790c57df8f9c62984484162b43e4bed0e6f036c57b7f341281ba1467",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2285927,
+      "sha256": "35759ed96bb5136a1365bb0f4c9f4cd21cf18e639918d4fbe11be6a610b5549c",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3269,8 +3758,8 @@
         ]
       },
       "runtime": "characters/11-乌冬/a11-3.glb",
-      "runtimeBytes": 1197736,
-      "runtimeSha256": "69094e1416dd3c926d806d2c535aa0c6f926a9816b0e01d62fb3fe4300beaa70"
+      "runtimeBytes": 3849048,
+      "runtimeSha256": "ac5f9e6e3876c9ab8b4968ec6510822b802d62ea50671f7e12c99121bae862a5"
     },
     {
       "id": 11,
@@ -3282,16 +3771,25 @@
       "slug": "11-乌冬",
       "file": "characters/11-乌冬/4-星辉-留一杯给老师.blend",
       "preview": "previews/views/a11-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15096,
-      "faces": 27696,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 49642,
+      "faces": 47505,
+      "uv": 40,
+      "materials": 50,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1426768,
-      "sha256": "b6320f4cccdbae0b511d265efb14287765c1f9d1556fc619c7118049d2d14834",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2652151,
+      "sha256": "3f3af414ffa41f06456c50b1bb64e8302df75d5b5d9ea4136140381c0a7327a9",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3324,8 +3822,8 @@
         ]
       },
       "runtime": "characters/11-乌冬/a11-4.glb",
-      "runtimeBytes": 1224760,
-      "runtimeSha256": "29ce87c218734e41dfb021eeae68126b97db32e4d59ef92fcc006d61ea42a8ca"
+      "runtimeBytes": 4082660,
+      "runtimeSha256": "f739915362e520a58c74c9e7581dccfe969bd01cdc86d9ebb1c5e258741991b9"
     },
     {
       "id": 12,
@@ -3337,16 +3835,25 @@
       "slug": "12-卓热",
       "file": "characters/12-卓热/0-原皮.blend",
       "preview": "previews/views/a12-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12856,
-      "faces": 23056,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 62220,
+      "faces": 59701,
+      "uv": 37,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1240770,
-      "sha256": "d6e109d4edade08b34faaabb4433de0e0999e43e8491abcbd1bc45d27322e81c",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3254704,
+      "sha256": "671acb516ff8c28d7ac2aae1aee6b43b9cc8fc0926654010302a84739e3a9ebb",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3379,8 +3886,8 @@
         ]
       },
       "runtime": "characters/12-卓热/a12-0.glb",
-      "runtimeBytes": 1037300,
-      "runtimeSha256": "8a720efa6a044344c07059c3e7c5c0b1942a456ce3af520312d2e31f45e02735"
+      "runtimeBytes": 5132024,
+      "runtimeSha256": "2d17207b1bf68b4210a37ba5b9266f57ed229ac7f3148e589900e17aa7cdc895"
     },
     {
       "id": 12,
@@ -3392,16 +3899,25 @@
       "slug": "12-卓热",
       "file": "characters/12-卓热/1-勇者-没说出口的谢谢.blend",
       "preview": "previews/views/a12-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13010,
-      "faces": 23452,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 62220,
+      "faces": 59701,
+      "uv": 37,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1255321,
-      "sha256": "556da351cee16672bc289325fa4143b6c12b7343178c400dc82486d97b71c343",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3281007,
+      "sha256": "5ce3eb652ef2f66db0226b2bdc5b5f9ea0c0891e82fe0d81b1cb3486d4c89f3a",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3434,8 +3950,8 @@
         ]
       },
       "runtime": "characters/12-卓热/a12-1.glb",
-      "runtimeBytes": 1052596,
-      "runtimeSha256": "1ba7b93df9b86e5a29b7e85f83c5d21a716776ef62f24e71fc383f492f86c016"
+      "runtimeBytes": 5140784,
+      "runtimeSha256": "0973c2eb521606be8429f6c1b3d4c00dad58b6965291afcf5e73b03fe802a4f0"
     },
     {
       "id": 12,
@@ -3447,16 +3963,25 @@
       "slug": "12-卓热",
       "file": "characters/12-卓热/2-史诗-穿火而过.blend",
       "preview": "previews/views/a12-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12721,
-      "faces": 22848,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 57909,
+      "faces": 55555,
+      "uv": 37,
+      "materials": 47,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1240484,
-      "sha256": "de1549b7efc89a5d750c32b49ff95ec0e6668e98011080d182daf1bdc93f6c52",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3120813,
+      "sha256": "f886c8a8fc91c062a9c2bb04ab769b5bc3ebc3c38f0be5f6cf1408cd404d1cb8",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3489,8 +4014,8 @@
         ]
       },
       "runtime": "characters/12-卓热/a12-2.glb",
-      "runtimeBytes": 1031996,
-      "runtimeSha256": "24bb0203e09019f15d7e4e813e138fb01773f519531626e1a4dc4852140c7c43"
+      "runtimeBytes": 4882504,
+      "runtimeSha256": "bfdea1301a15b1a2305eec2d26ebe4a044d7c45681b59671c440416692cc47c9"
     },
     {
       "id": 12,
@@ -3502,16 +4027,25 @@
       "slug": "12-卓热",
       "file": "characters/12-卓热/3-传说-壁画燃起时.blend",
       "preview": "previews/views/a12-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14237,
-      "faces": 25656,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 60076,
+      "faces": 57659,
+      "uv": 37,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1372662,
-      "sha256": "affe05945e8a26fc056319925024dfad1e9cd44b14573dae05e2c1834d92bc99",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3195622,
+      "sha256": "1498ca1869692d785026b6e70eceb4b657019c38f7b6dc67fcfed92128b32ce0",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3544,8 +4078,8 @@
         ]
       },
       "runtime": "characters/12-卓热/a12-3.glb",
-      "runtimeBytes": 1149532,
-      "runtimeSha256": "024b47d965256cc7732920c1db4866631c2b6bba1af9bd952acbefc2232964f9"
+      "runtimeBytes": 5025456,
+      "runtimeSha256": "6bd9266f79fd81be6523d1c955b41c32da862417a12e7c204424682598afc4c9"
     },
     {
       "id": 12,
@@ -3557,16 +4091,25 @@
       "slug": "12-卓热",
       "file": "characters/12-卓热/4-星辉-一饭之约.blend",
       "preview": "previews/views/a12-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13300,
-      "faces": 24060,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 56911,
+      "faces": 54561,
+      "uv": 38,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1305590,
-      "sha256": "5f34b88812add504d3473bb8d051156dbd6d34ee24ae860587d791f089fa347f",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3061688,
+      "sha256": "63cfd96198cbe0132e17d2c00d2bba698f33493bd530c62ee8a2214d89437c5d",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3599,8 +4142,8 @@
         ]
       },
       "runtime": "characters/12-卓热/a12-4.glb",
-      "runtimeBytes": 1091464,
-      "runtimeSha256": "016b12d4eb556ec53d4a8febdd6d33b6654190650c8c4818ca262a44c2226328"
+      "runtimeBytes": 4822064,
+      "runtimeSha256": "b2b119651d135d92b6e7d0c25e06d1fe1be9461eb74fc3fdb48e87cdd2fe525c"
     },
     {
       "id": 13,
@@ -3612,16 +4155,27 @@
       "slug": "13-辛烈",
       "file": "characters/13-辛烈/0-原皮.blend",
       "preview": "previews/views/a13-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13384,
-      "faces": 23876,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 58544,
+      "faces": 56048,
+      "uv": 40,
+      "materials": 53,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1282035,
-      "sha256": "af460cd7f84297c8916fd14967769f4eaefa3c7dc7c078219c4a1d97e038e277",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3168679,
+      "sha256": "f8633b2f77a68f11f3339651c1bb0126e7a68b25097a8fd27e1419ef10c34eb7",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3654,8 +4208,8 @@
         ]
       },
       "runtime": "characters/13-辛烈/a13-0.glb",
-      "runtimeBytes": 1065152,
-      "runtimeSha256": "f36b5f161f0b3d895f05f61567f9bd2bfdee069ea24a0fc45621889d25166c6e"
+      "runtimeBytes": 4975180,
+      "runtimeSha256": "42f0ef5c801adb9e0b7e85f9f03c01695d0a4d02ace06ba57e4ec93d16b53503"
     },
     {
       "id": 13,
@@ -3667,16 +4221,27 @@
       "slug": "13-辛烈",
       "file": "characters/13-辛烈/1-勇者-再等五分钟.blend",
       "preview": "previews/views/a13-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12688,
-      "faces": 22700,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 58544,
+      "faces": 56060,
+      "uv": 40,
+      "materials": 50,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1228272,
-      "sha256": "2089ff184a86034767ee8df4f12548dc656e484255238693b6b1acec9681d28f",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3187159,
+      "sha256": "ad08f8bd37f1fb9a366c8966c83efd5c416486813d27874fefa8e19a2bd0ffa9",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3709,8 +4274,8 @@
         ]
       },
       "runtime": "characters/13-辛烈/a13-1.glb",
-      "runtimeBytes": 1020300,
-      "runtimeSha256": "e16070883106560621f4863037814b6e0adeeea88abf67af00f11109af5de3e5"
+      "runtimeBytes": 4976992,
+      "runtimeSha256": "a762bcafd49db76f2a921ac7ada710c7e77e2b9d4840a95850d09913ae323141"
     },
     {
       "id": 13,
@@ -3722,16 +4287,27 @@
       "slug": "13-辛烈",
       "file": "characters/13-辛烈/2-史诗-请看证件.blend",
       "preview": "previews/views/a13-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16973,
-      "faces": 30712,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 63846,
+      "faces": 61046,
+      "uv": 39,
+      "materials": 52,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1589022,
-      "sha256": "c5f6ab4cb4b2da1743d1e0f296f4d1101a0af87813d62691e4d151232675b799",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3320690,
+      "sha256": "b96bc9c24987e774a9a77e9f37a99f3821a7efe8be6785468ecf80994c2a5515",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3764,8 +4340,8 @@
         ]
       },
       "runtime": "characters/13-辛烈/a13-2.glb",
-      "runtimeBytes": 1330208,
-      "runtimeSha256": "2c1ba9b471378936da4f33517978f2ed2e19853608daa680b0dad8cae40574a6"
+      "runtimeBytes": 5294280,
+      "runtimeSha256": "f2646a6de20c9824a2b943ae36b61668152d5621b454cace20148e0b8ab034e0"
     },
     {
       "id": 13,
@@ -3777,16 +4353,27 @@
       "slug": "13-辛烈",
       "file": "characters/13-辛烈/3-传说-醒雷.blend",
       "preview": "previews/views/a13-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16551,
-      "faces": 30072,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 62650,
+      "faces": 59980,
+      "uv": 39,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1542081,
-      "sha256": "296ea926907984fb4d7c7c0e86cb3c030a77394f622f5b4d9cf441c7ac10ce2f",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3278794,
+      "sha256": "01ca7d65ab78a28e6ca0b270cbec035fdc50b2a9b4c8c91ea1789740db7e322f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3819,8 +4406,8 @@
         ]
       },
       "runtime": "characters/13-辛烈/a13-3.glb",
-      "runtimeBytes": 1293812,
-      "runtimeSha256": "12cbe78f9a7368a2abda38119c36dc92abbe4af4c8df58d39b73c63e85ee83bb"
+      "runtimeBytes": 5233272,
+      "runtimeSha256": "13213501d7f203365fe1ae294ef802ce6264e5eab1ebb4eca9b746c4fb2269a1"
     },
     {
       "id": 13,
@@ -3832,16 +4419,27 @@
       "slug": "13-辛烈",
       "file": "characters/13-辛烈/4-星辉-临场接管.blend",
       "preview": "previews/views/a13-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19072,
-      "faces": 35272,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 63130,
+      "faces": 60428,
+      "uv": 41,
+      "materials": 46,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1757328,
-      "sha256": "2fbfa275d9e3682fee012769acaabc87e508b40e9af89432fb22e70c97dc374a",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3285233,
+      "sha256": "cda0f9fd884e4ac9b77d6de090668645c82096a27135c65249ae2d45e5ca48ea",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3874,8 +4472,8 @@
         ]
       },
       "runtime": "characters/13-辛烈/a13-4.glb",
-      "runtimeBytes": 1511140,
-      "runtimeSha256": "df9fb3a3816e33dd17cfb3648bdebda1460294932c6e65f289a1e3fa77e6d836"
+      "runtimeBytes": 5263336,
+      "runtimeSha256": "baff578acb2dc0e9a68abdeaa73ab53a359dc40e1326714d069d39884bedb8ff"
     },
     {
       "id": 14,
@@ -3887,16 +4485,23 @@
       "slug": "14-花枝",
       "file": "characters/14-花枝/0-原皮.blend",
       "preview": "previews/views/a14-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15550,
-      "faces": 27996,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 67240,
+      "faces": 64696,
+      "uv": 35,
+      "materials": 36,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1466519,
-      "sha256": "1bc6b62c2780877cc62e5bd52ebf31cb8f311ca26f6147779b767cbecb901ca0",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2857188,
+      "sha256": "a5c14c92a1c0905abbf981eef2a8d4675a83f52cceba2eb1398391fdfe9a2611",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3929,8 +4534,8 @@
         ]
       },
       "runtime": "characters/14-花枝/a14-0.glb",
-      "runtimeBytes": 1253416,
-      "runtimeSha256": "b19dd96aac71b8023ca53ccf3f1ea7f1e350c4e0743aa32cf7e531df008c291b"
+      "runtimeBytes": 5141188,
+      "runtimeSha256": "8dfb61143f4021be764dfddc397f7d6d08e708542e2b10ef181583282872bc0f"
     },
     {
       "id": 14,
@@ -3942,16 +4547,23 @@
       "slug": "14-花枝",
       "file": "characters/14-花枝/1-勇者-今天我浇水.blend",
       "preview": "previews/views/a14-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14558,
-      "faces": 26140,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 69084,
+      "faces": 66386,
+      "uv": 37,
+      "materials": 42,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1385594,
-      "sha256": "2c7e70a1a725318c3488dd499703db304041c89c83c30947c30380b27ceb77a8",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3137281,
+      "sha256": "d7e9eb761067748060f568203f221d2ec910551be044662d6e5667e84461f85e",
       "bones": 15,
       "actions": {
         "attack": [
@@ -3984,8 +4596,8 @@
         ]
       },
       "runtime": "characters/14-花枝/a14-1.glb",
-      "runtimeBytes": 1181108,
-      "runtimeSha256": "0a4c30a59218ca5232f96aedb56720af418576ba2726dbe106946c8144fce802"
+      "runtimeBytes": 5302532,
+      "runtimeSha256": "da3c660e755c34f5c5eaa64b3975cb9e558abb3ffe58916be22a8d19fc7449e6"
     },
     {
       "id": 14,
@@ -3997,16 +4609,23 @@
       "slug": "14-花枝",
       "file": "characters/14-花枝/2-史诗-不许靠近.blend",
       "preview": "previews/views/a14-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16749,
-      "faces": 30332,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 70208,
+      "faces": 67666,
+      "uv": 36,
+      "materials": 36,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1571956,
-      "sha256": "b7c6954ff045d7d60bb6214c72a365316328473b5a99dc3f62f6de232a7b660b",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3212167,
+      "sha256": "a03ff6009e46e73b9f19d570f01953bba228af6b4712487a278185e0ed0ccbf2",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4039,8 +4658,8 @@
         ]
       },
       "runtime": "characters/14-花枝/a14-2.glb",
-      "runtimeBytes": 1345584,
-      "runtimeSha256": "97fcd9155864557a8a0ffa4b603075541f4fd5646bfedf000b20fbff7baf7383"
+      "runtimeBytes": 5465128,
+      "runtimeSha256": "032bee8e36cabdda7c146c5ea5dfc7d0e6d0441eb5a190fe808306681e01ad65"
     },
     {
       "id": 14,
@@ -4052,16 +4671,23 @@
       "slug": "14-花枝",
       "file": "characters/14-花枝/3-传说-书签又开花.blend",
       "preview": "previews/views/a14-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16967,
-      "faces": 30504,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 33,
+      "vertices": 64304,
+      "faces": 61834,
+      "uv": 33,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1602376,
-      "sha256": "529d10a5f13090d8233e41a6e3e76d04b6e3d52f36f387582fa5b2d4e4d58f6e",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2838449,
+      "sha256": "f1548b8276a947f30a62c980721e3e06e3c27bdac9c12b1915e01331e8485fce",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4094,8 +4720,8 @@
         ]
       },
       "runtime": "characters/14-花枝/a14-3.glb",
-      "runtimeBytes": 1360568,
-      "runtimeSha256": "16a10376b238752fd926ac5dd82522147969ef5abd86ef95ed262b8ef4906f47"
+      "runtimeBytes": 4951972,
+      "runtimeSha256": "2f73bd00a125b25cd0e63bf43e7edc6e491e945149b430445c758759f06de523"
     },
     {
       "id": 14,
@@ -4107,16 +4733,23 @@
       "slug": "14-花枝",
       "file": "characters/14-花枝/4-星辉-枝枝收到了.blend",
       "preview": "previews/views/a14-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17859,
-      "faces": 32368,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 74920,
+      "faces": 72292,
+      "uv": 38,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1661902,
-      "sha256": "8546c2f5280ef27ae14bb60089ae27b78452a81b74897e659ff538687141b403",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3483450,
+      "sha256": "809e1be0d8630ff1a9a489420a5d75b08329d115cd87cc741bfc559807c653b1",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4149,8 +4782,8 @@
         ]
       },
       "runtime": "characters/14-花枝/a14-4.glb",
-      "runtimeBytes": 1428164,
-      "runtimeSha256": "d7fdbd8614d03356a0c9b48586d335365fa9dfb4e3325c14c0d95b351d49e39e"
+      "runtimeBytes": 5736760,
+      "runtimeSha256": "8f826f5c8fb9faab2fdaffc6ec652f2d298231cff9b34ed0a4e0f5d73720103b"
     },
     {
       "id": 15,
@@ -4162,16 +4795,25 @@
       "slug": "15-青空羽鹤",
       "file": "characters/15-青空羽鹤/0-原皮.blend",
       "preview": "previews/views/a15-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18054,
-      "faces": 32256,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 63477,
+      "faces": 61165,
+      "uv": 38,
+      "materials": 41,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1652713,
-      "sha256": "c34ab5fe38105a3ee4855948eb5ab0ac63934df53d0133918a062b0d3a3460fe",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3151936,
+      "sha256": "e8e18e395caebd1f70899f23a2fb7588a2b2fa9421393557c2cb8fc859011470",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4204,8 +4846,8 @@
         ]
       },
       "runtime": "characters/15-青空羽鹤/a15-0.glb",
-      "runtimeBytes": 1433128,
-      "runtimeSha256": "cd67075b4856a6ab2f4f93242a7896ee44e0ca5af8fb3a4cd7791d8f554b9103"
+      "runtimeBytes": 5061928,
+      "runtimeSha256": "2efd1df36651afa033c0b79aba5f53273ed9701d81ef20a3786a7f9e19a57696"
     },
     {
       "id": 15,
@@ -4217,16 +4859,25 @@
       "slug": "15-青空羽鹤",
       "file": "characters/15-青空羽鹤/1-勇者-晨课折扇.blend",
       "preview": "previews/views/a15-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18031,
-      "faces": 32152,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 61520,
+      "faces": 59369,
+      "uv": 37,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1629520,
-      "sha256": "9f73876a99cf2d7cb1287f5e751c1b4bc0f3ec0e73b55defeb0745cdb20bd7f9",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3089492,
+      "sha256": "f8e06ca9be17cd0f3bceeccde1b9d7fd697536cd72837febdb8561fc534ec3e4",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4259,8 +4910,8 @@
         ]
       },
       "runtime": "characters/15-青空羽鹤/a15-1.glb",
-      "runtimeBytes": 1412628,
-      "runtimeSha256": "2555083e2c77fcca19e4f65079f787956689620ee2e54b247cc9f0a086ab0fb3"
+      "runtimeBytes": 4911120,
+      "runtimeSha256": "077fac3cb0e399e403c9186f5a7dd59e9c9d697a1d0c51449a34c9e810f38eef"
     },
     {
       "id": 15,
@@ -4272,16 +4923,25 @@
       "slug": "15-青空羽鹤",
       "file": "characters/15-青空羽鹤/2-史诗-豪士城来客.blend",
       "preview": "previews/views/a15-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19196,
-      "faces": 34476,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 64273,
+      "faces": 61859,
+      "uv": 38,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1737639,
-      "sha256": "0d6f05c7eb640d0f1873c4a445c10ccfb77150dcc7145619377b6ef202d181f9",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3081903,
+      "sha256": "7d85924b2f23bbae0bd67a45bbf3a55dae13157c61b20174c4ca06b7f5bf2d40",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4314,8 +4974,8 @@
         ]
       },
       "runtime": "characters/15-青空羽鹤/a15-2.glb",
-      "runtimeBytes": 1513720,
-      "runtimeSha256": "a9eee5408cab20a812297bb6f414681bbeeca4675c252a79158ac7208154474a"
+      "runtimeBytes": 5092368,
+      "runtimeSha256": "6256d915435171e5f54dfe43601b092045ba9cba3019e8d77c5e937c5b0dd1e4"
     },
     {
       "id": 15,
@@ -4327,16 +4987,25 @@
       "slug": "15-青空羽鹤",
       "file": "characters/15-青空羽鹤/3-传说-千鹤回风.blend",
       "preview": "previews/views/a15-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 21330,
-      "faces": 38016,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 73698,
+      "faces": 71219,
+      "uv": 37,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1945570,
-      "sha256": "697972913990c3270559256576f238353ad891bcbc891f1f3df82b1b6fc55bc8",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3404452,
+      "sha256": "aa8d9a6030387a7cbe52d3bfb53abd4ef4ef22606970f4973629c449588d749b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4369,8 +5038,8 @@
         ]
       },
       "runtime": "characters/15-青空羽鹤/a15-3.glb",
-      "runtimeBytes": 1671868,
-      "runtimeSha256": "3b907ff054399492ca24c1f970016437a1e1f86124f815ea685e29b640bfad91"
+      "runtimeBytes": 5717996,
+      "runtimeSha256": "495a14ff74ad6ca61228a7f388514558e6a3cda6441c455974caf22239ee0647"
     },
     {
       "id": 15,
@@ -4382,16 +5051,23 @@
       "slug": "15-青空羽鹤",
       "file": "characters/15-青空羽鹤/4-星辉-折扇问镖.blend",
       "preview": "previews/views/a15-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19508,
-      "faces": 35036,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 54,
+      "vertices": 99514,
+      "faces": 95117,
+      "uv": 54,
+      "materials": 77,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1782675,
-      "sha256": "e632688f5c08eca8f3819baff0765b9e8072df8316a3f0e2462c9b78ca293c62",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 4251869,
+      "sha256": "1417689b9ea0abcc36b338e502de07ee3e12a0bd9cac044ef2ea13b24a104411",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4424,8 +5100,8 @@
         ]
       },
       "runtime": "characters/15-青空羽鹤/a15-4.glb",
-      "runtimeBytes": 1553680,
-      "runtimeSha256": "83d079039e7cce86785b805aea64e27e578d05450aa88c0aaadac92db0c5c3d1"
+      "runtimeBytes": 7286492,
+      "runtimeSha256": "95fb17ae9929d28634fbf444732f687314c64d0abaf8554b4fe79f6db8cf6f0b"
     },
     {
       "id": 16,
@@ -4437,16 +5113,23 @@
       "slug": "16-寒鸦",
       "file": "characters/16-寒鸦/0-原皮.blend",
       "preview": "previews/views/a16-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 11672,
-      "faces": 20944,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 50403,
+      "faces": 48614,
+      "uv": 36,
+      "materials": 34,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1125949,
-      "sha256": "c857654c772b09347ea31a853f64dfeb59d9420cbceabcb5c65dfd563ebcad6d",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2849654,
+      "sha256": "2548a4b2f1d807acfc199527f77ce8aeaf3c3caca19aeae0fbd1fc4901b50d0c",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4479,8 +5162,8 @@
         ]
       },
       "runtime": "characters/16-寒鸦/a16-0.glb",
-      "runtimeBytes": 942228,
-      "runtimeSha256": "83cb384dddbb5d94500c95bfcfaf04ad40a3fae4ce77c243eee0d5b79b5a9843"
+      "runtimeBytes": 4333796,
+      "runtimeSha256": "331ddfd65e0a96171b0c9edf449e90c1c7eb1989538f4951a4b2e38d96728d47"
     },
     {
       "id": 16,
@@ -4492,16 +5175,23 @@
       "slug": "16-寒鸦",
       "file": "characters/16-寒鸦/1-勇者-末班车.blend",
       "preview": "previews/views/a16-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 11912,
-      "faces": 21352,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 52519,
+      "faces": 50582,
+      "uv": 36,
+      "materials": 34,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1137263,
-      "sha256": "d42d252632dfc207f1de657a63180ed53a9c1434cdaa4428239ffcaab861d364",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2913681,
+      "sha256": "a3382130cd3d61ac2f103b892a4e7bf9fe636f65872073f8334e072cd45efa18",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4534,8 +5224,8 @@
         ]
       },
       "runtime": "characters/16-寒鸦/a16-1.glb",
-      "runtimeBytes": 956752,
-      "runtimeSha256": "c86bf2758c35b2bcf437823cc59839585a6f9a974ae43042150af9ea87f07e46"
+      "runtimeBytes": 4457564,
+      "runtimeSha256": "4f6ca017b4404cdfa351103d7a025e626241fde8f4687be3f5a2cb16e0f5cd1c"
     },
     {
       "id": 16,
@@ -4547,16 +5237,23 @@
       "slug": "16-寒鸦",
       "file": "characters/16-寒鸦/2-史诗-封雪候车室.blend",
       "preview": "previews/views/a16-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13376,
-      "faces": 24504,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 58620,
+      "faces": 56556,
+      "uv": 35,
+      "materials": 36,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1276623,
-      "sha256": "7f981072aab1af15ebc8dfcabce2dd207061a807ac701129989e791ffc1d8a43",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3024796,
+      "sha256": "bea19e7f9c673f2454074bb3030720cf425af0ba6e03cdffa596fe2f6a286583",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4589,8 +5286,8 @@
         ]
       },
       "runtime": "characters/16-寒鸦/a16-2.glb",
-      "runtimeBytes": 1075160,
-      "runtimeSha256": "93edf54b249a00fbe4174ed9cf5fd8ec4402c193921b17b23e899dfa4ca4a44a"
+      "runtimeBytes": 4863276,
+      "runtimeSha256": "86d89576e161a5a92f08ebd98a0c9a88f0b5c7096fe8ea0df3dbca8e3cb54181"
     },
     {
       "id": 16,
@@ -4602,16 +5299,23 @@
       "slug": "16-寒鸦",
       "file": "characters/16-寒鸦/3-传说-冰翼无声.blend",
       "preview": "previews/views/a16-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16301,
-      "faces": 29952,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 61929,
+      "faces": 59806,
+      "uv": 35,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1521730,
-      "sha256": "a9fe54fba38630fb45f200560cec898eb159e19fcfbc46b399160ebe7cd3fe74",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3204792,
+      "sha256": "458119b4d448ac2bd9b714b84901362fc7a9fd1135dadf428c920030eb3a61d5",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4644,8 +5348,8 @@
         ]
       },
       "runtime": "characters/16-寒鸦/a16-3.glb",
-      "runtimeBytes": 1301148,
-      "runtimeSha256": "00f7b3a35ef7c086e66b52fdd1d36044742842714f6a4d483e109ea1b882a9e9"
+      "runtimeBytes": 5097412,
+      "runtimeSha256": "4126543bfd59429daf9fa1780f6a9fd358f4b5a19b42f3c80b869a23db4852dc"
     },
     {
       "id": 16,
@@ -4657,16 +5361,23 @@
       "slug": "16-寒鸦",
       "file": "characters/16-寒鸦/4-星辉-雪藏的羽毛.blend",
       "preview": "previews/views/a16-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18895,
-      "faces": 35060,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 66059,
+      "faces": 63604,
+      "uv": 37,
+      "materials": 37,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1726912,
-      "sha256": "0bbd907f8d58dfa9fd7771e1355b3a820700f64008fcccfdd5511ce8d43dc60d",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3299389,
+      "sha256": "612fae4ef0fba5744bf58f7eb47b3931d91ddf772229f379eb04f9404f229816",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4699,8 +5410,8 @@
         ]
       },
       "runtime": "characters/16-寒鸦/a16-4.glb",
-      "runtimeBytes": 1520192,
-      "runtimeSha256": "76698fbc15a0ea6947b12e772b9ff939d1bf0686fd3647164954d881b9718735"
+      "runtimeBytes": 5387584,
+      "runtimeSha256": "431e1b04aeac0afdd15189ae986a084aac6c7c7e8c1e0038c96c8007a249e7ab"
     },
     {
       "id": 17,
@@ -4712,16 +5423,21 @@
       "slug": "17-铁块",
       "file": "characters/17-铁块/0-原皮.blend",
       "preview": "previews/views/a17-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15818,
-      "faces": 29092,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 58313,
+      "faces": 55457,
+      "uv": 39,
+      "materials": 47,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1447400,
-      "sha256": "1f7ee543f4a95665c3da016210a00de40dda4b55d935f0ddebc56810f12df3cf",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2755301,
+      "sha256": "dad539a6621263882df3226b3ed5552dc3062d343794c8ff674d51a8ae396394",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4754,8 +5470,8 @@
         ]
       },
       "runtime": "characters/17-铁块/a17-0.glb",
-      "runtimeBytes": 1228868,
-      "runtimeSha256": "ffc618c58f1495abe9a98a6a2fb15465c2eba7836815249f87658ddcd50c6387"
+      "runtimeBytes": 4508232,
+      "runtimeSha256": "49063f6fba49c53688cd7ca3b9f89eaa349406f28f5bbc8293cec1a54d369105"
     },
     {
       "id": 17,
@@ -4767,16 +5483,21 @@
       "slug": "17-铁块",
       "file": "characters/17-铁块/1-勇者-短休.blend",
       "preview": "previews/views/a17-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15452,
-      "faces": 28420,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 51339,
+      "faces": 48972,
+      "uv": 37,
+      "materials": 41,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1439845,
-      "sha256": "dd671754eca98ecd8b580d1885d09566eb32adb021493c4bebeafc3ae40a78ef",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2562635,
+      "sha256": "46c965ef2c02cdba03e4e7a6e111fe55b1e07000b8b16539e2be8495b8294399",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4809,8 +5530,8 @@
         ]
       },
       "runtime": "characters/17-铁块/a17-1.glb",
-      "runtimeBytes": 1207484,
-      "runtimeSha256": "00d3c8b5aab2660b1f607926e0a22955f69820679833b05eb01ebc65f2f4274f"
+      "runtimeBytes": 4073404,
+      "runtimeSha256": "1fb05a4aac3eaf9a08ebd39f90a4168bd91af38b5370ba7e115dd63a909d412b"
     },
     {
       "id": 17,
@@ -4822,16 +5543,21 @@
       "slug": "17-铁块",
       "file": "characters/17-铁块/2-史诗-贴身护卫.blend",
       "preview": "previews/views/a17-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15998,
-      "faces": 29344,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 57793,
+      "faces": 55069,
+      "uv": 38,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1461741,
-      "sha256": "c72c4036e424826e962a86a92d3cf56b42188b258c65b2ce41b4b9b788d48ea9",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2766993,
+      "sha256": "8b2606afdfd342a4cb784704f00c5020a2aa49c14c6ff74e558e2c48529dd81f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4864,8 +5590,8 @@
         ]
       },
       "runtime": "characters/17-铁块/a17-2.glb",
-      "runtimeBytes": 1241676,
-      "runtimeSha256": "8e8afe49d957005c39dc6c160845bad2a8914ccae2328c27feff1d0fe4b2aa2e"
+      "runtimeBytes": 4489416,
+      "runtimeSha256": "65dd8b72b7e27a9bcc13f2b1c4b9e39ea9f98442db6c47c5be5823880b422ba1"
     },
     {
       "id": 17,
@@ -4877,16 +5603,21 @@
       "slug": "17-铁块",
       "file": "characters/17-铁块/3-传说-越狱前夜.blend",
       "preview": "previews/views/a17-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16011,
-      "faces": 29336,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 53477,
+      "faces": 50824,
+      "uv": 36,
+      "materials": 40,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1487273,
-      "sha256": "9202cda2483c662b3cf8119a48258a846935422bcd417e0c145bcb759b607397",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2665317,
+      "sha256": "e5ab8536644b1c02babeb83a327b6a928f107448da85ec9f4fe4ce926c7a2a28",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4919,8 +5650,8 @@
         ]
       },
       "runtime": "characters/17-铁块/a17-3.glb",
-      "runtimeBytes": 1252964,
-      "runtimeSha256": "7e68661dc1096a81fe5a221126d7ab4af6f9c33c07a497f18a9c357d9a732fe1"
+      "runtimeBytes": 4200824,
+      "runtimeSha256": "78f3a83540c3f0686f662f2e1494d061d2ed64c542052b6f9a15089c48e2267a"
     },
     {
       "id": 17,
@@ -4932,16 +5663,21 @@
       "slug": "17-铁块",
       "file": "characters/17-铁块/4-星辉-破锁之躯.blend",
       "preview": "previews/views/a17-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18163,
-      "faces": 32784,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 43,
+      "vertices": 59597,
+      "faces": 56658,
+      "uv": 43,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1684719,
-      "sha256": "aa3db534a0a66927b9d9340373104cff01f1bf13cc28fddc4f247a599e9318b1",
+      "shapes": [
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2781935,
+      "sha256": "ad4ae51b47452167b9fb99e6144671398aec400b9d4f39a7f75e2a266cd66075",
       "bones": 15,
       "actions": {
         "attack": [
@@ -4974,8 +5710,8 @@
         ]
       },
       "runtime": "characters/17-铁块/a17-4.glb",
-      "runtimeBytes": 1429264,
-      "runtimeSha256": "fd495a5f7ab4eb7defd730dbb3dedd6144a16df6555251916f3911fbe93a8851"
+      "runtimeBytes": 4597160,
+      "runtimeSha256": "a32247cd4be37b01808d285cce94d645e5380a0ee3998940c696157ea821d684"
     },
     {
       "id": 18,
@@ -4987,16 +5723,25 @@
       "slug": "18-能咪",
       "file": "characters/18-能咪/0-原皮.blend",
       "preview": "previews/views/a18-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13845,
-      "faces": 24732,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 58053,
+      "faces": 55734,
+      "uv": 37,
+      "materials": 64,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1333522,
-      "sha256": "2a16df2a34bb10f40ddd2e9c4ed463558bbebdf6aee3237fa2d552666d9c17f0",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2915301,
+      "sha256": "97b4c342088d3b175b83484cb6c1f6dd27f1db79679f8928ca8edf89cca0be2f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5029,8 +5774,8 @@
         ]
       },
       "runtime": "characters/18-能咪/a18-0.glb",
-      "runtimeBytes": 1124492,
-      "runtimeSha256": "e8c33bcc87922066e4bdd82610ef927c12e9eb6bf8b24c215203080f0620cd7c"
+      "runtimeBytes": 4651100,
+      "runtimeSha256": "98eefd29e8f91bb580864459ba1070ae102c43ff2211081e970874744a3b5fe8"
     },
     {
       "id": 18,
@@ -5042,16 +5787,25 @@
       "slug": "18-能咪",
       "file": "characters/18-能咪/1-勇者-叶背脚印.blend",
       "preview": "previews/views/a18-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12652,
-      "faces": 22464,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 52170,
+      "faces": 50040,
+      "uv": 35,
+      "materials": 62,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1220274,
-      "sha256": "4e3c89dae27680442d7335ced20398e6037195ab969d1d9e1851f5f9ba050a05",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2725526,
+      "sha256": "a923f0f8d1fbb49ec121a33989e15d526f67c3828f0bb5de2f3c344ddc488c9a",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5084,8 +5838,8 @@
         ]
       },
       "runtime": "characters/18-能咪/a18-1.glb",
-      "runtimeBytes": 1029032,
-      "runtimeSha256": "abbeaeb8eee129f0877e93c4742e4ea0e9a42c345ccb23468b62212aa677eeec"
+      "runtimeBytes": 4252052,
+      "runtimeSha256": "3640eaa4db7c4cf091fe6b5c980623c083bd22f6122aaf69de4d489fc6fc4a43"
     },
     {
       "id": 18,
@@ -5097,16 +5851,25 @@
       "slug": "18-能咪",
       "file": "characters/18-能咪/2-史诗-一滴露水的线索.blend",
       "preview": "previews/views/a18-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13368,
-      "faces": 23916,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 57973,
+      "faces": 55666,
+      "uv": 36,
+      "materials": 63,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1295491,
-      "sha256": "ae390e7b93847773e6fcdea6c2b982cf54f6841f52aea2797ef13c532e20da55",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2915443,
+      "sha256": "8007308fa5cca37876521edb08a5f57dc8f918f778d90534cd86839ef3126fe2",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5139,8 +5902,8 @@
         ]
       },
       "runtime": "characters/18-能咪/a18-2.glb",
-      "runtimeBytes": 1090744,
-      "runtimeSha256": "233aae187495413aa04eb40d2568bcf5e5f6ab38e7377d00bf6290c5b0eac244"
+      "runtimeBytes": 4622960,
+      "runtimeSha256": "94b56662d6c8f58e08a22485eb076eb53b85c3591dd71c4531f16fa033f4fb94"
     },
     {
       "id": 18,
@@ -5152,16 +5915,25 @@
       "slug": "18-能咪",
       "file": "characters/18-能咪/3-传说-露珠里的世界.blend",
       "preview": "previews/views/a18-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15986,
-      "faces": 29176,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 61544,
+      "faces": 59446,
+      "uv": 34,
+      "materials": 53,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1498216,
-      "sha256": "815a474c24efad712697f2a3d3c386e79ae2c329b273d0791f430207d034e4de",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3057843,
+      "sha256": "1005827e11e22fc5291eb75cf1e16695da311c85c8cd3b5dd46d197e1c384e91",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5194,8 +5966,8 @@
         ]
       },
       "runtime": "characters/18-能咪/a18-3.glb",
-      "runtimeBytes": 1289364,
-      "runtimeSha256": "d833c3e0f1b38ace5a64eba9be5622b71610594fbf9a0d6e4e7e8104791f4512"
+      "runtimeBytes": 4908020,
+      "runtimeSha256": "52d049005b4dda3d8afbe76a2bf7eef72b835b340116cdd6197e55f87ad2c888"
     },
     {
       "id": 18,
@@ -5207,16 +5979,25 @@
       "slug": "18-能咪",
       "file": "characters/18-能咪/4-星辉-露中星河.blend",
       "preview": "previews/views/a18-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16319,
-      "faces": 29508,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 63454,
+      "faces": 61200,
+      "uv": 38,
+      "materials": 58,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1539759,
-      "sha256": "d28fded31ced2859ee8adfec8d0f386fe7d5cdbaced401fa57b5b88b2f04c370",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3091268,
+      "sha256": "8acd71266d5d3ffe7a521340ca146da95d5ee41f76dd3389a690857e20ea4b55",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5249,8 +6030,8 @@
         ]
       },
       "runtime": "characters/18-能咪/a18-4.glb",
-      "runtimeBytes": 1313968,
-      "runtimeSha256": "0ba76df0813d3c0754e952b38de22fef193a27389372c438156c36aa5a0512c8"
+      "runtimeBytes": 5047680,
+      "runtimeSha256": "f9e40223644ee8230250afe9f3e2384da376eaccfe7f40f7f42d309f916e9ad6"
     },
     {
       "id": 19,
@@ -5262,16 +6043,25 @@
       "slug": "19-游侠",
       "file": "characters/19-游侠/0-原皮.blend",
       "preview": "previews/views/a19-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17199,
-      "faces": 31552,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 56524,
+      "faces": 54313,
+      "uv": 37,
+      "materials": 48,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1581247,
-      "sha256": "36d6a88592cc496c49bfac809a870f4e13108982a0653536ca57962a1b1fa8b0",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2995869,
+      "sha256": "30a83f3ecf68fe6242a4fecac9b8beec8904b9d29247c8cfde71b201f3bb66db",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5304,8 +6094,8 @@
         ]
       },
       "runtime": "characters/19-游侠/a19-0.glb",
-      "runtimeBytes": 1344144,
-      "runtimeSha256": "32d5b45f81d5f783de368ee3b0aa2a10558589e2def01467b2eb40f741ac147d"
+      "runtimeBytes": 4740396,
+      "runtimeSha256": "aae4eebe9c0ab4f13119ca98211ebf27f8e4f9cc4534ff0861c4bbb4c631adc9"
     },
     {
       "id": 19,
@@ -5317,16 +6107,25 @@
       "slug": "19-游侠",
       "file": "characters/19-游侠/1-勇者-放学路口.blend",
       "preview": "previews/views/a19-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13605,
-      "faces": 24288,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 52107,
+      "faces": 49951,
+      "uv": 37,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1313575,
-      "sha256": "eaa86e2a4ff011f3fda4545ffae69b6a7abd105f0e7274104495696848e44bfb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2926742,
+      "sha256": "c78bcdc141b31f185e0879b3bef94e476d46ea656e6010af3ec4f3c2e547cf83",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5359,8 +6158,8 @@
         ]
       },
       "runtime": "characters/19-游侠/a19-1.glb",
-      "runtimeBytes": 1091724,
-      "runtimeSha256": "a66450f767c5e7caea54caf581d6e5b8295ca8bdeaf0b93ccbd9d657c22f92a0"
+      "runtimeBytes": 4449760,
+      "runtimeSha256": "d87d91bc4d25785b622c287ae05d055c6b91f7024cfc8ab9dfe730bbdd77321d"
     },
     {
       "id": 19,
@@ -5372,16 +6171,25 @@
       "slug": "19-游侠",
       "file": "characters/19-游侠/2-史诗-雨中一步.blend",
       "preview": "previews/views/a19-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17133,
-      "faces": 31416,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 57580,
+      "faces": 55249,
+      "uv": 37,
+      "materials": 46,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1578648,
-      "sha256": "9ddba84a3ff4ca182a10b7d00dfe9001ac1b20ce5ea2adb7aa521256e12ea78d",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2998863,
+      "sha256": "13255044b2de4dff1c1ef71756664d5b1e2628506c20ebb8689a5571a19bde4b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5414,8 +6222,8 @@
         ]
       },
       "runtime": "characters/19-游侠/a19-2.glb",
-      "runtimeBytes": 1340348,
-      "runtimeSha256": "2fb25ce68ce38cb552e2877ac0ef1df424bd1c5fd9d301c233d6ad3ffff60a17"
+      "runtimeBytes": 4799476,
+      "runtimeSha256": "9084b928ce7c3f8a43dbfa874c043f151a429f84fbb8cbec4cf7b59aac56ffaa"
     },
     {
       "id": 19,
@@ -5427,16 +6235,25 @@
       "slug": "19-游侠",
       "file": "characters/19-游侠/3-传说-追捕线的另一边.blend",
       "preview": "previews/views/a19-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18986,
-      "faces": 34972,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 62693,
+      "faces": 60523,
+      "uv": 38,
+      "materials": 39,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1730940,
-      "sha256": "e07bd87c2b42fa298c21be1764b3d3c41b876d009b22ab11d18f1b6535335302",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3246364,
+      "sha256": "ca123a48d4029db01c7ebdf5bf64c488951470723ceb66af436c7ea46c20f2c6",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5469,8 +6286,8 @@
         ]
       },
       "runtime": "characters/19-游侠/a19-3.glb",
-      "runtimeBytes": 1498548,
-      "runtimeSha256": "c6709cb2f040f901b4bcc92c8f0fb3ad58c8c724d2d06a03c7cb51056b5993b9"
+      "runtimeBytes": 5142160,
+      "runtimeSha256": "a782548bac4591b42df342825c4162a86eaac46dcdb2e398fc81e26df7604ac1"
     },
     {
       "id": 19,
@@ -5482,16 +6299,25 @@
       "slug": "19-游侠",
       "file": "characters/19-游侠/4-星辉-猎人的盲点.blend",
       "preview": "previews/views/a19-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18572,
-      "faces": 33992,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 40,
+      "vertices": 64035,
+      "faces": 61779,
+      "uv": 40,
+      "materials": 44,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1711717,
-      "sha256": "082a07aee5bccfbd1278a53036cb76a73ad776398cb154db8a1460e871857eec",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3299280,
+      "sha256": "969799a61a91071e7b58263cf96c5a04f5820be58cacb5a6d47311bc046d6ecd",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5524,8 +6350,8 @@
         ]
       },
       "runtime": "characters/19-游侠/a19-4.glb",
-      "runtimeBytes": 1467448,
-      "runtimeSha256": "46f98a8009ad828c2e45ee1dc44b7352fd7e31d0b81756eb9679158ff7c5258d"
+      "runtimeBytes": 5267268,
+      "runtimeSha256": "5c43541c15abb61faa1b5087c1be56d3b7b94a1aeac8b19fb2c5a7fadfdecb93"
     },
     {
       "id": 20,
@@ -5537,16 +6363,23 @@
       "slug": "20-白尼",
       "file": "characters/20-白尼/0-原皮.blend",
       "preview": "previews/views/a20-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12704,
-      "faces": 22664,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 60939,
+      "faces": 58573,
+      "uv": 36,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1221422,
-      "sha256": "f9d3ac5d3a08895936a5dc6cb8a7d8bc49d843d8920da7944bdc7b40638d108b",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3261297,
+      "sha256": "d6d3b3ce586bf15c63de20b066183e5a17e6219a00ede92f27c14a7d74796a35",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5579,8 +6412,8 @@
         ]
       },
       "runtime": "characters/20-白尼/a20-0.glb",
-      "runtimeBytes": 1018600,
-      "runtimeSha256": "c8eaa05e46d400c6e86b3255d17bb0ab2cacfe212d45de846d8946b4971b06b8"
+      "runtimeBytes": 5137496,
+      "runtimeSha256": "06f20d60af77adf511b20c240945a01bbc4b145954d1c2d676cd054d383340d8"
     },
     {
       "id": 20,
@@ -5592,16 +6425,23 @@
       "slug": "20-白尼",
       "file": "characters/20-白尼/1-勇者-收据留底.blend",
       "preview": "previews/views/a20-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12306,
-      "faces": 21864,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 60529,
+      "faces": 58179,
+      "uv": 36,
+      "materials": 40,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1190627,
-      "sha256": "3ed6fa1b3d6df48fb897be306f5626f3beb91746b6bd1c5c9add5f6041e168fc",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3241721,
+      "sha256": "6cb40b3d7804fd50f92e4bc74af4e5af79709746751f1a9bd933a4c7f8b47cd7",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5634,8 +6474,8 @@
         ]
       },
       "runtime": "characters/20-白尼/a20-1.glb",
-      "runtimeBytes": 991496,
-      "runtimeSha256": "6578caaa05d55773a05ea25f4a8cee5cdd9377ec4f41968c8148ca851d46812b"
+      "runtimeBytes": 5109748,
+      "runtimeSha256": "454505d9d5f8dcc7a1cc4ac565eb0f99b48c52257451f4c56ec7fdc4c77c5607"
     },
     {
       "id": 20,
@@ -5647,16 +6487,23 @@
       "slug": "20-白尼",
       "file": "characters/20-白尼/2-史诗-盒中的火.blend",
       "preview": "previews/views/a20-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12798,
-      "faces": 22848,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 61995,
+      "faces": 59509,
+      "uv": 36,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1232519,
-      "sha256": "c9549115089d80400e5a997f05b5ecf4cb1469dec38188ced340074137f83277",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3285953,
+      "sha256": "983d3c4af4caf696c62ac12b3882458a64f5eea126c9dca065e7490200820b55",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5689,8 +6536,8 @@
         ]
       },
       "runtime": "characters/20-白尼/a20-2.glb",
-      "runtimeBytes": 1027232,
-      "runtimeSha256": "2f70655d02b8891e463d510784657199c861a0ec2afea3f92ae61f96bb3e0efe"
+      "runtimeBytes": 5195832,
+      "runtimeSha256": "1a372631689d320b5dbee09099feb656dd6f852a5ee9ed30a2f69ae17ead2b65"
     },
     {
       "id": 20,
@@ -5702,16 +6549,23 @@
       "slug": "20-白尼",
       "file": "characters/20-白尼/3-传说-生命的价码.blend",
       "preview": "previews/views/a20-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 20173,
-      "faces": 37404,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 65953,
+      "faces": 63685,
+      "uv": 34,
+      "materials": 33,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1801955,
-      "sha256": "497eebed1a21e782664d90998e08327d444fd60c8fa93b49d017ad2a8f4d23ff",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3410599,
+      "sha256": "e4a7cc91d553a63761561ba3004b8e9b413553ac7b9daa95d35c1c27e7945d84",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5744,8 +6598,8 @@
         ]
       },
       "runtime": "characters/20-白尼/a20-3.glb",
-      "runtimeBytes": 1562352,
-      "runtimeSha256": "2f9680330cc88d3011ebd9e0e4ae9967ee60c2fac02477412786fc1d8aabde90"
+      "runtimeBytes": 5460968,
+      "runtimeSha256": "9446941c00b34fc1eec263e98f14acfe6e6a071d342f56f3892f367abcc7556b"
     },
     {
       "id": 20,
@@ -5757,16 +6611,23 @@
       "slug": "20-白尼",
       "file": "characters/20-白尼/4-星辉-火种标价人.blend",
       "preview": "previews/views/a20-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19129,
-      "faces": 35528,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 62125,
+      "faces": 59641,
+      "uv": 37,
+      "materials": 41,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1751130,
-      "sha256": "df4a47a2b0cbee3532047dbe91ace46160af53d5c52e45046750be314c576f0d",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3278742,
+      "sha256": "474efe75688a2edb5d6f866e28b00033ef5ab2039be5b6eb332666ba1989a116",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5799,8 +6660,8 @@
         ]
       },
       "runtime": "characters/20-白尼/a20-4.glb",
-      "runtimeBytes": 1514044,
-      "runtimeSha256": "e7a35b768dda8cdc0baa7a293f201282a757fda7c1dae0bc3406f500bbe7d26c"
+      "runtimeBytes": 5206924,
+      "runtimeSha256": "8ae7817bfc1586425c4267daf08ab43d4b3687477843e6b22beee03ee2a01a99"
     },
     {
       "id": 21,
@@ -5812,16 +6673,25 @@
       "slug": "21-灵响",
       "file": "characters/21-灵响/0-原皮.blend",
       "preview": "previews/views/a21-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14697,
-      "faces": 26456,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 51,
+      "vertices": 80266,
+      "faces": 77207,
+      "uv": 51,
+      "materials": 57,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1400878,
-      "sha256": "4c445bafaa88ba79dc27ca5b1645047671dab2c486a19345a05e0c7c19737ea3",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3720990,
+      "sha256": "45d028810b38f273b396cf7f7f3965437df2ce5f7cbbedf11fd25783d7414ec8",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5854,8 +6724,8 @@
         ]
       },
       "runtime": "characters/21-灵响/a21-0.glb",
-      "runtimeBytes": 1179024,
-      "runtimeSha256": "d1c0a2beab44d0b3a17f605486bf16b368231c1a4d4fbcb9e6286a25961f8e10"
+      "runtimeBytes": 6160936,
+      "runtimeSha256": "c83b6bfd15b04f8cb01a2d0972c35e1129c5cdbe635310815eb528c387424ba4"
     },
     {
       "id": 21,
@@ -5867,16 +6737,25 @@
       "slug": "21-灵响",
       "file": "characters/21-灵响/1-勇者-前台小把戏.blend",
       "preview": "previews/views/a21-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14507,
-      "faces": 26112,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 51,
+      "vertices": 78272,
+      "faces": 75215,
+      "uv": 51,
+      "materials": 55,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1394837,
-      "sha256": "fcedf4ea559a03ac62dccc7626d9efa5b229f4d62376fe4da5e2b9e05dcf14eb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3617107,
+      "sha256": "fcc444a136ac0ff22a58ac18e38b5bffe6f581528e11b503febacc6b361d3dc7",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5909,8 +6788,8 @@
         ]
       },
       "runtime": "characters/21-灵响/a21-1.glb",
-      "runtimeBytes": 1164896,
-      "runtimeSha256": "3078e46d25b41c121040476a77f486144378fa4d9f96a29ca00232ad2113f5fd"
+      "runtimeBytes": 6002484,
+      "runtimeSha256": "00e613b7869942063d63a4a96fd3b88bc25a1f1439356deb39c5795997705770"
     },
     {
       "id": 21,
@@ -5922,16 +6801,25 @@
       "slug": "21-灵响",
       "file": "characters/21-灵响/2-史诗-客满请换房.blend",
       "preview": "previews/views/a21-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14910,
-      "faces": 26496,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 63917,
+      "faces": 61329,
+      "uv": 37,
+      "materials": 31,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1417226,
-      "sha256": "e7a8a8bc121b0aba8eec622b7776e988b50eb8b27d76f42b46a3eb182f837c66",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3253186,
+      "sha256": "6150daefeb36670da757f62eeaeaf24aa1f71bf32e8dc0da10f2049b2310f654",
       "bones": 15,
       "actions": {
         "attack": [
@@ -5964,8 +6852,8 @@
         ]
       },
       "runtime": "characters/21-灵响/a21-2.glb",
-      "runtimeBytes": 1184980,
-      "runtimeSha256": "35aa9c7946182b9f857d4c2a4d62ee89db5d27dd610cd2cd17cd4efbac5e3842"
+      "runtimeBytes": 5163064,
+      "runtimeSha256": "5208d14c802ccc1c2cd476941425f9f8279cd903a5fd9637b2fda73c103d9560"
     },
     {
       "id": 21,
@@ -5977,16 +6865,25 @@
       "slug": "21-灵响",
       "file": "characters/21-灵响/3-传说-万门同钥.blend",
       "preview": "previews/views/a21-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17143,
-      "faces": 31620,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 76108,
+      "faces": 73349,
+      "uv": 36,
+      "materials": 30,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1580867,
-      "sha256": "6e2b613ffc84d6c1c98f57fa472d056a304493e09089ed547d77a70441661e73",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3698996,
+      "sha256": "16362697c8c5b847bd19e737bd6fbea3777f201452d422b5f72c4f5f166387ab",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6019,8 +6916,8 @@
         ]
       },
       "runtime": "characters/21-灵响/a21-3.glb",
-      "runtimeBytes": 1369220,
-      "runtimeSha256": "b9112bc6cc77f79050883dc047d01040f59c4828ef45346ff3373be2e9bdfcd9"
+      "runtimeBytes": 5978544,
+      "runtimeSha256": "48e6319b972e43a23633107441439cc9421d59461a243a7beda0a534cad8e870"
     },
     {
       "id": 21,
@@ -6032,16 +6929,25 @@
       "slug": "21-灵响",
       "file": "characters/21-灵响/4-星辉-钥匙落在哪.blend",
       "preview": "previews/views/a21-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15736,
-      "faces": 28348,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 68245,
+      "faces": 65519,
+      "uv": 38,
+      "materials": 35,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1485332,
-      "sha256": "e7e7a954ec15d0c68501c8b92b1073efed444f1c26e378035d0a337b4c6397af",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3307184,
+      "sha256": "2cbfb23c2688594535250dafe326e309767343ecb864ec29b82293710dbab98b",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6074,8 +6980,8 @@
         ]
       },
       "runtime": "characters/21-灵响/a21-4.glb",
-      "runtimeBytes": 1257864,
-      "runtimeSha256": "0b5190946e4eb01abdad5e4bfc25be054a684e2c1f9bd56f39b4f45d6b7d2eca"
+      "runtimeBytes": 5444484,
+      "runtimeSha256": "6f56eeca2a7452f39adbbd83816667cd90a14a88edf942d126e426cf8b0e2ce9"
     },
     {
       "id": 22,
@@ -6087,16 +6993,25 @@
       "slug": "22-夜雾重",
       "file": "characters/22-夜雾重/0-原皮.blend",
       "preview": "previews/views/a22-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18026,
-      "faces": 33316,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 63486,
+      "faces": 61298,
+      "uv": 34,
+      "materials": 32,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1629788,
-      "sha256": "6f4de4ffc5e2ece2de77f58f468475be8d9bc4c76f688a99961268c46e7f4039",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3270420,
+      "sha256": "895d979be8e640bf2b919b6d61df195439d735ba220c8d6dee004b71a0312946",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6129,8 +7044,8 @@
         ]
       },
       "runtime": "characters/22-夜雾重/a22-0.glb",
-      "runtimeBytes": 1395848,
-      "runtimeSha256": "89a85a7f2c856a4aca02dbd3a615b4301b943814e2b3955834a3c37aa7dba8c0"
+      "runtimeBytes": 5102204,
+      "runtimeSha256": "40e03b9f58268842d48957a75adb7198d79ec5584d95d571c9939bb3d25fe28a"
     },
     {
       "id": 22,
@@ -6142,16 +7057,25 @@
       "slug": "22-夜雾重",
       "file": "characters/22-夜雾重/1-勇者-静茶.blend",
       "preview": "previews/views/a22-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18120,
-      "faces": 33192,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 63370,
+      "faces": 61142,
+      "uv": 34,
+      "materials": 32,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1616263,
-      "sha256": "9ddcf466cafdb7dae2236b3210de88b95a4e62f50c131fa7ce3ac1f1419cede3",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3243813,
+      "sha256": "c9a8b573e4fcf7fbe516b72a3b1003bee42d0495e1de67c3e7b53ecbc92c5a3d",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6184,8 +7108,8 @@
         ]
       },
       "runtime": "characters/22-夜雾重/a22-1.glb",
-      "runtimeBytes": 1389792,
-      "runtimeSha256": "a0393e9e18455930348d48adcd6f36fb08c01be1aa00b51abb0b2edc3980c113"
+      "runtimeBytes": 5112744,
+      "runtimeSha256": "57eb6d9f16736b8a8c28e1ed13e98cf6079daf398a2503e5433a75360033bf0a"
     },
     {
       "id": 22,
@@ -6197,16 +7121,25 @@
       "slug": "22-夜雾重",
       "file": "characters/22-夜雾重/2-史诗-家纹之下.blend",
       "preview": "previews/views/a22-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18212,
-      "faces": 33624,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 34,
+      "vertices": 63662,
+      "faces": 61434,
+      "uv": 34,
+      "materials": 33,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1637946,
-      "sha256": "cae6de8636956e75567751ef35f78e772723e34bf983ce96b36b52f89c59405f",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3272137,
+      "sha256": "98bfe4869b66015c1bd5ada60b3b48f6152d4b9d449a651627ecc3a727d322a0",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6239,8 +7172,8 @@
         ]
       },
       "runtime": "characters/22-夜雾重/a22-2.glb",
-      "runtimeBytes": 1395100,
-      "runtimeSha256": "eb946b9ad50adccf0bee22a3a90b67c9fa99ea01a09b8f5102e6467abc923d95"
+      "runtimeBytes": 5129872,
+      "runtimeSha256": "7906cce14755198a554e6d475ea997e11c63932de88cf49d079f30d0a842deb4"
     },
     {
       "id": 22,
@@ -6252,16 +7185,25 @@
       "slug": "22-夜雾重",
       "file": "characters/22-夜雾重/3-传说-天从阁迎客.blend",
       "preview": "previews/views/a22-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 18867,
-      "faces": 34968,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 35,
+      "vertices": 74894,
+      "faces": 72418,
+      "uv": 35,
+      "materials": 33,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1706781,
-      "sha256": "de25b4acc97f6ed03329c98da4c94b772f34b3051424bf7e484b11b56276bb0f",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3626936,
+      "sha256": "31168cc8c550a6320033b272064cb7427011f8e2128c57924b0665d43545e248",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6294,8 +7236,8 @@
         ]
       },
       "runtime": "characters/22-夜雾重/a22-3.glb",
-      "runtimeBytes": 1480584,
-      "runtimeSha256": "b6d4c3a57bbf5dc14828d28b5a24891b1b71743eddba097b2385a0350a7e59ec"
+      "runtimeBytes": 5845508,
+      "runtimeSha256": "b96f625d509cfed171c3ca64749410a1ab0819aef93be6f09aa4270402795275"
     },
     {
       "id": 22,
@@ -6307,16 +7249,25 @@
       "slug": "22-夜雾重",
       "file": "characters/22-夜雾重/4-星辉-门后还有一人.blend",
       "preview": "previews/views/a22-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 19147,
-      "faces": 35536,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 64848,
+      "faces": 62550,
+      "uv": 36,
+      "materials": 33,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1726310,
-      "sha256": "166f6b93a7e4907ec01f026455e14f3a04ccdd33169860749a93deb5df43f2db",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3259649,
+      "sha256": "469ba642da21404b88e57f0d7403e6979487c57bd701efab0a69598e59e10f44",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6349,8 +7300,8 @@
         ]
       },
       "runtime": "characters/22-夜雾重/a22-4.glb",
-      "runtimeBytes": 1495156,
-      "runtimeSha256": "fe0b587a6c9a0beaf3efda9c54749e3993e3f45c3f417733a02ca65b27b9dad0"
+      "runtimeBytes": 5197248,
+      "runtimeSha256": "454968aa4af46c51935c0c5f2638b6f89fa1bb3da9ea7c34228dd8b6e73f9500"
     },
     {
       "id": 23,
@@ -6362,16 +7313,25 @@
       "slug": "23-薄荷",
       "file": "characters/23-薄荷/0-原皮.blend",
       "preview": "previews/views/a23-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14008,
-      "faces": 25240,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 64232,
+      "faces": 61517,
+      "uv": 41,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1325571,
-      "sha256": "676e095e84723c17b1dd56a34dc429cedf2c29e512da7112839b9097f562d78c",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3202366,
+      "sha256": "8c2fbb7a75c0fac88b9ccb9f695d85e8f5d3a468f1208e50ef54a58de394a10f",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6404,8 +7364,8 @@
         ]
       },
       "runtime": "characters/23-薄荷/a23-0.glb",
-      "runtimeBytes": 1129756,
-      "runtimeSha256": "eade8e026eb145db3eda1f524534e711a3cdfe1197479ab41cba195a156f447f"
+      "runtimeBytes": 5213516,
+      "runtimeSha256": "d8cdf7592878f67a1841d7624d07c6d6652f2d00df0731f1a25ce40f6a642630"
     },
     {
       "id": 23,
@@ -6417,16 +7377,25 @@
       "slug": "23-薄荷",
       "file": "characters/23-薄荷/1-勇者-放学对表.blend",
       "preview": "previews/views/a23-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13866,
-      "faces": 25128,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 41,
+      "vertices": 64232,
+      "faces": 61517,
+      "uv": 41,
+      "materials": 45,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1319925,
-      "sha256": "bbc9c51028ebbb78ae6a3bf2e87824261a19a2338887595cf7bbf84a9169539a",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3209567,
+      "sha256": "d9e05b6ff8240d1c6e09e3cac4e1afdab273e5a03fc4947830b2b04c02cce261",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6459,8 +7428,8 @@
         ]
       },
       "runtime": "characters/23-薄荷/a23-1.glb",
-      "runtimeBytes": 1125244,
-      "runtimeSha256": "af980292b8ff6b5a26c6d6edba8ebbaaa5a21efd419af54133bd9d6604204d7a"
+      "runtimeBytes": 5215452,
+      "runtimeSha256": "7b5c604542c3b5b05a1b4af07125409fa9c415608729855d921efa38e43e2f37"
     },
     {
       "id": 23,
@@ -6472,16 +7441,25 @@
       "slug": "23-薄荷",
       "file": "characters/23-薄荷/2-史诗-修表铺学徒.blend",
       "preview": "previews/views/a23-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 14040,
-      "faces": 25476,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 63918,
+      "faces": 61255,
+      "uv": 38,
+      "materials": 42,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1338848,
-      "sha256": "e5b550b5a677c0e6b0cc2aaf220362e52ab805facb2ba9b19a0adc2bcb7ce483",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3183200,
+      "sha256": "710cf847e4d4472865efb82e7432caf5233be79d0007c38659484985cf1e633d",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6514,8 +7492,8 @@
         ]
       },
       "runtime": "characters/23-薄荷/a23-2.glb",
-      "runtimeBytes": 1136688,
-      "runtimeSha256": "181b976796409514e87750d31cbcf769373cb4a04770326b1d3a98b10964e28c"
+      "runtimeBytes": 5187860,
+      "runtimeSha256": "d614c588746907c85166c886e5e8e53e59a075de0cd4a83bfb4bf08e0c6eeee2"
     },
     {
       "id": 23,
@@ -6527,16 +7505,25 @@
       "slug": "23-薄荷",
       "file": "characters/23-薄荷/3-传说-先走的秒针.blend",
       "preview": "previews/views/a23-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16763,
-      "faces": 31168,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 77408,
+      "faces": 74817,
+      "uv": 37,
+      "materials": 39,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1563589,
-      "sha256": "d02ff10d858b6c1d253d7f309d7e2c8190d39dfe6912f27b89da15e29f0850d6",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3686645,
+      "sha256": "593e95a41d7a4062f1f7f25698b3fc7b0a2e953cfc137b7f919bc8b14fc1e619",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6569,8 +7556,8 @@
         ]
       },
       "runtime": "characters/23-薄荷/a23-3.glb",
-      "runtimeBytes": 1361708,
-      "runtimeSha256": "fce79027315450fc519612813d70b40f3d45e1eb050fa494113d6f428dc7a3e9"
+      "runtimeBytes": 5890272,
+      "runtimeSha256": "ec9c9ee17a671f45388b09f6c698403725500dc588bb453c882e9faf37b59a22"
     },
     {
       "id": 23,
@@ -6582,16 +7569,25 @@
       "slug": "23-薄荷",
       "file": "characters/23-薄荷/4-星辉-快过这一秒.blend",
       "preview": "previews/views/a23-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 17256,
-      "faces": 31740,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 77032,
+      "faces": 74377,
+      "uv": 38,
+      "materials": 38,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1603482,
-      "sha256": "dac0bf45f1681c5794ae48fbdffabab2f8f03560a6a36d2af261688d83b6c53e",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐",
+        "原始轮廓",
+        "额发与眉峰分离"
+      ],
+      "bytes": 3643456,
+      "sha256": "72527fc621428f049587975d13ad0e43b5a492efd8e22b594075c3ab1177a861",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6624,8 +7620,8 @@
         ]
       },
       "runtime": "characters/23-薄荷/a23-4.glb",
-      "runtimeBytes": 1381748,
-      "runtimeSha256": "00e621e3a928e049d8f2567941bb9dbe16e13a2b59ceab04568ece4ef9518115"
+      "runtimeBytes": 5963860,
+      "runtimeSha256": "005bce85f845548535e6ac606d8a8914823c6a7ae4bc81ef3df242b21efe0fe7"
     },
     {
       "id": 24,
@@ -6637,16 +7633,27 @@
       "slug": "24-零",
       "file": "characters/24-零/0-原皮.blend",
       "preview": "previews/views/a24-0.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 12537,
-      "faces": 22676,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 37,
+      "vertices": 56601,
+      "faces": 54558,
+      "uv": 37,
+      "materials": 37,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1180498,
-      "sha256": "33a567f80f837b2f973f63bb5ca5e105fbeedd5146d72a63e93091598b1bbe81",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 2878369,
+      "sha256": "dc991323ef568bcaf283290922535fed05ce9dec6a2ef079c2ea1bc4e4460c82",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6679,8 +7686,8 @@
         ]
       },
       "runtime": "characters/24-零/a24-0.glb",
-      "runtimeBytes": 1004248,
-      "runtimeSha256": "3671f89ce70a5778be0afce803bac6437f5543040de85d56ea36179db0ca4276"
+      "runtimeBytes": 4588368,
+      "runtimeSha256": "9fd514e57b13200da5d436593c60d3948f1c4016d8e42c4c9de276fa785d8267"
     },
     {
       "id": 24,
@@ -6692,16 +7699,27 @@
       "slug": "24-零",
       "file": "characters/24-零/1-勇者-单程票.blend",
       "preview": "previews/views/a24-1.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 13135,
-      "faces": 23752,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 39,
+      "vertices": 61020,
+      "faces": 58750,
+      "uv": 39,
+      "materials": 43,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1237710,
-      "sha256": "c3c9e4aacad1a23d9a1fba66d7f46f1e21413f7729ab1937f830f537441ad4bb",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3039932,
+      "sha256": "1490d65dbcaef5d0bfc5442bbb5ed487c37a3fddfa4028ecba17b6011e190b28",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6734,8 +7752,8 @@
         ]
       },
       "runtime": "characters/24-零/a24-1.glb",
-      "runtimeBytes": 1049912,
-      "runtimeSha256": "ceaad7e50b1924e2636bd5a15dcf9b85d886c036bc9d6e3b1f068e553683da02"
+      "runtimeBytes": 4886856,
+      "runtimeSha256": "a8f398c522816aaf2b445901d924b88f2ab113da3f969e1d5ea3b6877db747b6"
     },
     {
       "id": 24,
@@ -6747,16 +7765,27 @@
       "slug": "24-零",
       "file": "characters/24-零/2-史诗-人潮彼端.blend",
       "preview": "previews/views/a24-2.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 15334,
-      "faces": 28136,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 38,
+      "vertices": 60667,
+      "faces": 58472,
+      "uv": 38,
+      "materials": 36,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1410977,
-      "sha256": "1e9f985ce258f47bc51e9ad0838d8f67f58b045264bf1bf3732386a0468e6fd6",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3015715,
+      "sha256": "138f668d7c97dd3dd8c2f8a9312699627867e06674c4a324aa26e8d2ce5aa499",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6789,8 +7818,8 @@
         ]
       },
       "runtime": "characters/24-零/a24-2.glb",
-      "runtimeBytes": 1207540,
-      "runtimeSha256": "7c67e73d49fc31125605f4e2746fe051098bc0582f8e79e255968a28bef57e56"
+      "runtimeBytes": 4859804,
+      "runtimeSha256": "fa0c4d2da2d57df3b2e829bb0e9c6a8705aa981aef73e426331ea75c07839011"
     },
     {
       "id": 24,
@@ -6802,16 +7831,27 @@
       "slug": "24-零",
       "file": "characters/24-零/3-传说-有人记得的黄昏.blend",
       "preview": "previews/views/a24-3.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16981,
-      "faces": 31408,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 65871,
+      "faces": 63776,
+      "uv": 36,
+      "materials": 32,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1551906,
-      "sha256": "5233037ce7fff86d59551423665e6b43b31cd608825ce2ab990cb397ef1c5ab7",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3168956,
+      "sha256": "f60f547ed1267f7a19671181b3e160e3176589c887faba49ca6cabafae0e90af",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6844,8 +7884,8 @@
         ]
       },
       "runtime": "characters/24-零/a24-3.glb",
-      "runtimeBytes": 1344160,
-      "runtimeSha256": "8a1275d444d9113ec986f350818389040c7dd7e8faa6c9d71460b155160d74f7"
+      "runtimeBytes": 5185228,
+      "runtimeSha256": "efbf3f4016863e7ed4977a26c82c134a1970f3a7a9363a2a4e498b1dcd28237d"
     },
     {
       "id": 24,
@@ -6857,16 +7897,27 @@
       "slug": "24-零",
       "file": "characters/24-零/4-星辉-记住我的名字.blend",
       "preview": "previews/views/a24-4.webp",
-      "structure": "shell",
-      "meshes": 1,
-      "vertices": 16161,
-      "faces": 29808,
-      "uv": 1,
-      "materials": 1,
+      "structure": "segmented",
+      "meshes": 36,
+      "vertices": 66006,
+      "faces": 63938,
+      "uv": 36,
+      "materials": 30,
       "packed": 1,
-      "shapes": [],
-      "bytes": 1489847,
-      "sha256": "363b22a36c334e0962e81e437b55a2bcef27508cbca82c5241cafd343a145a47",
+      "shapes": [
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "额发与眉峰分离",
+        "原始轮廓",
+        "随颌线调整",
+        "原始轮廓",
+        "颊面与颏部 · 原画对齐"
+      ],
+      "bytes": 3166554,
+      "sha256": "7af577e8caa9a935242a837916fae083684279404af4dbfa5d878451f4db41c4",
       "bones": 15,
       "actions": {
         "attack": [
@@ -6899,8 +7950,8 @@
         ]
       },
       "runtime": "characters/24-零/a24-4.glb",
-      "runtimeBytes": 1285816,
-      "runtimeSha256": "ea36210e7ee3d19638d1d3e5eccc005caf8d560dc47bf67194106ab45919ebce"
+      "runtimeBytes": 5137412,
+      "runtimeSha256": "8e9da0430e8c754e28dd33336b7fc00d1f07aaf98bedeb28726d5846e36e460d"
     }
   ]
 }
