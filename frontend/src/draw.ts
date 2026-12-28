@@ -1,7 +1,7 @@
 import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
-import { azimuth, bodyHeight, depthOf, fieldCamera, followSubject, groundPosition, groundScale, rotateGround, screenDirection, screenOffset, upright } from './render/projection';
+import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassEdge, nearGrass, raisedBlock, raisedGrass, wallLayers } from './render/depth';
 import { drawPickups, raisedTower, raisedPack, raisedBomb, raisedMail } from './render/props';
 import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
@@ -1430,7 +1430,7 @@ class View {
     const { hold, dx, dy } = this.motion.sample(b, now, surface, enabled, hit);
     if (hold) return;
     this.actors = b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
-    if (use3D()) this.actors.sort((a, b) => depthOf(a) - depthOf(b));
+    if (use3D()) this.actors.sort((a, b) => a.y - b.y);
     for(const f of this.actors) this.health.track(f);
     configure(field, display.wire ? wire : standard);
     this.paint(b, aim, countdown, preview, dx, dy, now, sight);
@@ -1465,8 +1465,9 @@ class View {
   // Use the current spectator camera and leave room for hit shake. Never cull the minimap.
   private readonly inView = (x: number, y: number, radius: number) => {
     const dx = x - this.x, dy = y - this.y;
-    const relative = this.groundY === 1 ? { x: dx, y: dy } : rotateGround(dx, dy);
-    return Math.abs(relative.x) <= this.w / (2 * this.s) + radius + 8 &&
+    const relative = this.groundY === 1 ? { x: dx, y: dy } : projectGround(dx, dy);
+    const padX = this.groundY === 1 ? radius : radius * (1 + groundSkew);
+    return Math.abs(relative.x) <= this.w / (2 * this.s) + padX + 8 &&
       Math.abs(relative.y) <= this.h / (2 * this.s * this.groundY) + radius + 8;
   };
   private visibleEffect(e: Entity, b: Battle) {
@@ -1482,7 +1483,7 @@ class View {
     c.save();
     c.translate(w / 2 + dx, h / 2 + dy);
     c.scale(s, s * this.groundY);
-    if (this.groundY !== 1) c.rotate(azimuth);
+    if (this.groundY !== 1) skewGround(c);
     c.translate(-x, -y);
     const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
     this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
@@ -1557,7 +1558,7 @@ class View {
     };
     const labels: (() => void)[] = [];
     for (const f of this.actors) {
-      if (depth) paintThrough(depthOf(f));
+      if (depth) paintThrough(f.y);
       const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
       const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
       const occluded = depth && onscreen && !f.beast &&

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { configure, wire } from '../src/render/brush.ts';
 import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
-import { groundScale, screenOffset } from '../src/render/projection.ts';
+import { groundScale, groundSkew, screenOffset } from '../src/render/projection.ts';
 import { layout } from '../../shared/maps.ts';
 import { actorFrame } from '../../models/runtime/stage.ts';
 
@@ -47,7 +47,7 @@ test('固定俯角下前景墙体保持不透明，遮挡只考虑可见玩家',
     let calls = 0;
     raisedBlock(c, wall, visible, () => {
       calls++;
-      assert.equal(state()[0], 0);
+      assert.equal(state()[0], -wallLift(wall) * groundSkew);
       assert.equal(state()[1], -wallLift(wall));
       assert.equal(c.globalAlpha, 1);
     });
@@ -79,13 +79,21 @@ test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位�
       const left = block.x - block.w / 2;
       assert.ok(lift > 0);
       assert.ok(marks.some(([x, y, w, h]) =>
-        x === left && y === top && w === block.w && h === lift));
-      assert.deepEqual(faces, [[1, 0, 0, 1, left, top]]);
+        x === left - lift * groundSkew && y === top && w === block.w && h === lift));
+      assert.deepEqual(faces, [
+        [0, -1, groundSkew, 1, left + block.w - lift * groundSkew, top],
+        [1, 0, groundSkew, 1, left - lift * groundSkew, top],
+      ]);
       for (const s of [.64, 1, 2.5]) {
         const view = { x: 115, y: 70, s, groundY: groundScale };
         const l = screenOffset(view, { x: left, y: top + lift });
         const r = screenOffset(view, { x: left + block.w, y: top + lift });
+        const back = screenOffset(view, { x: left + block.w, y: top + lift - block.h });
+        const roof = screenOffset(view, { x: faces[0][4], y: faces[0][5] });
         assert.equal(l.y, r.y, '底边应水平');
+        assert.ok(Math.abs(roof.x - r.x) < 1e-8 && roof.y < r.y, '立柱竖直，屋顶不漂移');
+        assert.ok(Math.abs(Math.atan2(back.x - r.x, r.y - back.y) * 180 / Math.PI - 20) < 1e-8,
+          '纵深边向右上方倾斜 20°');
         assert.ok(Math.abs(r.x - l.x - block.w * s) < 1e-8);
         assert.ok(Math.abs(l.y - (block.y + block.h / 2 - view.y) * s * groundScale) < 1e-8);
       }

@@ -6,6 +6,7 @@ import { closeBulletin } from './bulletin';
 declare global {
   interface Window {
     fieldCenter?: number;
+    groundAxes?: { horizontal: number; receding: number };
   }
 }
 
@@ -30,6 +31,10 @@ export async function checkBattlePan(browser: Browser, url: string) {
             const image = args[0];
             if (image instanceof HTMLCanvasElement && image.width === image.height && image.width >= 1024) {
               const m = ctx.getTransform();
+              window.groundAxes = {
+                horizontal: Math.atan2(m.b, m.a),
+                receding: Math.atan2(-m.c, m.d),
+              };
               // The map centre has nonzero X and Y. Y also contributes to
               // screen X once the camera looks slightly across the map.
               window.fieldCenter = (m.e + (m.a + m.c) * world / 2 - field.width / 2) * field.clientWidth / field.width;
@@ -39,7 +44,11 @@ export async function checkBattlePan(browser: Browser, url: string) {
         });
       }, WORLD);
       await page.waitForFunction(() => window.fieldCenter !== undefined);
-      const before = await page.evaluate(() => window.fieldCenter!);
+      const { before, axes } = await page.evaluate(() => ({
+        before: window.fieldCenter!, axes: window.groundAxes!,
+      }));
+      assert.ok(Math.abs(axes.horizontal) < 1e-6, '战场横向与屏幕底边平行');
+      assert.ok(Math.abs(axes.receding * 180 / Math.PI - 20) < .01, '战场纵深向右上方倾斜 20°');
       const dx = before > 0 ? 96 : -96;
       const cdp = await page.context().newCDPSession(page);
       if (touch) {

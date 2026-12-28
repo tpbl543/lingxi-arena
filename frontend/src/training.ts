@@ -2,7 +2,7 @@ import { chapterSteps } from '../../shared/training';
 import type { Input } from '../../shared/protocol';
 import type { View } from './draw';
 import type { Battle } from '../../shared/battle';
-import { rotateGround, screenOffset } from './render/projection';
+import { projectGround, screenOffset } from './render/projection';
 import './training.css';
 
 export enum Lesson {
@@ -145,9 +145,9 @@ export class Training {
     const previousProgress = this.moved.size;
     if (step === Lesson.Move) {
       // The tutorial teaches screen directions. A single key must not count
-      // for both axes simply because the 3D field has a small yaw.
-      const intent = groundY === 1 ? { x: input.mx, y: input.my } : rotateGround(input.mx, input.my);
-      const delta = groundY === 1 ? { x: dx, y: dy } : rotateGround(dx, dy);
+      // for both axes simply because the 3D field has an oblique depth axis.
+      const intent = groundY === 1 ? { x: input.mx, y: input.my } : projectGround(input.mx, input.my);
+      const delta = groundY === 1 ? { x: dx, y: dy } : projectGround(dx, dy);
       if (intent.y < -0.1 && delta.y < -0.1) this.moved.add('w');
       if (intent.x < -0.1 && delta.x < -0.1) this.moved.add('a');
       if (intent.y > 0.1 && delta.y > 0.1) this.moved.add('s');

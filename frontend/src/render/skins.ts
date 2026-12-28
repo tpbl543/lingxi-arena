@@ -2,7 +2,7 @@ import {sheetId,sheetDirection} from '../../../models/shared/directions'
 export {octant} from '../../../models/shared/directions'
 import {drawModel} from './actors/stage'
 import {captureBody} from './occlusion'
-import {azimuth,bodyHeight,groundScale,upright} from './projection'
+import {modelHeading,bodyHeight,groundScale,upright} from './projection'
 import {motion} from '../../../models/runtime/motion'
 export {motion} from '../../../models/runtime/motion'
 import {coords,courierFrames} from '../../../models/shared/atlas'
@@ -169,12 +169,8 @@ export function drawFighter(
   moving: boolean, reduced: boolean, {act, heading, dist, pose, unit}: ReturnType<typeof motion>,
   covered?: Point,
 ) {
-  // This path is exclusive to the 3D field. Rotate only the camera around
-  // the model, keeping its feet and the ground ring on the same point.
+  // Project the ring with the ground, but keep the actual body upright.
   c.save();
-  upright(c);
-  heading += azimuth;
-  pose = { ...pose, heading: pose.heading + azimuth };
   c.save();
   c.translate(12, 9);
   c.rotate(.65);
@@ -184,6 +180,9 @@ export function drawFighter(
   glow(c, 0, 0, 24, '#030715df');
   circle(c, 0, 0, 25, '#020c2480', fr, 1.6);
   circle(c, 0, 0, 22, null, '#ffdc8988', .7);
+  upright(c);
+  heading = modelHeading(heading);
+  pose = { ...pose, heading: modelHeading(pose.heading) };
   const kick = reduced ? 0 : Math.max(0, 1 - act / .14);
   if (reduced) pose = {...pose, heading, speed: 0, charge: 0, strike: 0, evade: 0, time: Math.floor(t * 6) / 6};
   const body = (c: CanvasRenderingContext2D) => {

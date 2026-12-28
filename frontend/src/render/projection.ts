@@ -4,27 +4,29 @@ import { pitch, groundScale } from '../../../models/runtime/stage';
 
 export { pitch, groundScale };
 
-// Keep the ground axes aligned with the screen. Pitch still foreshortens depth.
-export const azimuth = 0;
-// Height above the feet, allowing for the crown of the model at a steeper pitch.
+// Parallel projection: horizontal edges stay level and the receding axis
+// leans 20 degrees right on screen, after the pitch compresses depth.
+export const groundSkew = groundScale * Math.tan(20 * Math.PI / 180);
 export const bodyHeight = 96 * Math.cos(pitch) + 9;
-const cos = Math.cos(azimuth), sin = Math.sin(azimuth);
 export const projectHeight = (z: number) => z * Math.cos(pitch) / groundScale;
-export const depthOf = (p: Point) => p.x * sin + p.y * cos;
 
-export function rotateGround(x: number, y: number): Point {
-  return { x: cos * x - sin * y, y: sin * x + cos * y };
+export function projectGround(x: number, y: number): Point {
+  return { x: x - groundSkew * y, y };
 }
 
-// Use at the object's foot point. Ground rings keep the map transform.
+// Apply after scaling by the pitch. Undo just the shear at a sprite's feet.
+export function skewGround(c: CanvasRenderingContext2D) {
+  c.transform(1, 0, -groundSkew, 1, 0, 0);
+}
+
 export function upright(c: CanvasRenderingContext2D) {
-  c.rotate(-azimuth);
+  c.transform(1, 0, groundSkew, 1, 0, 0);
 }
 
 function unproject(x: number, y: number, scale: number): Point {
   if (scale === 1) return { x, y };
   const depth = y / scale;
-  return { x: cos * x + sin * depth, y: cos * depth - sin * x };
+  return { x: x + groundSkew * depth, y: depth };
 }
 
 export function groundDirection(x: number, y: number, scale: number) {
@@ -33,8 +35,16 @@ export function groundDirection(x: number, y: number, scale: number) {
 }
 
 export function screenDirection(angle: number, scale: number) {
-  const a = scale === 1 ? angle : angle + azimuth;
-  return Math.atan2(Math.sin(a) * scale, Math.cos(a));
+  if (scale === 1) return angle;
+  const direction = projectGround(Math.cos(angle), Math.sin(angle));
+  return Math.atan2(direction.y * scale, direction.x);
+}
+
+// The 3D model camera already applies the pitch. Match the ground direction
+// without shearing the model itself or applying the pitch a second time.
+export function modelHeading(angle: number) {
+  const direction = projectGround(Math.cos(angle), Math.sin(angle));
+  return Math.atan2(direction.y, direction.x);
 }
 
 // Keep the analog stick's deflection. Only its on-screen direction changes.
@@ -52,9 +62,9 @@ export interface GroundView extends Point {
 
 export function fieldCamera(w: number, h: number, focus: Point, tilted: boolean, look: Point, zoom = 1): GroundView {
   const groundY = tilted ? groundScale : 1;
-  // Include all four corners of the rotated viewport when limiting the camera.
-  const spanX = tilted ? cos * w + sin * h / groundY : w;
-  const spanY = tilted ? sin * w + cos * h / groundY : h;
+  // Inverse projection extends the viewport horizontally at opposite corners.
+  const spanY = h / groundY;
+  const spanX = tilted ? w + groundSkew * spanY : w;
   const nominal = clamp(Math.max(w / viewWidth, h / viewHeight), .64, 2.5);
   const s = Math.max(spanX / WORLD, spanY / WORLD, nominal * zoom);
   const halfW = spanX / (2 * s), halfH = spanY / (2 * s);
@@ -78,11 +88,11 @@ export function groundPosition(view: GroundView, dx: number, dy: number): Point 
 export function screenOffset(view: GroundView, p: Point): Point {
   const x = (p.x - view.x) * view.s, y = (p.y - view.y) * view.s;
   if (view.groundY === 1) return { x, y };
-  const relative = rotateGround(x, y);
+  const relative = projectGround(x, y);
   return { x: relative.x, y: relative.y * view.groundY };
 }
 
-// At a rotated corner the largest viewport inside the square can exclude a
+// At an oblique corner the largest viewport inside the square can exclude a
 // fighter on its boundary. Shift just far enough to show the feet and name.
 // Leave intentional look-ahead intact when the player drags the camera.
 export function followSubject(view: GroundView, subject: Point, w: number, h: number, look: Point): GroundView {

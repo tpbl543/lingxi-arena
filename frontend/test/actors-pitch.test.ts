@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OrthographicCamera, Vector3 } from 'three';
-import { azimuth, rotateGround } from '../src/render/projection';
+import { modelHeading, projectGround } from '../src/render/projection';
 import { Battle } from '../../shared/battle.ts';
 import { motion } from '../../models/runtime/motion.ts';
 import {
@@ -21,22 +21,22 @@ test('固定俯角下脚底对准角色中心，朝向与任意角度的地面�
     };
   }
   close(pitch, 52 * Math.PI / 180);
-  close(azimuth, 0);
   close(groundScale, Math.sin(pitch));
   close(actorFrame.height * groundScale, actorFrame.width);
   const unit = actorFrame.width / (2 * h);
   for (let i = 0; i < 72; i++) {
     const angle = (i - 36) * Math.PI / 36;
-    camera.position.set(...orbit(angle + azimuth));
+    camera.position.set(...orbit(modelHeading(angle)));
     camera.lookAt(0, cameraFocus, 0);
     camera.updateMatrixWorld();
     const feet = screen(new Vector3());
     close(feet.x, 0);
     close(feet.y, 0);
     const forward = screen(new Vector3(0, 0, 1));
-    const direction = rotateGround(Math.cos(angle), Math.sin(angle));
-    close(forward.x, direction.x * unit);
-    close(forward.y, direction.y * unit * groundScale);
+    const direction = projectGround(Math.cos(angle), Math.sin(angle));
+    const length = Math.hypot(direction.x, direction.y);
+    close(forward.x, direction.x * unit / length);
+    close(forward.y, direction.y * unit * groundScale / length);
     const up = screen(new Vector3(0, 1, 0));
     close(up.x, 0);
     close(up.y, -Math.cos(pitch) * unit);

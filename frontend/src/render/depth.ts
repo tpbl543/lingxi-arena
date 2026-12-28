@@ -3,11 +3,7 @@ import { arenas } from '../../../shared/maps';
 import { actorFrame } from '../../../models/runtime/stage';
 import { basic, circle, configure, label, options, paintPath, path, rect, type RenderOptions } from './brush';
 import { foreground } from './occlusion';
-import { azimuth, depthOf, groundScale, projectHeight, rotateGround, upright } from './projection';
-
-// A vertical column goes straight up on screen, even when the map is rotated.
-const east = Math.sin(azimuth);
-const south = Math.cos(azimuth);
+import { groundSkew, groundScale, projectGround, projectHeight, upright } from './projection';
 
 // The footprint never moves. Only the roof is lifted towards the top of the screen.
 export function wallLift(wall: Entity) {
@@ -24,23 +20,21 @@ export function wallLift(wall: Entity) {
 export function behindWall(actor: Point, wall: Entity) {
   if (wall.hp <= 0) return false;
   const left = wall.x - wall.w / 2, top = wall.y - wall.h / 2;
-  if (actor.y >= top + wall.h || (actor.y > top && actor.x >= left && actor.x <= left + wall.w)) return false;
-  // Trace the visible sprite's feet toward the camera across the raised slab.
-  // Allow for the roof lip and the width of the sprite near either back edge.
-  const start = Math.max(0, (top - actor.y) / south);
-  const end = Math.min(wallLift(wall) + 22, (top + wall.h - actor.y) / south);
-  return start < end && actor.x + end * east > left - 26 && actor.x + start * east < left + wall.w + 26;
+  if (actor.y >= top + wall.h || (actor.y > top && actor.x >= left)) return false;
+  // In world space a vertical screen ray crosses the slab toward the right.
+  // Include a margin for the roof lip and sprite width, then clip to real pixels.
+  const start = Math.max(0, top - actor.y);
+  const end = Math.min(wallLift(wall) + 22, top + wall.h - actor.y);
+  return start < end && actor.x + end * groundSkew > left - 26 && actor.x + start * groundSkew < left + wall.w + 26;
 }
 
-// A long rotated wall can straddle the depth of a fighter behind its far end.
-// Draw it after all the covered bodies, even when the near corner sorts earlier.
+// Both ends of the near edge have the same depth.
 export function wallLayers(walls: readonly Entity[], visible: readonly Point[]) {
-  return walls.map(wall => {
-    const covered = visible.filter(actor => behindWall(actor, wall));
-    let depth = depthOf(wall) + (wall.h * south - wall.w * east) / 2;
-    for (const actor of covered) depth = Math.max(depth, depthOf(actor));
-    return { wall, depth, covered };
-  }).sort((a, b) => a.depth - b.depth);
+  return walls.map(wall => ({
+    wall,
+    depth: wall.y + wall.h / 2,
+    covered: visible.filter(actor => behindWall(actor, wall)),
+  })).sort((a, b) => a.depth - b.depth);
 }
 
 function facade(c: CanvasRenderingContext2D, wall: Entity, lift: number, map: number) {
@@ -113,7 +107,7 @@ export function raisedBlock(
   const { w, h } = wall;
   const left = wall.x - w / 2;
   const bottom = wall.y + h / 2;
-  const roofX = -lift * east, roofY = -lift * south;
+  const roofX = -lift * groundSkew, roofY = -lift;
   // Sun from the upper left, a short cast shadow and a stronger contact shadow.
   c.save();
   c.translate(left, bottom);
@@ -127,16 +121,13 @@ export function raisedBlock(
   foreground(c, bounds, covered, c => {
     c.save();
     c.translate(roofX, roofY);
-    // With a level baseline the side is edge-on. A singular transform can
-    // otherwise leave a stray seam on the right of a box.
-    if (east !== 0) {
-      c.save();
-      c.transform(0, -1, east, south, left + w, bottom);
-      side(c, wall, lift, map);
-      c.restore();
-    }
+    // Both front and side extend straight down from the roof to the footprint.
     c.save();
-    c.transform(1, 0, east, south, left, bottom);
+    c.transform(0, -1, groundSkew, 1, left + w, bottom);
+    side(c, wall, lift, map);
+    c.restore();
+    c.save();
+    c.transform(1, 0, groundSkew, 1, left, bottom);
     facade(c, wall, lift, map);
     c.restore();
     roof(c);
@@ -217,11 +208,13 @@ function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point) {
   const atlas = grassAtlas(c, r);
   c.save();
   c.translate(x, y);
-  upright(c);
   if (!actor) {
     circle(c, 5, 6, r, '#060c2459');
     circle(c, 0, 0, r, '#14483fc9');
   }
+  // Each row follows its ground roots. Keep the blades themselves upright.
+  c.save();
+  upright(c);
   const alpha = c.globalAlpha;
   for (let i = 0; i < rows; i++) {
     const root = rowY(r, i);
@@ -233,20 +226,28 @@ function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point) {
       if (weight <= 0 || depth > grassHeight + 12) continue;
       c.globalAlpha = alpha * weight;
     }
+    const shift = -groundSkew * root;
+    const localX = actor ? actor.x - shift : 0;
     if (!atlas) {
-      reeds(c, r, i, actor?.x);
+      c.save();
+      c.translate(shift, 0);
+      reeds(c, r, i, actor ? localX : undefined);
+      c.restore();
       continue;
     }
     const mid = atlas.width / 2;
-    const start = actor ? Math.max(0, mid + (actor.x - 66) * density) : 0;
-    const end = actor ? Math.min(atlas.width, mid + (actor.x + 66) * density) : atlas.width;
+    const start = actor ? Math.max(0, mid + (localX - 66) * density) : 0;
+    const end = actor ? Math.min(atlas.width, mid + (localX + 66) * density) : atlas.width;
     if (start < end) c.drawImage(atlas, start, i * strip, end - start, strip,
-      (start - mid) / density, root - (strip - 2) / (density * groundScale),
+      shift + (start - mid) / density, root - (strip - 2) / (density * groundScale),
       (end - start) / density, strip / (density * groundScale));
   }
+  c.restore();
   if (!actor) {
     circle(c, 0, 0, r, null, '#a1f5bd9a', 2);
-    label(c, '隐蔽', 0, r - 16, 13, '#bcffdf', 'center', 3);
+    c.translate(0, r - 16);
+    upright(c);
+    label(c, '隐蔽', 0, 0, 13, '#bcffdf', 'center', 3);
   }
   c.restore();
 }
@@ -267,7 +268,7 @@ export function grassEdge(c: CanvasRenderingContext2D, brush: readonly Entity[],
   if (basic(c)) return;
   for (const patch of brush) {
     if (!nearGrass(actor, patch)) continue;
-    const local = rotateGround(actor.x - patch.x, actor.y - patch.y);
+    const local = projectGround(actor.x - patch.x, actor.y - patch.y);
     const reach = grassHeight + 40;
     foreground(c, { x: actor.x - 112, y: actor.y - reach, w: 224, h: reach * 2 }, [actor],
       target => grass(target, patch, local));

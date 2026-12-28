@@ -17,6 +17,7 @@ function recorder() {
     restore() { assert.ok(depth > 0); depth--; },
     translate(x, y) { origins.push([x, y]); },
     scale(x, y) { scales.push([x, y]); },
+    transform(...values) { assert.ok(values.every(Number.isFinite)); },
     rotate(angle) { assert.ok(Number.isFinite(angle)); },
     fillText(value) { labels.push(value); },
     createRadialGradient: () => ({ addColorStop() {} }),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import type { Browser } from 'playwright-core';
-import { azimuth, groundScale } from '../src/render/projection';
+import { groundSkew, groundScale } from '../src/render/projection';
 
 // Exercise Canvas compositing itself, including a gap in the foreground, without
 // depending on which character or map the random match selects.
@@ -13,7 +13,7 @@ export async function checkOcclusion(browser: Browser) {
       platform: 'browser', globalName: 'testCover',
     });
     await page.addScriptTag({ content: outputFiles[0].text });
-    const pixels = await page.evaluate(({ yaw, groundY }) => {
+    const pixels = await page.evaluate(({ skew, groundY }) => {
       const { captureBody, foreground } = (window as Window & typeof globalThis & {
         testCover: typeof import('../src/render/occlusion')
       }).testCover;
@@ -33,10 +33,10 @@ export async function checkOcclusion(browser: Browser) {
           target.fillRect(-width, -80, width * 2, 80);
         });
         c.save();
-        c.rotate(yaw);
+        c.transform(1, 0, -skew, 1, 0, 0);
         foreground(c, bounds, visible ? [actor] : [], target => {
           target.save();
-          target.rotate(-yaw);
+          target.transform(1, 0, skew, 1, 0, 0);
           target.fillStyle = '#0000ff';
           target.fillRect(-52, -45, 104, 14);
           target.fillRect(-52, -20, 104, 30);
@@ -48,7 +48,7 @@ export async function checkOcclusion(browser: Browser) {
         samples.push({ exposed, covered, edge, opening, outside });
       }
       return samples;
-    }, { yaw: azimuth, groundY: groundScale });
+    }, { skew: groundSkew, groundY: groundScale });
     const [first, moved, hidden] = pixels;
     assert.deepEqual(first.exposed, [255, 0, 0, 255]);
     assert.deepEqual(first.covered, [0, 0, 255, 255]);
