@@ -27,6 +27,7 @@ export const hz = 60,
   towerHealth = 100,
   crateHealth = 60,
   towerRange = 254,
+  hitTicks = 11,
   dashCooldown = 4 * hz,
   reach = 112,
   seatRadius = 106;
@@ -286,7 +287,7 @@ function shoot(s: Match, p: Tower | Fighter, aim?: Point) {
     p.reveal = 52;
     p.guard = 0;
   }
-  s.effects.push({ x: p.x, y: p.y, to: { x: target.x, y: target.y }, team: p.team, amount, until: s.tick + 11 });
+  s.effects.push({ x: p.x, y: p.y, to: { x: target.x, y: target.y }, team: p.team, amount, until: s.tick + hitTicks });
   target.hp = Math.max(0, target.hp - amount);
   if (target.hp) return;
   if ('dead' in target) {

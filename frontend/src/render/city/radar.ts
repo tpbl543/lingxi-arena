@@ -1,23 +1,24 @@
 import { W, H, L, R, halfDeck, water, gates, prisons, rail, midX, bushes } from '../../../../shared/city/map';
-import { hz, visible, type Match } from '../../../../shared/city/match';
+import { hz, seatRadius, visible, type Match } from '../../../../shared/city/match';
 import { groundPosition, type GroundView } from '../projection';
-import { LIME, TEAM_COLORS, WHITE, INK } from '../brush';
+import { LIME, TEAM_COLORS, INK } from '../brush';
 import { circle, rect, path } from './islands';
 
 // The radar stays north-up. Project the four corners back onto the map; a
 // rectangle would hide the viewing offset from the tilted ground plane.
 export function radar(c: CanvasRenderingContext2D, s: Match, view: GroundView,
   width: number, height: number, wire: boolean) {
-  const narrow = width <= 590;
+  const narrow = width < 500;
   const compact = height <= 590 || width <= 1080;
   const size = narrow ? 91 : compact ? 106 : 164;
   const gap = width <= 740 ? 7 : compact ? 10 : 16;
   const r = size / W;
-  const palette = wire ? [WHITE, '#999'] : TEAM_COLORS;
-  const gold = wire ? WHITE : '#ffda70';
+  const palette = wire ? ['#fff', '#999'] : TEAM_COLORS;
+  const gold = wire ? '#fff' : '#ffda70';
+  const edge = wire ? '#111' : INK;
   c.save();
-  c.translate(width - gap - size - 5, narrow ? 158 : compact ? 53 : 75);
-  rect(c, -5, -5, size + 10, r * H + 10, '#cedaea88', 6);
+  c.translate(width - gap - size - 5, narrow ? 198 : compact ? 53 : 75);
+  rect(c, -5, -5, size + 10, r * H + 10, wire ? '#aaa' : '#cedaea88', 6);
   rect(c, -4, -4, size + 8, r * H + 8, wire ? '#000' : '#101930f5', 5);
   c.scale(r, r);
   for (const x of [0, R]) rect(c, x, 0, L, H, wire ? '#3c3c3c' : '#354c67', 24);
@@ -47,23 +48,23 @@ export function radar(c: CanvasRenderingContext2D, s: Match, view: GroundView,
   path(c, outline, '#ffffff10');
   path(c, outline, '#ffffffa6', 1 / r);
   c.restore();
-  for (const g of gates) circle(c, g.x, g.y, 106, palette[g.team], 1.2 / r);
-  for (const g of prisons) circle(c, g.x, g.y, 90, gold, 1.2 / r);
+  for (const g of gates) circle(c, g.x, g.y, seatRadius, palette[g.team], 1.2 / r);
+  for (const g of prisons) circle(c, g.x, g.y, seatRadius, gold, 1.2 / r);
   const d = 4.1 / r;
   for (const t of s.towers) {
     if (t.back) continue;
     const { x, y } = t;
     const hue = t.down || t.stolen ? gold : palette[t.team];
     const diamond = [x - d, y, x, y - d, x + d, y, x, y + d, x - d, y];
-    path(c, diamond, INK, 3 / r);
+    path(c, diamond, edge, 3 / r);
     path(c, diamond, hue);
     if (t.scoreTime || t.carrier >= 0) circle(c, x, y, d * 1.65, hue, 1.3 / r);
   }
   for (const p of s.players) {
     if (!visible(s, p, 0)) continue;
     const radius = (p.id ? 2.4 : 3.4) / r;
-    circle(c, p.x, p.y, radius + 1 / r, INK);
-    circle(c, p.x, p.y, radius, p.id ? palette[p.team] : wire ? WHITE : LIME);
+    circle(c, p.x, p.y, radius + 1 / r, edge);
+    circle(c, p.x, p.y, radius, p.id ? palette[p.team] : wire ? '#fff' : LIME);
   }
   c.restore();
 }

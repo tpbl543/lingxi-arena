@@ -1,8 +1,10 @@
 import { chromium } from 'playwright-core';
+import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+declare const cityFixture: typeof import('./city-visibility');
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   args: ['--enable-unsafe-swiftshader'],
@@ -58,6 +60,7 @@ try {
   await picture('zoom');
   await page.keyboard.press('b');
   await page.locator('body.wire').waitFor({ state: 'attached' });
+  await page.mouse.move(720, 425);
   await page.keyboard.down('v');
   await picture('lens');
   await page.keyboard.up('v');
@@ -85,6 +88,36 @@ try {
   await picture('touch');
   await page.tap('#pause');
   await page.locator('#status').filter({ hasText: '已暂停' }).waitFor();
+  const fixture = await build({
+    entryPoints: ['frontend/test/city-visibility.ts'], bundle: true, write: false, format: 'iife',
+    globalName: 'cityFixture', target: 'es2022',
+  });
+  await page.addScriptTag({ content: fixture.outputFiles[0].text });
+  const grass = await page.evaluate(() => cityFixture.compareGrass());
+  assert.deepEqual(grass, {
+    hidden: [true, true, true], exposed: [false, false, false], concealedAgain: [true, true, true],
+    carrying: [false, false, false], gray: true,
+  });
+  console.log('Grass visibility, radar, monochrome and detail lens compared against an empty bush');
+  for (const [width, height] of [[844, 390], [390, 844], [568, 320], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    const overlap = await page.evaluate(() => {
+      const ids = ['player','center','towers','lineup','tools','status','order','hint','stick','dash','fire','use'];
+      const bounds = ids.map(id => document.getElementById(id)!.getBoundingClientRect());
+      const problems: string[] = [];
+      bounds.forEach((a, i) => {
+        if (!a.width || a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) problems.push(ids[i]);
+        for (let j = 0; j < i; j++) {
+          const b = bounds[j];
+          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+            problems.push(ids[i] + '/' + ids[j]);
+        }
+      });
+      return problems;
+    });
+    assert.deepEqual(overlap, [], width + '×' + height + ' 的控件有重叠或越界');
+    if (width === 390) await picture('portrait');
+  }
   assert.deepEqual(issues, []);
   console.log('Practice, bridge switch, wireframe, recovery, 5v5 and touch controls passed');
 } finally {

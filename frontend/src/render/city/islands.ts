@@ -1,6 +1,7 @@
 import {
   water,
   footways,
+  footWidth,
   canal,
   canalWidth,
   H,
@@ -16,37 +17,25 @@ import {
   halfDeck,
   rail,
 } from '../../../../shared/city/map';
+import { circle as discPath, path as shape, TEAM_COLORS } from '../brush';
 import { seatRadius } from '../../../../shared/city/match';
 import { groundScale as g, groundSkew as k, skewGround, upright } from '../projection';
-export const team = ['#44dbff', '#ff7564'],
+export const team = TEAM_COLORS,
   deep = ['#1269ac', '#bd3940'],
   gold = '#ffdc8a',
   ink = '#162b43';
 type C = CanvasRenderingContext2D;
-export function paint(c: C, color: string, width = 0) {
-  if (width) {
-    c.strokeStyle = color;
-    c.lineWidth = width;
-    c.stroke();
-  } else {
-    c.fillStyle = color;
-    c.fill();
-  }
-}
 export function circle(c: C, x: number, y: number, r: number, color: string, w = 0) {
-  c.beginPath();
-  c.arc(x, y, r, 0, 2 * Math.PI);
-  paint(c, color, w);
+  discPath(c, x, y, r, w ? null : color, w ? color : null, w);
 }
 export function rect(c: C, x: number, y: number, w: number, h: number, color: string, r = 0) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
-  paint(c, color);
+  c.fillStyle = color;
+  c.fill();
 }
 export function path(c: C, pts: number[], color: string, w = 0) {
-  c.beginPath();
-  for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
-  paint(c, color, w);
+  shape(c, pts, w ? null : color, w ? color : null, w);
 }
 export function text(c: C, x: number, y: number, msg: string, color = '#fff', size = 19) {
   c.save();
@@ -57,7 +46,7 @@ export function text(c: C, x: number, y: number, msg: string, color = '#fff', si
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineWidth = 5;
-  c.strokeStyle = '#12233cef';
+  c.strokeStyle = '#101010ef';
   c.strokeText(msg, 0, 0);
   c.fillStyle = color;
   c.fillText(msg, 0, 0);
@@ -76,13 +65,13 @@ function disc(c: C, x: number, y: number, r: number, color: string) {
     c.restore();
   }
 }
-function background(c: C, mode: number) {
+function background(c: C) {
   let seed = 47;
   const rand = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
   const sea = c.createRadialGradient(midX, mid, 10, midX, mid, 2400);
-  sea.addColorStop(0, '#238f9b');
-  sea.addColorStop(0.49, '#145273');
-  sea.addColorStop(1, '#0b1a37');
+  sea.addColorStop(0, '#16697e');
+  sea.addColorStop(0.49, '#103853');
+  sea.addColorStop(1, '#09182f');
   c.fillStyle = sea;
   c.fillRect(-1800, -1800, 7400, 5700);
   for (let i = 0; i < 9400; i++) {
@@ -110,40 +99,46 @@ function background(c: C, mode: number) {
     }
     for (const [dy, color] of [
       [50, '#253b57'],
-      [37, '#b18754'],
+      [37, '#365b78'],
       [30, '#273e55'],
       [16, '#527088'],
-      [7, '#dfb875'],
-      [0, '#709481'],
+      [7, '#5c89a7'],
+      [0, '#243851'],
     ] as const)
       rect(c, x, dy, L, H, color, 38);
     c.save();
     c.clip();
-    for (let i = 0; i < 7800; i++) {
-      const a = x + rand() * L,
-        b = rand() * H;
-      circle(c, a, b, rand() * 10, rand() < 0.5 ? '#c8d78d33' : '#12484921');
-    }
-    for (let i = 0; i < 26; i++)
-      for (let h = 0; h < 17; h++) {
-        const a = x + h * 73,
-          b = i * 74;
-        const road =
-          lanes.some((y) => Math.abs(y - b - 37) < 146) ||
-          [180, 458, 882, 1140].some((px) => Math.abs(face(j, px) - a - 37) < 63) ||
-          Math.abs(b + 37 - mid) < 70;
-        if (road) {
-          rect(c, a, b, 73, 74, '#62777a', 6);
-          rect(c, a + 1, b, 71, 71, '#fcf3ce', 6);
-          rect(c, a + 1, b + 3, 71, 68, ['#c5c7ad', '#d4ccb0', '#c5c8b6', '#d9d4b9'][Math.floor(rand() * 4)], 6);
-          for (let n = 0; n < 4; n++) circle(c, a + rand() * 66, b + rand() * 65, rand() * 3, '#91795223');
+    const tile = 148;
+    for (let i = 0; i < Math.ceil(H / tile); i++)
+      for (let j = 0; j < Math.ceil(L / tile); j++) {
+        const a = x + j * tile, b = i * tile;
+        rect(c, a, b, tile, tile, '#182b45', 6);
+        rect(c, a + 2, b + 2, tile - 4, tile - 4, '#59789b', 5);
+        rect(c, a + 2, b + 3, tile - 4, tile - 5, ['#273d5b', '#253b59', '#2a405e'][Math.floor(rand() * 3)], 5);
+        for (const dx of [10, tile - 10])
+          for (const dy of [10, tile - 10]) circle(c, a + dx, b + dy, 1.6, '#6c8ca366');
+        if ((i + j) % 4 === 1) {
+          for (let dy = 0; dy < 4; dy++) rect(c, a + 20, b + 24 + 5 * dy, 32, 2, '#142b4770');
+          rect(c, a + 62, b + tile - 12, 24, 3, '#7191ab55');
         }
       }
+    for (const px of [180, 470, 890, 1140])
+      rect(c, face(j, px) - 68, 0, 136, H, '#141f3480');
+    rect(c, x, mid - footWidth / 2, L, footWidth, '#17243ba8');
     for (const y of lanes) {
+      const lane = y === lanes[0] ? '上路' : '下路';
+      rect(c, x, y - halfDeck, L, halfDeck * 2, '#141f36c2');
+      rect(c, x, y - halfDeck + 8, L, 20, '#0d172944');
+      text(c, face(j, 710), y - 53, lane, '#aec9e17a', 25);
+      for (let a = 310; a < L; a += 126) {
+        const px = face(j, a), d = j ? -1 : 1;
+        path(c, [px, y - 13, px + d * 13, y, px, y + 13], team[j] + '63', 4);
+      }
+
       for (const sign of [-1, 1]) {
         const b = y + sign * halfDeck;
-        path(c, [x, b, x + L, b], ink + '66', 10);
-        path(c, [x, b, x + L, b], gold, 3);
+        path(c, [x, b, x + L, b], '#93b2d655', 6);
+        path(c, [x, b, x + L, b], team[j] + '80', 1.5);
       }
       for (let i = 0; i < 3; i++) {
         const a = face(j, 1130 + i * 26),
@@ -155,21 +150,21 @@ function background(c: C, mode: number) {
       const a = x + 5 + i * 57;
       for (const b of [1, H - 22]) {
         rect(c, a, b, 54, 21, '#486273', 4);
-        rect(c, a, b - 4, 54, 18, '#94a6a1', 4);
-        rect(c, a + 5, b, 44, 4, '#cbd9bd');
+        rect(c, a, b - 4, 54, 18, '#51728a', 4);
+        rect(c, a + 5, b, 44, 4, '#86a8bb');
       }
     }
     c.restore();
     // Vary the height and hue of the foliage on the rim.
-    for (let i = 0; i < 105; i++) {
+    for (let i = 0; i < 46; i++) {
       const a = x + 16 + rand() * (L - 32),
         b = (i % 2 ? H : 0) + rand() * 27 - 14;
       if (Math.abs(a - face(j, canal)) < canalWidth / 2) continue;
       const r = rand() * 24 + 13;
       circle(c, a + 3, b + 4, r + 2, '#163a47');
       circle(c, a, b - 4, r, '#19695f');
-      circle(c, a - r * 0.16, b - 10, r * 0.83, i % 4 ? '#389677' : '#77a958');
-      circle(c, a - r * 0.24, b - r * 0.5 - 10, r * 0.5, i % 4 ? '#76bc80' : '#bed477');
+      circle(c, a - r * 0.16, b - 10, r * 0.83, i % 4 ? '#389677' : '#4c9270');
+      circle(c, a - r * 0.24, b - r * 0.5 - 10, r * 0.5, i % 4 ? '#76bc80' : '#66b78b');
       for (let z = 0; z < 3; z++) circle(c, a + rand() * r, b - r * 0.5, rand() * 4 + 2, i % 5 ? '#dce686' : '#ff9d88');
     }
   }
@@ -190,7 +185,7 @@ function background(c: C, mode: number) {
     }
     for (const x of [u - 9, u + o.w - 6]) {
       rect(c, x, v, 16, o.h, ink);
-      for (let y = v; y < v + o.h - 10; y += 50) rect(c, x - 3, y, 22, Math.min(47, v + o.h - y), '#a9b5ab', 4);
+      for (let y = v; y < v + o.h - 10; y += 50) rect(c, x - 3, y, 22, Math.min(47, v + o.h - y), '#476683', 4);
     }
     rect(c, u, v, o.w, 20, ink + 'aa');
   }
@@ -227,15 +222,7 @@ function background(c: C, mode: number) {
   }
   for (const b of bushes) {
     rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, '#255948', 20);
-    for (let i = 0; i < 155; i++) {
-      const x = b.x + (rand() - 0.5) * b.w,
-        y = b.y + (rand() - 0.5) * b.h;
-      path(
-        c,
-        [x - 7, y, x - 10 + rand() * 24, y - rand() * 30 - 6, x + 7, y],
-        ['#398864', '#75bd60', '#a5d46a', '#4ca967'][i % 4],
-      );
-    }
+    rect(c, b.x - b.w / 2 + 3, b.y - b.h / 2 + 3, b.w - 6, b.h - 6, '#1c483d', 16);
   }
   for (const gate of gates) disc(c, gate.x, gate.y, seatRadius, team[gate.team]);
   for (const p of prisons) {
@@ -244,15 +231,14 @@ function background(c: C, mode: number) {
     circle(c, p.x, p.y - 12, 12, gold, 6);
     circle(c, p.x, p.y + 5, 5, ink);
   }
-  bridge(c, mode, false);
 }
-export function bridge(c: C, mode: number, preview: boolean) {
+export function bridge(c: C, mode: number, preview: boolean, wire = false) {
   c.save();
   for (const lane of [0, 1]) {
     const route = (d: number) => [L, L + (R - L) / 3, R - (R - L) / 3, R].flatMap((x) => [x, rail(mode, lane, x) + d]);
     if (preview) {
       c.setLineDash([15, 15]);
-      path(c, route(0), '#ffef82', 7);
+      path(c, route(0), wire ? '#111' : '#ffef82', 7);
       continue;
     }
     const outline = (dy: number) => [
@@ -268,7 +254,7 @@ export function bridge(c: C, mode: number, preview: boolean) {
       [0, '#3e3541'],
     ] as const) {
       c.save();
-      c.translate(-dy * k, dy);
+      c.translate(dy * k, dy);
       path(c, outline(0), color);
       c.restore();
     }
@@ -278,15 +264,26 @@ export function bridge(c: C, mode: number, preview: boolean) {
         y = rail(mode, lane, a),
         z = rail(mode, lane, b),
         r = halfDeck - 5;
-      path(c, [a, y - r, b, z - r, b, z + r, a, y + r], ['#b5865b', '#c79766', '#dbad78', '#ce9965'][i % 4]);
-      path(c, [a, y - r, a, y + r], '#f2d198', 2);
-      for (const d of [-halfDeck + 14, halfDeck - 14]) circle(c, a + 12, y + d, 3, '#483c3a');
+      path(c, [a, y - r, b, z - r, b, z + r, a, y + r], ['#49627e', '#526e86', '#4f6985', '#56738d'][i % 4]);
+      path(c, [a, y - r, a, y + r], '#b7d7ed80', 2);
+      if (i % 3 === 0) path(c, [a, y, b, z], '#e7c779b8', 3);
+      if (i % 5 === 0) {
+        for (const j of [-1, 1]) {
+          const dx = j * (b - a) * .43;
+          const mx = (a + b) / 2 + dx, my = rail(mode, lane, mx);
+          path(c, [mx - dx, my - 10, mx, my, mx - dx, my + 10], '#d1eeff77', 3);
+        }
+      }
+      for (const d of [-halfDeck + 14, halfDeck - 14]) circle(c, a + 12, y + d, 3, '#182d46');
     }
     for (const d of [-1, 1]) {
       const edge = route(d * halfDeck);
       path(c, edge, ink, 15);
-      path(c, edge, '#d39853', 8);
-      path(c, edge, '#ffeb9a', 3);
+      path(c, edge, '#84a5be', 8);
+      path(c, edge, '#18253d', 5);
+      c.setLineDash([12, 12]);
+      path(c, edge, '#ffd05b', 5);
+      c.setLineDash([]);
       for (const x of [L + 8, R - 8]) {
         const y = rail(mode, lane, x) + d * halfDeck;
         circle(c, x, y, 19, ink);
@@ -301,15 +298,44 @@ export function bridge(c: C, mode: number, preview: boolean) {
   }
   c.restore();
 }
-export function scenery(mode: number) {
+function tile(width: number, height: number, paint: (c: C) => void) {
   const canvas = document.createElement('canvas');
-  canvas.width = 5020;
-  canvas.height = 2360;
+  canvas.width = width;
+  canvas.height = height;
   const c = canvas.getContext('2d')!;
+  c.save();
   c.translate(canvas.width / 2, canvas.height / 2);
   c.scale(1, g);
   skewGround(c);
   c.translate(-midX, -mid);
-  background(c, mode);
+  paint(c);
+  c.restore();
   return canvas;
+}
+
+// The current bridge is a small separate layer. Changing course must not
+// recreate the two banks or allocate another full map on a phone.
+export function scenery() {
+  const sea = tile(5020, 2360, background);
+  const ctx = sea.getContext('2d')!;
+  const edge = '#0a1c32';
+  for (const side of [true, false]) {
+    const gradient = ctx.createLinearGradient(0, 0, side ? sea.width : 0, side ? 0 : sea.height);
+    gradient.addColorStop(0, edge);
+    gradient.addColorStop(.13, edge + '00');
+    gradient.addColorStop(.87, edge + '00');
+    gradient.addColorStop(1, edge);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, sea.width, sea.height);
+  }
+  let last = -1;
+  let deck: HTMLCanvasElement;
+  return (c: C, mode: number) => {
+    if (mode !== last) {
+      deck = tile(1620, 1140, target => bridge(target, mode, false));
+      last = mode;
+    }
+    c.drawImage(sea, -sea.width / 2, -sea.height / 2);
+    c.drawImage(deck, -deck.width / 2, -deck.height / 2);
+  };
 }
