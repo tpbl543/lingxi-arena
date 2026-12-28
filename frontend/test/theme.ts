@@ -202,6 +202,8 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await mono();
   await click('start');
   await page.waitForSelector('#game');
+  assert.equal(await page.innerText('#battleLine .duelSeries b'), '0 ∶ 0');
+  assert.match(await page.innerText('#battleLine .duelSeries small'), /第 1 局/);
   await click('suggestions');
   await page.locator('#modal[open] [data-action=resume]').first().waitFor();
   await mono();

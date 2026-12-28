@@ -91,6 +91,7 @@ export function modeGuide(key: (k: string) => string, current: Mode) {
       '注意缩圈｜开战 ' +
         duel.delay +
         ' 秒后安全区收缩。完全闭合后全场持续扣血。同时阵亡算平局，不计正式战绩。',
+      '再来一局｜本次对决的比分在双方头像之间，你的胜场在左。换角色继续累计，平局单列。离房后结束本次对决。',
     ],
     gift: [
       '4v4 · 雪夜钟城',

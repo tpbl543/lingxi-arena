@@ -24,6 +24,7 @@ import { showStandings } from './render/standings';
 import { AttackSight, resolveAttack } from './attack';
 import { dress } from './render/mastery';
 import { series } from './render/honors';
+import { DuelRound, paired } from './duel-series';
 import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindInspect, closeInspect } from './hero-inspect';
@@ -196,7 +197,9 @@ function setClock(value: number) {
 function setState(value: string) {
   state = value;
 }
+let practiceDuel: DuelRound | undefined;
 function clearMatch() {
+  practiceDuel = undefined;
   renderer?.release();
   gameProfiles.reportGame(null);
   match = null;
@@ -765,6 +768,11 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   // Keep DOM images out of the host simulation and its checkpoints.
   if (hosted) hosted.play = beep;
   if (config) match.me = match.fighters[room!.slot];
+  if (config && room) {
+    room.duel = !room.spectator && paired(config) ? new DuelRound(config, room.slot, room.duel) : undefined;
+  }
+  practiceDuel = !config && !practice && !trial && match.mode === 'duel'
+    ? new DuelRound(undefined, match.me.id, practiceDuel) : undefined;
   gameProfiles.reportGame(playing(match.mode, match.me.p, config ? room : null));
   dress(match, config ?? undefined);
   if (trial) $('#game').dataset.trial = trial;
@@ -774,7 +782,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   $('#spectatorHud').hidden = true;
   startBattleChat(!!config);
   resetLineup();
-  if (!practice && (!config || hosted)) updateLineup(match,config || undefined);
+  if (!practice && (!config || hosted)) updateLineup(match,config || undefined,room?.duel ?? practiceDuel);
   clock = practice ? 0 : hasShop(match.mode) ? shoppingSeconds : 3;
   setupShop();
   setupCase();
@@ -956,10 +964,13 @@ function finish() {
       }
       $('#medal').after(train);
     }
+    const round = online ? room?.duel : practiceDuel;
+    if (round && m.mode === 'duel' && !seats?.some(s => s?.takeover)) {
+      round.finish(m.winner);
+      $('#medal').prepend(series(room?.config, f.id, round));
+    }
     if (online) {
-
       const conf = room?.config;
-      if (m.mode === 'duel' && conf?.duelScore && !seats?.some((seat) => seat?.takeover)) $('#medal').prepend(series(conf,f.id,m.winner));
       if (draw) $('#earned').textContent = '本局平局，不计正式战绩。';
       else if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
       else if (!draw && !room?.direct && !conf?.casual && conf?.resultId)
@@ -1571,7 +1582,7 @@ function updateMetrics(now: number) {
   const elapsed = now - sampleStart;
   frameCount++;
   if (elapsed < 500) return;
-  if (match && !tutorialPractice && !guide && (!room || room.direct?.host || room.motionAt != null)) updateLineup(match,room?.config);
+  if (match && !tutorialPractice && !guide && (!room || room.direct?.host || room.motionAt != null)) updateLineup(match,room?.config,room?.duel ?? practiceDuel);
   if (!$('#liveBoard').hidden) refreshBoard();
   const fps = Math.round((frameCount * 1000) / elapsed);
   fpsNode.textContent = 'FPS ' + fps;

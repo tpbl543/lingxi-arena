@@ -12,6 +12,17 @@ dialog[open].picker {
 .picker .roomPanel {display:flex;flex:1;min-height:0;flex-direction:column;}
 .picker #roomRoute {color:#bec9e7;position:absolute;left:36%;top:28px;}
 .picker .seats {display:flex; gap:8px; flex:none; overflow-x:auto; padding:2px; scrollbar-width:thin;}
+.picker .draftDuel {
+  flex:none;display:grid;place-content:center;text-align:center;min-width:76px;
+  font-size:11px;line-height:1.1;color:#bed1ff;font-variant-numeric:tabular-nums;
+  background:linear-gradient(110deg,#204668,#151932 48%,#492339);border-bottom:2px solid #ffdb7899;
+}
+.picker .draftDuel b {font:italic 900 20px/1.12 var(--headline);color:#ffeaab}
+@media(max-width:440px) {
+  .picker .seats:has(.draftDuel) {gap:4px}
+  .picker .seats:has(.draftDuel) .seat.playerFace {flex:1;min-width:0}
+  .picker .draftDuel {min-width:60px}
+}
 .picker .seat.playerFace {
   display:grid;grid-template-columns:auto minmax(0,1fr); grid-template-rows:1fr 1fr;
   width:min(18%,185px);min-width:90px;padding:0;gap:0;align-items:center;

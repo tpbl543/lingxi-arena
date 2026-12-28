@@ -7,6 +7,7 @@ import { frameArt, tint as applyInk } from './regalia';
 import { titles, type Look } from '../../../shared/festival';
 import { stage, trim, outfit } from './mastery';
 import { crest, series } from './honors';
+import type { DuelRound } from '../duel-series';
 import { tier, feats, titleOf } from '../../../shared/career';
 
 const colors = ['#6dbfff', '#ff7c87', '#c69aff'];
@@ -61,7 +62,7 @@ export function resetLineup() {
   document.getElementById('battleLine')!.replaceChildren();
 }
 
-function build(b: Battle, config?: Config) {
+function build(b: Battle, config?: Config, round?: DuelRound) {
   const bar = document.getElementById('battleLine')!;
   const intro = document.getElementById('matchIntro')!;
   const spectating = document.getElementById('game')?.classList.contains('spectating');
@@ -132,15 +133,16 @@ function build(b: Battle, config?: Config) {
     }
     groups[side(f.team)].append(banner);
   }
-  if (b.mode === 'duel' && config?.duelScore) {
-    const scoreboard = series(config, b.me.id);
+  const hasSeries = b.mode === 'duel' && (round || config?.duelScore) && !config?.seats.some(s => s?.takeover);
+  if (hasSeries) {
+    const scoreboard = series(config, b.me.id, round);
     bar.insertBefore(scoreboard, bar.lastElementChild);
   }
   if (!opening) return;
   const heading = document.createElement('h2');
   heading.textContent = modeTitle(b.mode, b.size);
   intro.replaceChildren(heading, strip);
-  if (b.mode === 'duel' && config?.duelScore) intro.append(series(config, b.me.id));
+  if (hasSeries) intro.append(series(config, b.me.id, round));
   intro.hidden = false;
   activeIntro = intro;
   // Follow the actual animation timeline, even when the first paint takes a while.
@@ -149,10 +151,10 @@ function build(b: Battle, config?: Config) {
   if (animation) void animation.finished.then(finish, finish);
   else introTimer = window.setTimeout(finish, 1800); // Static roster with reduced motion.
 }
-export function updateLineup(b: Battle, config?: Config) {
+export function updateLineup(b: Battle, config?: Config, round?: DuelRound) {
   if (shown !== b) {
     shown = b;
-    build(b, config);
+    build(b, config, round);
   }
   for (const f of b.fighters) {
     const face = faces[f.id];

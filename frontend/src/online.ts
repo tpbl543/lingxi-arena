@@ -4,6 +4,7 @@ import { selectedTrait } from '../../shared/traits';
 import { validName } from '../../shared/accounts';
 import { dress } from './render/mastery';
 import { portrait, updateLineup } from './render/lineup';
+import { paired, scoreText, type DuelRound } from './duel-series';
 import { rosterStats } from './handbook';
 import './draft.css';
 import { readPack } from '../../shared/beasts.ts';
@@ -65,6 +66,7 @@ type ClientRoom = Motion & {
   direct?: DirectSession;
   negotiation?: Negotiation;
   continued?: boolean;
+  duel?: DuelRound;
   quick: boolean;
   privateRoom?: boolean;
   active: boolean;
@@ -827,6 +829,17 @@ function showSeats() {
     }
     seats.append(face);
   });
+  if (r.duel && !paired(conf)) r.duel = undefined;
+  if (r.duel && r.duel.result !== undefined) {
+    // The left seat always corresponds to the local score, including for P2.
+    if (r.slot === 1) seats.prepend(seats.lastElementChild!);
+    const badge = document.createElement('div');
+    badge.className = 'draftDuel';
+    const score = document.createElement('b');
+    score.textContent = scoreText(r.duel.score);
+    badge.append('第 ' + (r.duel.number + 1) + ' 局', score);
+    seats.insertBefore(badge, seats.lastElementChild);
+  }
   const preview = $('#pickPreview');
   const card = players.find(c=>c.p===(mine ?? selected));
   const own = conf.seats[r.slot]!;
@@ -1052,7 +1065,7 @@ function readWorld(m: Frame) {
         : null;
     f.to = { x: f.x, y: f.y };
   });
-  updateLineup(b,room.config);
+  updateLineup(b,room.config,room.duel);
   readDoubles(b, m.doubles, moving);
   readPack(b, m.beasts, m.hunts, moving);
   b.shots = m.shots.map(([x, y, vx, vy, r, color, type]) => ({ x, y, vx, vy, r, color, type }));

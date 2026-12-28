@@ -7,6 +7,7 @@ import { showStandings } from '../src/render/standings';
 import { rankResult, renderRank } from '../src/render/rank-result';
 import '../src/render/rank-result.css';
 import { crest, mark } from '../src/render/honors';
+import { DuelRound } from '../src/duel-series';
 import '../src/festival.css';
 import '../src/render/theme.css';
 import { Battle } from '../../shared/battle';
@@ -31,7 +32,7 @@ export async function intro(mode: Mode, size: number, wire: boolean) {
   dress(battle, config);
   await Promise.all(players.map((p) => p.image.decode()));
   resetLineup();
-  updateLineup(battle, config);
+  updateLineup(battle, config, mode === 'duel' ? new DuelRound(config, battle.me.id) : undefined);
   const cards = [...document.querySelectorAll<HTMLElement>('#matchIntro .playerFace')];
   if (cards.length !== seats.length) throw Error('Missing player cards');
   for (const [i, seat] of seats.entries()) {
@@ -65,6 +66,10 @@ export async function intro(mode: Mode, size: number, wire: boolean) {
     for (const root of ['#matchIntro', '#battleLine']) {
       const names = [...document.querySelectorAll(root + ' .duelSeries span')].map((el) => el.textContent);
       const order = [...document.querySelectorAll(root + ' .playerFace span')].map((el) => el.textContent);
+      const series = document.querySelector<HTMLElement>(root + ' .duelSeries')!;
+      if (series.querySelector('b')?.textContent !== '0 ∶ 0' || !series.querySelector('.duelHistory')?.textContent?.includes('2 ∶ 1'))
+        throw Error('Session and historic scores mixed');
+      if (series.scrollWidth > series.clientWidth + 1) throw Error('Clipped duel score');
       if (order[0] !== seats[1].name || names.join() !== order.join()) throw Error('Inverted score');
     }
   }

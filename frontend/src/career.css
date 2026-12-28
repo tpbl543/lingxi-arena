@@ -104,6 +104,13 @@
  box-shadow:inset 0 -2px 0 #ffef9d42;border-radius:7px;overflow:hidden;
 }
 .duelSeries small {grid-column:1/-1;font-size:12px;letter-spacing:.12em;color:#fff1bc;font-weight:bold}
+.duelSeries .duelHistory {display:inline-block;margin-left:.7em;color:#c1cde7;font:inherit;font-weight:500;letter-spacing:normal;white-space:nowrap}
+#battleLine .duelSeries small {letter-spacing:normal}
+#battleLine .duelHistory {display:block;margin:0;font-size:10px}
+#medal .duelSeries[data-outcome] {align-self:stretch;width:100%;padding:10px;margin:0;align-content:center}
+#medal .duelSeries[data-outcome] small {letter-spacing:.03em;line-height:1.45}
+#medal .duelSeries[data-outcome=won] b {color:#dbff6f}
+#medal .duelSeries[data-outcome=lost] b {color:#ffc9b8}
 .duelSeries b {font:900 italic 24px/1.2 var(--headline);color:#fff8c6;text-shadow:0 0 14px #f9bf4b8c}
 .duelSeries span {font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .duelSeries span:first-of-type {color:var(--lime)}

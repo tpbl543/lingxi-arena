@@ -1,6 +1,7 @@
 import { tint } from './regalia';
 import { tiers, tier } from '../../../shared/career';
-import { afterDuel, type Config } from '../../../shared/protocol';
+import type { Config } from '../../../shared/protocol';
+import { duelNames, scoreText, type DuelRound } from '../duel-series';
 
 // 徽章只含几何图形与固定色值，动态名称由调用方写入文本节点。
 const metals = [
@@ -61,26 +62,37 @@ export function mark(p: number) {
   return `<svg class="featMark" viewBox="0 0 24 24" aria-hidden="true"><path d="${marks[p]}"
     stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
-export function series(config: Config, slot: number, result?: number | null) {
-  const start = config.duelScore!;
-  const score = result == null ? start : afterDuel(start,result);
+export function series(config: Config | undefined, slot: number, round?: DuelRound) {
   const box = document.createElement('div');
   box.className = 'duelSeries';
   const title = document.createElement('small');
-  title.textContent = (start.local ? '本房单挑' : '历次单挑') + ' · ' + score.draws + ' 平';
-  const names = [slot,1-slot].map((i,index) => {
+  const count = document.createElement('b');
+  if (round) {
+    const { score } = round;
+    title.textContent = '本次对决 · 第 ' + round.number + ' 局' + (score.draws ? ' · ' + score.draws + ' 平' : '');
+    count.textContent = scoreText(score);
+    if (round.result !== undefined) {
+      title.append(' · ' + round.momentum);
+      box.dataset.outcome = round.result === -1 ? 'draw' : round.result === 0 ? 'won' : 'lost';
+    }
+    if (round.history) {
+      const history = document.createElement('em');
+      history.className = 'duelHistory';
+      history.textContent = '历次 ' + scoreText(round.history) + (round.history.draws ? ' · ' + round.history.draws + ' 平' : '');
+      title.append(history);
+    }
+  } else {
+    // A spectator can see the public head-to-head record, never a personal run.
+    const score = config!.duelScore!;
+    title.textContent = (score.local ? '本房单挑' : '历次单挑') + ' · ' + score.draws + ' 平';
+    count.textContent = score.wins[slot] + ' ∶ ' + score.wins[1 - slot];
+  }
+  const names = (round?.names ?? duelNames(config, slot)).map((name, i) => {
     const span = document.createElement('span');
-    span.textContent = config.seats[i]?.name || (index ? '对手' : '你');
-    tint(span,config.seats[i]?.look);
+    span.textContent = name;
+    tint(span, config?.seats[i ? 1-slot : slot]?.look);
     return span;
   });
-  const count = document.createElement('b');
-  count.textContent = score.wins[slot] + ' ∶ ' + score.wins[1-slot];
   box.append(title,names[0],count,names[1]);
-  if (result != null && result !== -1) {
-    const gap = score.wins[slot] - score.wins[1-slot];
-    title.textContent += '　·　' + (!gap ? '比分追平' : gap === 1 && result === slot ? '取得领先' :
-      gap > 0 ? '领先 ' + gap + ' 局' : '落后 ' + (-gap) + ' 局');
-  }
   return box;
 }

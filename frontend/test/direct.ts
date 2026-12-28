@@ -220,12 +220,20 @@ try {
           assert.ok(art && name && art.width > 0 && art.x + art.width <= name.x, medal + ' 头像与姓名分开显示');
         }
       }
+      const scores = await Promise.all([a,b].map(p => p.innerText('#medal .duelSeries b')));
+      assert.match(scores[0], /^(1 ∶ 0|0 ∶ 1)$/);
+      assert.equal(scores[1], scores[0].split(' ∶ ').reverse().join(' ∶ '));
       await again(b).click();
       await again(a).filter({ hasText: '1 / 2' }).waitFor();
       await again(a).click();
-      for (const p of [a,b]) await click(p,'lockRole');
-      for (const p of [a,b]) {
+      for (const [index, p] of [a,b].entries()) {
+        assert.equal(await p.innerText('.draftDuel b'), scores[index]);
+        await click(p,'lockRole');
+      }
+      for (const [index, p] of [a,b].entries()) {
         await p.locator('#modal').waitFor({ state: 'hidden' });
+        assert.equal(await p.innerText('#battleLine .duelSeries b'), scores[index]);
+        assert.match(await p.innerText('#battleLine .duelSeries small'), /第 2 局/);
         await p.waitForSelector('#battleLine .playerFace');
         assert.equal(await p.locator('#battleLine .playerFace').count(), 2);
       }

@@ -143,9 +143,20 @@ try {
   assert.ok(full === 1 && reset === 0 && Math.abs(final - .05) < .001);
   await a.click('[data-action=rematch]');
   await b.click('[data-action=rematch]');
+  for (const [page, score] of [[a, '1 ∶ 0'], [b, '0 ∶ 1']] as const) {
+    assert.equal(await page.innerText('.seats .draftDuel b'), score);
+    assert.ok(await page.locator('.seats .seat').first().evaluate(el => el.classList.contains('current')));
+  }
+  if (process.env.CAREER_PREVIEW) await b.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-draft.png')});
   await round(a,b);
   assert.equal(await a.innerText('#battleLine .duelSeries b'),'1 ∶ 0');
   assert.equal(await a.innerText('#medal .duelSeries b'),'2 ∶ 0');
+  assert.match(await a.innerText('#medal .duelSeries small'),/第 2 局.*你已连胜 2 局/);
+  assert.equal(await b.innerText('#medal .duelSeries b'),'0 ∶ 2');
+  if (process.env.CAREER_PREVIEW) {
+    await a.waitForTimeout(970);
+    await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-streak.png')});
+  }
   assert.match(await a.innerText('#earned'),/不计排位/);
   assert.equal(await a.locator('#earned .rankDelta').count(), 0);
   await b.click('[data-action=rematch]');
@@ -190,7 +201,9 @@ try {
   await b.click('[data-pick="7"]');
   for(const p of [a,b]) await click(p,'lockRole');
   await b.locator('#game').waitFor();
-  await b.locator('#battleLine .duelSeries b',{hasText:'0 ∶ 2'}).waitFor();
+  await b.locator('#battleLine .duelSeries .duelHistory',{hasText:'0 ∶ 2'}).waitFor();
+  assert.equal(await b.innerText('#battleLine .duelSeries b'), '0 ∶ 0');
+  assert.match(await b.innerText('#battleLine .duelSeries small'),/第 1 局/);
   assert.deepEqual(errors,[]);
   console.log('career, ranked duel, unranked rematch, draft, history and invitation ok');
 } catch (e) {
