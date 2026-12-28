@@ -1,6 +1,6 @@
 import { bridgeNames, onBridge } from '../../../shared/city/map';
 import {
-  available, carried, dashCooldown, finished, goal, hz, maxTicks, scoreWait, waitFor,
+  available, awards, carried, dashCooldown, finished, goal, hz, maxTicks, scoreWait, waitFor,
   type Fighter, type Match, type Tower,
 } from '../../../shared/city/match';
 
@@ -11,10 +11,26 @@ const el = (id: string) => document.getElementById(id)!;
 const touchControls = matchMedia('(pointer: coarse), (max-width: 740px)');
 const clock = (ticks: number) => Math.max(0, Math.ceil(ticks / hz));
 const seconds = (ticks: number) => (Math.max(0, ticks) / hz).toFixed(1);
+const timer = (secs: number) => [Math.floor(secs / 60), secs % 60].map(n => String(n).padStart(2, '0')).join(':');
 
 export function label(id: string, value: string) {
   const node = el(id);
   if (node.textContent !== value) node.textContent = value;
+}
+
+export function showResults(s: Match) {
+  const [blue, red] = s.scores;
+  label('verdict', blue === red ? '平局' : blue > red ? '蓝方胜利' : '红方胜利');
+  const reason = s.tick >= maxTicks ? '时间到' : '达到 ' + goal + ' 分';
+  label('ending', reason + '　·　用时 ' + timer(clock(s.tick)));
+  label('deployLabel', '部署　+' + awards.deployments + ' 分/次');
+  label('captureLabel', '俘获　+' + awards.captures + ' 分/次');
+  for (const [side, counts] of s.objectives.entries()) {
+    label('total' + side, String(s.scores[side]));
+    label('deploy' + side, counts.deployments + ' 次');
+    label('capture' + side, counts.captures + ' 次');
+  }
+  (el('results') as HTMLDialogElement).showModal();
 }
 
 function meter(id: string, amount: number) {
@@ -113,7 +129,7 @@ export function hud(s: Match, started: boolean, paused: boolean) {
   const need = target ? waitFor(p, target) : 0;
   const secs = clock(maxTicks - s.tick);
   const remaining = clock(s.switchAt - s.tick);
-  label('time', [Math.floor(secs / 60), secs % 60].map(n => String(n).padStart(2, '0')).join(':'));
+  label('time', timer(secs));
   label('blue', String(s.scores[0]));
   label('red', String(s.scores[1]));
   const alive = (team: number) => s.players.filter(f => f.team === team && !f.dead).length;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { match, step, idle, switchBridge, hz, maxTicks, finished } from '../city/match';
+import { match, step, idle, switchBridge, hz, maxTicks, finished, scoreWait, seats } from '../city/match';
 import { rail, midX, gates, prisons } from '../city/map';
 test('双塔开场，换桥不丢塔，固定输入可重放及中途恢复', () => {
   const s = match('practice');
@@ -22,6 +22,7 @@ test('部署八秒得两分，十秒后复原', () => {
   Object.assign(t, { x: gates[2].x, y: gates[2].y });
   for (let i = 0; i < hz * 8; i++) step(s, idle);
   assert.equal(s.scores[0], 2);
+  assert.deepEqual(s.objectives[0], { deployments: 1, captures: 0 });
   for (let i = 0; i < hz * 10; i++) step(s, idle);
   assert.equal(t.back, 0);
   assert.equal(t.lock, hz * 10);
@@ -42,7 +43,29 @@ test('不能抢健康敌塔，停机后需三秒，俘获五秒扣留十五秒',
   Object.assign(p, { x: prisons[0].x, y: prisons[0].y });
   for (let i = 0; i < hz * 5; i++) step(s, idle);
   assert.equal(s.scores[0], 1);
+  assert.deepEqual(s.objectives[0], { deployments: 0, captures: 1 });
   assert.equal(t.back, 15 * hz);
+});
+test('部署和俘获按受益方计数，同一步多塔得分在恢复后不漏算或重复', () => {
+  const s = match('practice', 62, 5);
+  for (const t of s.towers) {
+    t.stolen = t.id % 2 === 1;
+    const target = seats(t)[0];
+    t.x = target.x;
+    t.y = target.y;
+    t.scoreTime = scoreWait(t) - 1;
+  }
+  const checkpoint = structuredClone(s);
+  for (const game of [s, checkpoint]) {
+    step(game, idle);
+    for (let i = 0; i < 16 * hz; i++) step(game, idle);
+    assert.deepEqual(game.scores, [3, 3]);
+    assert.deepEqual(game.objectives, [
+      { deployments: 1, captures: 1 },
+      { deployments: 1, captures: 1 },
+    ]);
+  }
+  assert.deepEqual(checkpoint, s);
 });
 test('全局计时封顶，重放结果相同', () => {
   const run = () => {

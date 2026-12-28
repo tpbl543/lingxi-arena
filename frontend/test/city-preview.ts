@@ -118,6 +118,23 @@ try {
     assert.deepEqual(overlap, [], width + '×' + height + ' 的控件有重叠或越界');
     if (width === 390) await picture('portrait');
   }
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(() => cityFixture.resultExample(false));
+  assert.equal(await page.innerText('#verdict'), '蓝方胜利');
+  assert.deepEqual(await page.locator('#results td').allTextContents(), ['6', '3', '2 次', '1 次', '2 次', '1 次']);
+  await page.locator('#again').waitFor();
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
+  await picture('results');
+  await page.tap('#again');
+  await page.locator('#time').filter({ hasText: '08:00' }).waitFor();
+  await lineup(5);
+  assert.equal(await page.innerText('#blue'), '0');
+  await page.evaluate(() => cityFixture.resultExample(true));
+  assert.equal(await page.innerText('#verdict'), '平局');
+  assert.match(await page.innerText('#ending'), /时间到.+08:00/);
+  await page.tap('#settings');
+  await page.locator('#start').waitFor();
+  assert.equal(await page.locator('#results').isVisible(), false);
   assert.deepEqual(issues, []);
   console.log('Practice, bridge switch, wireframe, recovery, 5v5 and touch controls passed');
 } finally {

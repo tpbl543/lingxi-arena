@@ -32,6 +32,7 @@ export const hz = 60,
   reach = 112,
   seatRadius = 106;
 export const orders = ['双路分推', '集中上路', '集中下路', '留塔防守', '绕后夺塔'];
+export const awards = { deployments: 2, captures: 1 } as const;
 export type Input = { order?: number; x: number; y: number; use: boolean; attack: boolean; dash: boolean; aim?: Point };
 export const idle: Input = { x: 0, y: 0, use: false, attack: false, dash: false };
 export type Fighter = TrackPoint & {
@@ -80,6 +81,9 @@ export type Match = {
   towers: Tower[];
   walls: ((typeof cover)[number] & { hp: number })[];
   scores: number[];
+  // Public team totals, updated only on a successful bank. Restored with
+  // the offline match; never used to decide movement, targeting or victory.
+  objectives: { deployments: number; captures: number }[];
   effects: Effect[];
   notice: string;
   until: number;
@@ -103,6 +107,7 @@ export function match(level: Difficulty = 'easy', seed = 1, size: 3 | 5 = 3): Ma
     next: 1,
     switchAt: 0,
     scores: [0, 0],
+    objectives: [0, 1].map(() => ({ deployments: 0, captures: 0 })),
     notice: '',
     until: 0,
     effects: [],
@@ -231,7 +236,9 @@ function announce(s: Match, msg: string) {
 }
 function bank(s: Match, t: Tower) {
   const team = t.stolen ? 1 - t.team : t.team,
-    points = t.stolen ? 1 : 2;
+    objective = t.stolen ? 'captures' : 'deployments',
+    points = awards[objective];
+  s.objectives[team][objective]++;
   s.scores[team] += points;
   announce(s, (team ? '红方' : '蓝方') + (t.stolen ? '俘获敌塔' : '部署成功') + ' +' + points);
   drop(t);

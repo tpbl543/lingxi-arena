@@ -157,7 +157,7 @@ button.primary {
 kbd { color: #d2c4fc; font: bold 13px Arial; }
 #touch #use.ready { color: var(--lime); border-bottom-color: var(--lime); }
 #stick { display: none; }
-#help {
+dialog {
   max-width: 560px;
   width: 94vw;
   border: 1px solid #7a8cac;
@@ -169,13 +169,36 @@ kbd { color: #d2c4fc; font: bold 13px Arial; }
   overflow: auto;
   touch-action: pan-y;
 }
-#help * { touch-action: pan-y; }
-#help::backdrop { background: #020715b8; }
+dialog * { touch-action: pan-y; }
+dialog::backdrop { background: #020715b8; }
 #help h2 { font-size: 23px; }
 #help p { font-weight: 500; line-height: 1.7; color: #d9e7f9; }
 #help p b { color: var(--gold); }
 .dialogActions { flex-wrap: wrap; }
-.wire header, .wire footer, .wire #touch, .wire #help { filter: grayscale(1); }
+#results { max-width: 468px; text-align: center; font-variant-numeric: tabular-nums; }
+.resultMode { color: var(--gold); font-size: 13px; letter-spacing: .12em; }
+#verdict { margin: 7px 0; font-size: 30px; }
+#ending { font-size: 13px; margin: 0; color: #c5d8e9; }
+#results table { margin: 18px auto; border-collapse: collapse; width: 100%; }
+#results th { color: #c7d4e6; font-weight: 600; font-size: 13px; }
+#results td, #results th { padding-block: 8px; }
+#results tbody tr { border-top: 1px solid #94beea31; }
+#results tr > :first-child { width: 31%; color: var(--blue); }
+#results tr > :last-child { width: 31%; color: var(--red); }
+#results .totals { background: linear-gradient(105deg, #3ccaff21, #0c1428aa 50%, #ff748921); font-size: 29px; }
+#results .dialogActions { justify-content: center; }
+@media (max-height: 430px), (max-width: 370px) {
+  #results { padding: 12px; }
+  #verdict { margin: 4px 0; font-size: 23px; }
+  #results table { margin: 8px auto; }
+  #results td, #results th { padding-block: 4px; font-size: 12px; }
+  #results .totals td { font-size: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #results[open] { animation: result-in .22s ease-out; }
+  @keyframes result-in { from { opacity: 0; transform: translateY(8px); } }
+}
+.wire header, .wire footer, .wire #touch, .wire dialog { filter: grayscale(1); }
 @media (max-width: 1080px), (max-height: 590px) {
   :root { --gutter: 10px; --face: 30px; font-size: 13px; }
   .brand span { display: none; }

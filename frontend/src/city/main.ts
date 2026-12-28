@@ -1,4 +1,4 @@
-import { hud, label } from './hud';
+import { hud, label, showResults } from './hud';
 import {
   orders,
   finished,
@@ -18,7 +18,8 @@ const canvas = document.querySelector('canvas')!,
   view = createView(canvas);
 const pan = new CameraPan();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const help = document.querySelector('dialog')!,
+const help = el('help') as HTMLDialogElement,
+  results = el('results') as HTMLDialogElement,
   select = el('level') as HTMLSelectElement,
   order = el('order') as HTMLSelectElement,
   size = el('size') as HTMLSelectElement;
@@ -85,6 +86,7 @@ function launch(level: Difficulty) {
 }
 function menu() {
   help.close();
+  results.close();
   el('pause').hidden = true;
   started = false;
   follow = false;
@@ -106,6 +108,15 @@ function begin() {
 }
 el('start').onclick = begin;
 el('reset').onclick = menu;
+el('settings').onclick = menu;
+el('again').onclick = () => {
+  results.close();
+  begin();
+};
+results.oncancel = e => {
+  e.preventDefault();
+  menu();
+};
 el('switch').onclick = () => {
   if (!paused && s.level === 'practice') switchBridge(s);
 };
@@ -123,9 +134,6 @@ el('rules').onclick = () => {
   help.showModal();
 };
 el('close').onclick = () => help.close();
-help.onclose = () => {
-  if (finished(s)) menu();
-};
 window.onblur = () => {
   if (started && !finished(s)) pause(true);
   else clear();
@@ -141,7 +149,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (blocked) return;
-  if (help.open || e.target instanceof HTMLSelectElement) return;
+  if (help.open || results.open || e.target instanceof HTMLSelectElement) return;
   if (['KeyP', 'Escape'].includes(e.code) && !e.repeat && started) {
     pause(!paused);
     return;
@@ -258,13 +266,7 @@ function frame(now: number) {
       acc--;
       if (finished(s)) {
         clear();
-        label(
-          'title',
-          (s.scores[0] === s.scores[1] ? '平局' : s.scores[0] > s.scores[1] ? '蓝方胜利' : '红方胜利') +
-            '　' +
-            s.scores.join(' ∶ '),
-        );
-        help.showModal();
+        showResults(s);
         break;
       }
     }
