@@ -2418,7 +2418,7 @@ class Battle extends combat.tacticalRules({
       const unit = !blocked && !victim && this.units(b.f).find((u) => distance(u, b) < u.r + b.r);
       if (!blocked && !victim && !unit) {
         checkProjectile(this, { x: b.x, y: b.y, f: b.f, r: b.r, hitTargets: b.hitTargets });
-        if (!b.life) this.effect('expire', b, b.color, b.r, 0.14);
+        if (!b.life) this.effect('expire', b, b.color, b.r, 0.14, { shotKind: b.type });
         continue;
       }
       if (b.pierce > 0 && victim && !b.hitTargets.includes(victim)) {
@@ -2429,10 +2429,10 @@ class Battle extends combat.tacticalRules({
         this.effect('burst', b, b.color, 25, 0.19);
         continue;
       }
-      if (blocked) this.effect('wall', b, b.color, b.r, 0.13, { dx: sim.atan2(-uy, -ux) });
+      if (blocked) this.effect('wall', b, b.color, b.r, 0.13, { dx: sim.atan2(-uy, -ux), shotKind: b.type });
       else {
         const hit = victim || unit;
-        if (hit) this.effect('impact', hit, b.color, b.r, 0.15);
+        if (hit) this.effect('impact', hit, b.color, b.r, 0.15, { shotKind: b.type });
       }
       if (b.type === 'nova') {
         this.blast(b.f, b, 86, b.damage, 190, b.color);

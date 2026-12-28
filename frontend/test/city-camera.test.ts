@@ -30,7 +30,7 @@ test('双港全景完整包围两岸，跟随比例沿用推塔，横移与瞄�
   }
 });
 
-test('竖直推摇杆时不因 20 度斜投影偏航，水平过桥只输入横向位移', () => {
+test('竖直推摇杆时不因 10 度斜投影偏航，水平过桥只输入横向位移', () => {
   const view = cityCamera(844, 390, center, true);
   const up = stickVector(0, -1, view.groundY);
   const delta = screenOffset(view, { x: view.x + up.x, y: view.y + up.y });

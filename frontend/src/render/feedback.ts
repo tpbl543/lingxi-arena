@@ -2,7 +2,6 @@ import {fireworks} from './solstice';
 import type { Battle, Entity } from '../../../shared/battle';
 import { chainWindow, type KillNews } from '../../../shared/feedback';
 import { basic, circle, glow, INK, label, path, rect, WHITE } from './brush';
-import { projectHeight } from './projection';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -55,13 +54,6 @@ export function strike(c: Brush, e: Entity, p: number) {
   c.save();
   c.translate(e.x, e.y);
   const r = heavy ? 62 : 34;
-  const lift = projectHeight(heavy ? 34 : 24);
-  c.save();
-  c.globalAlpha *= Math.max(0, 0.55 - p * 0.45);
-  c.scale(1, 0.3);
-  circle(c, 0, 5, r * 0.72, null, '#ff4e5d', 2.4);
-  c.restore();
-  c.translate(0, -lift);
   glow(c, 0, 0, r * (1.1 - p * .25), '#ff3d58bb');
   sparks(c, e.color, p, r, heavy ? 18 : 10);
   c.rotate(-0.48);

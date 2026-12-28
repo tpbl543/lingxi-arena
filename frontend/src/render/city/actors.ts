@@ -64,14 +64,18 @@ export function fighter(c: C, s: Match, p: Fighter, wire: boolean, covered: bool
     path(c, [27 * dx, 27 * dy, 45 * dx, 45 * dy], null, '#111', 6);
     text(c, 0, 0, p.id ? (p.team ? '敌' : '友') : '我', '#fff', 22);
   } else {
-    glow(c, 7, 5, 33, '#010616df');
-    circle(c, 0, 0, 25, '#020c2480', color, 1.6);
+    const hurt = feedback.intensity(p);
+    glow(c, 7, 5, 24, '#01061652');
+    circle(c, 0, 0, 25, null, color, 1.6);
     circle(c, 0, 0, 22, null, '#ffdc8988', .7);
     upright(c);
     const body = (target: C) => { live = model(target, p, s.tick, s.level); };
-    if (covered) captureBody(c, p, color, body);
+    if (covered || hurt > 0) captureBody(c, covered ? p : undefined, color, body, hurt);
     else body(c);
-    impact(c, feedback.intensity(p));
+    c.save();
+    c.translate(0, -bodyHeight * .43 / groundScale);
+    impact(c, hurt);
+    c.restore();
     const heading = modelHeading(p.angle);
     c.rotate(heading);
     const reach = 40 + Math.max(0, -Math.sin(heading)) ** 4 * (bodyHeight / groundScale - 40);

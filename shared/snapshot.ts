@@ -87,7 +87,7 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     f.history[0]?.y,
   ]);
   const shots = b.shots.map((s) => [s.x, s.y, s.vx, s.vy, s.r, s.color, s.type]);
-  const fx = recentEffects(b).map(({ type, x, y, r, color, life, d, msg, dx, to }) => ({
+  const fx = recentEffects(b).map(({ type, x, y, r, color, life, d, msg, dx, to, shotKind }) => ({
     type,
     x,
     y,
@@ -97,6 +97,7 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     d,
     msg,
     dx,
+    shotKind,
     to: to && { x: to.x, y: to.y },
   }));
   const fields = b.fields.map(({ f, ...z }) => z);

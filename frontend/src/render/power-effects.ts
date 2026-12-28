@@ -2,7 +2,7 @@ import type { Entity, Fighter } from '../../../shared/battle';
 import { windupSeconds } from '../../../shared/tactics';
 import { projectile } from './spells';
 import { basic, circle, glow, INK, path, rect, WHITE } from './brush';
-import { projectHeight } from './projection';
+import { groundSkew, projectHeight } from './projection';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -177,31 +177,30 @@ export function sigil(c: Brush, e: Entity, progress: number, tier = 0) {
   c.restore();
 }
 
-// Projectiles are visual cylinders above the floor. Their z is derived from
-// the existing projectile kind, so no extra network field is required.
-export function projectileHeight(q: { type: string; r: number }): number;
-export function projectileHeight(q: Entity): number;
-export function projectileHeight(q: Partial<Entity> & { type?: string; r?: number }) {
+// Keep the shot and its terminal sparks at the same height above the ground.
+export function projectileHeight(q: { type: string; r: number }) {
   if (q.type === 'bolt') return 34;
   if (q.type === 'pellet' || q.type === 'spark') return 28;
   if (q.type === 'pierce' || q.type === 'aim' || q.type === 'homing') return 44;
   return Math.max(30, (q.r ?? 9) * 3.4);
 }
 
-export function comet(c: Brush, q: Entity) {
+export function liftProjectile(c: Brush, type: string, r: number) {
+  const lift = projectHeight(projectileHeight({ type, r }));
+  // Cancel ground shear so the lift is vertical on screen.
+  c.translate(-groundSkew * lift, -lift);
+}
+
+export function comet(c: Brush, q: Entity, depth: boolean) {
   c.save();
   c.translate(q.x, q.y);
-  const lift = projectHeight(projectileHeight(q));
-  // A thin contact shadow makes the height legible without changing gameplay.
-  c.save();
-  c.globalAlpha *= 0.34;
-  c.scale(1, 0.32);
-  circle(c, 0, 5, Math.max(4, q.r * 1.35), null, q.color, 1.4);
-  c.restore();
-  if (!basic(c)) {
-    path(c, [0, 0, 0, -lift], null, q.color + '48', Math.max(1.2, q.r * 0.22));
+  if (depth) {
+    c.save();
+    c.scale(1, 0.32);
+    circle(c, 0, 0, Math.max(4, q.r * 1.35), '#070d2655');
+    c.restore();
+    liftProjectile(c, q.type, q.r);
   }
-  c.translate(0, -lift);
   c.rotate(Math.atan2(q.vy, q.vx));
   const r = q.r, tail = Math.min(55, Math.hypot(q.vx, q.vy) * 0.054);
   if (!basic(c)) {
