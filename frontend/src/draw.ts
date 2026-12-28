@@ -1,8 +1,8 @@
 import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
-import { azimuth, depthOf, fieldCamera, followSubject, groundPosition, groundScale, rotateGround, screenDirection, screenOffset, upright } from './render/projection';
-import { grassEdge, raisedBlock, raisedGrass } from './render/depth';
+import { azimuth, bodyHeight, depthOf, fieldCamera, followSubject, groundPosition, groundScale, rotateGround, screenDirection, screenOffset, upright } from './render/projection';
+import { grassEdge, nearGrass, raisedBlock, raisedGrass, wallLayers } from './render/depth';
 import { drawPickups, raisedTower, raisedPack, raisedBomb, raisedMail } from './render/props';
 import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
@@ -537,7 +537,7 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
   c.restore();
 }
 function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback,
-  reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[]) {
+  reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[], occluded = false) {
   const unit = f;
   const hunted = marked(b, f.id, b.me.team);
   if (hunted) prey(c, f);
@@ -583,7 +583,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   if (basic(c)) {
     figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark, step.heading);
   } else if (dressed) {
-    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step);
+    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step, occluded ? unit : undefined);
   } else if (onscreen) {
     // Copies share the visible owner's equipment. The portrait stays upright
     // and stationary, with only the small arrow following the shot.
@@ -635,7 +635,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       rect(c, f.x - 23, actionY + 10, 46, 4, INK);
       rect(c, f.x - 22, actionY + 11, 44 * progress, 2, '#ffe492');
     }
-    const y = f.y - (dressed ? 96 : 39);
+    const y = f.y - (dressed ? bodyHeight + 14 : 39);
     const tag = (self ? '▼ ' : mark ? (ally ? '◇ ' : '识破 · ') : '') + (b.teamGame ? f.level + ' · ' : '') + f.name;
     if (f.windup) {
       rect(c, f.x - 39, y - 35, 78, 6, INK);
@@ -1546,13 +1546,13 @@ class View {
     drawUtility(c, b);
     if (sight && preview < 0) drawSight(c,b,sight,s);
     // Only the already visible actors may influence foreground occlusion.
-    const edge = (wall: Entity) => depthOf(wall) + (wall.h * Math.cos(azimuth) - wall.w * Math.sin(azimuth)) / 2;
-    walls.sort((a, b) => edge(a) - edge(b));
+    const visible = depth ? this.actors.filter(f => !f.beast && this.inView(f.x, f.y, 200)) : [];
+    const layers = wallLayers(walls, visible);
     let wallIndex = 0;
     const paintThrough = (y: number) => {
-      while (wallIndex < walls.length && edge(walls[wallIndex]) <= y) {
-        const wall = walls[wallIndex++];
-        raisedBlock(c, wall, this.actors, () => block(c, wall, b.map, true), b.map);
+      while (wallIndex < layers.length && layers[wallIndex].depth < y) {
+        const { wall, covered } = layers[wallIndex++];
+        raisedBlock(c, wall, covered, target => block(target, wall, b.map, true), b.map);
       }
     };
     const labels: (() => void)[] = [];
@@ -1560,8 +1560,10 @@ class View {
       if (depth) paintThrough(depthOf(f));
       const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
       const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
-      actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading, depth ? labels : undefined);
-      if (depth && onscreen) grassEdge(c, b.brush, f, f === this.viewer || f.team === this.viewer.team);
+      const occluded = depth && onscreen && !f.beast &&
+        (layers.some(layer => layer.covered.includes(f)) || b.brush.some(g => nearGrass(f, g)));
+      actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading, depth ? labels : undefined, occluded);
+      if (depth && onscreen) grassEdge(c, b.brush, f);
     }
     if (depth) finishModelFrame();
     paintThrough(Infinity);

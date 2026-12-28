@@ -1,7 +1,7 @@
 import type { Pose } from './pose';
 
 // One pitch for the map and the independent orthographic character camera.
-export const pitch = (40 * Math.PI) / 180;
+export const pitch = (52 * Math.PI) / 180;
 export const groundScale = Math.sin(pitch);
 export const cameraFocus = 2.24;
 export const cameraHalfHeight = cameraFocus / 0.72;

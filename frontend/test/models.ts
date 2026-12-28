@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { CHARLOTTE } from '../../shared/powers';
 import { startSite } from './site';
 import { closeBulletin } from './bulletin';
+import { checkOcclusion } from './occlusion';
 import { checkBattlePan } from './camera-pan';
 
 declare global {
@@ -195,6 +196,7 @@ try {
     assert.deepEqual(failures, []);
     await page.close();
   }
+  await checkOcclusion(site.browser);
   await checkBattlePan(site.browser, site.url);
 } finally {
   await site.stop();

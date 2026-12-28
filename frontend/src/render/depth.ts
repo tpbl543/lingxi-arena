@@ -2,7 +2,8 @@ import type { Entity, Point } from '../../../shared/battle';
 import { arenas } from '../../../shared/maps';
 import { actorFrame } from '../../../models/runtime/stage';
 import { basic, circle, configure, label, options, paintPath, path, rect, type RenderOptions } from './brush';
-import { azimuth, groundScale, projectHeight, rotateGround, upright } from './projection';
+import { foreground } from './occlusion';
+import { azimuth, depthOf, groundScale, projectHeight, rotateGround, upright } from './projection';
 
 // A vertical column goes straight up on screen, even when the map is rotated.
 const east = Math.sin(azimuth);
@@ -29,6 +30,17 @@ export function behindWall(actor: Point, wall: Entity) {
   const start = Math.max(0, (top - actor.y) / south);
   const end = Math.min(wallLift(wall) + 22, (top + wall.h - actor.y) / south);
   return start < end && actor.x + end * east > left - 26 && actor.x + start * east < left + wall.w + 26;
+}
+
+// A long rotated wall can straddle the depth of a fighter behind its far end.
+// Draw it after all the covered bodies, even when the near corner sorts earlier.
+export function wallLayers(walls: readonly Entity[], visible: readonly Point[]) {
+  return walls.map(wall => {
+    const covered = visible.filter(actor => behindWall(actor, wall));
+    let depth = depthOf(wall) + (wall.h * south - wall.w * east) / 2;
+    for (const actor of covered) depth = Math.max(depth, depthOf(actor));
+    return { wall, depth, covered };
+  }).sort((a, b) => a.depth - b.depth);
 }
 
 function facade(c: CanvasRenderingContext2D, wall: Entity, lift: number, map: number) {
@@ -94,16 +106,14 @@ function side(c: CanvasRenderingContext2D, wall: Entity, lift: number, map: numb
 
 // Supply only the actors that passed the current viewer's visibility filter.
 export function raisedBlock(
-  c: CanvasRenderingContext2D, wall: Entity, visible: readonly Point[], roof: () => void, map = 0,
+  c: CanvasRenderingContext2D, wall: Entity, covered: readonly Point[], roof: (target: CanvasRenderingContext2D) => void, map = 0,
 ) {
   const lift = wallLift(wall);
-  if (!lift || basic(c)) return roof();
+  if (!lift || basic(c)) return roof(c);
   const { w, h } = wall;
   const left = wall.x - w / 2;
   const bottom = wall.y + h / 2;
   const roofX = -lift * east, roofY = -lift * south;
-  c.save();
-  if (visible.some((actor) => behindWall(actor, wall))) c.globalAlpha *= .31;
   // Sun from the upper left, a short cast shadow and a stronger contact shadow.
   c.save();
   c.translate(left, bottom);
@@ -114,19 +124,24 @@ export function raisedBlock(
   c.restore();
   // Both walls have the same vertical axis. Their bottom edges coincide with
   // the original south and east edges of the obstacle's footprint.
-  c.translate(roofX, roofY);
-  c.save();
-  c.transform(0, -1, east, south, left + w, bottom);
-  side(c, wall, lift, map);
-  c.restore();
-  c.save();
-  c.transform(1, 0, east, south, left, bottom);
-  facade(c, wall, lift, map);
-  c.restore();
-  roof();
-  // Existing roof details, damage and health remain attached to the raised surface.
-  path(c, [left, bottom - h, left, bottom - 4, left + 4, bottom, left + w, bottom], null, '#ffffff40', 1.5);
-  c.restore();
+  // Keep the cast shadow outside the mask. Only the solid structure covers a body.
+  const bounds = { x: left + roofX - 20, y: bottom - h + roofY - 20, w: w - roofX + 40, h: h - roofY + 40 };
+  foreground(c, bounds, covered, c => {
+    c.save();
+    c.translate(roofX, roofY);
+    c.save();
+    c.transform(0, -1, east, south, left + w, bottom);
+    side(c, wall, lift, map);
+    c.restore();
+    c.save();
+    c.transform(1, 0, east, south, left, bottom);
+    facade(c, wall, lift, map);
+    c.restore();
+    roof(c);
+    // Existing roof details, damage and health remain attached to the raised surface.
+    path(c, [left, bottom - h, left, bottom - 4, left + 4, bottom, left + w, bottom], null, '#ffffff40', 1.5);
+    c.restore();
+  });
 }
 
 // Match the projected model's headroom. Both the blades and the model undo
@@ -143,7 +158,7 @@ function reeds(c: CanvasRenderingContext2D, radius: number, row: number, near?: 
   for (let i = 0; i < count; i++) {
     const seed = i * 13 + row * 31;
     const root = ((2 * i + 1) / count - 1) * reach + 3 * Math.cos(seed);
-    if (near !== undefined && Math.abs(root - near) > 56) continue;
+    if (near !== undefined && Math.abs(root - near) > 66) continue;
     // Tall, lightly bowed centre blades interleaved with shorter leaves at the roots.
     const h = grassHeight * (.94 + .06 * Math.sin(seed * .73));
     for (const side of [0, -1, 1]) {
@@ -195,7 +210,7 @@ function grassAtlas(c: CanvasRenderingContext2D, radius: number) {
   return canvas;
 }
 
-function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point, friendly = false) {
+function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point) {
   const { x, y, r } = patch;
   const atlas = grassAtlas(c, r);
   c.save();
@@ -214,15 +229,15 @@ function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point, friend
       const depth = root - actor.y;
       const weight = Math.min(1, .5 + depth * rows / (2 * r));
       if (weight <= 0 || depth > grassHeight + 12) continue;
-      c.globalAlpha = alpha * weight * (friendly ? .08 : .23);
+      c.globalAlpha = alpha * weight;
     }
     if (!atlas) {
       reeds(c, r, i, actor?.x);
       continue;
     }
     const mid = atlas.width / 2;
-    const start = actor ? Math.max(0, mid + (actor.x - 50) * density) : 0;
-    const end = actor ? Math.min(atlas.width, mid + (actor.x + 50) * density) : atlas.width;
+    const start = actor ? Math.max(0, mid + (actor.x - 66) * density) : 0;
+    const end = actor ? Math.min(atlas.width, mid + (actor.x + 66) * density) : atlas.width;
     if (start < end) c.drawImage(atlas, start, i * strip, end - start, strip,
       (start - mid) / density, root - (strip - 2) / (density * groundScale),
       (end - start) / density, strip / (density * groundScale));
@@ -243,10 +258,16 @@ export function raisedGrass(
 }
 
 // The caller has already filtered hidden actors. Nothing here queries battle state.
-export function grassEdge(c: CanvasRenderingContext2D, brush: readonly Entity[], actor: Point, friendly = false) {
+export function nearGrass(actor: Point, patch: Entity) {
+  return Math.hypot(actor.x - patch.x, actor.y - patch.y) <= patch.r + 20;
+}
+export function grassEdge(c: CanvasRenderingContext2D, brush: readonly Entity[], actor: Point) {
   if (basic(c)) return;
   for (const patch of brush) {
+    if (!nearGrass(actor, patch)) continue;
     const local = rotateGround(actor.x - patch.x, actor.y - patch.y);
-    if (Math.hypot(local.x, local.y) <= patch.r + 20) grass(c, patch, local, friendly);
+    const reach = grassHeight + 40;
+    foreground(c, { x: actor.x - 112, y: actor.y - reach, w: 224, h: reach * 2 }, [actor],
+      target => grass(target, patch, local));
   }
 }

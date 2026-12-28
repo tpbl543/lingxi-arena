@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { configure, wire } from '../src/render/brush.ts';
-import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLift } from '../src/render/depth.ts';
+import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
 import { azimuth } from '../src/render/projection.ts';
 import { layout } from '../../shared/maps.ts';
 import { actorFrame } from '../../models/runtime/stage.ts';
@@ -36,7 +36,7 @@ function recorder() {
   return { c: c as CanvasRenderingContext2D, marks, faces, state: () => [x, y, c.globalAlpha, stack.length] };
 }
 
-test('固定俯角下只淡化近处遮住可见玩家的完整墙体', () => {
+test('固定俯角下前景墙体保持不透明，遮挡只考虑可见玩家', () => {
   assert.ok(behindWall(actor, wall));
   assert.ok(!behindWall({ x: 0, y: 160 }, wall));
   assert.ok(!behindWall({ x: 0, y: -100 }, wall));
@@ -49,11 +49,21 @@ test('固定俯角下只淡化近处遮住可见玩家的完整墙体', () => {
       calls++;
       assert.equal(state()[0], -wallLift(wall) * Math.sin(azimuth));
       assert.equal(state()[1], -wallLift(wall) * Math.cos(azimuth));
-      assert.equal(c.globalAlpha < 1, !!visible.length);
+      assert.equal(c.globalAlpha, 1);
     });
     assert.equal(calls, 1);
     assert.deepEqual(state(), [0, 0, 1, 0]);
   }
+});
+
+test('旋转长墙的远端也盖住墙后角色，隐藏者不参与遮挡排序', () => {
+  const low = { ...wall, w: 600, h: 30 };
+  const far = { x: 265, y: 64 };
+  const front = { x: 265, y: 145 };
+  const [layer] = wallLayers([low], [front, far]);
+  assert.deepEqual(layer.covered, [far]);
+  assert.ok(layer.depth >= far.x * Math.sin(azimuth) + far.y * Math.cos(azimuth));
+  assert.deepEqual(wallLayers([low], [front])[0].covered, []);
 });
 
 test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位，碎片和线稿不升高', () => {
@@ -112,7 +122,7 @@ test('高草前景沿用靠近镜头的草叶，镜头外和线稿不添加细�
   assert.equal(marks.length, 0);
 });
 
-test('各地图的草尖高过模型头顶，裁剪范围包含后排草尖，己方透视保留同一轮廓', () => {
+test('各地图的草尖高过模型头顶，裁剪范围包含后排草尖，前景草叶保持实色', () => {
   for (const r of [78, 92, 95]) {
     const patch = Object.freeze({ x: 120, y: 140, r });
     const { c, state } = recorder();
@@ -127,14 +137,9 @@ test('各地图的草尖高过模型头顶，裁剪范围包含后排草尖，�
     tips.length = 0;
     let opacity = 0;
     c.fill = () => { opacity = Math.max(opacity, c.globalAlpha); };
-    grassEdge(c, [patch], patch, false);
-    const enemy = opacity;
-    const visible = tips.splice(0);
-    assert.ok(Math.min(...visible) < actorFrame.y);
-    opacity = 0;
-    grassEdge(c, [patch], patch, true);
-    assert.deepEqual(tips, visible);
-    assert.ok(opacity > 0 && opacity < enemy && enemy < 1);
+    grassEdge(c, [patch], patch);
+    assert.ok(Math.min(...tips) < actorFrame.y);
+    assert.equal(opacity, 1);
     assert.deepEqual(state(), [0, 0, 1, 0]);
   }
 });
@@ -158,7 +163,7 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   raisedGrass(c, [patch, { ...patch, x: 410 }]);
   const background = widths.splice(0);
   assert.ok(background.length > 0);
-  grassEdge(c, [patch], patch, true);
+  grassEdge(c, [patch], patch);
   assert.ok(widths.length > 0 && widths.every(width => width < background[0]));
   assert.equal(marks.length, 0);
   assert.equal(sheets.length, 1);
@@ -170,7 +175,7 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   configure(c, wire);
   widths.length = 0;
   raisedGrass(c, [patch]);
-  grassEdge(c, [patch], patch, true);
+  grassEdge(c, [patch], patch);
   assert.equal(widths.length, 0);
   assert.deepEqual(state(), [0, 0, 1, 0]);
 });
