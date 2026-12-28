@@ -134,10 +134,11 @@ export function hud(s: Match, started: boolean, paused: boolean) {
   label('red', String(s.scores[1]));
   const alive = (team: number) => s.players.filter(f => f.team === team && !f.dead).length;
   label('summary', (started ? '蓝方 · ' : '') + '先得 ' + goal + ' 分 · ' + alive(0) + 'v' + alive(1));
-  const warning = remaining <= 5;
+  const ended = finished(s);
+  const warning = !ended && remaining <= 5;
   el('status').classList.toggle('warning', warning);
   const next = bridgeNames[s.mode] + ' · ' + remaining + ' 秒后' + (warning ? '切换至 ' + bridgeNames[s.next] : '变轨');
-  label('status', paused ? '已暂停' : s.tick < s.until && !warning ? s.notice : next);
+  label('status', ended ? '对局结束' : paused ? '已暂停' : s.tick < s.until && !warning ? s.notice : next);
   for (const id of ['lineup', 'player', 'towers']) {
     if (el(id).hidden === started) el(id).hidden = !started;
   }
@@ -151,7 +152,7 @@ export function hud(s: Match, started: boolean, paused: boolean) {
   label('useText', use);
   label('dashText', carry ? '牵引中' : dashing ? seconds(p.dash) + 's' : '冲刺');
   el('use').classList.toggle('ready', !!carry || !!target);
-  const disabled = !!p.dead || paused || finished(s);
+  const disabled = !!p.dead || paused || ended;
   for (const id of ['use', 'dash', 'fire']) {
     const btn = el(id) as HTMLButtonElement;
     const lock = disabled || (id === 'dash' && !!carry);
@@ -179,5 +180,5 @@ export function hud(s: Match, started: boolean, paused: boolean) {
     meter('action', 1 - p.dash / dashCooldown);
     label('charge', dashing ? '冲刺  ' + seconds(p.dash) + ' 秒' : '冲刺就绪');
   }
-  label('hint', guidance(s, use, carry, target));
+  label('hint', ended ? '本局结束 · 查看双方得分明细' : guidance(s, use, carry, target));
 }

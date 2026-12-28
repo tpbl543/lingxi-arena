@@ -83,6 +83,9 @@ function launch(level: Difficulty) {
   order.hidden = level === 'practice';
   label('start', '重开');
   el('start').classList.remove('primary');
+  // Closing the result dialog immediately exposes the scoreboard. Replace
+  // the old totals and button states in the same task, before the next paint.
+  hud(s, started, paused);
 }
 function menu() {
   help.close();
@@ -99,6 +102,7 @@ function menu() {
   el('switch').hidden = el('touch').hidden = true;
   label('start', '开始试玩');
   el('start').classList.add('primary');
+  hud(s, started, paused);
 }
 size.addEventListener('change', () => {
   if (!started) s = match('easy', 1, size.value === '5' ? 5 : 3);

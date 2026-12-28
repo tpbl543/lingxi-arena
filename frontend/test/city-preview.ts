@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { offlineRound } from './city-round';
 declare const cityFixture: typeof import('./city-visibility');
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
@@ -137,6 +138,8 @@ try {
   assert.equal(await page.locator('#results').isVisible(), false);
   assert.deepEqual(issues, []);
   console.log('Practice, bridge switch, wireframe, recovery, 5v5 and touch controls passed');
+  await page.close();
+  await offlineRound(browser);
 } finally {
   await browser.close();
 }
