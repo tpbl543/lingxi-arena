@@ -1,5 +1,5 @@
 import { duel } from '../../shared/maps';
-import { modeNames } from '../../shared/modes';
+import { menuModes } from './mode-menu';
 import type { Mode } from '../../shared/protocol';
 
 export function basics(keyLabel: (key: string) => string, keyGroup: (keys: string) => string) {
@@ -111,10 +111,10 @@ export function modeGuide(key: (k: string) => string, current: Mode) {
   };
   return (
     '<div class="modeBook">' +
-    (Object.keys(modes) as Mode[])
+    (Object.keys(menuModes) as Mode[])
       .map((mode, i) => {
         const [size, goal, ...tips] = modes[mode];
-        const name = modeNames[mode];
+        const name = menuModes[mode];
         const more = mode === 'city' && location.protocol !== 'file:'
           ? '<a href="./city-rules.html" target="_blank" rel="noopener">查看详细规则与路线图 ↗</a>'
           : '';

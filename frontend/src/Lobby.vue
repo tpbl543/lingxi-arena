@@ -14,7 +14,8 @@ import './entry.css';
 import './roster.css';
 import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
-import { modeNames, allowsQueue } from '../../shared/modes';
+import { allowsQueue } from '../../shared/modes';
+import { menuModes } from './mode-menu';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
 const shortcuts = [
   {action:'suggestions', icon:'message', label:'建议反馈'},
@@ -94,7 +95,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
       <div v-else id="formats" role="group" aria-label="对战模式">
         <button
-          v-for="(label, id, i) in modeNames"
+          v-for="(label, id, i) in menuModes"
           :key="id"
           :hidden="nav.multi && nav.intent==='quick' && !allowsQueue(id,nav.casual)"
           :data-format="id"
