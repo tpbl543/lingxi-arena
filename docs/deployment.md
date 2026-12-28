@@ -18,6 +18,8 @@ Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpb
 
 ## 发布 Pages 入口
 
+两站都需包含与首页同次构建的 `gh-pages/city.html`。它是「练习」中的迁城战场，复用相对路径下的模型和图片。Cloudflare Pages 同时允许静态文件的规范化路径 `/city`。单文件离线导出仅供本地使用，不上传到站点。
+
 构建后检查 `gh-pages/models/` 的 125 个 GLB 和 `gh-pages/looks/` 的 125 张 JPG、57 张 WebP。两个站点都需保留这两个目录。模型请求携带内容哈希查询参数，Pages 入口按路径清单返回 `model/gltf-binary`。不要将 Blender 工程、素材存档、制作脚本或模型查看器放到发布目录。
 
 在仓库根目录运行 `npm run build` 和测试，再执行 `npm run deploy:pages -w worker`。此命令将当前发布页和单独构建的 Pages 入口上传到已有的 `lingxi-arena` 项目生产分支。GitHub Pages 和 Cloudflare Pages 各自独立发布，前端变更后需同步两处。仅更新控制服务时按原流程发布 Worker，服务绑定会调用生产版本。

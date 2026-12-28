@@ -18,6 +18,10 @@ const canvas = document.querySelector('canvas')!,
   view = createView(canvas);
 const pan = new CameraPan();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const embedded = window.parent !== window;
+function notifyLobby(message: 'city-ready' | 'city-menu' | 'city-leave') {
+  window.parent.postMessage(message, location.protocol === 'file:' ? '*' : location.origin);
+}
 const help = el('help') as HTMLDialogElement,
   results = el('results') as HTMLDialogElement,
   select = el('level') as HTMLSelectElement,
@@ -88,6 +92,7 @@ function launch(level: Difficulty) {
   hud(s, started, paused);
 }
 function menu() {
+  if (embedded) return notifyLobby('city-menu');
   help.close();
   results.close();
   el('pause').hidden = true;
@@ -281,5 +286,19 @@ function frame(now: number) {
     hud(s, started, paused);
   }
   requestAnimationFrame(frame);
+}
+if (embedded) {
+  const params = new URLSearchParams(location.search);
+  size.value = params.get('size') === '5' ? '5' : '3';
+  const level = params.get('level');
+  select.value = level === 'normal' || level === 'practice' ? level : 'easy';
+  if (params.get('wire') === '1') toggleWire();
+  for (const id of ['leave', 'leaveResults']) {
+    el(id).hidden = false;
+    el(id).onclick = () => notifyLobby('city-leave');
+  }
+  label('rules', '菜单');
+  begin();
+  notifyLobby('city-ready');
 }
 requestAnimationFrame(frame);

@@ -1,8 +1,10 @@
-# 迁城之战 2.0 离线试玩
+# 迁城之战 2.0 单人练习
 
-分支 `preview/moving-city`，入口为单独的离线页面。保留现有线上推塔，当前不合并到 `main`，不发布到两站。正式接入时再把迁城之战放到模式列表第一位。
+从大厅进入「练习 → 迁城之战」，选择人数、难度，再点「开始对战」。局内点「菜单」可重选难度或返回大厅。原有推塔入口不变。迁城不加入竞技、休闲、服务器房间或好友直连。
 
-## 打开试玩
+正式站进入对局时才加载 `city.html`，复用站点上的原皮模型和图片。二级菜单和战场之间只传人数、难度、线稿偏好和导航消息。关闭对局会销毁战场和渲染线程。单人局不保存进度，不计入战绩。
+
+## 单文件离线版
 
 使用 Node.js 22.18 或更高版本，在仓库根目录安装依赖后执行以下命令。
 
@@ -32,6 +34,7 @@ node --import tsx frontend/scripts/city.ts
 
 ```sh
 npm run check
+npm run smoke -- city
 node --import tsx --test shared/test/city.test.ts frontend/test/city-camera.test.ts
 node --import tsx frontend/test/city-preview.ts
 ```

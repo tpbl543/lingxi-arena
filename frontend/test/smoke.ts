@@ -15,6 +15,7 @@ import { checkRuleSlider } from './rule-slider.ts';
 import { checkOrientation } from './orientation';
 import { checkTouch } from './touch.ts';
 import { checkTerrain } from './terrain';
+import { checkCityLobby } from './city-lobby';
 import { checkAlerts } from './alerts';
 import { checkPanel } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
@@ -1156,6 +1157,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),
   terrain: () => checkTerrain(browser, url),
+  city: () => checkCityLobby(browser, url),
   offline: checkOffline,
   links: checkLinks,
   rooms: checkRooms,

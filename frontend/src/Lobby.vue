@@ -5,6 +5,7 @@ import { unreadCount } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
 import {phase} from '../../shared/festival';
 import RoomBrowser from './RoomBrowser.vue';
+import CityMenu from './CityMenu.vue';
 import { statusPage } from './config';
 import { directory } from './directory';
 import { factions } from '../../shared/freight';
@@ -23,6 +24,7 @@ const shortcuts = [
 const matching = computed(() => nav.multi && nav.intent === 'quick' && nav.step === 'home');
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
 const entry = ref<HTMLElement>();
+const city = ref(false);
 const shown = ref(false);
 const visible = ref(!document.hidden);
 const visibility = () => { visible.value = !document.hidden; };
@@ -46,6 +48,7 @@ const sides = factions.map((text, value) => ({ value, text }));
 const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜' };
 </script>
 <template>
+  <CityMenu v-if="city" @close="city=false" />
   <div id="art" :hidden="nav.step !== 'ready'"><div id="splash"></div></div>
   <header class="entryBar">
     <div v-if="nav.atHome" class="brand">
@@ -92,6 +95,11 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       <strong v-if="nav.step === 'modes'">创建房间</strong>
       <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
       <div v-else id="formats" role="group" aria-label="对战模式">
+        <button v-if="!nav.multi" data-format="city" aria-haspopup="dialog" @click="city=true">
+          <i>01</i>
+          <span class="formatName">迁城之战<small>搬塔夺城 · 单人 AI</small></span>
+          <svg><use href="#arrow" /></svg>
+        </button>
         <button
           v-for="(label, id, i) in modeNames"
           :key="id"
@@ -104,7 +112,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
             nav.step = 'ready';
           "
         >
-          <i>0{{ i + 1 }}</i>
+          <i>0{{ i + (nav.multi ? 1 : 2) }}</i>
           <span class="formatName">{{ id==='gift' && phase(Date.now()) ? '礼物争夺战' : label }}
             <small>{{ hints[id] }}</small>
           </span>
