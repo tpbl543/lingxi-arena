@@ -178,7 +178,8 @@ export function drawFighter(
   glow(c, 0, 0, 32, '#020512ad');
   c.restore();
   glow(c, 0, 0, 24, '#030715df');
-  circle(c, 0, 0, 25, '#020c2480', fr, 1.6);
+  // Keep the ground marker hollow so the floor and map texture remain visible.
+  circle(c, 0, 0, 25, null, fr, 1.6);
   circle(c, 0, 0, 22, null, '#ffdc8988', .7);
   upright(c);
   heading = modelHeading(heading);

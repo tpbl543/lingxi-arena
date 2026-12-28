@@ -557,6 +557,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     team = b.teamGame ? TEAM_COLORS[f.team] : f.color;
   const color = f.color,
     fr = self ? LIME : team;
+  const hurt = feedback.intensity(unit), damagePulse = feedback.damagePulse(unit);
   c.save();
   c.translate(f.x, f.y);
   casting(c, f, reduced);
@@ -590,7 +591,8 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     const source = owner ?? unit;
     const portrait = players.find(card => card.p === (source.profile?.p ?? source.p));
     const skin = portrait && skinCard(portrait, tier);
-    circle(c, 0, 0, 24, INK, fr, 2.5);
+    // The feet marker is an outline so the map remains visible beneath it.
+    circle(c, 0, 0, 24, null, fr, 2.5);
     c.save();
     circle(c, 0, 0, 21);
     c.clip();
@@ -603,7 +605,21 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     c.restore();
     if (f.fury) circle(c, 0, 0, 28, null, color, 3);
   }
-  impact(c, Math.max(feedback.intensity(unit), f.flash ? 0.7 : 0));
+  if (hurt > 0 && !basic(c)) {
+    // A compatibility-safe hit tint. It is deliberately an outline and halo,
+    // so it does not recolor the opaque map or leak into nearby actors.
+    c.save();
+    c.globalAlpha *= 0.35 * hurt;
+    circle(c, 0, -8, 28 + hurt * 6, '#ff304b38', '#ff5268', 2.5 + hurt * 2);
+    c.restore();
+    if (damagePulse > 0.2) {
+      c.save();
+      c.globalAlpha *= damagePulse * 0.28;
+      circle(c, 0, -bodyHeight * 0.42, 24 + damagePulse * 9, '#ff334f55');
+      c.restore();
+    }
+  }
+  impact(c, Math.max(hurt, f.flash ? 0.7 : 0));
   c.restore();
   if (f.windup) circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
   // 卧底的站点动作仅是外观提示，真假角色共用，不显示其他人的真实进度。
