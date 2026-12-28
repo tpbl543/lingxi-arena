@@ -41,6 +41,7 @@ test('段位进度条在段位边界前后使用当前段位的相对进度', ()
     points: 100, startPoints: 99, floor: 100, next: 200,
     percent: 0, startPercent: .99, remaining: 100, label: '白银', nextLabel: '黄金',
   });
+  assert.equal(rankProgress(600, 588).percent, 1);
   const max = rankProgress(9999, 9999);
   assert.equal(max.next, null);
   assert.equal(max.remaining, 0);

@@ -1,4 +1,4 @@
-import { tier, tierIndex, tiers, type Career } from '../../../shared/career';
+import { tier, tierIndex, tiers, tierStep, type Career } from '../../../shared/career';
 
 export type RankProgress = {
   points: number;
@@ -17,14 +17,11 @@ export function rankProgress(points: number, startPoints = points): RankProgress
   if (!Number.isSafeInteger(points) || points < 0 || !Number.isSafeInteger(startPoints) || startPoints < 0)
     throw Error('无效的竞技分');
   const index = tierIndex(points);
-  const floor = index * 100;
-  const next = index < tiers.length - 1 ? floor + 100 : null;
-  const span = next == null ? 100 : next - floor;
-  const percent = Math.max(0, Math.min(1, (points - floor) / span));
-  const startFloor = tierIndex(startPoints) * 100;
-  const startNext = tierIndex(startPoints) < tiers.length - 1 ? startFloor + 100 : null;
-  const startSpan = startNext == null ? 100 : startNext - startFloor;
-  const startPercent = Math.max(0, Math.min(1, (startPoints - startFloor) / startSpan));
+  const floor = index * tierStep;
+  const next = index < tiers.length - 1 ? floor + tierStep : null;
+  const fraction = (score: number) => tierIndex(score) === tiers.length - 1 ? 1 : (score % tierStep) / tierStep;
+  const percent = fraction(points);
+  const startPercent = fraction(startPoints);
   return {
     points,
     startPoints,
@@ -42,9 +39,9 @@ export function rankProgressMarkup(progress: RankProgress, promotion = false) {
   const next = progress.nextLabel
     ? `距离${progress.nextLabel}还差 ${progress.remaining} 分`
     : '已达到最高段位';
-  return `<div class="rankProgress" data-promotion="${promotion}" data-tier="${progress.label}" aria-label="${progress.label}段位进度">
+  return `<div class="rankProgress" data-promotion="${promotion}" data-demotion="${tierIndex(progress.startPoints) > tierIndex(progress.points)}" data-tier="${progress.label}" aria-label="${progress.label}段位进度">
     <div class="rankProgressLabels"><b>${progress.label}</b><span>${next}</span></div>
-    <div class="rankProgressTrack"><i style="--rank-from:${progress.startPercent};--rank-to:${progress.percent}"></i></div>
+    <div class="rankProgressTrack" role="progressbar" aria-label="段位进度" aria-valuenow="${Math.round(progress.percent * 100)}" aria-valuetext="${next}"><i style="--rank-from:${progress.startPercent};--rank-to:${progress.percent}"></i></div>
     <small>当前 ${progress.points} 分${progress.next == null ? '' : `　下一段位 ${progress.next} 分`}</small>
   </div>`;
 }
