@@ -72,3 +72,41 @@ test('双港搬塔、部署、抢夺、计分与中途恢复',()=>{
   }
   assert.equal(canonical(logicalState(b)),canonical(logicalState(copy)));
 });
+
+test('保护期间再次停机，保护与修复并行倒计时，保护结束前的长按不计入夺塔', () => {
+  const b = createGame(setup('city', true), 77);
+  const tower = b.city!.towers[2];
+  Object.assign(b.me, { x: tower.x - 88, y: tower.y });
+  const held = unpackInput(packInput({ ...stop, interact: true }));
+  const run = (game: typeof b, frames: number, input = held) => {
+    for (let i = 0; i < frames; i++) game.tick(dt, input, {});
+  };
+  b.damageUnit(tower, 1000, b.me);
+  run(b, 600, stop);
+  assert.equal(tower.lock, 10);
+  run(b, 360, stop);
+  b.damageUnit(tower, 1000, b.me);
+  run(b, 120);
+  assert.ok(Math.abs(tower.down - 8) < 1e-8);
+  assert.ok(Math.abs(tower.lock - 2) < 1e-8);
+  assert.equal(b.city!.players[0].hold, 0);
+  const copy = load(save(b, 1080, 0, 1023, { 0: held })).game;
+  for (const game of [b, copy]) {
+    const t = game.city!.towers[2];
+    const p = game.city!.players[0];
+    run(game, 120);
+    assert.equal(t.lock, 0);
+    assert.equal(p.hold, 0);
+    run(game, 60);
+    assert.ok(Math.abs(p.hold - 1) < 1e-8);
+    run(game, 1, stop);
+    assert.equal(p.hold, 0);
+    run(game, 179);
+    assert.equal(t.carrier, -1);
+    run(game, 1);
+    assert.equal(t.carrier, game.me.id);
+    assert.ok(t.stolen);
+    assert.equal(p.hold, 0);
+  }
+  assert.equal(canonical(logicalState(b)), canonical(logicalState(copy)));
+});

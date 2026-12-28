@@ -2,7 +2,7 @@ import { closest, distance, type Battle, type Fighter, type Tower } from '../bat
 import { cityCanCarry, face, gates, lanes, prisons, switchCityBridge, west } from './arena.ts';
 import { goal, awards } from './rules.ts';
 
-export const cityRules = { goal, seatRadius: 106, reach: 112, respawn: 6, warning: 5, duration: 480, hp: 100 };
+export const cityRules = { goal, seatRadius: 106, reach: 112, respawn: 6, warning: 5, duration: 480, hp: 100, protection: 10 };
 export const orders = ['双路分推','集中上路','集中下路','留塔防守','绕后夺塔'];
 // Tower ownership follows the captor. The original side is always id >> 1.
 // All fields are deterministic match state, included in checkpoints and digests.
@@ -46,10 +46,13 @@ export function citySpeed(b:Battle,f:Fighter) {
   if(!t)return 1;
   return (t.stolen?.6:.74)*(b.city!.towers.some(o=>o!==t&&!o.back&&distance(o,f)<85)?.58:1);
 }
-export function cityTarget(b:Battle,f:Fighter) {
-  if(f.dead||f.ghost||!cityCanCarry(b,f))return;
-  return closest(f,b.city!.towers.filter(t=>!t.back&&distance(f,t)<=cityRules.reach&&b.clearLine(f,t)&&
-    (f.team===t.team ? t.carrier<0&&!t.down : !t.lock&&(t.stolen||!!t.down))));
+export function cityTarget(b: Battle, f: Fighter, search: 'available' | 'protected' = 'available') {
+  if (f.dead || f.ghost || !cityCanCarry(b, f)) return;
+  return closest(f, b.city!.towers.filter(t => {
+    if (t.back || distance(f, t) > cityRules.reach || !b.clearLine(f, t)) return false;
+    if (t.team === f.team) return search === 'available' && t.carrier < 0 && !t.down;
+    return (t.stolen || t.down > 0) && (search === 'protected' ? t.lock > 0 : !t.lock);
+  }));
 }
 export const holdFor=(t:CityTower,f:Fighter)=>t.team===f.team?0:t.stolen?1.5:3;
 function release(t:CityTower) {
@@ -94,7 +97,7 @@ export function cityUse(b:Battle,f:Fighter,held:boolean,dt:number) {
     if(!held)return;
     p.hold+=dt;
     if(p.hold+1e-8<need)return;
-    if(t.stolen){p.recovers++;t.lock=10}
+    if(t.stolen){p.recovers++;t.lock=cityRules.protection}
     t.hp=Math.max(55,t.hp);
   } else if(!tap)return;
   t.team=f.team;
@@ -127,9 +130,10 @@ export function tickCity(b:Battle,dt:number) {
     else if(face(f.team,f.x)<west+270)b.heal(f,dt*10);
   }
   for(const t of c.towers) {
-    if(t.back){if((t.back-=dt)<=1e-8)Object.assign(t,home(t.id),{lock:10});continue}
-    if(t.down){if((t.down-=dt)<=1e-8){t.hp=t.max;t.lock=10;t.down=0}continue}
-    t.lock=Math.max(0,t.lock-dt);
+    if(t.back){if((t.back-=dt)<=1e-8)Object.assign(t,home(t.id),{lock:cityRules.protection});continue}
+    // Protection runs concurrently with downtime. Repair starts a fresh interval.
+    if (t.lock && (t.lock -= dt) <= 1e-8) t.lock = 0;
+    if(t.down){if((t.down-=dt)<=1e-8){t.hp=t.max;t.lock=cityRules.protection;t.down=0}continue}
     t.reload=Math.max(0,t.reload-dt);
     if(cityPlaced(t)) {
       t.scoreTime+=dt;

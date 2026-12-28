@@ -1,3 +1,3 @@
-// Moving towers, bridge changes and city input require matching hosts and clients.
-export const rules = 11;
-export const clientRules = 11;
+// Version 12 counts down tower protection even while a city tower is disabled.
+export const rules = 12;
+export const clientRules = 12;
