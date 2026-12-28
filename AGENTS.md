@@ -80,9 +80,16 @@
 
 每次改完后端或影响后端运行的共享代码，构建和验证后执行 `systemctl --user restart lingxi-arena.service >/dev/null 2>&1 || true`。协作者可能没有安装服务，失败时静默忽略，无需重试或专门报告。
 
+### 前端双站同步发布（长期授权）
+
+- 用户已明确授权每次前端更新在验证通过后同步上线 GitHub Pages 和 Cloudflare Pages，无需逐次询问。包括影响网页的共享代码、默认配置和静态资源。用户明确要求暂缓、仅本地验证或指定其他发布范围时，以当次要求为准。
+- 两站使用同一份已验证的 `gh-pages/` 构建和同一发布提交。将源码和产物推送到 `tpbl543/lingxi-arena` 的 `main`，确认 GitHub Actions 的 `Pages Deploy` 运行。从该提交的干净工作区根目录执行 `npm run deploy:pages -w worker`，发布到 Cloudflare Pages 项目 `lingxi-arena`。
+- 等待两站部署成功，核对生产部署的提交号、[GitHub Pages](https://tpbl543.github.io/lingxi-arena/) 和 [Cloudflare Pages](https://lingxi-arena.pages.dev/) 返回的入口文件、配置及本次变动的资源。若一站失败，排查并补发同一版本。仍有阻碍时说明两站各自的发布状态。
+- 长期授权仅覆盖上述两个前端站点。独立发布控制 Worker、操作远端 D1 或切换默认服务入口仍需明确授权。
+
 ### Cloudflare 本地开发
 
-按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。未经明确授权不发布、不操作远端 D1、不切换默认入口。发布前避免向会触发 Pages 自动部署的分支推送构建产物。
+按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。前端发布按上面的双站长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送构建产物。
 
 ## 指令同步维护
 
