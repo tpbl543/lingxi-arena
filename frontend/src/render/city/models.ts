@@ -7,7 +7,7 @@ import { cast } from '../../city/cast';
 import { bodyHeight, groundScale, modelHeading } from '../projection';
 import { dashCooldown, fireDelay, hz, type Fighter, type Difficulty } from '../../../../shared/city/match';
 
-declare const ASSETS: string[][], WORKER: string;
+declare const ASSETS: string[][] | null, WORKER: string, HASHES: string[];
 
 function load(data: string, type: string) {
   const encoded = atob(data);
@@ -17,11 +17,11 @@ function load(data: string, type: string) {
 }
 
 function localStage() {
-  if (!window.Worker || !window.OffscreenCanvas) return;
+  if (!window.Worker || !window.OffscreenCanvas || (!ASSETS && location.protocol === 'file:')) return;
   const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
   try {
     const worker = new Worker(url);
-    const stage = createBattleStage(worker, Array(Math.max(...cast) + 1).fill('local'), 1);
+    const stage = createBattleStage(worker, ASSETS ? Array(Math.max(...cast) + 1).fill('local') : HASHES, 1);
     return { worker, stage };
   } catch {
     return;
@@ -36,13 +36,18 @@ function outfit(slot: number) {
   if (ready) return ready;
   // Unpack only the on-screen outfits. The worker receives each file before
   // its first frame request and owns the URL needed for offline file: pages.
-  const [glb, ...images] = ASSETS[slot];
-  if (runtime) {
+  const id = cast[slot];
+  const [glb, ...images] = ASSETS ? ASSETS[slot] : ['', './looks/' + (32 + id) + '.webp', './looks/' + id + '.webp'];
+  if (runtime && glb) {
     const file = load(glb, 'model/gltf-binary');
     runtime.worker.postMessage(new Map([['a' + cast[slot] + '-0.glb', file]]));
   }
   const fallback = images.map(data => {
     const image = new Image();
+    if (!ASSETS) {
+      image.src = data;
+      return image;
+    }
     const url = URL.createObjectURL(load(data, 'image/webp'));
     image.onload = image.onerror = () => URL.revokeObjectURL(url);
     image.src = url;
