@@ -2,15 +2,17 @@ import { CENTER, distance, bombRules, type Battle, type Point } from '../../shar
 import { job, rules, threatened } from '../../shared/freight';
 
 type Goal = { title: string; task: string; point?: Point };
-const at = (p: Point, dx: number): Point => ({ x: p.x + dx, y: p.y });
+const horizontal = { x: 1, y: 0 };
+const at = (p: Point, dx: number, axis = horizontal): Point => ({ x: p.x + dx * axis.x, y: p.y + dx * axis.y });
 function place(unit: Point, p: Point) {
   unit.x = p.x;
   unit.y = p.y;
 }
 // Shorten the route without removing cover outside the practice lane.
 function lane(b: Battle, from: Point, to: Point) {
+  const top = Math.min(from.y, to.y) - 80, bottom = Math.max(from.y, to.y) + 80;
   b.blocks = b.blocks.filter(
-    (o) => o.x + o.w / 2 < from.x - 75 || o.x - o.w / 2 > to.x + 75 || Math.abs(o.y - from.y) > o.h / 2 + 80,
+    (o) => o.x + o.w / 2 < from.x - 75 || o.x - o.w / 2 > to.x + 75 || o.y + o.h / 2 < top || o.y - o.h / 2 > bottom,
   );
   b.grid = null;
 }
@@ -25,6 +27,7 @@ export class Scenario {
   constructor(
     readonly b: Battle,
     public stage: number,
+    private readonly right: Point = horizontal,
   ) {
     const f = b.me;
     b.storyEnabled = false;
@@ -98,9 +101,10 @@ export class Scenario {
         b.attacking = f.team;
         b.score[f.team] = bombRules.wins - 2;
         const site = b.sites[0];
-        lane(b, at(site, -430), site);
-        place(f, at(site, stage === 0 ? -375 : -180));
-        Object.assign(b.bomb, at(site, -210), { owner: stage === 1 ? f.id : null, site: -1 });
+        // Keep pickup, planting and defusing on the same on-screen line.
+        lane(b, at(site, -430, right), site);
+        place(f, at(site, stage === 0 ? -375 : -180, right));
+        Object.assign(b.bomb, at(site, -210, right), { owner: stage === 1 ? f.id : null, site: -1 });
         if (stage === 2) {
           b.score[f.team]++;
           b.initTeams();
@@ -158,8 +162,8 @@ export class Scenario {
     const b = this.b,
       site = b.sites[0];
     this.defending = true;
-    lane(b, at(site, -330), site);
-    place(b.me, at(site, -270));
+    lane(b, at(site, -330, this.right), site);
+    place(b.me, at(site, -270, this.right));
     b.me.ghost = 0;
     Object.assign(b.bomb, site, { site: 0, owner: null });
     b.timer = bombRules.fuse;

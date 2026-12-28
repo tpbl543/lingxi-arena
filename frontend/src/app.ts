@@ -37,7 +37,7 @@ import type { Mode } from '../../shared/protocol';
 import { installTheme, themeSettings, bindTheme } from './render/theme';
 import { display } from './render/display';
 import { bindCameraPan } from './render/camera-pan';
-import { groundDirection, screenOffset, stickVector } from './render/projection';
+import { groundDirection, groundScale, screenOffset, stickVector } from './render/projection';
 import { use3D } from './render/actors/stage';
 import { Training, Lesson, canPractice } from './training';
 import { directory } from './directory';
@@ -758,7 +758,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   gameProfiles.reportGame(playing(match.mode, match.me.p, config ? room : null));
   dress(match, config ?? undefined);
   if (trial) $('#game').dataset.trial = trial;
-  if (checkpoint !== undefined) guide = new Scenario(match, checkpoint);
+  if (checkpoint !== undefined) guide = new Scenario(match, checkpoint, stickVector(1, 0, use3D() ? groundScale : 1));
   renderer.guest = !!room?.spectator;
   $('#game').classList.toggle('spectating', renderer.guest);
   $('#spectatorHud').hidden = true;

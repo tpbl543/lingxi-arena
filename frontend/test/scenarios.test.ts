@@ -4,8 +4,9 @@ import { Battle, distance } from '../../shared/battle';
 import { modeNames } from '../../shared/modes';
 import type { Mode, Input } from '../../shared/protocol';
 import { Scenario } from '../src/scenarios';
+import { groundScale, stickVector } from '../src/render/projection';
 
-function setup(mode: Mode, stage: number) {
+function setup(mode: Mode, stage: number, right?: { x: number; y: number }) {
   return new Scenario(
     new Battle(0, 0, () => {}, null, {
       mode,
@@ -14,9 +15,24 @@ function setup(mode: Mode, stage: number) {
       firstSide: 0,
       openingCarrier: 0,
     }),
-    stage,
+    stage, right,
   );
 }
+test('不同俯角下，爆破演练按屏幕向右经过炸药包和 A 点中心，换边仍然对齐', () => {
+  for (const scale of [1, groundScale]) {
+    const right = stickVector(1, 0, scale);
+    for (const stage of [0, 1, 2]) {
+      const s = setup('bomb', stage, right);
+      const { me, sites, bomb } = s.b;
+      for (const target of stage ? [sites[0]] : [bomb, sites[0]]) {
+        const dx = target.x - me.x, dy = target.y - me.y;
+        assert.ok(dx > 0);
+        assert.ok(Math.abs(dx * right.y - dy * right.x) < 1e-8);
+      }
+    }
+  }
+});
+
 function play(s: Scenario) {
   const b = s.b,
     f = b.me;
