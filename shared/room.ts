@@ -189,7 +189,7 @@ export class ArenaRoom {
   }
   launch() {
     if (!this.prepareLaunch()) return;
-    if (['bomb', 'tower', 'freight'].includes(this.config.mode)) this.config.shopRefund = true;
+    if (['bomb', 'tower', 'freight'].includes(this.config.mode)) this.config.shopRefund = 'timed';
     if (this.config.directId && this.config.mode === 'duel')
       this.config.duelScore ??= { wins: [0,0], draws: 0, local: true };
     const seed = randomInt(4294967296);

@@ -1,3 +1,4 @@
+import { refundable } from '../../shared/shop';
 import { giftScore } from '../../shared/gift-score';
 import {installRewards} from './rewards';
 import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
@@ -637,17 +638,21 @@ function refreshShop() {
   if ($('#store').hidden) return;
   put($('#balance'), String(m.gold));
   const refund = $('#refundBuy');
-  const last = clock > 0 && match.refunds?.[m.id]?.at(-1);
+  const last = pendingRefund();
   refund.hidden = !match.refunds;
-  refund.disabled = !last || !m.human || !!room?.rejoining;
+  refund.disabled = !last;
   put(refund, last ? '撤回（退款） +' + last.price : '撤回（退款）');
-  const hint = last ? '撤回' + equipment[last.item].name + '，退回 ' + last.price : clock > 0 ? '本轮暂无可撤回的装备' : '开战后无法撤回';
+  const hint = last ? '撤回' + equipment[last.item].name + '，退回 ' + last.price : '购买成功后 1 秒内可在商店撤回';
   if ((refund.dataset.wireTitle ?? refund.title) !== hint) refund.title = hint;
   put(
     $('#rankLine'),
     'Lv.' + m.level + ' · ' + (m.level >= levelCap ? '已满级' : Math.floor(m.xp) + ' / 100 经验'),
   );
   shop?.refresh();
+}
+function pendingRefund() {
+  if (!match || state !== 'battle' || room?.spectator || room?.rejoining || $('#store').hidden) return;
+  return refundable(match, match.me, clock);
 }
 function storySummary(b: Battle) {
   if (b.storyEnabled === false) return '当前模式未启用剧情任务';
@@ -1128,8 +1133,7 @@ document.addEventListener('click', async (e) => {
       else back();
       break;
     case 'refund':
-      if (state === 'battle' && clock > 0 && !room?.spectator && !$('#store').hidden &&
-          match?.refunds?.[match.me.id]?.length) queue.push('refund');
+      if (pendingRefund()) queue.push('refund');
       break;
     case 'ready':
       if (state === 'battle' && match?.teamGame && clock > 0) queue.push('ready');

@@ -1132,6 +1132,14 @@ async function checkGames() {
     assert.equal(latest.people[1][fighterFields.indexOf('human')], true);
     assert.ok(await b.locator('#game').isVisible());
     await b.keyboard.up('d');
+    if (mode === 'bomb') {
+      await b.keyboard.press('b');
+      await b.click('[data-buy="1"]');
+      await b.locator('#balance',{hasText:'300'}).waitFor();
+      await b.click('#refundBuy');
+      await b.locator('#balance',{hasText:'850'}).waitFor();
+      await b.keyboard.press('b');
+    }
     await b.keyboard.press(mode === 'solo' ? 'e' : 'q');
     const seen = () => latest && isWorldFrame(latest) && (mode === 'solo'
       ? latest.beasts.some(v => v.owner === 1 && v.beast === 'wolf')

@@ -50,10 +50,23 @@ import { save } from '../lockstep/checkpoint.ts';
 import { groupHistory, readHistory, historyID } from '../lockstep/history.ts';
 import { isWorldFrame, worldView } from '../snapshot.ts';
 
+test('未更新的主持端保持原倒计时摘要，不展示限时撤回入口', () => {
+  const config = setup('bomb', false);
+  config.shopRefund = true;
+  const game = createGame(config, 25);
+  const f = game.me;
+  game.shoppingStep(10, .2, {keys:['buy1']});
+  assert.deepEqual(game.refunds, {0:[{item:1,price:550,hp:f.hp}]});
+  assert.equal(worldView(game, 9.8, 0).state.refunds, undefined);
+  game.shoppingStep(8, .2, {keys:['refund']});
+  assert.deepEqual(game.refunds, {0:[]});
+  assert.equal(f.gold, 850);
+});
+
 test('购物重连恢复撤回记录，分席只投影自己的最后一件，旧房间不启用', () => {
   const config = setup('bomb', false);
   assert.equal(createGame(config, 25).refunds, undefined);
-  config.shopRefund = true;
+  config.shopRefund = 'timed';
   const game = createGame(config, 25);
   const log = new Timeline(config, 25);
   let clock = initialClock(game);
@@ -77,6 +90,25 @@ test('购物重连恢复撤回记录，分席只投影自己的最后一件，�
   const sim = remote.replica;
   assert.equal(sim.game!.fighters[1].gold, 850);
   assert.equal(digest(game, clock, log.tick, log.commands), digest(sim.game!, sim.clock, sim.tick, sim.commands));
+  while (clock > 0) remote.decode(batch(''));
+  remote.decode(batch('buy1'));
+  assert.equal(worldView(game, clock, 1).state.refunds?.[1]?.[0].price, 550);
+  assert.deepEqual(worldView(game, clock, 0).state.refunds, {});
+  const restored = load(save(game, log.tick, clock, log.commands.control, log.commands.held));
+  assert.deepEqual(restored.game.refunds, game.refunds);
+  const peer = new Receiver();
+  for (const packet of log.recover(1)) peer.decode(packet);
+  peer.decode(batch('refund'));
+  assert.equal(peer.replica.game!.fighters[1].gold, 850);
+  assert.equal(digest(game, clock, log.tick, log.commands),
+    digest(peer.replica.game!, peer.replica.clock, peer.replica.tick, peer.replica.commands));
+  peer.decode(batch('buy1'));
+  for (let i = 0; i < 15; i++) peer.decode(batch(''));
+  assert.deepEqual(worldView(game, clock, 1).state.refunds, {});
+  peer.decode(batch('refund'));
+  assert.equal(game.fighters[1].gold, 300);
+  assert.equal(digest(game, clock, log.tick, log.commands),
+    digest(peer.replica.game!, peer.replica.clock, peer.replica.tick, peer.replica.commands));
 });
 
 test('休闲本机检查点只补发缺失批次，冷加入按块压缩，拒绝远端注入检查点',()=>{

@@ -17,11 +17,11 @@ export function buildShop(
   let last = '';
   let twoStep = touch;
   function permitted(i: number) {
-    return i >= 0 && !b.pauseRound && canBuy(b.mode, b.me, i);
+    return i >= 0 && !b.pauseRound && !b.rank && canBuy(b.mode, b.me, i);
   }
   function refresh() {
     const f = b.me;
-    const key = [current, twoStep, f.gold, f.dead, !!b.pauseRound, ...f.gear].join('/');
+    const key = [current, twoStep, f.gold, f.dead, !!b.pauseRound, b.rank, ...f.gear].join('/');
     if (key === last) return;
     last = key;
     for (const [i, btn] of buttons) {
@@ -46,8 +46,8 @@ export function buildShop(
         ? '已满'
         : f.dead
           ? '复活后购买'
-          : b.pauseRound
-            ? '回合结束'
+          : b.rank || b.pauseRound
+            ? (b.rank ? '对局结束' : '回合结束')
             : f.gold < price
               ? '还差 ' + (price - f.gold)
               : '价格 ' + price;

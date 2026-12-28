@@ -1,3 +1,4 @@
+import { shopOrder, type Receipts } from './shop.ts';
 import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
 import { resetPace, stepsFor, type Holds } from './simulation/pace.ts';
 import * as sim from './simulation/math.ts';
@@ -296,7 +297,8 @@ class Battle extends combat.tacticalRules({
   me: Fighter;
   readySeats!: number[];
   // Successful purchases only, per seat. The view receives only its own latest receipt.
-  refunds?: Record<number, { item: number; price: number; hp: number }[]>;
+  refunds?: Receipts;
+  declare timedRefund?: true;
   fields: Entity[];
   grenades: Entity[];
   clouds: Entity[];
@@ -373,7 +375,10 @@ class Battle extends combat.tacticalRules({
     this.size = config.size === 5 ? 5 : 3;
     this.online = !!config.online;
     this.teamGame = this.mode === 'bomb' || this.mode === 'tower' || this.mode === 'freight' || this.mode === 'gift';
-    if (this.teamGame && this.mode !== 'gift' && (!this.online || config.shopRefund)) this.refunds = {};
+    if (this.teamGame && this.mode !== 'gift' && (!this.online || config.shopRefund)) {
+      this.refunds = {};
+      if (!this.online || config.shopRefund === 'timed') this.timedRefund = true;
+    }
     if (this.mode==='gift') {this.size=4;this.storyEnabled=false}
     if (this.mode === 'duel') {
       this.size = 2;
@@ -575,22 +580,7 @@ class Battle extends combat.tacticalRules({
       if (!f.human) continue;
       const orders = f.id ? remote[f.id] : input;
       for (const key of orders?.keys || []) {
-        if (/^buy\d{1,2}$/.test(key)) {
-          const item = Number(key.slice(3));
-          const { gold, hp } = f;
-          if (this.purchase(f, item) && this.refunds)
-            (this.refunds[f.id] ??= []).push({ item, price: gold - f.gold, hp });
-        }
-        if (key === 'refund') {
-          const last = this.refunds?.[f.id]?.pop();
-          if (!last) continue;
-          f.gear[last.item]--;
-          f.gold += last.price;
-          this.resetLoadout(f);
-          // Shopping freezes combat. Undo the health actually gained, including healing modifiers.
-          f.hp = Math.min(f.max, last.hp);
-          this.text(f, '撤回 ' + combat.equipment[last.item].name, '#ffdc77');
-        }
+        shopOrder(this, f, key, remaining);
         if (key === 'ready' && !this.readySeats.includes(f.id)) this.readySeats.push(f.id);
       }
     }
@@ -1656,6 +1646,7 @@ class Battle extends combat.tacticalRules({
     }
     this.dropBomb(v);
     v.dead = true;
+    if (this.timedRefund && this.refunds) delete this.refunds[v.id];
     if (!this.teamGame) v.eliminatedAt = this.time;
     v.blind = v.flash = 0;
     this.interrupt(v);
@@ -2828,7 +2819,7 @@ class Battle extends combat.tacticalRules({
       if (key === 'storySupply' && !this.caseFile) this.buyStorySupply(f);
       if (combat.utilityKeys.includes(key))
         this.throwItem(f, combat.utilityIndex(key), input.casts?.[key] || (direction != null ? this.autoAim(f) : f.aim));
-      if (/^buy\d{1,2}$/.test(key)) this.purchase(f, Number(key.slice(3)));
+      if (key === 'refund' || key.startsWith('buy')) shopOrder(this, f, key);
       const index = ['q', 'e', 'r'].indexOf(key);
       if (index !== -1) this.cast(f, index, input.casts?.[key] || (direction != null ? this.autoAim(f) : f.aim));
     }
