@@ -4,8 +4,8 @@ import { pitch, groundScale } from '../../../models/runtime/stage';
 
 export { pitch, groundScale };
 
-// Rotate on the ground first. Only the depth axis is foreshortened.
-export const azimuth = 15 * Math.PI / 180;
+// Keep the ground axes aligned with the screen. Pitch still foreshortens depth.
+export const azimuth = 0;
 // Height above the feet, allowing for the crown of the model at a steeper pitch.
 export const bodyHeight = 96 * Math.cos(pitch) + 9;
 const cos = Math.cos(azimuth), sin = Math.sin(azimuth);

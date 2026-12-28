@@ -24,7 +24,7 @@ export function wallLift(wall: Entity) {
 export function behindWall(actor: Point, wall: Entity) {
   if (wall.hp <= 0) return false;
   const left = wall.x - wall.w / 2, top = wall.y - wall.h / 2;
-  if (actor.y >= top + wall.h || (actor.y > top && actor.x >= left)) return false;
+  if (actor.y >= top + wall.h || (actor.y > top && actor.x >= left && actor.x <= left + wall.w)) return false;
   // Trace the visible sprite's feet toward the camera across the raised slab.
   // Allow for the roof lip and the width of the sprite near either back edge.
   const start = Math.max(0, (top - actor.y) / south);
@@ -122,17 +122,19 @@ export function raisedBlock(
   rect(c, 1, -2, w + 3, 6, '#04071864');
   rect(c, w, -h, 4, h, '#04071864');
   c.restore();
-  // Both walls have the same vertical axis. Their bottom edges coincide with
-  // the original south and east edges of the obstacle's footprint.
   // Keep the cast shadow outside the mask. Only the solid structure covers a body.
   const bounds = { x: left + roofX - 20, y: bottom - h + roofY - 20, w: w - roofX + 40, h: h - roofY + 40 };
   foreground(c, bounds, covered, c => {
     c.save();
     c.translate(roofX, roofY);
-    c.save();
-    c.transform(0, -1, east, south, left + w, bottom);
-    side(c, wall, lift, map);
-    c.restore();
+    // With a level baseline the side is edge-on. A singular transform can
+    // otherwise leave a stray seam on the right of a box.
+    if (east !== 0) {
+      c.save();
+      c.transform(0, -1, east, south, left + w, bottom);
+      side(c, wall, lift, map);
+      c.restore();
+    }
     c.save();
     c.transform(1, 0, east, south, left, bottom);
     facade(c, wall, lift, map);

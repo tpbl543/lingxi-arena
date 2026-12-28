@@ -21,7 +21,7 @@ test('固定俯角下脚底对准角色中心，朝向与任意角度的地面�
     };
   }
   close(pitch, 52 * Math.PI / 180);
-  close(azimuth, 15 * Math.PI / 180);
+  close(azimuth, 0);
   close(groundScale, Math.sin(pitch));
   close(actorFrame.height * groundScale, actorFrame.width);
   const unit = actorFrame.width / (2 * h);

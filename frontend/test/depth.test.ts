@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { configure, wire } from '../src/render/brush.ts';
 import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
-import { azimuth } from '../src/render/projection.ts';
+import { groundScale, screenOffset } from '../src/render/projection.ts';
 import { layout } from '../../shared/maps.ts';
 import { actorFrame } from '../../models/runtime/stage.ts';
 
@@ -47,8 +47,8 @@ test('固定俯角下前景墙体保持不透明，遮挡只考虑可见玩家',
     let calls = 0;
     raisedBlock(c, wall, visible, () => {
       calls++;
-      assert.equal(state()[0], -wallLift(wall) * Math.sin(azimuth));
-      assert.equal(state()[1], -wallLift(wall) * Math.cos(azimuth));
+      assert.equal(state()[0], 0);
+      assert.equal(state()[1], -wallLift(wall));
       assert.equal(c.globalAlpha, 1);
     });
     assert.equal(calls, 1);
@@ -56,13 +56,13 @@ test('固定俯角下前景墙体保持不透明，遮挡只考虑可见玩家',
   }
 });
 
-test('旋转长墙的远端也盖住墙后角色，隐藏者不参与遮挡排序', () => {
+test('长墙两端深度相同，隐藏者不参与遮挡排序', () => {
   const low = { ...wall, w: 600, h: 30 };
   const far = { x: 265, y: 64 };
   const front = { x: 265, y: 145 };
   const [layer] = wallLayers([low], [front, far]);
   assert.deepEqual(layer.covered, [far]);
-  assert.ok(layer.depth >= far.x * Math.sin(azimuth) + far.y * Math.cos(azimuth));
+  assert.equal(layer.depth, low.y + low.h / 2);
   assert.deepEqual(wallLayers([low], [front])[0].covered, []);
 });
 
@@ -75,20 +75,19 @@ test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位�
       faces.length = 0;
       raisedBlock(c, Object.freeze(block), [], () => {}, id);
       const lift = wallLift(block);
-      const top = block.y + block.h / 2 - lift * Math.cos(azimuth);
-      const left = block.x - block.w / 2 - lift * Math.sin(azimuth);
+      const top = block.y + block.h / 2 - lift;
+      const left = block.x - block.w / 2;
       assert.ok(lift > 0);
       assert.ok(marks.some(([x, y, w, h]) =>
         x === left && y === top && w === block.w && h === lift));
-      assert.ok(marks.some(([x, y, w, h]) =>
-        Math.abs(x - (left + block.w)) < 1e-8 && y === top && w === block.h && h === lift));
-      assert.equal(faces.length, 2);
-      for (const [a, b, u, v, x, y] of faces) {
-        const east = a === 0;
-        assert.deepEqual([a, b], east ? [0, -1] : [1, 0]);
-        assert.ok(Math.abs(u * Math.cos(azimuth) - v * Math.sin(azimuth)) < 1e-8);
-        assert.ok(Math.abs(x + u * lift - block.x - (east ? 1 : -1) * block.w / 2) < 1e-8);
-        assert.ok(Math.abs(y + v * lift - block.y - block.h / 2) < 1e-8);
+      assert.deepEqual(faces, [[1, 0, 0, 1, left, top]]);
+      for (const s of [.64, 1, 2.5]) {
+        const view = { x: 115, y: 70, s, groundY: groundScale };
+        const l = screenOffset(view, { x: left, y: top + lift });
+        const r = screenOffset(view, { x: left + block.w, y: top + lift });
+        assert.equal(l.y, r.y, '底边应水平');
+        assert.ok(Math.abs(r.x - l.x - block.w * s) < 1e-8);
+        assert.ok(Math.abs(l.y - (block.y + block.h / 2 - view.y) * s * groundScale) < 1e-8);
       }
       assert.deepEqual(state(), [0, 0, 1, 0]);
     }
