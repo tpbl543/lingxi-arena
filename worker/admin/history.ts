@@ -68,12 +68,14 @@ function renderGame(g: Game) {
     body.className = 'historyDetail';
     body.append(label('对局编号 ' + g.uuid));
     if (g.room) body.append(label('房间 ' + g.room));
+    if (g.city_blue != null && g.city_red != null) body.append(label('蓝方 ' + g.city_blue + ' ∶ ' + g.city_red + ' 红方'));
     if (g.reason) body.append(label(g.reason));
     if (!g.members.length) body.append(label('旧记录仅包含场次摘要。'));
     else {
       const table = document.createElement('table');
       const header = table.createTHead().insertRow();
       const coins = g.mode === 'gift';
+      const city = g.mode === 'city';
       for (const key of [
         '席位',
         '玩家',
@@ -81,7 +83,7 @@ function renderGame(g: Game) {
         '阵营',
         '结果',
         ...(coins ? ['拾取', '送回', '掉落', '未送回', '送达分'] :
-          ['击败 / 阵亡 / 助攻', '伤害', '攻城 / 拆塔', '排位变化']),
+          [city ? '部署 / 俘获 / 抢回' : '击败 / 阵亡 / 助攻', '伤害', city ? '目标分' : '攻城 / 拆塔', '排位变化']),
       ]) {
         const th = document.createElement('th');
         th.textContent = key;
@@ -91,7 +93,7 @@ function renderGame(g: Game) {
       for (const m of g.members) {
         const tr = tbody.insertRow();
         const result =
-          g.draw || (m.rank === 0 && g.mode === 'duel')
+          g.draw || (m.rank === 0 && (g.mode === 'duel' || city))
             ? '平局'
             : m.won === null
               ? '—'
@@ -116,9 +118,10 @@ function renderGame(g: Game) {
             m.gift?.carried ?? '—',
             m.gift?.points ?? '—',
           ] : [
-            m.kills === null ? '—' : [m.kills, m.deaths, m.assists].join(' / '),
+            city ? (m.city ? [m.city.deployments, m.city.captures, m.city.recovers].join(' / ') : '—') :
+              m.kills === null ? '—' : [m.kills, m.deaths, m.assists].join(' / '),
             m.damage ?? '—',
-            g.mode === 'tower' && m.siege !== null ? m.siege + ' / ' + m.towers : '—',
+            city ? m.city?.points ?? '—' : g.mode === 'tower' && m.siege !== null ? m.siege + ' / ' + m.towers : '—',
             m.rated ? (Number(m.delta) > 0 ? '+' : '') + m.delta : '—',
           ]),
         ])

@@ -1,4 +1,5 @@
 import { selectGift, withGift, type GiftColumns } from '../profile/gift-score';
+import { selectCity, withCity, type CityColumns } from '../profile/city-score';
 import { isMode } from '../../../shared/modes';
 import { CAST } from '../../../shared/powers';
 import { arenas } from '../../../shared/maps';
@@ -16,6 +17,8 @@ type Game = {
   capacity: number | null;
   reason: string | null;
   draw: number;
+  city_blue: number | null;
+  city_red: number | null;
 };
 type Member = {
   uuid: string;
@@ -97,7 +100,7 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
     args.push(term, term, term, term);
   }
   const games = await db.many<Game>(
-    `SELECT h.*,coalesce(d.result=0,0) draw FROM game_history h
+    `SELECT h.*,coalesce(d.result=0,h.city_blue=h.city_red,0) draw FROM game_history h
     LEFT JOIN duels d ON h.uuid=d.uuid ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY h.ended DESC,h.uuid DESC LIMIT 26`,
     ...args,
@@ -105,9 +108,9 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
   const more = games.length > 25;
   if (more) games.pop();
   const members = games.length
-    ? await db.many<Member & GiftColumns>(
+    ? await db.many<Member & GiftColumns & CityColumns>(
         `SELECT g.*,p.name,c.alias,m.verified,m.rank,m.won,m.kills,m.deaths,m.assists,
-      m.damage,m.siege,m.towers,m.mvp,m.silver,m.team,m.rated,m.delta,${selectGift}
+      m.damage,m.siege,m.towers,m.mvp,m.silver,m.team,m.rated,m.delta,${selectGift},${selectCity}
     FROM game_members g JOIN players p ON p.id=g.player
     LEFT JOIN character_cards c ON c.p=g.power
     LEFT JOIN matches m ON m.player=g.player AND m.uuid=g.uuid
@@ -123,7 +126,7 @@ export async function gameHistory(db: Database, q: Record<string, string>) {
       members: members
         .filter((m) => m.uuid === g.uuid)
         .map((m) => ({
-          ...withGift(m),
+          ...withCity(withGift(m)),
           hero: m.alias ?? CAST.find((c) => c.p === m.power)?.alias ?? null,
         })),
     })),

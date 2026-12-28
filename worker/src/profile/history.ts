@@ -1,4 +1,5 @@
 import { giftBindings, giftColumns, selectGift, withGift, type GiftColumns } from './gift-score';
+import { cityBindings, cityColumns, selectCity, withCity, type CityColumns } from './city-score';
 import { unreadNotifications } from './inbox';
 import type { D1Database } from '@cloudflare/workers-types';
 import { validDirect, type DirectScore } from '../../../shared/direct-score';
@@ -32,8 +33,8 @@ export async function saveDirect(db: D1Database, player: number, r?: DirectScore
   await db.batch([
     query(
       db,
-      `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,${giftColumns})
-      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?) ON CONFLICT(player,uuid) DO NOTHING`,
+      `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,${giftColumns},team,${cityColumns})
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(player,uuid) DO NOTHING`,
       player,
       uuid,
       r.played,
@@ -51,6 +52,8 @@ export async function saveDirect(db: D1Database, player: number, r?: DirectScore
       r.siege ?? 0,
       r.towers ?? 0,
       ...giftBindings(r.gift),
+      r.city?.team ?? null,
+      ...cityBindings(r.city),
     ),
     query(
       db,
@@ -136,13 +139,17 @@ async function summary(db: D1Database, id: number, cursor: number) {
     ? await query(db, 'SELECT games,delivered,dropped,carried,points FROM gift_totals WHERE player=?', id)
         .first<NonNullable<HistoryPage['giftTotals']>>() ?? undefined
     : undefined;
-  return { ...totals, breakdown, giftTotals, heroes: [...heroes.values()].sort((a, b) => a.power - b.power) };
+  const cityTotals = groups.some(g => g.mode === 'city')
+    ? await query(db, 'SELECT games,deployments,captures,recovers,points FROM city_totals WHERE player=?', id)
+        .first<NonNullable<HistoryPage['cityTotals']>>() ?? undefined
+    : undefined;
+  return { ...totals, breakdown, giftTotals, cityTotals, heroes: [...heroes.values()].sort((a, b) => a.power - b.power) };
 }
 
 export async function history(db: D1Database, id: number, cursor: number) {
   const [stats, results, look, statsPage, unread] = await Promise.all([
     summary(db, id, cursor),
-    many<HistoryPage['history'][number] & GiftColumns>(
+    many<HistoryPage['history'][number] & GiftColumns & CityColumns>(
       db,
       `SELECT id,verified,(uuid LIKE 'rtc:%' OR uuid LIKE 'auto:%') AS direct,
       CASE WHEN uuid LIKE 'auto:%' THEN
@@ -150,7 +157,7 @@ export async function history(db: D1Database, id: number, cursor: number) {
          FROM direct_seats WHERE uuid=m.uuid) ELSE 0 END AS agreement,
        played,mode,arena,power,online,won,(won AND mvp) AS mvp,
        (NOT won AND (mvp OR silver)) AS silver,siege,towers,kills,deaths,assists,damage,rank,
-       ${selectGift}
+       ${selectGift},${selectCity}
        FROM matches m WHERE player=? ${cursor ? 'AND id<?' : ''} ORDER BY id DESC LIMIT 21`,
       id,
       ...(cursor ? [cursor] : []),
@@ -165,6 +172,6 @@ export async function history(db: D1Database, id: number, cursor: number) {
     look,
     crystals: statsPage ? crystals(statsPage) : undefined,
     more: results.length > 20,
-    history: results.slice(0, 20).map(withGift),
+    history: results.slice(0, 20).map(row => withCity(withGift(row))),
   };
 }

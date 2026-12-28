@@ -5,12 +5,34 @@ import { supportsMap } from '../../shared/maps';
 import { power } from '../../shared/validation/config';
 import { skinFor } from '../../shared/skins';
 import { validGiftScore } from '../../shared/gift-score';
+import { cityRank, validCityFinal, validCityScore } from '../../shared/city-score';
+import { cityColumns, cityBindings } from './profile/city-score';
 import { giftColumns, giftBindings } from './profile/gift-score';
 import { earnings } from './profile/earnings';
 import { rankedRoster, seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
 
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
+function validCitySettlement(s: Settlement) {
+  if (s.mode !== 'city') return s.city === undefined;
+  const { roster, city } = s;
+  if (roster.capacity !== 6 && roster.capacity !== 10) return false;
+  if (roster.source === 'aborted') return city === undefined;
+  if (!validCityFinal(city) || Object.keys(city).length !== 2) return false;
+  if (city.blue === city.red || roster.source === 'casual') return s.rows.length === 0;
+  if (s.rows.length !== roster.members.filter(m => !m.takeover).length) return false;
+  // Bots can score too. The sum credited to humans cannot exceed the team score.
+  const remaining = [city.blue, city.red];
+  const details = new Map(s.details);
+  return s.rows.every(([id, row]) => {
+    const d = details.get(id), c = row.city;
+    return !!d && !!c && validCityScore('city', c) &&
+      c.blue === city.blue && c.red === city.red && c.team === d.team &&
+      row.rank === cityRank(c) && row.won === +(row.rank === 1) &&
+      d.win === (!d.disconnected && row.rank === 1) &&
+      (remaining[c.team] -= c.points) >= 0;
+  });
+}
 function valid(s: Settlement) {
   const r = s?.roster;
   if (
@@ -33,6 +55,7 @@ function valid(s: Settlement) {
     !Array.isArray(s.rows) ||
     !Array.isArray(s.details) ||
     s.details.length !== s.rows.length ||
+    !validCitySettlement(s) ||
     (s.rows.length &&
       (s.rows.length !== r.members.filter((m) => !m.takeover).length ||
         s.mode === 'spy' ||
@@ -78,6 +101,7 @@ function valid(s: Settlement) {
         row.uuid === s.uuid &&
         row.mode === s.mode &&
         validGiftScore(s.mode, row.gift) &&
+        (s.mode === 'city' || row.city === undefined) &&
         (!row.gift || !d.journey || row.gift.delivered === d.journey.gifts) &&
         row.played === s.played &&
         row.arena === r.arena &&
@@ -117,7 +141,7 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
   const sql = (text: string, ...params: (string | number | null)[]) => db.prepare(text).bind(...params);
   const batch = [
     sql(
-      'INSERT INTO game_history(uuid,ended,mode,source,arena,room,seconds,participants,capacity,reason) VALUES(?,?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO game_history(uuid,ended,mode,source,arena,room,seconds,participants,capacity,reason,city_blue,city_red) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
       s.uuid,
       t,
       s.mode,
@@ -128,6 +152,8 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
       s.participants,
       r.capacity,
       r.reason,
+      s.city?.blue ?? null,
+      s.city?.red ?? null,
     ),
   ];
   if (r.source !== 'aborted')
@@ -159,8 +185,8 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
     const delta = seasonDelta({ ...d, rated }, row);
     batch.push(
       sql(
-        `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta,${giftColumns})
-      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM seasons WHERE player=? AND season=?),0)),?,?,?,?)`,
+        `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta,${giftColumns},${cityColumns})
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM seasons WHERE player=? AND season=?),0)),?,?,?,?,?,?,?,?,?,?)`,
         id,
         s.uuid,
         t,
@@ -184,6 +210,7 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
         id,
         season,
         ...giftBindings(row.gift),
+        ...cityBindings(row.city),
       ),
     );
     if (rated)

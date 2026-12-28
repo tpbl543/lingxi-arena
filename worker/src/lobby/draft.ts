@@ -1,4 +1,5 @@
 import { withSelection } from '../../../shared/traits';
+import { canSwapTeam } from '../../../shared/modes';
 import { competitiveLevel, fillAfterMs } from '../../../shared/matchmaking';
 import { levelOf, tierIndex } from '../../../shared/career';
 import type { CloudPlayer, GameHeartbeat, Launch } from '../../../shared/cloud';
@@ -120,7 +121,7 @@ export function swap(r: Draft, member: Member) {
       const slot = seats.findIndex((s, i) => !s && freightSide(i, firstSide) === team);
       if (slot >= 0) return move(r, member, slot);
     }
-  } else if (['tower', 'bomb', 'gift'].includes(mode)) {
+  } else if (canSwapTeam(mode)) {
     const slot = seats.findIndex((s, i) => !s && i % 2 !== member.slot % 2);
     if (slot >= 0) move(r, member, slot);
   }

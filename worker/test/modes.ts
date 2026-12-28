@@ -8,11 +8,11 @@ import { routes } from '../../shared/routes';
 import { clientRules as rules } from '../../shared/simulation/version';
 import type { Mode, Notice } from '../../shared/protocol';
 
-// Run seven independent drafts on the same DO. Exercise concurrent deadlines,
+// Run eight independent drafts on the same DO. Exercise concurrent deadlines,
 // real home WebSockets and the outbox-to-D1 path on deliberate interruption.
 export async function testModes(endpoint: string, origin: string, game: string, admin: string) {
   const modes = Object.keys(modeNames) as Mode[];
-  const slots: Record<Mode, number> = { tower: 5, solo: 3, duel: 2, bomb: 3, spy: 10, gift: 4, freight: 5 };
+  const slots: Record<Mode, number> = { city: 3, tower: 5, solo: 3, duel: 2, bomb: 3, spy: 10, gift: 4, freight: 5 };
   const rooms = new Set<string>();
   await Promise.all(
     modes.map(async (mode) => {
@@ -33,7 +33,7 @@ export async function testModes(endpoint: string, origin: string, game: string, 
       const signal = AbortSignal.timeout(18000);
       try {
         await once(lobby, 'open', { signal });
-        const options = { mode, size: slots[mode], map: mode === 'gift' ? 9 : 0, level: 1 };
+        const options = { mode, size: slots[mode], map: mode === 'city' ? 10 : mode === 'gift' ? 9 : 0, level: 1 };
         lobby.send(JSON.stringify({ type: 'create', options, rules, admission }));
         const read = async (ws: WebSocket): Promise<Notice> => {
           const [raw, binary] = await once(ws, 'message', { signal });
