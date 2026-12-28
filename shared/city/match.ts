@@ -1,4 +1,4 @@
-import { waypoint } from './route';
+import { escortStep, waypoint } from './route';
 import {
   bushes,
   blocks,
@@ -13,6 +13,7 @@ import {
   mid,
   midX,
   move,
+  moveRadius,
   onBridge,
   prisons,
   R,
@@ -186,7 +187,7 @@ export const waitFor = (p: Fighter, t: Tower) =>
   p.team !== t.team ? (t.stolen ? 0 : 3 * hz) : t.stolen ? 1.5 * hz : 0;
 export const scoreWait = (t: Tower) => (t.stolen ? 5 : 8) * hz;
 export function available(s: Match, p: Fighter) {
-  if (p.dead || [...blocks(true), ...s.walls].some((b) => inside(p, b, 34))) return;
+  if (p.dead || [...blocks(true), ...s.walls].some((b) => inside(p, b, moveRadius(true)))) return;
   return nearest(
     p,
     s.towers.filter(
@@ -376,6 +377,13 @@ function bot(s: Match, p: Fighter): Input {
     dest =
       disabled ??
       (raid && raidTarget ? raidTarget : reserve ? (threat ?? guard) : (mine ?? threat ?? reinforce ?? guard));
+    if (role >= 2 && reinforce && dest === reinforce && !reinforce.stolen && !reinforce.down) {
+      const follow = escortStep(p, reinforce, p.team, role === 2, s.walls);
+      if (follow) {
+        p.routeAt = 0;
+        return { ...input, ...follow };
+      }
+    }
     if (
       raid &&
       raidTarget &&

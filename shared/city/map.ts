@@ -93,6 +93,8 @@ export const cover = [0, 1].flatMap((team) =>
     ),
 );
 export const blocks = (heavy: boolean) => (heavy ? [...water, ...footways] : water);
+export const moveRadius = (heavy: boolean) => heavy ? 34 : 19;
+export const edgeX = 32, edgeY = 38;
 export const inside = (p: Point, b: Point & { w: number; h: number }, margin = 0) =>
   Math.abs(p.x - b.x) < b.w / 2 + margin && Math.abs(p.y - b.y) < b.h / 2 + margin;
 export function clear(a: Point, b: Point, boxes: (Point & { w: number; h: number })[], margin = 0) {
@@ -116,12 +118,12 @@ export function clear(a: Point, b: Point, boxes: (Point & { w: number; h: number
   });
 }
 export function move(p: TrackPoint, dx: number, dy: number, mode: number, boxes: typeof cover, heavy: boolean) {
-  const radius = heavy ? 34 : 19;
+  const radius = moveRadius(heavy);
   const blocked = (p: Point) =>
     boxes.some((b) => inside(p, b, radius)) || blocks(heavy).some((b) => inside(p, b, radius));
 
-  let x = clamp(p.x + dx, 32, W - 32),
-    y = clamp(p.y + dy, 38, H - 38);
+  let x = clamp(p.x + dx, edgeX, W - edgeX),
+    y = clamp(p.y + dy, edgeY, H - edgeY);
   if (!onBridge(p.x) && onBridge(x)) {
     const lane = p.y < mid ? 0 : 1;
     if (Math.abs(lanes[lane] - p.y) > halfDeck - radius) x = p.x <= L ? L : R;

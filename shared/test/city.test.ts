@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { match, step, idle, switchBridge, hz, maxTicks, finished, scoreWait, seats } from '../city/match';
-import { rail, midX, gates, prisons } from '../city/map';
+import { rail, midX, gates, prisons, dist, moveRadius } from '../city/map';
+import { escortStep } from '../city/route';
 test('双塔开场，换桥不丢塔，固定输入可重放及中途恢复', () => {
   const s = match('practice');
   assert.equal(s.towers.length, 4);
@@ -165,6 +166,38 @@ test('战术指令切换上路和留守，5v5 每队五人', () => {
   assert.ok(s.towers[1].y < mid);
   step(s, { ...idle, order: 3 });
   assert.equal(s.towers[1].carrier, -1);
+});
+test('护送 AI 分开站位，三人和五人局都不会持续站到搬塔人脚下', () => {
+  for (const size of [3, 5] as const) {
+    const s = match('normal', 42, size);
+    step(s, { ...idle, use: true });
+    for (let i = 0; i < 4 * hz; i++) step(s, idle);
+    const lead = s.players[0], escort = s.players[2];
+    assert.equal(s.towers[0].carrier, lead.id);
+    assert.ok(dist(lead, escort) > 70 && dist(lead, escort) < 140);
+    if (size === 5) {
+      const support = s.players[6];
+      assert.ok(dist(lead, support) > 70 && dist(lead, support) < 140);
+      assert.ok((support.y - lead.y) * (escort.y - lead.y) < 0);
+    }
+    const restored = structuredClone(s);
+    for (const game of [s, restored]) {
+      for (let i = 0; i < 6 * hz; i++) step(game, { ...idle, x: 1, attack: true });
+      assert.ok(game.players[0].x > L);
+      assert.ok(dist(game.players[0], game.players[2]) > 45);
+    }
+    assert.deepEqual(s, restored);
+  }
+});
+test('护送时绕开木箱，汇聚桥上不发出会换出口的上下指令', () => {
+  const tower = { x: 418, y: 470 };
+  const block = { x: 475, y: 390, w: 76, h: 76, kind: 'crate' };
+  const p = { x: 380, y: 470 };
+  const movement = escortStep(p, tower, 0, false, [block]);
+  assert.ok(movement);
+  assert.ok(clear(p, { x: p.x + movement.x, y: p.y + movement.y }, [block], moveRadius(false)));
+  const center = { x: midX, y: mid };
+  assert.deepEqual(escortStep({ x: midX - 64, y: mid }, center, 0, false, []), { x: 0, y: 0 });
 });
 test('6 分与 8 分钟封盘，桥形不连续重复且间隔在 25 到 35 秒', () => {
   const s = match('practice');
