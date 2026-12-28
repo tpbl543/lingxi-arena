@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle, type Fighter, type Point } from '../battle.ts';
-import { arenas } from '../maps.ts';
+import { arenas, supportsMap } from '../maps.ts';
 import { CAST } from '../powers.ts';
 import { rules, validFreight, job, threatened, beacon, freightBot, freightKey, dropFreight } from '../freight.ts';
 import { capacity, packInput, unpackInput } from '../protocol.ts';
@@ -35,7 +35,9 @@ function take() {
   return b;
 }
 test('亡命快递九图、三种首席，十人分组，出生和目标可达', () => {
-  for (const [i] of arenas.entries())
+  const maps = [...arenas.keys()].filter(i => supportsMap('freight', i));
+  assert.equal(maps.length, 9);
+  for (const i of maps)
     for (const team of [0, 1, 2]) {
       const b = game(team, i),
         s = b.freight;

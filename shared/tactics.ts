@@ -1,6 +1,7 @@
 import { extraHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import type { Mode } from './protocol.ts';
+import { hasShop } from './modes.ts';
 import type { Battle, Point, Entity, Fighter, Tower } from './battle.ts';
 ('use strict');
 // 装备序号也是联机购买指令的编号。费用、库存和效果仅在模拟端结算。
@@ -41,7 +42,7 @@ const canBuy = (mode: Mode, f: Fighter, i: number) => {
   return (
     Number.isInteger(i) &&
     !!item &&
-    mode !== 'solo' && mode !== 'duel' && mode !== 'gift' &&
+    mode !== 'solo' && mode !== 'duel' && mode !== 'gift' && mode !== 'city' &&
     (!item.mode || mode === item.mode) &&
     !f.dead &&
     f.gold >= gearPrice(f, i) &&
@@ -176,7 +177,7 @@ function tacticalRules({
       f.cooling = 1 - 0.14 * gearPower(f, 3);
     }
     reward(this: Battle, f: Fighter, gold: number, xp = 0) {
-      if (!this.teamGame || this.gifts || !f || f.id == null) return;
+      if (!hasShop(this.mode) || !f || f.id == null) return;
       f.gold += gold;
       // 推塔的经验奖励在满级后依旧可以回血，阵亡期间只发金币和经验。
       if (this.mode === 'tower' && xp > 0) this.heal(f, xp * 0.1);

@@ -2,14 +2,14 @@ import { Streams } from '../simulation/random.ts';
 import { allowsQueue, modeNames, isMode } from '../modes.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arenas, layout, WORLD, HALF, spawns, laneY } from '../maps.ts';
+import { arenas, layout, WORLD, HALF, spawns, laneY, supportsMap } from '../maps.ts';
 import { Battle, baseHealth, distance } from '../battle.ts';
 import { POWERS, LEVELS, CAST, basicDamage, basicRange, basicInterval, baseMoveSpeed } from '../powers.ts';
 import { undercover } from '../undercover.ts';
 import { equipment } from '../tactics.ts';
 import { capacity, packInput, unpackInput, type Input } from '../protocol.ts';
 import { encodeWorld, fighterFields } from '../snapshot.ts';
-const standardMaps = arenas.map((_, i) => i).filter((i) => !arenas[i].freightOnly && i!==9);
+const standardMaps = arenas.map((_, i) => i).filter(i => supportsMap('solo', i));
 function cleanInput(keys: string[]) {
   return unpackInput(
     packInput({ keys, casts: {}, mx: 0, my: 0, attack: false, sprint: false, interact: false, aim: null }),
@@ -157,10 +157,10 @@ test('玩家胜利和失败都会结算', () => {
   advance(b, 1);
   assert.equal(b.rank, 2);
 });
-test('竞技与休闲匹配各自只开放五种赛制', () => {
+test('竞技与休闲均可匹配迁城之战，各自的专属赛制不变', () => {
   const modes = Object.keys(modeNames).filter(isMode);
-  assert.deepEqual(modes.filter(m => allowsQueue(m, true)), ['solo', 'bomb', 'tower', 'spy', 'freight']);
-  assert.deepEqual(modes.filter(m => allowsQueue(m, false)), ['solo', 'bomb', 'tower', 'freight', 'duel','gift']);
+  assert.deepEqual(modes.filter(m => allowsQueue(m, true)), ['solo', 'bomb', 'tower', 'spy', 'freight', 'city']);
+  assert.deepEqual(modes.filter(m => allowsQueue(m, false)), ['solo', 'bomb', 'tower', 'freight', 'duel', 'gift', 'city']);
 });
 test('统一选角覆盖二十五组搭配，五档难度各自覆盖八名选手', () => {
   assert.equal(CAST.length, 25);
@@ -1014,7 +1014,7 @@ test('推塔普攻和技能按兵野实际伤害回血，溢出伤害、建筑�
 });
 
 test('八张推塔图双方各六个塔后血包，均朝向己方且没有掩体遮挡', () => {
-  for (const map of arenas.keys()) {
+  for (const map of standardMaps) {
     const b = new Battle(0, 1, () => {}, CAST, { mode: 'tower', map });
     for (const team of [0, 1]) {
       const towers = b.towers.filter((u) => u.team === team && u.pack);
@@ -1311,7 +1311,7 @@ function spyGame(size = 5, map = 0) {
   return b as Battle & Required<Pick<Battle, 'caseFile' | 'secret'>>;
 }
 test('卧底模式八张地图和六种人数，站点、地图中心和出生点均可进入', () => {
-  for (const [map] of arenas.entries())
+  for (const map of standardMaps)
     for (const n of undercover.sizes) {
       const b = spyGame(n, map),
         c = b.caseFile;

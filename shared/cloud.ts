@@ -73,6 +73,7 @@ export type GameHeartbeat = {
   };
 };
 export type Settlement = {
+  city?: import('./city-score').CityFinal;
   uuid: string;
   mode: string;
   played: number;

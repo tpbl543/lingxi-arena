@@ -1,4 +1,5 @@
 import { plain } from './festival.ts';
+import { canSwapTeam, hasShop } from './modes.ts';
 import { validSelection, withSelection } from './traits.ts';
 import {heldInput,inputTimeoutMs,mergeInput} from './input.ts';
 import { Delivery, type RoomLink, type RoomMetrics } from './lockstep/delivery.ts';
@@ -189,7 +190,7 @@ export class ArenaRoom {
   }
   launch() {
     if (!this.prepareLaunch()) return;
-    if (['bomb', 'tower', 'freight'].includes(this.config.mode)) this.config.shopRefund = true;
+    if (hasShop(this.config.mode)) this.config.shopRefund = true;
     if (this.config.directId && this.config.mode === 'duel')
       this.config.duelScore ??= { wins: [0,0], draws: 0, local: true };
     const seed = randomInt(4294967296);
@@ -336,7 +337,7 @@ export class ArenaRoom {
         return;
       }
     }
-    if (m.type === 'swap' && !this.quick && s.slot !== 0 && ['tower', 'bomb', 'gift'].includes(this.config.mode)) {
+    if (m.type === 'swap' && !this.quick && s.slot !== 0 && canSwapTeam(this.config.mode)) {
       const dest = this.config.seats.findIndex((v, i) => !v && i % 2 !== s.slot % 2);
       if (dest >= 0) {
         this.move(s, dest);

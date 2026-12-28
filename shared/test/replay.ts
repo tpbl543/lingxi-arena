@@ -2,7 +2,7 @@
 // accounts, chat, tickets, or browser rendering.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setup, sample, modes } from './scenario.ts';
-import { Timeline, digest } from '../lockstep/timeline.ts';
+import { Timeline, digest, initialClock } from '../lockstep/timeline.ts';
 import { Receiver } from '../lockstep/receiver.ts';
 import { createGame, stepGame, type Inputs } from '../simulation/kernel.ts';
 import { batchID, startID } from '../lockstep/batch.ts';
@@ -16,7 +16,7 @@ if (action === 'record') {
   const game = createGame(config, 2527);
   const timeline = new Timeline(config, 2527);
   const records = timeline.recover(0);
-  let clock = game.teamGame && !game.gifts ? 10 : 3;
+  let clock = initialClock(game);
   for (let i = 0; i < 3600 && !game.rank; i++) {
     const inputs: Inputs = {};
     for (const f of game.fighters) if (f.human) inputs[f.id] = sample('fire', i, f.id);

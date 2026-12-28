@@ -1,10 +1,12 @@
+import { worldSize } from './world.ts';
 import * as sim from './simulation/math.ts';
+import { bushes, cover, portOrigin, lanes as portLanes, face as portFace } from './city/map.ts';
 export const viewWidth=1340,viewHeight=940;
 import type { Mode } from './protocol.ts';
 import type { Point, Entity } from './battle.ts';
 // 同一套几何数据用于地图预览、碰撞、AI 路线和小地图。联机只需约定地图编号。
 const arenaData = (() => {
-  const WORLD = 3888,
+  const WORLD = worldSize,
     HALF = WORLD / 2;
   const CENTER = { x: HALF, y: HALF };
   type Location = { name: string; detail: string; color: string; floor: string; gap: number; sites: [number, number][]; freightOnly?: boolean };
@@ -110,6 +112,7 @@ const arenaData = (() => {
       ],
     },
     {name:'雪夜钟城',detail:'零点列车 · 冰封河道',color:'#92dcff',floor:'#1e3553',gap:740,sites:[]},
+    {name:'潮汐双港',detail:'双塔攻防 · 变轨桥',color:'#89e4ff',floor:'#173649',gap:470,sites:[]},
   ];
   // 书中场景启发的支线，每场从两个中转站之一取件，送到另一站。
   const letters = [
@@ -123,6 +126,7 @@ const arenaData = (() => {
     ['号角皇冠', '荆棘正在合拢，沿林间暗径将王冠送还失落的国度。'],
     ['地宫密匣', '穿过环形祭廊与封闭密室，把地宫密匣送到另一端的接收站。'],
     ['零点列车','把礼物护送回己方车站。'],
+    ['潮汐航线','越过变轨桥，把塔送入对岸部署圈。'],
   ];
   // 每张地图有一条原创小故事，三个任务分别对应侦察、战斗和终局行动。
   const chapters = [
@@ -136,6 +140,7 @@ const arenaData = (() => {
     ['荆棘归途', '循着林间坐标寻找王冠归还点。', '开辟荆棘暗径', '驱散阻挡归途的敌人。', '春日加冕'],
     ['地宫密匣', '沿着断裂的石廊找到隐藏交接室。', '穿过九曲回廊', '绕开封锁与伏击，打通地宫捷径。', '密室签收'],
     ['雪夜钟城','抵达钟塔','零点列车','护送礼物','跨年烟火'],
+    ['双港启航','护送蓝塔','海峡变轨','抢回己方塔','对岸部署'],
   ];
   const arenas = locations.map((a, i) => ({
     ...a,
@@ -188,6 +193,9 @@ const arenaData = (() => {
         return;
       if (blocks.some((b) => Math.abs(x - b.x) < (w + b.w) / 2 + 4 && Math.abs(y - b.y) < (h + b.h) / 2 + 4))
         return;
+      place(x, y, w, h, type);
+    }
+    function place(x: number, y: number, w: number, h: number, type: string) {
       const hp = type === 'barricade' ? 245 : type === 'box' ? 32 : type === 'car' ? 54 : 130;
       blocks.push({ x, y, w, h, type, hp, max: hp, style: blocks.length % 5, flash: 0 });
     }
@@ -195,6 +203,20 @@ const arenaData = (() => {
     function supply(x: number, y: number, kind: string) {
       if (!blocks.some((b) => Math.abs(x - b.x) < b.w / 2 + 24 && Math.abs(y - b.y) < b.h / 2 + 24))
         supplies.push({ x, y, kind });
+    }
+    if (mode === 'city') {
+      // 固定双港地形已按桥口与通行宽度布置，不能用通用地图的随机留白规则删墙。
+      const origin = portOrigin(WORLD);
+      for (const p of cover) {
+        const type = p.kind === 'crate' ? 'box' : p.kind === 'low' ? 'barricade' : 'building';
+        place(origin.x + p.x, origin.y + p.y, p.w, p.h, type);
+      }
+      for (const side of [0,1]) for (const y of portLanes) {
+        supply(portFace(side, 240), y + 145, 'hp');
+        supply(portFace(side, 955), y + 96, 'energy');
+      }
+      for (const p of bushes) brush.push({ x: origin.x + p.x, y: origin.y + p.y, r: p.w / 2 });
+      return { blocks, sites, supplies, brush, camps, stations };
     }
     if (mode==='gift') {
       for(const s of [-1,1])for(const t of [-1,1]) {
@@ -637,6 +659,7 @@ const arenaData = (() => {
 export const { WORLD, HALF, CENTER, arenas, spawns, laneY, gate, layout } = arenaData;
 
 export function supportsMap(mode: Mode, id: number) {
+  if (mode === 'city' || id === 10) return mode === 'city' && id === 10;
   if (mode==='gift' || id===9) return mode==='gift' && id===9;
   return Number.isInteger(id) && !!arenas[id] && (mode === 'freight' || !arenas[id].freightOnly);
 }

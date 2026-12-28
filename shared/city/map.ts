@@ -1,17 +1,21 @@
-// Prototype coordinates are in ground pixels. Track numbers refer to the west bank.
+import { worldSize } from '../world.ts';
+import { hypot } from '../simulation/math.ts';
+
+// Ground pixels relative to the port's north-west corner. Track numbers refer to the west bank.
 export type Point = { x: number; y: number };
 export type TrackPoint = Point & { lane: number };
-export const W = 3600,
-  H = 1880,
+export const W = worldSize,
+  H = worldSize,
   L = 1240,
   R = W - L,
   mid = H / 2,
-  lanes = [470, 1410];
+  lanes = [H / 4, H * 3 / 4];
 export const face = (team: number, x: number) => (team ? W - x : x);
-export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+export const portOrigin = (world: number) => ({ x: (world - W) / 2, y: (world - H) / 2 });
+export const dist = (a: Point, b: Point) => hypot(a.x - b.x, a.y - b.y);
 export const clamp = (x: number, l: number, r: number) => Math.max(l, Math.min(r, x));
 export const bridgeNames = ['平行桥', '交叉桥', '汇聚桥'];
-export const halfDeck = 138;
+export const halfDeck = 185;
 export const onBridge = (x: number) => x > L && x < R;
 export function rail(mode: number, lane: number, x: number) {
   const f = clamp((x - L) / (R - L), 0, 1);
@@ -35,7 +39,7 @@ export const bushes = [0, 1].flatMap((team) =>
     [1142, 1025],
     [895, 1534],
     [1135, 1740],
-  ].map(([x, y]) => ({ x: face(team, x), y, w: 146, h: 92 })),
+  ].map(([x, y]) => ({ x: face(team, x), y: y * H / 1880, w: 182, h: 92 })),
 );
 // Water stops walking, never bullets. Both banks share one set of physical bounds.
 export const water = [0, 1].flatMap((team) =>
@@ -68,7 +72,7 @@ export const cover = [0, 1].flatMap((team) =>
     [1000, 1610, 64, 185],
     [1104, 1560, 157, 60],
   ]
-    .map(([x, y, w, h]) => ({ x: face(team, x), y, w, h, kind: 'stone' }))
+    .map(([x, y, w, h]) => ({ x: face(team, x), y: y * H / 1880, w, h, kind: 'stone' }))
     .concat(
       [
         [172, 741, 105, 50],
@@ -76,7 +80,7 @@ export const cover = [0, 1].flatMap((team) =>
         [1112, 114, 137, 53],
         [377, 1518, 111, 52],
         [854, 1715, 80, 76],
-      ].map(([x, y, w, h]) => ({ x: face(team, x), y, w, h, kind: 'low' })),
+      ].map(([x, y, w, h]) => ({ x: face(team, x), y: y * H / 1880, w, h, kind: 'low' })),
     )
     .concat(
       [
@@ -89,7 +93,7 @@ export const cover = [0, 1].flatMap((team) =>
         [910, 1243],
         [448, 1592],
         [1110, 1630],
-      ].map(([x, y]) => ({ x: face(team, x), y, w: 78, h: 78, kind: 'crate' })),
+      ].map(([x, y]) => ({ x: face(team, x), y: y * H / 1880, w: 78, h: 78, kind: 'crate' })),
     ),
 );
 export const blocks = (heavy: boolean) => (heavy ? [...water, ...footways] : water);
@@ -118,9 +122,16 @@ export function clear(a: Point, b: Point, boxes: (Point & { w: number; h: number
   });
 }
 export function move(p: TrackPoint, dx: number, dy: number, mode: number, boxes: typeof cover, heavy: boolean) {
+  advance(p, dx, dy, mode, heavy, (p, r) => boxes.some((b) => inside(p, b, r)));
+}
+
+// Water constrains movement only. Battle provides the current destructible cover
+// and temporary walls; the standalone preview supplies its own remaining boxes.
+export function advance(p: TrackPoint, dx: number, dy: number, mode: number, heavy: boolean,
+                        wall: (p: Point, radius: number) => boolean) {
   const radius = moveRadius(heavy);
   const blocked = (p: Point) =>
-    boxes.some((b) => inside(p, b, radius)) || blocks(heavy).some((b) => inside(p, b, radius));
+    wall(p, radius) || blocks(heavy).some((b) => inside(p, b, radius));
 
   let x = clamp(p.x + dx, edgeX, W - edgeX),
     y = clamp(p.y + dy, edgeY, H - edgeY);
@@ -138,6 +149,11 @@ export function move(p: TrackPoint, dx: number, dy: number, mode: number, boxes:
     const a = rail(mode, p.lane, x),
       limit = halfDeck - radius;
     y = clamp(y, a - limit, a + limit);
+    if (wall({ x, y }, radius)) {
+      if (!wall({ x: p.x, y: p.y + dy }, radius))
+        p.y = clamp(p.y + dy, a - limit, a + limit);
+      return;
+    }
   } else {
     if (blocked({ x, y: p.y })) x = p.x;
     if (blocked({ x, y })) y = p.y;

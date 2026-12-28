@@ -8,7 +8,11 @@ export const modeNames: Record<Mode, string> = {
   freight: '亡命快递',
   duel: '单挑',
   gift: '金币争夺战',
+  city: '迁城之战',
 };
+
+export const hasShop = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'freight';
+export const canSwapTeam = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'gift' || mode === 'city';
 
 export function allowsQueue(mode: Mode, casual: boolean) {
   if (mode === 'gift') return !casual;

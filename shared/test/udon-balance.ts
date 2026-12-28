@@ -2,21 +2,22 @@
 import { Battle, CENTER } from '../battle.ts';
 import { CAST, POWERS, CHARLOTTE } from '../powers.ts';
 import { UDON } from '../doubles.ts';
-import { arenas } from '../maps.ts';
+import { arenas, supportsMap } from '../maps.ts';
 import type { Mode } from '../protocol.ts';
 
 const [mode, count, start = '0', level = '1'] = process.argv.slice(2);
 const n = Number(count), first = Number(start);
-if (!['duel','solo','tower','bomb','freight','spy'].includes(mode) || !Number.isSafeInteger(n) || n <= 0 ||
+if (!['duel','solo','tower','bomb','freight','spy','city'].includes(mode) || !Number.isSafeInteger(n) || n <= 0 ||
     !Number.isSafeInteger(first) || first < 0 || !/^[0-4]$/.test(level)) throw Error('模式 局数或轮数 起始局号 难度');
 const subject = process.argv[6] === 'charlotte' ? CHARLOTTE : UDON;
+const maps = [...arenas.keys()].filter(id => supportsMap(mode as Mode, id));
 const rows: Record<string, { wins: number; draws: number; games: number; seconds: number; used: number }> = {};
 function trial(i: number, role?: number) {
   let seed = Math.imul(i + 13337, 11471) + (role ?? 0) * 7919;
   Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const duel = role != null, reverse = duel && i % 2 === 1;
   const b = new Battle(reverse ? role : subject, Number(level), () => {}, duel ? null : CAST, {
-    mode: duel ? 'solo' : mode as Mode, online: true, map: i % arenas.length,
+    mode: duel ? 'solo' : mode as Mode, online: true, map: maps[i % maps.length],
     size: mode === 'spy' ? 5 + i % 6 : mode === 'freight' || i % 2 ? 5 : 3,
     firstSide: i % 3, seats: duel ? [null, { p: reverse ? subject : role }] : [],
   });

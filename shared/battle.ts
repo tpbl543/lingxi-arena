@@ -8,6 +8,7 @@ import { onDefeat } from './career.ts';
 import { boltRadius, melee, muzzle, placementRange, projectileContact, punchHalfAngle, trace } from './ballistics.ts';
 import { combatProfile } from './bot-combat.ts';
 import { capacity, type Mode, type Config, type Input } from './protocol.ts';
+import { hasShop } from './modes.ts';
 import { type Double, UDON, copies, dismiss, exchange, shatter, split, tickDoubles } from './doubles.ts';
 type Point = { x: number; y: number };
 type Card = (typeof import('./powers.ts').CAST)[number];
@@ -87,6 +88,7 @@ type Fighter = Entity & {
   contributors: Record<number, number>;
   story: { visited: number; safe: number; actions: number; done: number };
   route: (Point & { goal: Point; until: number }) | null;
+  cityLane?: number; // 迁城召唤物与分身的桥上轨道，不占玩家席位，随检查点恢复。
   beast?: 'wolf' | 'tame';
   // 仅兽群冲锋在蓄力时锁定公开方向，仍按席位裁剪原始瞄准点。
   windup: { heading?: number; left: number; power: number; aim: Point } | null;
@@ -103,6 +105,12 @@ import { WORLD, HALF, CENTER, arenas, spawns, laneY, gate, layout, duel } from '
 import { type Beast, type Hunt, callWolf, clearPack, marked, removeBeast, scout, stampede, tame, tickBeasts } from './beasts.ts';
 import { CHARLOTTE, baseMoveSpeed, basicRange, basicInterval, basicDamage, POWERS, LEVELS, UPGRADES } from './powers.ts';
 import { initGifts, dropGifts, tickGifts, giftBot, type Gifts } from './gifts.ts';
+import { citySpawn, constrainCity } from './city/arena.ts';
+import { cityBot } from './city/bot.ts';
+import {
+  carryingCity, cityCommand, cityRules, citySpeed, cityUse, compareCity,
+  disableCity, dropCity, initCity, tickCity, type City,
+} from './city/objectives.ts';
 import { initFreight, freightSide, travelScale, freightBot, tickFreight, freightKey, dropFreight, rules as parcelRules, type Freight } from './freight.ts';
 import { undercover as covert } from './undercover.ts';
 import * as combat from './tactics.ts';
@@ -177,7 +185,7 @@ const timers = [
 ];
 
 // 同一玩法下，真人和 AI 使用完全相同的基础生命。
-const baseHealth = (p: number, mode: Mode) => POWERS[p].health[mode === 'spy' ? 'duel' : mode === 'freight' || mode === 'gift' ? 'tower' : mode];
+const baseHealth = (p: number, mode: Mode) => POWERS[p].health[mode === 'spy' ? 'duel' : mode === 'freight' || mode === 'gift' || mode === 'city' ? 'tower' : mode];
 function fighter(rng: Streams, id: number, p: number, pos: Point, mode: Mode) {
   const f: Fighter = {
     team: id,
@@ -324,6 +332,7 @@ class Battle extends combat.tacticalRules({
   personal?: DynamicEntity;
   storyEnabled?: boolean;
   gifts?: Gifts;
+  city?: City; // 迁城目标和桥态随战局进入检查点。技能、场上角色和弹道沿用通用状态。
   giftDrops?: number[]; // 本局累计掉落枚数，只供统计，随检查点恢复。
   freight?: Freight;
   caseFile?: DynamicEntity;
@@ -372,9 +381,10 @@ class Battle extends combat.tacticalRules({
     this.combatAI = combatProfile(this.mode, level);
     this.size = config.size === 5 ? 5 : 3;
     this.online = !!config.online;
-    this.teamGame = this.mode === 'bomb' || this.mode === 'tower' || this.mode === 'freight' || this.mode === 'gift';
-    if (this.teamGame && this.mode !== 'gift' && (!this.online || config.shopRefund)) this.refunds = {};
+    this.teamGame = hasShop(this.mode) || this.mode === 'gift' || this.mode === 'city';
+    if (hasShop(this.mode) && (!this.online || config.shopRefund)) this.refunds = {};
     if (this.mode==='gift') {this.size=4;this.storyEnabled=false}
+    if (this.mode === 'city') this.storyEnabled = false;
     if (this.mode === 'duel') {
       this.size = 2;
       this.storyEnabled = false;
@@ -384,7 +394,9 @@ class Battle extends combat.tacticalRules({
     if (this.mode === 'spy') this.size = covert.sizes.includes(config.size ?? 0) ? config.size! : 8;
     this.score = [0, 0];
     this.winner = null;
-    this.map = this.mode==='gift' ? 9 : config.map !== 9 && config.map !== undefined && Number.isInteger(config.map) && arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
+    this.map = this.mode === 'city' ? 10 : this.mode === 'gift' ? 9 :
+      config.map !== 9 && config.map !== 10 && config.map !== undefined && Number.isInteger(config.map) &&
+      arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
     if (!this.teamGame) this.loadMap();
     this.castList = cast;
     const reserved = new Set([power, ...(config.seats || []).map((s) => s?.p)]);
@@ -474,6 +486,7 @@ class Battle extends combat.tacticalRules({
     for (let f of this.fighters) this.revive(f, true);
     this.loadMap();
     if (this.mode==='gift') return initGifts(this);
+    if (this.mode === 'city') return initCity(this);
     if (this.mode === 'freight') return initFreight(this);
     if (this.mode === 'bomb') {
       this.timer = bombRules.round;
@@ -522,7 +535,8 @@ class Battle extends combat.tacticalRules({
   revive(f: Fighter, round = false) {
     const team = f.team,
       side = this.mode === 'bomb' ? team ^ this.attacking : team;
-    const pos = { x: this.mode==='gift' ? HALF+(side?1020:-1020) : side ? WORLD - 254 : 254, y: HALF + (Math.floor(f.id / 2) - (this.size - 1) / 2) * 94 };
+    const pos = this.mode === 'city' ? citySpawn(this, f) :
+      { x: this.mode==='gift' ? HALF+(side?1020:-1020) : side ? WORLD - 254 : 254, y: HALF + (Math.floor(f.id / 2) - (this.size - 1) / 2) * 94 };
     const saved = {
       team,
       human: f.human,
@@ -602,7 +616,7 @@ class Battle extends combat.tacticalRules({
     return this.mode === 'bomb' && this.score.every((n) => n >= bombRules.wins - 1);
   }
   performance(f: Fighter) {
-    if (this.gifts) return f.objectives;
+    if (this.gifts || this.city) return f.objectives;
     // MVP 重视直接击败与团队贡献，伤害只作辅助，避免刷伤害压过关键贡献。
     return (
       f.kills * 125 +
@@ -615,7 +629,7 @@ class Battle extends combat.tacticalRules({
     );
   }
   bestPlayer(round = false, silver = false) {
-    if (this.mode === 'duel' && this.winner === -1) return null;
+    if ((this.mode === 'duel' || this.city) && this.winner === -1) return null;
     const winner = round ? this.roundWinner : this.winner;
     const score = (f: Fighter) => this.performance(f) - (round ? this.roundBase[f.id] : 0);
     let best = null,
@@ -624,6 +638,10 @@ class Battle extends combat.tacticalRules({
       // 金牌只在胜方中评选，银牌只在败方中评选。
       const won = this.teamGame ? f.team === winner : f.rank === 1;
       if (won === silver) continue;
+      if (this.city) {
+        if (!best || compareCity(this, f, best) < 0) best = f;
+        continue;
+      }
       const value = score(f);
       if (
         value > bestScore ||
@@ -729,6 +747,7 @@ class Battle extends combat.tacticalRules({
     return this.towers.find((u) => u.team === team && u.hp && (u.core || u.lane === lane));
   }
   locked(u: Entity) {
+    if (this.city) return !u.hp || !!u.back;
     if (u.core) return lanes.every((lane) => this.front(u.team, lane) !== u);
     return this.front(u.team, u.lane) !== u;
   }
@@ -737,6 +756,7 @@ class Battle extends combat.tacticalRules({
     return clamp(1 + Math.round((f.y - HALF) / arenas[this.map].gap), 0, 2);
   }
   units(f: Fighter): Entity[] {
+    if (this.city) return this.city.towers.filter(t => t.hp > 0 && !t.back && t.team !== f.team);
     if (this.freight) {
       const truck = this.freight.truck;
       return truck && truck.hp && f.team !== 2 ? [truck] : [];
@@ -803,7 +823,7 @@ class Battle extends combat.tacticalRules({
     if (source.gear?.[8]) amount *= 1 + 0.25 * combat.gearPower(source as Fighter, 8);
     // 兵线负责吸引火力，不改变英雄的建筑伤害。
     if (!u.minion && !u.neutral && !source.minion) amount *= 0.88;
-    if (!u.minion && !u.neutral && amount > 0) {
+    if (!this.city && !u.minion && !u.neutral && amount > 0) {
       if (!source.minion && source.id != null) this.structureHits.get(u as Tower)!.hits.set(source.id, this.time);
       if (u.core) {
         this.refreshGuard(u as Tower);
@@ -820,7 +840,8 @@ class Battle extends combat.tacticalRules({
     if (source.id != null && (u.minion || u.neutral)) this.heal(source as Fighter, dealt * 0.1);
     if (!u.hp) {
       if (u.neutral && !u.buff && source.id != null) tame(this, source as Fighter, u);
-      if (!this.caseFile) this.rewardUnit(u, source as Fighter);
+      if (this.city) disableCity(this, u as Tower);
+      else if (!this.caseFile) this.rewardUnit(u, source as Fighter);
       this.effect('burst', u, u.team ? '#ff727c' : '#6cdafa', u.r * 2, 0.45);
       if (!u.minion && !u.neutral) {
         this.play('kill');
@@ -1361,7 +1382,7 @@ class Battle extends combat.tacticalRules({
     const { blocks, supplies, sites, brush, camps, stations } = layout(this.map, this.mode);
     this.stations = stations;
     const from = ((this.round || 1) + this.map) % 2;
-    this.delivery = { ...stations[from], to: 1 - from, owner: null, done: this.mode === 'duel' || this.mode === 'gift' };
+    this.delivery = { ...stations[from], to: 1 - from, owner: null, done: this.mode === 'duel' || this.mode === 'gift' || this.mode === 'city' };
     this.brush = brush;
     this.camps = camps;
     this.blocks = blocks;
@@ -1480,6 +1501,7 @@ class Battle extends combat.tacticalRules({
     if(this.screened)return !v.hidden;
     if (this.caseFile && v !== f && this.caseFile.black > this.time && distance(v, f) > 200) return false;
     if (v.team === f.team) return true;
+    if (this.city && this.city.towers.some(t => t.carrier === v.id && v.id >= 0)) return true;
     const revealed = !!f.scan || marked(this, v.id, f.team);
     return !this.concealed(v, f, revealed) && (!v.invis || revealed || distance(v, f) < 83);
   }
@@ -1666,7 +1688,8 @@ class Battle extends combat.tacticalRules({
     }
     if (this.freight) dropFreight(this, v);
     if (this.gifts) dropGifts(this,v);
-    v.respawn = this.gifts ? 5 : this.freight ? parcelRules.revive : 6;
+    if (this.city) dropCity(this, v);
+    v.respawn = this.city ? cityRules.respawn : this.gifts ? 5 : this.freight ? parcelRules.revive : 6;
     v.action = 0;
     v.rank = this.fighters.filter((o) => !o.dead).length + 1;
     this.effect('elimination', v, v.color, 95, 0.5, { subject: v.id, attacker: f?.id });
@@ -1761,6 +1784,7 @@ class Battle extends combat.tacticalRules({
     return true;
   }
   dodge(f: Fighter, a: number) {
+    if (this.city && carryingCity(this, f)) return;
     if (f.windup || f.dash || f.root || f.over || f.stun || !this.spend(f, 12)) return;
     f.dash = 2.1;
     f.evade = f.ghost ? null : { x: f.x, y: f.y, until: this.time + 0.16 };
@@ -2719,6 +2743,7 @@ class Battle extends combat.tacticalRules({
     if (f.beast) speed *= f.beast === 'wolf' ? 1.45 : 1.15;
     if (f.swapSpeed) speed *= 1.2;
     if (this.gifts && Math.abs(f.y-HALF)<92) speed*=1.18;
+    if (this.city && f.owner == null) speed *= citySpeed(this, f);
     if (this.freight && f.owner == null) speed *= travelScale(this, f);
     if (f.windup) speed *= 0.55;
     if (f.gear[2]) speed *= 1 + 0.1 * combat.gearPower(f, 2);
@@ -2759,6 +2784,7 @@ class Battle extends combat.tacticalRules({
       } else f.combo = 0;
     }
     let speed = this.walkSpeed(f);
+    if (this.city && f.owner == null && carryingCity(this, f)) f.sprint = false;
     if (f.sprint && f.energy > 2 && !f.over && speed && (f.mx || f.my)) {
       f.energy -= dt * 10;
       speed *= 1.42;
@@ -2808,13 +2834,17 @@ class Battle extends combat.tacticalRules({
       this.hint('进化成功 · ' + UPGRADES[i].name);
     }
   }
-  control(f: Fighter, input: Partial<Input>) {
+  control(f: Fighter, input: Partial<Input>, dt = 1 / 60) {
     let { mx = 0, my = 0, attack = false, aim, keys = [], sprint = false } = input;
     let length = Math.max(1, sim.hypot(mx, my));
     f.mx = mx / length;
     f.my = my / length;
     f.sprint = sprint;
     f.interact = !!input.interact;
+    if (this.city) {
+      for (const key of keys) cityCommand(this, f, key);
+      cityUse(this, f, f.interact && !f.stun, dt);
+    }
     const tap = keys.includes('strike') && input.casts?.strike;
     const direction = tap ? sim.atan2(tap.y, tap.x) : input.heading;
     f.aim = direction != null ? offset(f, direction, basicRange(f.p)) : aim || this.autoAim(f);
@@ -2853,7 +2883,7 @@ class Battle extends combat.tacticalRules({
       if (this.time !== this.elapsedTicks/60) this.elapsedTicks = Math.round(this.time*60);
       this.time = ++this.elapsedTicks/60;
     } else this.time += dt;
-    if (this.teamGame && !this.gifts) this.tickEconomy(dt);
+    if (hasShop(this.mode)) this.tickEconomy(dt);
     if (this.mode === 'duel')
       this.radius = duel.radius * clamp(1 - (this.time - duel.delay) / duel.shrink, 0, 1);
     else if (!this.teamGame && !this.caseFile) this.radius = fullRadius * clamp(1 - (this.time - 20) / 170, 0, 1);
@@ -2862,6 +2892,9 @@ class Battle extends combat.tacticalRules({
     this.blocks = this.blocks.filter((b) => b.type !== 'ice' || ((b.life -= dt) > 0 && b.hp));
     for (const b of this.blocks) b.flash = Math.max(0, b.flash - dt);
     this.news = this.news.filter((n) => this.time - n.time < chainWindow).slice(0, 10);
+    // 位移技能可能同时移动其他角色。所有动作完成后统一约束过桥路线，
+    // 让走路、击退、瞬移与召唤物在同一固定步使用同一份起点。
+    const origins = this.city && new Map(this.combatants().map(f => [f, { x: f.x, y: f.y }]));
     for (const f of this.fighters) {
       if (f.dead) continue;
       if (f.evade && this.time > f.evade.until) f.evade = null;
@@ -2870,12 +2903,15 @@ class Battle extends combat.tacticalRules({
       this.tickCasting(f, dt);
       if (!f.wait) f.energy = Math.min(100, f.energy + dt * (f.blue ? 16 : 10) * f.regen * (f.trait === '灵能' ? 1.05 : 1));
       if (!f.awake) f.charge = Math.min(100, f.charge + dt * 0.95);
-      if (f.human) this.control(f, f.id ? remote[f.id] || {} : input);
+      if (f.human) this.control(f, f.id ? remote[f.id] || {} : input, dt);
       else if (this.freight) freightBot(this, f, dt);
       else if (this.caseFile) covert.bot(this, f);
       else {
         this.decide(f, dt);
-        if(this.gifts) giftBot(this,f);
+        if (this.city) {
+          const target = cityBot(this, f, dt);
+          if (target) this.botAttack(f, target);
+        } else if(this.gifts) giftBot(this,f);
         else if (this.teamGame) this.teamAI(f);
       }
       if (f.dead) continue;
@@ -2884,10 +2920,23 @@ class Battle extends combat.tacticalRules({
     if (this.hunts.length) this.hunts = this.hunts.filter(m => m.until > this.time);
     if (this.beasts.length) tickBeasts(this, dt);
     if (this.doubles.length) tickDoubles(this, dt);
-    if(!this.gifts)this.tickDelivery();
+    if (this.city && origins) {
+      for (const f of this.combatants()) {
+        if (f.dead) continue;
+        const start = origins.get(f);
+        constrainCity(this, f, start?.x, start?.y);
+        if (f.owner != null) continue;
+        const tower = carryingCity(this, f);
+        if (!tower) continue;
+        tower.x = f.x;
+        tower.y = f.y;
+        tower.lane = this.city.players[f.id].lane;
+      }
+    } else if (!this.gifts) this.tickDelivery();
     this.tickZones(dt);
     this.moveShots(dt);
     if (this.gifts) return tickGifts(this,dt);
+    if (this.city) return tickCity(this,dt);
     if (this.freight) return tickFreight(this, dt);
     if (this.caseFile) return covert.tick(this, dt, input, remote);
     if (this.mode === 'duel') {

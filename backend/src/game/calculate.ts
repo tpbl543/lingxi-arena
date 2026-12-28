@@ -1,5 +1,6 @@
 import { rankedRoster } from '../../../shared/career';
 import { giftScore } from '../../../shared/gift-score';
+import { cityScore } from '../../../shared/city-score';
 import type { Battle } from '../../../shared/battle';
 import type { Score } from '../../../shared/accounts';
 import type { Settlement } from '../../../shared/cloud';
@@ -30,13 +31,14 @@ export function calculate(
       : undefined;
   const session = {
     duel,
+    city: game.city ? { blue: game.score[0], red: game.score[1] } : undefined,
     uuid,
     mode: game.mode,
     played,
     participants: new Set(players.values()).size,
     seconds: Math.round(seconds),
   };
-  if (casual || game.mode === 'spy' || (game.mode === 'duel' && game.winner === -1)) {
+  if (casual || game.mode === 'spy' || ((game.mode === 'duel' || game.mode === 'city') && game.winner === -1)) {
     return { session, rows: [], details: new Map<number, Detail>() };
   }
   const gold = game.bestPlayer()?.id,
@@ -49,8 +51,9 @@ export function calculate(
     if (takeovers?.has(slot)) continue;
     const f = game.fighters[slot];
     const rank = game.teamGame ? (game.winner === f.team ? 1 : 2) : f.rank;
+    const city = game.city ? cityScore(game, f) : undefined;
     const journey =
-      f.human && seconds >= 45 && (f.total > 0 || f.delivered)
+      f.human && seconds >= 45 && (f.total > 0 || f.delivered || city?.points || city?.recovers)
         ? { ...(f.skin ? { skin: f.skin } : {}), gifts: f.delivered ?? 0, dodges: f.dodges ?? 0, reversals: f.reversals ?? 0 }
         : undefined;
     details.set(id, {
@@ -81,6 +84,7 @@ export function calculate(
         siege: Math.round(f.siegeDamage),
         towers: f.towerTakes,
         gift: game.gifts ? giftScore(game, f) : undefined,
+        city,
       },
     ]);
   }

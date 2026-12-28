@@ -70,6 +70,7 @@ export type Score = Record<Stat, number> & {
   siege?: number;
   towers?: number;
   gift?: import('./gift-score').GiftScore;
+  city?: import('./city-score').CityScore;
 };
 export type Action = {
   turnstile?: string;
@@ -108,6 +109,7 @@ export type HistoryPage = {
   controls?: import('./controls').Controls[];
   breakdown?:PerformanceRow[];
   giftTotals?: import('./gift-score').GiftScore & { games: number };
+  cityTotals?: import('./city-score').CityTotals;
   look?: import('./festival.ts').Look;
   crystals?: number;
   heroes?: import('./career.ts').Mastery[];

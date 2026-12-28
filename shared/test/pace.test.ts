@@ -52,7 +52,7 @@ test('真人分别按住贡献 1/N，允许错峰松手，掉线不保留贡献�
 });
 
 test('联机复活制、倒地可救、真人仍存活及换边均不接受加速', () => {
-  for (const mode of ['gift', 'tower', 'freight', 'solo', 'bomb', 'spy'] as const) {
+  for (const mode of ['gift', 'city', 'tower', 'freight', 'solo', 'bomb', 'spy'] as const) {
     const b = createGame(setup(mode, false), 33);
     const [a, other] = b.fighters;
     a.dead = true;
@@ -61,7 +61,7 @@ test('联机复活制、倒地可救、真人仍存活及换边均不接受加�
     assert.equal(b.speedRate, 1);
     other.dead = true;
     if (b.caseFile) b.caseFile.down[1] = { x: 10, y: 10, until: 20 };
-    if (b.caseFile || b.gifts || b.freight || mode === 'tower') {
+    if (b.caseFile || b.gifts || b.freight || mode === 'tower' || mode === 'city') {
       assert.equal(eligiblePlayers(b), 0);
       assert.equal(visibleFrame(b, 0, 0).state.speedPlayers, 0);
       assert.equal(finalCamera(b, 0), undefined);

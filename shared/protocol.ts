@@ -2,7 +2,7 @@ import {unpackInput} from './lockstep/input-codec.ts';
 export {packInput,unpackInput} from './lockstep/input-codec.ts';
 export type {Input} from './input.ts';
 
-export type Mode = 'solo' | 'tower' | 'bomb' | 'spy' | 'freight' | 'duel' | 'gift';
+export type Mode = 'solo' | 'tower' | 'bomb' | 'spy' | 'freight' | 'duel' | 'gift' | 'city';
 export type Options = { casual?: boolean; firstSide?: number; mode: Mode; size: number; map: number; level: number };
 export type DuelScore = { wins: [number, number]; draws: number; local?: boolean };
 export function afterDuel(score: DuelScore, winner: number | null): DuelScore {

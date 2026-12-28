@@ -1,4 +1,5 @@
 import { plain } from '../festival.ts';
+import { hasShop } from '../modes.ts';
 import { withSelection, validSelection } from '../traits.ts';
 import { batchSteps, checkpointSteps, schedule } from './schedule.ts';
 import { shoppingSeconds, type Battle } from '../battle.ts';
@@ -11,7 +12,7 @@ import { encodeBatch, decodeBatch, startID } from './batch.ts';
 import { load, save } from './checkpoint.ts';
 
 export function initialClock(b: Battle) {
-  return b.teamGame && !b.gifts ? shoppingSeconds : 3;
+  return hasShop(b.mode) ? shoppingSeconds : 3;
 }
 export function controls(game: Battle, mask: number) {
   for (const f of game.fighters) f.human = !!(mask & (1 << f.id));
@@ -146,7 +147,7 @@ export class Replica {
     if (
       !valid(config) ||
       config.online !== true ||
-      (config.shopRefund !== undefined && config.shopRefund !== true) ||
+      (config.shopRefund !== undefined && (config.shopRefund !== true || !hasShop(config.mode))) ||
       !Array.isArray(config.seats) ||
       config.seats.length !== capacity(config) ||
       !config.seats[0] ||

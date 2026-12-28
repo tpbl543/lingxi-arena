@@ -1,4 +1,5 @@
 import { Battle, shoppingSeconds } from '../battle.ts';
+import { hasShop } from '../modes.ts';
 import { CAST } from '../powers.ts';
 import type { Config, Input } from '../protocol.ts';
 import { hz } from './pace.ts';
@@ -15,7 +16,7 @@ export function createGame(config: Config, seed: number) {
 // The simulation always uses canonical seat zero. Perspective belongs to the view.
 export function stepGame(game: Battle, clock: number, inputs: Inputs) {
   if (clock > 0) {
-    if (!game.teamGame || game.gifts) return Math.max(0, Math.round(clock * hz) - 1) / hz;
+    if (!hasShop(game.mode)) return Math.max(0, Math.round(clock * hz) - 1) / hz;
     return Math.round(game.shoppingStep(clock, 1 / hz, inputs[0] ?? {}, inputs) * hz) / hz;
   }
   const round = game.round;

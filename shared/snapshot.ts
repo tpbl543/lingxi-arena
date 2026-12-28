@@ -34,6 +34,7 @@ const worldFields = [
   'towerReward',
   'freight',
   'gifts',
+  'city',
 ] as const satisfies readonly (keyof Battle)[];
 export type WorldFrame = Frame &
   Pick<Battle, 'fx' | 'fields' | 'items' | 'news' | 'towers' | 'minions' | 'caseFile' | 'personal'> & {

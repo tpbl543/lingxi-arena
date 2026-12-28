@@ -1,4 +1,3 @@
-// Base simulation, checkpoints and host heartbeat. Receipts require the host's shopRefund flag.
-export const rules = 9;
-// All newly admitted clients and RTC peers must understand action 54.
-export const clientRules = 10;
+// Moving towers, bridge changes and city input require matching hosts and clients.
+export const rules = 11;
+export const clientRules = 11;

@@ -1,6 +1,6 @@
 import { Battle } from '../battle.ts';
 import { CAST, LEVELS } from '../powers.ts';
-import { arenas } from '../maps.ts';
+import { arenas, supportsMap } from '../maps.ts';
 import { rules } from '../freight.ts';
 const [runs = 24, first = 0, level = 1] = process.argv.slice(2).map(Number);
 if (!Number.isSafeInteger(runs) || runs < 1 || !Number.isSafeInteger(first) || first < 0 || !LEVELS[level])
@@ -19,6 +19,7 @@ const stats = {
   seconds: 0,
   scores: [0, 0, 0],
 };
+const maps = [...arenas.keys()].filter(id => supportsMap('freight', id));
 for (let i = first; i < first + runs; i++) {
   let seed = Math.imul(i + 20271, 30341) >>> 0;
   Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -26,7 +27,7 @@ for (let i = first; i < first + runs; i++) {
     mode: 'freight',
     online: true,
     firstSide: i % 3,
-    map: i % arenas.length,
+    map: maps[i % maps.length],
   });
   for (const f of b.fighters) f.human = false;
   for (let t = 0; t < (rules.seconds + 100) * 60 && !b.rank; t++) b.step(1 / 60);

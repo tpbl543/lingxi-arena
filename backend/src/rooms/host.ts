@@ -1,4 +1,5 @@
 import { actionFor } from '../../../shared/actions.ts';
+import { hasShop } from '../../../shared/modes.ts';
 import type { Input } from '../../../shared/input.ts';
 import { Witnesses } from './relay';
 import { rankedRoster } from '../../../shared/career';
@@ -17,7 +18,7 @@ export class BattleRoom extends ArenaRoom {
     if (game) {
       input.keys = input.keys.filter((key) => {
         const scope = actionFor(key)?.scope;
-        if (this.clock > 0) return game.teamGame && !game.gifts && scope === 'shop';
+        if (this.clock > 0) return hasShop(game.mode) && scope === 'shop';
         return scope === 'battle' || scope === game.mode;
       });
     }

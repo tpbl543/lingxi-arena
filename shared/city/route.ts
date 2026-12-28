@@ -1,4 +1,4 @@
-import { blocks, clear, cover, dist, edgeX, edgeY, face, H, inside, L, moveRadius, onBridge, W, type Point } from './map';
+import { blocks, clear, cover, dist, edgeX, edgeY, face, H, inside, L, moveRadius, onBridge, W, type Point } from './map.ts';
 // Precompute both clearance graphs on the west bank. Reflect east-bank queries.
 // Breakable crates are treated as intact in the graph, but open direct paths immediately.
 function network(heavy: boolean) {
@@ -9,7 +9,7 @@ function network(heavy: boolean) {
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
         const p = { x: b.x + i * (b.w / 2 + radius + 6), y: b.y + j * (b.h / 2 + radius + 6) };
-        if (p.x >= 36 && p.x <= L - 5 && p.y >= 40 && p.y <= 1840 && !obstacles.some((o) => inside(p, o, radius + 2)))
+        if (p.x >= 36 && p.x <= L - 5 && p.y >= 40 && p.y <= H - 40 && !obstacles.some((o) => inside(p, o, radius + 2)))
           nodes.push(p);
       }
   const lengths = nodes.map((a) => nodes.map((b) => (clear(a, b, obstacles, radius + 1) ? dist(a, b) : Infinity)));
