@@ -7,6 +7,13 @@ const emit = defineEmits<{ close: [] }>();
 const menu = ref<HTMLDialogElement>();
 const frame = ref<HTMLIFrameElement>();
 const start = ref<HTMLButtonElement>();
+const guideButton = ref<HTMLButtonElement>();
+const backButton = ref<HTMLButtonElement>();
+const reading = ref(false);
+function showRules(open: boolean) {
+  reading.value = open;
+  void nextTick(() => (open ? backButton : guideButton).value?.focus());
+}
 const size = ref<3 | 5>(3);
 const level = ref<Difficulty>('easy');
 const choices = [
@@ -42,12 +49,22 @@ onUnmounted(() => window.removeEventListener('message', receive));
 
 <template>
   <Teleport to="body">
-    <dialog ref="menu" id="cityMenu" :class="{ inBattle: src }" aria-label="迁城之战" @keydown.stop
-      @close="emit('close')" @cancel.prevent="src ? reset() : menu?.close()">
-      <template v-if="!src">
+    <dialog ref="menu" id="cityMenu" :class="{ inBattle: src, reading }" aria-label="迁城之战" @keydown.stop
+      @close="emit('close')" @cancel.prevent="reading ? showRules(false) : src ? reset() : menu?.close()">
+      <template v-if="reading">
+        <div class="guideBar">
+          <button ref="backButton" @click="showRules(false)">← 返回设置</button>
+          <a href="./city-rules.html" target="_blank" rel="noopener">独立打开 ↗</a>
+        </div>
+        <iframe title="迁城之战详细规则" src="./city-rules.html" />
+      </template>
+      <template v-else-if="!src">
         <div class="port">
           <div class="eyebrow">潮汐双港　/　单人练习</div>
-          <h2>迁城之战</h2>
+          <div class="heading">
+            <h2>迁城之战</h2>
+            <button class="more" ref="guideButton" @click="showRules(true)">详细规则</button>
+          </div>
           <svg viewBox="0 0 200 90" aria-hidden="true">
             <g transform="translate(14 4) skewX(-12)">
               <path d="M25 19L166 61M25 61L166 19" stroke="#536687" stroke-width="11"/>
@@ -92,7 +109,7 @@ onUnmounted(() => window.removeEventListener('message', receive));
 <style scoped>
 #cityMenu { width:min(94vw,550px); padding:26px; background:linear-gradient(140deg,#202d4b,#13162f 72%); border-color:#52698b; color:white; }
 .port { position:relative; padding:2px 0 18px; }
-.port svg { position:absolute; right:0; top:0; width:39%; max-height:78px; fill:none; }
+.port svg { position:absolute; right:0; top:0; width:29%; height:78px; pointer-events:none; fill:none; }
 .eyebrow { font-size:13px; letter-spacing:.12em; color:#81deff; font-weight:800; }
 #cityMenu h2 { font:900 italic 38px/1.2 var(--headline); margin:6px 0 0; }
 .rules,.buttons,.setting,.setting div { display:flex; align-items:center; gap:8px; }
@@ -108,6 +125,21 @@ onUnmounted(() => window.removeEventListener('message', receive));
 #cityMenu p { font-size:13px; margin:10px 0 20px; }
 .buttons .primary { width:160%; background:var(--lime); color:var(--ink); }
 #cityMenu small { display:block; text-align:center; margin-top:13px; font-size:12px; color:#b6c6e2; }
+.heading,.guideBar { display:flex; align-items:center; gap:12px; }
+#cityMenu .more { width:auto; min-height:36px; padding:6px 10px; font-size:13px; color:#93e6ff; margin-top:6px; }
+.guideBar { justify-content:space-between; padding:6px 14px; font-size:14px; }
+.guideBar a { color:#a8eaff; padding:10px 4px; text-underline-offset:4px; }
+#cityMenu .guideBar button { width:auto; padding-inline:12px; }
+#cityMenu.reading[open] {
+  display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden;
+  width:min(96vw,880px); height:min(94dvh,900px); max-height:100dvh; padding:0;
+}
+#cityMenu.reading iframe { min-width:0; }
+@media(max-width:445px), (max-height:500px) {
+  #cityMenu.reading[open] { width:100vw; max-width:100vw; height:100dvh; border:0; border-radius:0; }
+  .port svg { display:none; }
+  .heading { justify-content:space-between; }
+}
 #cityMenu.inBattle { width:100vw; height:100dvh; max-width:none; max-height:none; padding:0; margin:0; border:0; border-radius:0; overflow:hidden; filter:none; backdrop-filter:none; }
 iframe { height:100%; width:100%; border:none; display:block; }
 iframe[hidden] {display:none}

@@ -24,6 +24,22 @@ export async function checkCityLobby(browser: Browser, url: string) {
     const menu = page.locator('#cityMenu');
     await picture('submenu');
     assert.equal(await menu.locator('iframe').count(), 0);
+    const details = menu.getByRole('button', { name: '详细规则' });
+    const rules = menu.frameLocator('iframe[title="迁城之战详细规则"]');
+    const back = menu.getByRole('button', { name: '返回设置' });
+    const read = async (screen: string) => {
+      await details.tap();
+      await rules.getByRole('heading', { name: '迁城之战 · 详细规则' }).waitFor();
+      assert.equal(await menu.locator('iframe[src*="city.html"]').count(), 0);
+      assert.equal(await menu.getByRole('link').getAttribute('href'), './city-rules.html');
+      assert.ok(await rules.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth));
+      assert.ok(await menu.evaluate(el => el.scrollHeight <= el.clientHeight));
+      await picture('guide-' + screen);
+    };
+    await read('desktop');
+    await page.keyboard.press('Escape');
+    await details.waitFor();
+    assert.ok(await details.evaluate(el => el === document.activeElement));
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'detached'});
     await entry.click();
@@ -31,6 +47,13 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await menu.getByText('自由练习', { exact: true }).click();
     await page.setViewportSize({ width: 844, height: 390 });
     await picture('mobile-settings');
+    await read('landscape');
+    await rules.getByRole('link', { name: '战术' }).tap();
+    await rules.locator('#team h2').waitFor();
+    assert.ok(await rules.locator('#team h2').evaluate(el => el.getBoundingClientRect().top < innerHeight));
+    await back.tap();
+    assert.equal(await menu.getByText('5v5', { exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await menu.getByText('自由练习', { exact: true }).getAttribute('aria-pressed'), 'true');
     await menu.getByText('开始对战').tap();
     const battle = page.frameLocator('#cityMenu iframe');
     await battle.locator('#switch').waitFor();
@@ -43,6 +66,8 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await menu.locator('iframe').waitFor({state:'detached'});
     await page.setViewportSize({ width: 390, height: 844 });
     await picture('portrait-settings');
+    await read('portrait');
+    await back.tap();
     await menu.getByText('3v3', {exact:true}).tap();
     await menu.getByText('标准对战', {exact:true}).tap();
     await menu.getByText('开始对战').tap();
