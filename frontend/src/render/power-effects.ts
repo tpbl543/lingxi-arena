@@ -2,6 +2,7 @@ import type { Entity, Fighter } from '../../../shared/battle';
 import { windupSeconds } from '../../../shared/tactics';
 import { projectile } from './spells';
 import { basic, circle, glow, INK, path, rect, WHITE } from './brush';
+import { groundSkew, projectHeight } from './projection';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -176,9 +177,30 @@ export function sigil(c: Brush, e: Entity, progress: number, tier = 0) {
   c.restore();
 }
 
-export function comet(c: Brush, q: Entity) {
+// Keep the shot and its terminal sparks at the same height above the ground.
+export function projectileHeight(q: { type: string; r: number }) {
+  if (q.type === 'bolt') return 34;
+  if (q.type === 'pellet' || q.type === 'spark') return 28;
+  if (q.type === 'pierce' || q.type === 'aim' || q.type === 'homing') return 44;
+  return Math.max(30, (q.r ?? 9) * 3.4);
+}
+
+export function liftProjectile(c: Brush, type: string, r: number) {
+  const lift = projectHeight(projectileHeight({ type, r }));
+  // Cancel ground shear so the lift is vertical on screen.
+  c.translate(-groundSkew * lift, -lift);
+}
+
+export function comet(c: Brush, q: Entity, depth: boolean) {
   c.save();
   c.translate(q.x, q.y);
+  if (depth) {
+    c.save();
+    c.scale(1, 0.32);
+    circle(c, 0, 0, Math.max(4, q.r * 1.35), '#070d2655');
+    c.restore();
+    liftProjectile(c, q.type, q.r);
+  }
   c.rotate(Math.atan2(q.vy, q.vx));
   const r = q.r, tail = Math.min(55, Math.hypot(q.vx, q.vy) * 0.054);
   if (!basic(c)) {

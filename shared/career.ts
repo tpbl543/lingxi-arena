@@ -27,7 +27,8 @@ export const milestones = [
   [80, '先驱', '动态名片'], [90, '逐星', '星辉登场预览'], [100, '星辉', '永久星辉皮肤与满级徽章'],
 ] as const;
 export const tiers = ['青铜', '白银', '黄金', '铂金', '钻石', '大师', '灵犀王者'];
-export const tierIndex = (points: number) => Math.max(0, Math.min(tiers.length - 1, Math.floor(points / 100)));
+export const tierStep = 100;
+export const tierIndex = (points: number) => Math.max(0, Math.min(tiers.length - 1, Math.floor(points / tierStep)));
 export const tier = (points: number) => tiers[tierIndex(points)];
 export const levelOf = (xp: number) => thresholds.filter(t => xp >= t).length;
 export const titleOf = (level: number) => milestones.filter(([l]) => level >= l).at(-1)![1];

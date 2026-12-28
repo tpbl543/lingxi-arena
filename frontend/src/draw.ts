@@ -18,7 +18,7 @@ import { cityRules } from '../../shared/city/objectives';
 import {winterFloor,town,treasures,giftHud} from './render/winter';
 import { drawSight, drawTerminal } from './render/attack';
 import { casting, spell, ultimateFrame } from './render/spells';
-import { aura, comet, fieldTexture, rise, sigil, skillEdge } from './render/power-effects';
+import { aura, comet, liftProjectile, fieldTexture, rise, sigil, skillEdge } from './render/power-effects';
 import { accent, afterimage, broadcast, chainMeter, elimination, floatingText, HitMotion, lifeLeft, strike } from './render/feedback';
 import type { Sight } from './attack';
 import { placementRange } from '../../shared/ballistics';
@@ -562,6 +562,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     team = b.teamGame ? TEAM_COLORS[f.team] : f.color;
   const color = f.color,
     fr = self ? LIME : team;
+  const hurt = feedback.intensity(unit);
   c.save();
   c.translate(f.x, f.y);
   casting(c, f, reduced);
@@ -588,14 +589,15 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   if (basic(c)) {
     figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark, step.heading);
   } else if (dressed) {
-    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step, occluded ? unit : undefined);
+    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step, occluded ? unit : undefined, hurt);
   } else if (onscreen) {
     // Copies share the visible owner's equipment. The portrait stays upright
     // and stationary, with only the small arrow following the shot.
     const source = owner ?? unit;
     const portrait = players.find(card => card.p === (source.profile?.p ?? source.p));
     const skin = portrait && skinCard(portrait, tier);
-    circle(c, 0, 0, 24, INK, fr, 2.5);
+    // The feet marker is an outline so the map remains visible beneath it.
+    circle(c, 0, 0, 24, null, fr, 2.5);
     c.save();
     circle(c, 0, 0, 21);
     c.clip();
@@ -608,7 +610,11 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     c.restore();
     if (f.fury) circle(c, 0, 0, 28, null, color, 3);
   }
-  impact(c, Math.max(feedback.intensity(unit), f.flash ? 0.7 : 0));
+  if (dressed && (hurt > 0 || f.flash)) {
+    upright(c);
+    c.translate(0, -bodyHeight * .43 / groundScale);
+  }
+  impact(c, Math.max(hurt, f.flash ? 0.7 : 0));
   c.restore();
   if (f.windup) circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
   // 卧底的站点动作仅是外观提示，真假角色共用，不显示其他人的真实进度。
@@ -731,7 +737,7 @@ function area(c: CanvasRenderingContext2D, z: Entity, t: number) {
   } else fieldTexture(c, z, t);
   c.restore();
 }
-function effect(c: CanvasRenderingContext2D, e: Entity, now: number, look?: ReturnType<typeof battleSkin>) {
+function effect(c: CanvasRenderingContext2D, e: Entity, now: number, depth: boolean, look?: ReturnType<typeof battleSkin>) {
   if (basic(c) && ['shards', 'text', 'burst'].includes(e.type)) return;
   const life = lifeLeft(e, now);
   if (life <= 0) return;
@@ -744,6 +750,8 @@ function effect(c: CanvasRenderingContext2D, e: Entity, now: number, look?: Retu
   }
   if (e.type === 'rise') rise(c, e, p);
   if (e.type === 'elimination') elimination(c, e, p);
+  if (depth && ['impact', 'heavy', 'wall', 'expire'].includes(e.type))
+    liftProjectile(c, e.shotKind ?? 'bolt', e.r);
   if (e.type === 'impact' || e.type === 'heavy') strike(c, e, p);
   if (e.type === 'perfect' || (e.type === 'line' && e.r === 24)) afterimage(c, e, p);
   if (e.type === 'interrupt' || e.type === 'reversal') accent(c, e, p);
@@ -1539,7 +1547,7 @@ class View {
     for (const paintLabel of labels) paintLabel();
     if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
       markViewer(c, this.viewer);
-    for (const q of b.shots) comet(c, q);
+    for (const q of b.shots) comet(c, q, depth);
     for (const e of b.fx) if (e.type !== 'spell' && this.visibleEffect(e, b)) {
       if (e.type === 'elimination' && (e.personal || e.attacker === b.me.id) && !this.reduced.matches)
         finishStars(c,b,e.x,e.y,clamp(1-lifeLeft(e,now)/e.d,0,1));
@@ -1547,7 +1555,7 @@ class View {
         solstice(c,e,clamp(1-lifeLeft(e,now)/e.d,0,1),outfit(b,e.attacker??(e.personal?b.me.id:-1))?.crystals);
       const caster = e.type === 'sigil' && !basic(c) && !this.reduced.matches
         ? this.actors.find(f => f.id === e.subject) : undefined;
-      effect(c, e, now, caster && battleSkin(b, caster));
+      effect(c, e, now, depth, caster && battleSkin(b, caster));
     }
     if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
 

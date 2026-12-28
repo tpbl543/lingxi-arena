@@ -912,7 +912,7 @@ test('购物只等真人，重复确认不叠加，双方买完即开，下一�
     }
   }
 });
-test('倒计时按席位逆序退回实际价格和生命，失败购买、确认开战和换轮均无法多退', () => {
+test('购买未满一秒按席位逆序撤回，跨越开战清空，实战仍可购买和退款', () => {
   for (const mode of ['bomb','tower','freight'] as const) {
     const game = new Battle(0, 1, undefined, CAST, { mode, size: 5, map: mode === 'freight' ? 8 : 0,
       seats: [{p:0},{p:1}] });
@@ -924,18 +924,29 @@ test('倒计时按席位逆序退回实际价格和生命，失败购买、确�
     game.shoppingStep(10, 1, {keys:['buy10']}, {1:{keys:['buy2']}});
     const first = { hp: f.hp, max: f.max, gold: f.gold };
     assert.ok(first.hp > hp && first.max > max);
-    game.shoppingStep(9, 1, {keys:['buy10','buy99']});
+    game.shoppingStep(9, 0.8, {keys:['buy10','buy99']});
     assert.ok(first.gold - f.gold > gold - first.gold);
-    game.shoppingStep(8, 1, {keys:['refund']});
+    game.shoppingStep(8.2, 0, {keys:['refund']});
     assert.deepEqual({hp:f.hp, max:f.max, gold:f.gold}, first);
     assert.equal(peer.gear[2], 1);
     game.shoppingStep(7, 1, {keys:['refund','refund']});
-    assert.deepEqual({hp:f.hp, max:f.max, gold:f.gold}, {hp,max,gold});
-    assert.equal(f.gear[10], 0);
+    assert.deepEqual({hp:f.hp, max:f.max, gold:f.gold}, first);
+    assert.equal(f.gear[10], 1);
     assert.equal(game.shoppingStep(6, 1, {keys:['buy1','ready']}, {1:{keys:['ready']}}), 0);
     assert.deepEqual(game.refunds, {});
     game.step(1/60, {keys:['refund']});
     assert.equal(f.gear[1], 1);
+    const before = { hp: f.hp, max: f.max, gold: f.gold };
+    game.step(1/60, {keys:['buy3']});
+    assert.equal(f.gear[3], 1);
+    game.step(1/60, {keys:['refund']});
+    assert.deepEqual({hp:f.hp, max:f.max, gold:f.gold}, before);
+    game.step(1/60, {keys:['buy3']});
+    advance(game, 59);
+    const locked = { hp: f.hp, max: f.max, gold: f.gold };
+    game.step(1/60, {keys:['refund']});
+    assert.deepEqual({hp:f.hp, max:f.max, gold:f.gold}, locked);
+    assert.equal(f.gear[3], 1, '满 60 步不能退款');
     if (mode === 'bomb') {
       game.initTeams();
       game.shoppingStep(10, 1, {keys:['refund']});
@@ -946,6 +957,43 @@ test('倒计时按席位逆序退回实际价格和生命，失败购买、确�
       assert.equal(f.gear[4], 1);
     }
   }
+});
+
+test('每笔退款独立计时，满一秒被拒绝，新购买不会延长前一笔', () => {
+  const game = teamBattle('bomb');
+  const f = game.me;
+  f.gold = 5000;
+  game.shoppingStep(10, .5, {keys:['buy10']});
+  game.shoppingStep(9.5, .5, {keys:['buy10','buy2']});
+  game.shoppingStep(9, 0, {keys:['refund','refund','refund']});
+  assert.deepEqual([f.gear[10],f.gear[2],f.gold], [1,0,4380]);
+  game.shoppingStep(9, .1, {keys:['ready']});
+  game.shoppingStep(8.9, .1, {keys:['refund']});
+  assert.equal(f.gear[10], 1);
+  game.initTeams();
+  const gold = f.gold;
+  game.step(1/60, {keys:['buy2']});
+  advance(game,58);
+  game.step(1/60, {keys:['refund']});
+  assert.deepEqual([f.gold,f.gear[2]], [gold,0], '第 59 步仍可撤回');
+});
+
+test('实战退款保留期间的受伤和治疗，不能退已投掷的物品或靠撤回保命', () => {
+  const game = teamBattle('bomb');
+  const f = game.me;
+  f.gold = 5000;
+  const hp = f.hp;
+  game.step(1/60, {keys:['buy10']});
+  game.hit(f,null,45);
+  game.heal(f,7);
+  game.step(1/60, {keys:['refund']});
+  assert.deepEqual([f.hp,f.max,f.gold], [hp-38,hp,5000]);
+  game.step(1/60, {keys:['buy4','1','refund']});
+  assert.deepEqual([f.gear[4],f.gold,game.grenades.length], [0,4870,1]);
+  game.step(1/60, {keys:['buy10']});
+  game.hit(f,null,f.hp-1);
+  game.step(1/60, {keys:['refund']});
+  assert.deepEqual([f.hp,f.gear[10],f.gold],[1,1,4250]);
 });
 
 test('无人确认则到时开战，离房玩家不再计数，人机局一个人确认即可', () => {

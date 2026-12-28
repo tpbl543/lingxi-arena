@@ -18,8 +18,9 @@ export class BattleRoom extends ArenaRoom {
     if (game) {
       input.keys = input.keys.filter((key) => {
         const scope = actionFor(key)?.scope;
-        if (this.clock > 0) return hasShop(game.mode) && scope === 'shop';
-        return scope === 'battle' || scope === game.mode;
+        if (scope === 'shop') return hasShop(game.mode) && !game.pauseRound &&
+          (this.clock > 0 || key !== 'ready');
+        return this.clock <= 0 && (scope === 'battle' || scope === game.mode);
       });
     }
     this.control(seat, input, now);

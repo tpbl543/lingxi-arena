@@ -92,8 +92,8 @@ test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位�
         const roof = screenOffset(view, { x: faces[0][4], y: faces[0][5] });
         assert.equal(l.y, r.y, '底边应水平');
         assert.ok(Math.abs(roof.x - r.x) < 1e-8 && roof.y < r.y, '立柱竖直，屋顶不漂移');
-        assert.ok(Math.abs(Math.atan2(back.x - r.x, r.y - back.y) * 180 / Math.PI - 20) < 1e-8,
-          '纵深边向右上方倾斜 20°');
+        assert.ok(Math.abs(Math.atan2(back.x - r.x, r.y - back.y) * 180 / Math.PI - 10) < 1e-8,
+          '纵深边向右上方倾斜 10°');
         assert.ok(Math.abs(r.x - l.x - block.w * s) < 1e-8);
         assert.ok(Math.abs(l.y - (block.y + block.h / 2 - view.y) * s * groundScale) < 1e-8);
       }

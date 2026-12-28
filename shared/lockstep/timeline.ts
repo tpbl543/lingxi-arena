@@ -147,7 +147,7 @@ export class Replica {
     if (
       !valid(config) ||
       config.online !== true ||
-      (config.shopRefund !== undefined && (config.shopRefund !== true || !hasShop(config.mode))) ||
+      (config.shopRefund !== undefined && ((config.shopRefund !== true && config.shopRefund !== 'timed') || !hasShop(config.mode))) ||
       !Array.isArray(config.seats) ||
       config.seats.length !== capacity(config) ||
       !config.seats[0] ||

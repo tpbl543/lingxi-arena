@@ -167,7 +167,7 @@ export function battleSkin(b:Battle,f:Fighter){
 export function drawFighter(
   c: CanvasRenderingContext2D, f: Fighter, t: number, starId: number, tier: number, fr: string,
   moving: boolean, reduced: boolean, {act, heading, dist, pose, unit}: ReturnType<typeof motion>,
-  covered?: Point,
+  covered?: Point, hurt = 0,
 ) {
   // Project the ring with the ground, but keep the actual body upright.
   c.save();
@@ -175,10 +175,10 @@ export function drawFighter(
   c.translate(12, 9);
   c.rotate(.65);
   c.scale(1.38, .85);
-  glow(c, 0, 0, 32, '#020512ad');
+  glow(c, 0, 0, 24, '#02051252');
   c.restore();
-  glow(c, 0, 0, 24, '#030715df');
-  circle(c, 0, 0, 25, '#020c2480', fr, 1.6);
+  // Keep the ground marker hollow so the floor and map texture remain visible.
+  circle(c, 0, 0, 25, null, fr, 1.6);
   circle(c, 0, 0, 22, null, '#ffdc8988', .7);
   upright(c);
   heading = modelHeading(heading);
@@ -196,11 +196,11 @@ export function drawFighter(
       // Maintain the same foot position and approximate on-screen height while
       // loading a model or using the directional fallback on a 3D field.
       c.scale(1, 1 / groundScale);
-      drawOriented(c, starId, tier, idx, t, bodyHeight, heading, phase, moving && !f.windup, kick, !!covered);
+      drawOriented(c, starId, tier, idx, t, bodyHeight, heading, phase, moving && !f.windup, kick, !!covered || hurt > 0);
       c.restore();
     }
   };
-  if (covered) captureBody(c, covered, fr, body);
+  if (covered || hurt > 0) captureBody(c, covered, fr, body, hurt);
   else body(c);
   c.save();
   c.rotate(heading);

@@ -1,5 +1,40 @@
 #earned > div { min-width:0; overflow-wrap:anywhere; }
 #earned .rankChange { display:inline-block; white-space:nowrap; }
+#earned .rankProgress,
+#career .rankProgress { min-width:0; margin-top:8px; color:#dbe5ff; font-size:12px; font-weight:600; }
+#earned .rankProgress { flex:1 1 100%; }
+#career .careerRankSummary .rankProgress { margin-top:5px; }
+.rankProgressLabels { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.rankProgressLabels b { color:#f4e6a6; font-size:1.05em; }
+.rankProgressLabels span { color:#b9c8e9; white-space:nowrap; }
+.rankProgressTrack { height:7px; overflow:hidden; margin:4px 0 3px; border:1px solid #d8e3ff3d; border-radius:99px; background:#070b18b8; box-shadow:inset 0 1px 3px #0008; }
+.rankProgressTrack i { display:block; width:100%; height:100%; transform:scaleX(var(--rank-to,0)); transform-origin:left; border-radius:inherit; background:linear-gradient(90deg,#8de75a,#f5d66b 75%,#fff4bd); box-shadow:0 0 8px #dfff7388; }
+.rankProgress small { display:block; color:#b5c4e4; font-size:.92em; font-weight:500; }
+.rankProgress[data-promotion=true] .rankProgressTrack { border-color:#ffe494b8; box-shadow:0 0 12px #ffd86855,inset 0 1px 3px #0008; }
+.rankProgress[data-promotion=true] .rankProgressLabels b { color:#ffe798; text-shadow:0 0 10px #ffd15d99; }
+@media(prefers-reduced-motion:no-preference) {
+  .rankProgressTrack i { animation:rankBarProgress .85s .18s cubic-bezier(.2,.82,.25,1) both; }
+  .rankProgress[data-promotion=true] .rankProgressTrack i { animation-name:rankBarPromotion; animation-duration:1.4s; }
+  .rankProgress[data-promotion=true] .rankProgressTrack { animation:rankBreakthrough 1.4s .18s ease-out; }
+  .rankProgress[data-demotion=true] .rankProgressTrack i { animation-name:rankBarDemotion; }
+}
+@keyframes rankBarProgress { from { transform:scaleX(var(--rank-from,0)); } to { transform:scaleX(var(--rank-to,0)); } }
+@keyframes rankBarPromotion {
+  0% { transform:scaleX(var(--rank-from,0)); }
+  44%,56% { transform:scaleX(1); }
+  57%,62% { transform:scaleX(0); }
+  100% { transform:scaleX(var(--rank-to,0)); }
+}
+@keyframes rankBreakthrough {
+  43%,68% { transform:none; }
+  53% { transform:scale(1.015,1.5); box-shadow:0 0 18px #ffdf8b; }
+}
+@keyframes rankBarDemotion {
+  0% { transform:scaleX(var(--rank-from,0)); }
+  43% { transform:scaleX(0); }
+  44% { transform:scaleX(1); }
+  100% { transform:scaleX(var(--rank-to,0)); }
+}
 #earned .rankDelta {
   display:inline-block;
   color:#edf2ff;

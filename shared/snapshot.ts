@@ -1,3 +1,4 @@
+import { refundable } from './shop.ts';
 import type { Battle } from './battle.ts';
 import type { Frame } from './protocol.ts';
 import { beastView, type BeastView, type Hunt } from './beasts.ts';
@@ -73,9 +74,9 @@ function publicCase(c: import('./battle.ts').Battle['caseFile'], slot?: number) 
 }
 export function worldView(b: import('./battle.ts').Battle, clock: number, slot?: number) {
   const state: Record<string, unknown> = { readySeats: b.readySeats?.slice() };
-  if (b.refunds && slot !== undefined) {
-    const last = b.refunds[slot]?.at(-1);
-    state.refunds = last && clock > 0 ? { [slot]: [{ ...last }] } : {};
+  if (b.timedRefund && slot !== undefined && b.fighters[slot]) {
+    const last = refundable(b, b.fighters[slot], clock);
+    state.refunds = last ? { [slot]: [{ ...last }] } : {};
   }
   for (const k of worldFields) {
     const value = b[k];
@@ -88,7 +89,7 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     f.history[0]?.y,
   ]);
   const shots = b.shots.map((s) => [s.x, s.y, s.vx, s.vy, s.r, s.color, s.type]);
-  const fx = recentEffects(b).map(({ type, x, y, r, color, life, d, msg, dx, to }) => ({
+  const fx = recentEffects(b).map(({ type, x, y, r, color, life, d, msg, dx, to, shotKind }) => ({
     type,
     x,
     y,
@@ -98,6 +99,7 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     d,
     msg,
     dx,
+    shotKind,
     to: to && { x: to.x, y: to.y },
   }));
   const fields = b.fields.map(({ f, ...z }) => z);

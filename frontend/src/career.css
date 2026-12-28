@@ -2,7 +2,12 @@
 #career header,#career .careerHeading,#career .rival,#career form,#career .standing,#career .personalFeat {
  display:flex;gap:12px;justify-content:space-between;align-items:center
 }
-#career header>div:last-child {min-width:38%;text-align:right;color:#f2ffce}
+#career header>div:last-child {text-align:right;color:#f2ffce}
+#career header .careerRankSummary {flex:1 0 auto;max-width:52%;font-size:13px;line-height:1.2}
+#career .careerRankSummary .rankProgressLabels {justify-content:flex-end}
+#career .careerRankSummary .rankProgressLabels b,#career .careerRankSummary .rankProgress small {display:none}
+#career header>div:nth-child(2) {min-width:0}
+#career header>div:nth-child(2)>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #career h3:not(:where(.records *)) {margin:0;font:900 23px/1.4 var(--headline)}
 #career header h3 {color:var(--lime)}
 #career .gauge {height:5px;overflow:hidden;margin:9px 0 5px;background:#080d21aa;border-radius:8px}
@@ -53,7 +58,7 @@
  #career .heroPass {padding-right:4%;grid-template-columns:42% 1fr}
  #career .standing {gap:5px}
  #career .milestones b {display:block;line-height:1.35;margin-bottom:5px}
- #career .milestones b span,#career header>div:last-child span {display:block}
+ #career .milestones b span {display:block}
  #career .milestones small {font-size:11px}
  .entryLinks {flex-wrap:wrap;row-gap:0}
 }
@@ -121,7 +126,6 @@
 @media(max-width:550px) {
  #career header {gap:7px;padding:8px}
  #career header>div {min-width:0;overflow-wrap:anywhere}
- #career header>div:last-child {min-width:28%;max-width:38%}
  #career header .crest {width:49px}
  .rankRoad {grid-template-columns:repeat(4,1fr);gap:5px}
  #career .standing .crest {width:31px}
@@ -153,7 +157,7 @@ svg.featMark {height:auto}
 
 
 #earned:not(:empty) {display:flex;align-items:center;gap:9px;text-align:left;padding:10px;
- background:linear-gradient(105deg,#323556,#101528);border:1px solid #abb7ff47;border-radius:8px;}
+ flex-wrap:wrap;background:linear-gradient(105deg,#323556,#101528);border:1px solid #abb7ff47;border-radius:8px;}
 #earned .featMark {width:30px;margin-left:auto;color:#fff3c4}
 #earned small {display:block;color:#eff3ff;font-size:13px;line-height:1.6}
 #earned.promoted {background:linear-gradient(105deg,#75512f,#342f4b 65%,#20213e);border-color:#f2ce82}
@@ -318,3 +322,14 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
 }
 @keyframes cardShine {0%,45% {transform:translateX(-100%)} 100% {transform:translateX(100%)}}
 @keyframes starArrival {from {opacity:0;transform:scale(.72) translateY(-22%);filter:brightness(2)} 52% {transform:scale(1.06);filter:brightness(1.4) drop-shadow(0 0 22px #ffe68b)} to {transform:none;filter:none}}
+
+@media(max-height:560px),(max-width:760px) {
+  #career header .careerRankSummary,#career .careerRankSummary .rankProgress {font-size:11px;line-height:1.15}
+  #career .careerRankSummary .rankProgress {margin-top:2px}
+  #career .careerRankSummary .rankProgressTrack {margin:3px 0 0;height:6px}
+  #career header {gap:7px}
+  #career header h3:not(:where(.records *)) {font-size:15px;white-space:nowrap}
+}
+@media(min-width:581px) and (max-width:760px) {
+  #career header {width:calc(100% - 192px)}
+}

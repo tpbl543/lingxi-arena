@@ -2,6 +2,7 @@
 import type { Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { startSite } from './site';
+import { rankProgress, rankProgressMarkup } from '../src/render/rank-result';
 import { closeBulletin } from './bulletin.ts';
 
 const site = await startSite();
@@ -53,6 +54,13 @@ try {
   for (const [width,height] of [[844,390],[390,844],[1360,860]]) {
     await a.setViewportSize({width,height});
     await a.click('[data-character="24"]');
+    const summary = a.locator('#career header');
+    assert.match(await summary.innerText(), /距离白银还差 100 分/);
+    assert.ok(await summary.evaluate(header => {
+      const box = header.getBoundingClientRect();
+      const bar = header.querySelector('[role=progressbar]')!.getBoundingClientRect();
+      return bar.width > 80 && bar.bottom <= box.bottom && bar.top >= box.top;
+    }), '段位条完整显示在个人战绩页眉');
     assert.ok(await a.locator('#career').evaluate(el=>{
       const cards=Array.from(el.querySelectorAll('[data-character]'),b=>b.getBoundingClientRect());
       return el.scrollWidth<=el.clientWidth+1 && cards.every((b,i)=>cards.slice(i+1).every(other=>
@@ -99,6 +107,9 @@ try {
   await b.click('[data-pick="1"]');
   await round(a,b);
   assert.match(await a.innerText('#earned'),/\+40/);
+  const track = a.locator('#earned [role=progressbar]');
+  assert.equal(await track.getAttribute('aria-valuenow'), '40');
+  assert.match(await a.innerText('#earned'), /距离白银还差 60 分/);
   const gain = a.locator('#earned .rankDelta[data-change=gain]');
   assert.equal(await gain.innerText(), '+40');
   assert.equal(await gain.evaluate(el => getComputedStyle(el).animationName), 'rankGainArrival');
@@ -113,6 +124,23 @@ try {
     await a.waitForTimeout(970);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-duel.png')});
   }
+  // Sample the real promotion animation on the results panel, without
+  // requiring three more matches or changing a player's score.
+  const [full, reset, final] = await a.locator('#earned').evaluate((panel, html) => {
+    panel.insertAdjacentHTML('beforeend', html);
+    const preview = panel.lastElementChild!;
+    const fill = preview.querySelector('i')!;
+    const animation = fill.getAnimations()[0];
+    const { delay, duration } = animation.effect!.getTiming();
+    animation.pause();
+    const values = [.5, .6, 1].map(part => {
+      animation.currentTime = delay! + Number(duration) * part;
+      return new DOMMatrix(getComputedStyle(fill).transform).a;
+    });
+    preview.remove();
+    return values;
+  }, rankProgressMarkup(rankProgress(105, 70), true));
+  assert.ok(full === 1 && reset === 0 && Math.abs(final - .05) < .001);
   await a.click('[data-action=rematch]');
   await b.click('[data-action=rematch]');
   await round(a,b);

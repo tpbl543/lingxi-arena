@@ -53,13 +53,14 @@ export function strike(c: Brush, e: Entity, p: number) {
   const heavy = e.type === 'heavy';
   c.save();
   c.translate(e.x, e.y);
-  const r = heavy ? 55 : 28;
-  glow(c, 0, 0, r, e.color + 'bb');
-  sparks(c, e.color, p, r, heavy ? 15 : 7);
+  const r = heavy ? 62 : 34;
+  glow(c, 0, 0, r * (1.1 - p * .25), '#ff3d58bb');
+  sparks(c, e.color, p, r, heavy ? 18 : 10);
   c.rotate(-0.48);
   const x = r * (1 - p), y = x * 0.17;
-  path(c, [-x, 0, -y, -y, 0, -x * 0.66, y, -y, x, 0, y, y, 0, x * 0.66, -y, y], WHITE);
-  if (heavy) circle(c, 0, 0, 12 + 41 * Math.sqrt(p), null, '#fff0bc', 4 * (1 - p) + 0.5);
+  path(c, [-x, 0, -y, -y, 0, -x * 0.66, y, -y, x, 0, y, y, 0, x * 0.66, -y], '#fff8e8');
+  path(c, [-x * .72, 0, 0, -x * .35, x * .72, 0], null, '#ff5b6e', 2.4 * (1 - p));
+  if (heavy) circle(c, 0, 0, 12 + 41 * Math.sqrt(p), '#ff465555', '#fff0bc', 4 * (1 - p) + 0.5);
   c.restore();
 }
 

@@ -25,18 +25,29 @@ const outlines = new WeakMap<Point, Layer>();
 
 // The caller supplies an already upright actor and the exact frame selected by
 // the renderer. No second pose evaluation, worker request or pixel readback.
-export function captureBody(c: Layer, actor: Point, color: string, paint: (target: Layer) => void) {
-  const rim = outlines.get(actor) ?? surface(c);
+export function captureBody(c: Layer, actor: Point | undefined, color: string, paint: (target: Layer) => void, hurt = 0) {
+  const rim = actor && (outlines.get(actor) ?? surface(c));
   body ??= surface(c);
-  if (!rim || !body || body.isContextLost?.() || rim.isContextLost?.()) {
-    outlines.delete(actor);
+  if (!body || body.isContextLost?.() || (actor && (!rim || rim.isContextLost?.()))) {
+    if (actor) outlines.delete(actor);
     return paint(c);
   }
   body.resetTransform();
   body.clearRect(0, 0, size, size);
   body.setTransform(density, 0, 0, density * groundScale, -left * density, -top * density);
   paint(body);
+  if (hurt > 0) {
+    // Tint only the opaque pixels of this pose. Keep gaps and the floor clear.
+    body.save();
+    body.resetTransform();
+    body.globalCompositeOperation = 'source-atop';
+    body.globalAlpha = .68 * hurt;
+    body.fillStyle = '#ff243f';
+    body.fillRect(0, 0, size, size);
+    body.restore();
+  }
   c.drawImage(body.canvas, left, top / groundScale, side, side / groundScale);
+  if (!actor || !rim) return;
 
   rim.save();
   rim.clearRect(0, 0, size, size);

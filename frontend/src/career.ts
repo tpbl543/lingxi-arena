@@ -5,6 +5,7 @@ import { rankPoints, feats, levelOf, milestones, thresholds, tier, tiers, titleO
 import { players } from './portraits';
 import { trim, drawStars } from './render/mastery';
 import { crest, mark } from './render/honors';
+import { rankProgress, rankProgressMarkup } from './render/rank-result';
 import './career.css';
 
 export type Challenge = (opponent?: string, code?: string) => void;
@@ -111,9 +112,10 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
   }
   function render() {
     const s = page.current;
+    const progress = rankProgress(s.points);
     box.querySelector('header')!.innerHTML = `${crest(s.points)}<div><small>${s.season}　·　${escape(me)}</small>
-      <h3>${tier(s.points)}　${s.points} 分</h3></div><div>赛季最高<span>　${tier(s.peak)} · ${s.peak} 分</span>
-      ${gauge(s.points >= 600 ? 100 : s.points % 100,100)}</div>`;
+      <h3>${tier(s.points)}　${s.points} 分</h3></div><div class="careerRankSummary">赛季最高<span>　${tier(s.peak)} · ${s.peak} 分</span>
+      ${rankProgressMarkup(progress)}</div>`;
     box.querySelector('.duelInvites')!.innerHTML = (page.invites ?? []).map((v,i) =>
       `<button data-accept="${i}">${escape(v.name)} 向你发起单挑　·　应战</button>`).join('');
     overview.hidden = tab !== overviewTab;

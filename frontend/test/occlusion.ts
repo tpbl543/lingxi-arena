@@ -47,9 +47,19 @@ export async function checkOcclusion(browser: Browser) {
           .map(([x, y]) => [...c.getImageData(96 + x, 120 + y, 1, 1).data]);
         samples.push({ exposed, covered, edge, opening, outside });
       }
-      return samples;
+      c.fillStyle = '#fff';
+      c.fillRect(-96, -160, 192, 270);
+      captureBody(c, undefined, '', target => {
+        target.fillStyle = '#0000ff';
+        target.fillRect(-12, -70, 24, 70);
+      }, 1);
+      const tint = [...c.getImageData(96, 97, 1, 1).data];
+      const floor = [...c.getImageData(72, 97, 1, 1).data];
+      return { samples, tint, floor };
     }, { skew: groundSkew, groundY: groundScale });
-    const [first, moved, hidden] = pixels;
+    const [first, moved, hidden] = pixels.samples;
+    assert.ok(pixels.tint[0] > pixels.tint[2], '受击时人物轮廓内出现红色');
+    assert.deepEqual(pixels.floor, [255,255,255,255], '红色不溢出到地面');
     assert.deepEqual(first.exposed, [255, 0, 0, 255]);
     assert.deepEqual(first.covered, [0, 0, 255, 255]);
     assert.deepEqual(first.outside, first.covered);

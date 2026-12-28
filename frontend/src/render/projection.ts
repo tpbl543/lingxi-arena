@@ -5,8 +5,8 @@ import { pitch, groundScale } from '../../../models/runtime/stage';
 export { pitch, groundScale };
 
 // Parallel projection: horizontal edges stay level and the receding axis
-// leans 20 degrees right on screen, after the pitch compresses depth.
-export const groundSkew = groundScale * Math.tan(20 * Math.PI / 180);
+// leans 10 degrees right on screen, after the pitch compresses depth.
+export const groundSkew = groundScale * Math.tan(10 * Math.PI / 180);
 export const bodyHeight = 96 * Math.cos(pitch) + 9;
 export const projectHeight = (z: number) => z * Math.cos(pitch) / groundScale;
 

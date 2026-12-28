@@ -100,14 +100,14 @@ test('常驻服快进随输入过期、断线和新玩家接管立即重新计�
 });
 test('常驻服按动作注册表区分购物、模式专属和普通操作',()=>{
   const {r,first}=game('tower');
-  const send=()=>r.acceptInput(first,{...input,keys:['ready','buy1','deal1','q','vote0','trick2']},performance.now());
+  const send=()=>r.acceptInput(first,{...input,keys:['ready','buy1','refund','deal1','q','vote0','trick2']},performance.now());
   r.clock=10;
   send();
-  assert.deepEqual(first.input?.keys,['ready','buy1']);
+  assert.deepEqual(first.input?.keys,['ready','buy1','refund']);
   r.clock=0;
   first.stamp=-Infinity;
   send();
-  assert.deepEqual(first.input?.keys,['q']);
+  assert.deepEqual(first.input?.keys,['buy1','refund','q']);
 });
 for (const mode of ['tower', 'bomb', 'solo', 'spy', 'freight', 'duel','gift'] as const) {
   test(mode + ' 双连接独立基准，拥塞后按序恢复并逐批对照服务端', () => {

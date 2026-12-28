@@ -148,6 +148,15 @@ try {
       }
       await click(a, 'ready');
       await click(b, 'ready');
+      if (mode === 'bomb') {
+        await b.waitForSelector('#store[hidden]', {state:'attached'});
+        await b.keyboard.press('b');
+        await b.click('[data-buy="1"]');
+        await b.locator('#balance',{hasText:'300'}).waitFor();
+        await b.click('#refundBuy');
+        await b.locator('#balance',{hasText:'850'}).waitFor();
+        await b.keyboard.press('b');
+      }
     }
     if (mode === 'solo') {
       await a.keyboard.press('F8');

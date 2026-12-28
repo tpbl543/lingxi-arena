@@ -48,7 +48,7 @@ export async function checkBattlePan(browser: Browser, url: string) {
         before: window.fieldCenter!, axes: window.groundAxes!,
       }));
       assert.ok(Math.abs(axes.horizontal) < 1e-6, '战场横向与屏幕底边平行');
-      assert.ok(Math.abs(axes.receding * 180 / Math.PI - 20) < .01, '战场纵深向右上方倾斜 20°');
+      assert.ok(Math.abs(axes.receding * 180 / Math.PI - 10) < .01, '战场纵深向右上方倾斜 10°');
       const dx = before > 0 ? 96 : -96;
       const cdp = await page.context().newCDPSession(page);
       if (touch) {

@@ -11,7 +11,7 @@ export function afterDuel(score: DuelScore, winner: number | null): DuelScore {
 }
 export type Config = Options & {
   // Only the host enables purchase receipts at match start.
-  shopRefund?: true;
+  shopRefund?: true | 'timed';
   duelScore?: DuelScore;
   online: true;
   rotation?: number;

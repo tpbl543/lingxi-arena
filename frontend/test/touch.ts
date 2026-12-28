@@ -113,6 +113,22 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.tap('#refundBuy');
     await page.locator('#balance',{hasText:'850'}).waitFor();
     assert.ok(await page.isDisabled('#refundBuy'));
+    await page.tap('#readyButton');
+    await page.waitForSelector('#store[hidden]', {state:'attached'});
+    await page.tap('#shopToggle');
+    await page.tap('[data-buy="1"]');
+    await page.tap('#confirmBuy');
+    await page.locator('#balance',{hasText:'300'}).waitFor();
+    await page.tap('#refundBuy');
+    await page.locator('#balance',{hasText:'850'}).waitFor();
+    await page.tap('[data-buy="1"]');
+    await page.tap('#confirmBuy');
+    await page.locator('#refundBuy:enabled').waitFor();
+    await page.tap('#store [data-action=shop]');
+    await page.evaluate(() => document.querySelector<HTMLButtonElement>('#refundBuy')!.click());
+    await page.tap('#shopToggle');
+    await page.locator('#refundBuy:disabled').waitFor();
+    assert.equal(await page.innerText('#balance'),'300');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
