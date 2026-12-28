@@ -1,36 +1,69 @@
-import { W, H, L, R, halfDeck, water, gates, prisons, rail, midX, mid, bushes } from '../../../../shared/city/map';
-import { visible, type Match } from '../../../../shared/city/match';
-import { circle, rect, path, team, gold, ink } from './islands';
-export function radar(c: CanvasRenderingContext2D, s: Match, size: number) {
+import { W, H, L, R, halfDeck, water, gates, prisons, rail, midX, bushes } from '../../../../shared/city/map';
+import { hz, visible, type Match } from '../../../../shared/city/match';
+import { groundPosition, type GroundView } from '../projection';
+import { LIME, TEAM_COLORS, WHITE, INK } from '../brush';
+import { circle, rect, path } from './islands';
+
+// The radar stays north-up. Project the four corners back onto the map; a
+// rectangle would hide the viewing offset from the tilted ground plane.
+export function radar(c: CanvasRenderingContext2D, s: Match, view: GroundView,
+  width: number, height: number, wire: boolean) {
+  const narrow = width <= 590;
+  const compact = height <= 590 || width <= 1080;
+  const size = narrow ? 91 : compact ? 106 : 164;
+  const gap = width <= 740 ? 7 : compact ? 10 : 16;
   const r = size / W;
+  const palette = wire ? [WHITE, '#999'] : TEAM_COLORS;
+  const gold = wire ? WHITE : '#ffda70';
   c.save();
+  c.translate(width - gap - size - 5, narrow ? 158 : compact ? 53 : 75);
+  rect(c, -5, -5, size + 10, r * H + 10, '#cedaea88', 6);
+  rect(c, -4, -4, size + 8, r * H + 8, wire ? '#000' : '#101930f5', 5);
   c.scale(r, r);
-  rect(c, -55, -55, W + 110, H + 110, '#061d32eb', 70);
-  for (const x of [0, R]) rect(c, x, 0, L, H, '#668580', 24);
-  for (const b of water) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, ink);
-  for (const b of bushes) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, '#38734d');
-  for (const b of s.walls) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, '#293547');
+  for (const x of [0, R]) rect(c, x, 0, L, H, wire ? '#3c3c3c' : '#354c67', 24);
+  for (const b of water) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, wire ? '#000' : '#16213c');
+  for (const b of bushes) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, wire ? '#666' : '#3b8c70');
+  for (const b of s.walls) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, wire ? '#141414' : '#1d263e');
   for (const lane of [0, 1]) {
     const route = (m: number) => [L, (L + midX * 2) / 3, (R + midX * 2) / 3, R].flatMap((x) => [x, rail(m, lane, x)]);
-    path(c, route(s.mode), '#bca786', halfDeck * 1.7);
-    if (s.switchAt - s.tick <= 300) {
+    path(c, route(s.mode), wire ? '#777' : '#647b94', halfDeck * 1.65);
+    path(c, route(s.mode), wire ? '#aaa' : '#c5d8f688', 1 / r);
+    if (s.switchAt - s.tick <= 5 * hz) {
       c.setLineDash([70, 45]);
-      path(c, route(s.next), gold, 34);
+      path(c, route(s.next), gold, 1.5 / r);
       c.setLineDash([]);
     }
   }
-  for (const g of gates) circle(c, g.x, g.y, 107, team[g.team], 33);
-  for (const g of prisons) circle(c, g.x, mid, 90, gold, 32);
-  for (const t of s.towers)
-    if (!t.back) {
-      const { x, y } = t;
-      path(c, [x - 95, y, x, y - 120, x + 95, y, x, y + 120, x - 95, y], ink, 55);
-      path(c, [x - 95, y, x, y - 120, x + 95, y, x, y + 120], t.down ? gold : team[t.team]);
-    }
-  for (const p of s.players)
-    if (visible(s, p, 0)) {
-      circle(c, p.x, p.y, p.id ? 55 : 94, ink);
-      circle(c, p.x, p.y, p.id ? 37 : 65, p.id ? team[p.team] : '#fff864');
-    }
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, W, H);
+  c.clip();
+  const corners = [-1, -1, 1, -1, 1, 1, -1, 1, -1, -1];
+  const outline: number[] = [];
+  for (let i = 0; i < corners.length; i += 2) {
+    const p = groundPosition(view, corners[i] * width / 2, corners[i + 1] * height / 2);
+    outline.push(p.x, p.y);
+  }
+  path(c, outline, '#ffffff10');
+  path(c, outline, '#ffffffa6', 1 / r);
+  c.restore();
+  for (const g of gates) circle(c, g.x, g.y, 106, palette[g.team], 1.2 / r);
+  for (const g of prisons) circle(c, g.x, g.y, 90, gold, 1.2 / r);
+  const d = 4.1 / r;
+  for (const t of s.towers) {
+    if (t.back) continue;
+    const { x, y } = t;
+    const hue = t.down || t.stolen ? gold : palette[t.team];
+    const diamond = [x - d, y, x, y - d, x + d, y, x, y + d, x - d, y];
+    path(c, diamond, INK, 3 / r);
+    path(c, diamond, hue);
+    if (t.scoreTime || t.carrier >= 0) circle(c, x, y, d * 1.65, hue, 1.3 / r);
+  }
+  for (const p of s.players) {
+    if (!visible(s, p, 0)) continue;
+    const radius = (p.id ? 2.4 : 3.4) / r;
+    circle(c, p.x, p.y, radius + 1 / r, INK);
+    circle(c, p.x, p.y, radius, p.id ? palette[p.team] : wire ? WHITE : LIME);
+  }
   c.restore();
 }

@@ -20,15 +20,30 @@ try {
   const picture = async (name: string) => {
     if (process.env.CITY_SCREENS) await page.screenshot({ path: join(tmpdir(), 'city-' + name + '.png') });
   };
+  async function lineup(size: 3 | 5) {
+    await page.waitForFunction((n) => {
+      const imgs = [...document.querySelectorAll<HTMLImageElement>('#lineup img')];
+      return imgs.length === 2 * n && imgs.every(img => img.naturalWidth > 0 && img.alt && img.src.startsWith('data:image/jpeg'));
+    }, size);
+    assert.deepEqual(await page.locator('.squad').evaluateAll(teams => teams.map(t => t.children.length)), [size, size]);
+    assert.equal(await page.locator('#towers span').count(), 4);
+    assert.equal(await page.locator('.self img').getAttribute('alt'), await page.innerText('#hero'));
+    assert.equal(await page.locator('.self').count(), 1);
+  }
   await page.goto(pathToFileURL('frontend/dist/city.html').href, { timeout: 60000 });
   await page.locator('canvas[data-models="6"]').waitFor({ timeout: 60000 });
   console.log('6 models rendered offline');
   await picture('view');
   await page.selectOption('#level', 'practice');
   await page.click('#start');
+  await lineup(3);
   assert.equal(await page.locator('#order').isVisible(), false);
+  const switchBox = await page.locator('#switch').boundingBox();
+  assert.ok(switchBox && switchBox.y >= 166, '平板换桥按钮避开右上角地图');
   await page.keyboard.press('f');
   await page.locator('#hint').filter({ hasText: '部署圈' }).waitFor();
+  assert.equal(await page.locator('.self.carry').count(), 1);
+  assert.equal(await page.locator('#dash').isDisabled(), true);
   const old = await page.innerText('#status');
   await page.click('#switch');
   await page.waitForFunction(
@@ -56,6 +71,7 @@ try {
   await page.selectOption('#size', '5');
   await page.selectOption('#level', 'normal');
   await page.click('#start');
+  await lineup(5);
   await page.click('#pause');
   await page.click('#zoom');
   await page.locator('canvas[data-models="10"]').waitFor({ timeout: 60000 });

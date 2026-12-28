@@ -327,9 +327,7 @@ export function createView(canvas: HTMLCanvasElement) {
     if (follow) {
       c.save();
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const small = height < 580 || width < 700;
-      c.translate(16, small ? 46 : 78);
-      radar(c, s, small ? 125 : 204);
+      radar(c, s, camera, width, height, wire);
       c.restore();
     }
     if (!s.tick) {

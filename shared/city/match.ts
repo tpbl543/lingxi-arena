@@ -23,12 +23,18 @@ import {
 export const hz = 60,
   maxTicks = 480 * hz,
   goal = 6,
+  fighterHealth = 120,
+  towerHealth = 100,
+  crateHealth = 60,
+  towerRange = 254,
+  dashCooldown = 4 * hz,
   reach = 112,
   seatRadius = 106;
 export const orders = ['双路分推', '集中上路', '集中下路', '留塔防守', '绕后夺塔'];
 export type Input = { order?: number; x: number; y: number; use: boolean; attack: boolean; dash: boolean; aim?: Point };
 export const idle: Input = { x: 0, y: 0, use: false, attack: false, dash: false };
 export type Fighter = TrackPoint & {
+  readonly max: number;
   id: number;
   team: number;
   hp: number;
@@ -47,6 +53,7 @@ export type Fighter = TrackPoint & {
   reveal: number;
 };
 export type Tower = TrackPoint & {
+  readonly max: number;
   id: number;
   team: number;
   carrier: number;
@@ -98,7 +105,7 @@ export function match(level: Difficulty = 'easy', seed = 1, size: 3 | 5 = 3): Ma
     notice: '',
     until: 0,
     effects: [],
-    walls: cover.map((w) => ({ ...w, hp: 60 })),
+    walls: cover.map((w) => ({ ...w, hp: crateHealth })),
     players: [],
     towers: [],
   };
@@ -108,7 +115,8 @@ export function match(level: Difficulty = 'easy', seed = 1, size: 3 | 5 = 3): Ma
       ...spawn(id),
       id,
       team,
-      hp: 120,
+      max: fighterHealth,
+      hp: fighterHealth,
       dead: 0,
       cool: 0,
       dash: 0,
@@ -129,7 +137,8 @@ export function match(level: Difficulty = 'easy', seed = 1, size: 3 | 5 = 3): Ma
       ...home(id),
       id,
       team: id >> 1,
-      hp: 100,
+      max: towerHealth,
+      hp: towerHealth,
       carrier: -1,
       down: 0,
       stolen: false,
@@ -228,9 +237,11 @@ function bank(s: Match, t: Tower) {
   t.back = (t.stolen ? 15 : 10) * hz;
   t.scoreTime = 0;
 }
+export const fireDelay = (p: Fighter, level: Difficulty) => !p.id ? 20 : level === 'easy' && p.team ? 34 : 25;
+
 function shoot(s: Match, p: Tower | Fighter, aim?: Point) {
   const isTower = 'carrier' in p,
-    range = isTower ? 254 : 314;
+    range = isTower ? towerRange : 314;
   const enemy = s.players.filter(
     (o) => o.team !== p.team && visible(s, o, p.team) && !o.guard && dist(p, o) <= range && clear(p, o, s.walls),
   );
@@ -269,7 +280,7 @@ function shoot(s: Match, p: Tower | Fighter, aim?: Point) {
     for (const other of s.towers)
       if (other.team === p.team && other !== p && !other.back && dist(other, p) < 180) other.cool = 57;
   }
-  p.cool = isTower ? 57 : !p.id ? 20 : s.level === 'easy' && p.team ? 34 : 25;
+  p.cool = isTower ? 57 : fireDelay(p, s.level);
   if (!isTower) {
     p.angle = Math.atan2(target.y - p.y, target.x - p.x);
     p.reveal = 52;
@@ -381,7 +392,7 @@ export function step(s: Match, input: Input) {
   if (s.tick === s.switchAt) switchBridge(s);
   // Resolve the respawn clock before any seat can attack this step.
   for (const p of s.players)
-    if (p.dead && !--p.dead) Object.assign(p, spawn(p.id), { hp: 120, guard: 120, pressed: false, routeAt: 0 });
+    if (p.dead && !--p.dead) Object.assign(p, spawn(p.id), { hp: p.max, guard: 120, pressed: false, routeAt: 0 });
   for (const p of s.players) {
     if (p.dead) continue;
     if (p.id && s.level === 'practice') {
@@ -398,8 +409,8 @@ export function step(s: Match, input: Input) {
     if (len) {
       const passing = t && s.towers.some((o) => o !== t && !o.back && dist(p, o) < 85);
       const speed = (230 / hz) * (passing ? 0.58 : 1) * (t ? (t.stolen ? 0.6 : 0.74) : 1);
-      if (i.dash && !p.dash && !t) p.dash = 240;
-      const n = p.dash > 231 && !t ? 4 : 1;
+      if (i.dash && !p.dash && !t) p.dash = dashCooldown;
+      const n = p.dash > dashCooldown - 9 && !t ? 4 : 1;
       for (let k = 0; k < n; k++) move(p, (i.x / len) * speed, (i.y / len) * speed, s.mode, s.walls, !!t);
     }
     p.moving = dist(p, { x, y }) > 0.1;
@@ -413,18 +424,18 @@ export function step(s: Match, input: Input) {
       t.lane = p.lane;
     }
     if (i.attack && !p.cool && !p.hold) shoot(s, p, i.aim);
-    if (face(p.team, p.x) < 270 && s.tick % 12 === 0) p.hp = Math.min(120, p.hp + 2);
+    if (face(p.team, p.x) < 270 && s.tick % 12 === 0) p.hp = Math.min(p.max, p.hp + 2);
   }
   for (const o of s.towers) if (o.cool) o.cool--;
   for (const t of s.towers) {
     if (t.back) {
-      if (!--t.back) Object.assign(t, home(t.id), { hp: 100, stolen: false, lock: 10 * hz, cool: 60 });
+      if (!--t.back) Object.assign(t, home(t.id), { hp: t.max, stolen: false, lock: 10 * hz, cool: 60 });
       continue;
     }
     if (t.lock && !t.down) t.lock--;
     if (t.down) {
       if (!--t.down) {
-        t.hp = 100;
+        t.hp = t.max;
         t.lock = 10 * hz;
       }
       continue;

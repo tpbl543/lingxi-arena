@@ -4,458 +4,74 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>迁城之战 · 潮汐双港 | 灵犀宇宙</title>
-    <style>
-      * {
-        box-sizing: border-box;
-        touch-action: none;
-        user-select: none;
-      }
-      body {
-        margin: 0;
-        overflow: hidden;
-        background: #0b1b32;
-        color: #f2fcff;
-        font:
-          600 15px/1.45 system-ui,
-          'Microsoft YaHei',
-          sans-serif;
-      }
-      canvas {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-      }
-      header,
-      footer,
-      nav,
-      .flex,
-      #center {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      header,
-      footer {
-        position: fixed;
-        left: 0;
-        right: 0;
-        justify-content: space-between;
-        padding: 12px 2.3%;
-        background: linear-gradient(#06152af7, transparent);
-        pointer-events: none;
-      }
-      header {
-        top: 0;
-        padding-bottom: 48px;
-      }
-      footer {
-        bottom: 0;
-        padding-top: 50px;
-        background: linear-gradient(transparent, #071729fa);
-      }
-      button,
-      select {
-        border-radius: 12px;
-        font: inherit;
-        cursor: pointer;
-        pointer-events: auto;
-        color: #eaf8ff;
-        background: #102843ef;
-        border: 1px solid #93c1cf69;
-        padding: 10px 16px;
-        box-shadow: 0 3px 0 #0004;
-        white-space: nowrap;
-      }
-      button:hover,
-      button:focus-visible {
-        background: #1e4766;
-        border-color: #e2cf93;
-      }
-      button:active {
-        transform: translateY(2px);
-      }
-      strong {
-        font-size: 23px;
-        color: #ffe4a1;
-        letter-spacing: 2px;
-      }
-      small {
-        font-size: 12px;
-        color: #a4c2d6;
-        letter-spacing: 1px;
-      }
-      #center {
-        position: absolute;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        gap: 0;
-        background: #09172b;
-        box-shadow: 0 8px 22px #05142570;
-        border: 1px solid #d6b775;
-        border-top: none;
-        border-radius: 0 0 22px 22px;
-        overflow: hidden;
-      }
-      #center b {
-        padding: 10px 25px;
-        font-size: 26px;
-        background: linear-gradient(120deg, #12497d, #102840);
-        color: #62eaff;
-      }
-      #center b:last-child {
-        background: linear-gradient(120deg, #102840, #823639);
-        color: #ff947e;
-      }
-      #clock {
-        text-align: center;
-        min-width: 132px;
-        font-variant-numeric: tabular-nums;
-        font-size: 20px;
-        line-height: 1.1;
-      }
-      #clock small {
-        display: block;
-        margin-top: 5px;
-        color: #ffdda1;
-      }
-      #status {
-        position: fixed;
-        top: 64px;
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 6px 17px;
-        background: #091c33e8;
-        border-radius: 18px;
-        white-space: nowrap;
-        color: #ffe6a7;
-      }
-      .primary,
-      .primary:hover {
-        background: linear-gradient(#ffefb2, #ffbd56);
-        color: #32251e;
-        border-color: #fff0bd;
-        padding-inline: 26px;
-        font-weight: 900;
-      }
-      #help {
-        max-width: 500px;
-        width: 94vw;
-        border: 1px solid #d5b875;
-        border-radius: 18px;
-        background: #0e233a;
-        color: white;
-        padding: 24px;
-        max-height: 94dvh;
-        touch-action: pan-y;
-        overflow: auto;
-      }
-      #help * {
-        touch-action: pan-y;
-      }
-      #help::backdrop {
-        background: #020c1eba;
-      }
-      p {
-        font-weight: 500;
-        line-height: 1.7;
-        color: #d9e7ee;
-      }
-      p b {
-        color: #ffdb88;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      #hint {
-        color: white;
-        text-shadow: 0 1px 4px black;
-      }
-      #hint em {
-        font-style: normal;
-        color: #ffd584;
-      }
-      #touch {
-        display: none;
-        position: fixed;
-        inset: auto 16px 16px;
-        align-items: end;
-        justify-content: space-between;
-        pointer-events: none;
-      }
-      #stick {
-        width: 110px;
-        height: 110px;
-        border-radius: 50%;
-        background: #11244299;
-        border: 2px solid #fff7;
-        pointer-events: auto;
-        display: grid;
-        place-items: center;
-      }
-      #knob {
-        display: block;
-        width: 44px;
-        height: 44px;
-        border: 2px solid white;
-        border-radius: 50%;
-        background: #80e1dcaa;
-      }
-      #touch button {
-        border-radius: 50%;
-        width: 68px;
-        height: 68px;
-        padding: 0;
-        opacity: 0.9;
-      }
-      #touch button.primary {
-        width: 84px;
-        height: 84px;
-      }
-      #keys {
-        font-size: 13px;
-        color: #d1e3f1;
-      }
-      #keys b {
-        color: #ffe09a;
-      }
-      @media (max-width: 1050px) {
-        #keys,
-        header small.brand {
-          display: none;
-        }
-        body {
-          font-size: 13px;
-        }
-        button,
-        select {
-          padding: 8px;
-        }
-        strong {
-          font-size: 18px;
-        }
-      }
-      @media (pointer: coarse), (max-width: 740px) {
-        #touch {
-          display: flex;
-        }
-        #keys {
-          display: none;
-        }
-        body.play footer {
-          justify-content: center;
-          bottom: 0;
-          padding: 4px 0;
-        }
-        body.play #start,
-        body.play #level {
-          display: none;
-        }
-        body.play #order {
-          position: fixed;
-          top: 46px;
-          right: 10px;
-        }
-        body.play #hint {
-          position: fixed;
-          left: 50%;
-          top: 13%;
-          transform: translateX(-50%);
-          white-space: nowrap;
-          background: #071927b0;
-          padding: 3px 8px;
-          border-radius: 12px;
-        }
-        body.play #status {
-          top: 21%;
-        }
-        #status {
-          top: 48px;
-        }
-        #switch {
-          position: fixed;
-          top: 46px;
-          right: 10px;
-        }
-      }
-      @media (max-height: 590px), (max-width: 740px) {
-        header,
-        footer {
-          padding: 6px 10px;
-        }
-        #center b {
-          font-size: 19px;
-          padding: 5px 14px;
-        }
-        #clock {
-          min-width: 98px;
-          font-size: 15px;
-        }
-        #clock small {
-          font-size: 10px;
-          margin-top: 1px;
-        }
-        #status {
-          font-size: 12px;
-          padding: 3px 9px;
-          top: 40px;
-        }
-        button,
-        select {
-          font-size: 12px;
-          padding: 6px 10px;
-        }
-        #hint {
-          font-size: 12px;
-        }
-      }
-      @media (orientation: portrait) and (max-width: 740px) {
-        header {
-          padding-top: 56px;
-        }
-        footer {
-          flex-direction: column;
-          bottom: 6%;
-        }
-        #status,
-        body.play #status {
-          top: 24%;
-        }
-        body.play #hint {
-          top: 18%;
-        }
-        #switch {
-          top: 100px;
-        }
-        #touch {
-          inset: auto 8px 20px;
-        }
-        #touch button {
-          width: 56px;
-          height: 56px;
-        }
-        #touch button.primary {
-          width: 70px;
-          height: 70px;
-        }
-        #stick {
-          width: 90px;
-          height: 90px;
-        }
-      }
-      #towers {
-        position: fixed;
-        left: 50%;
-        bottom: 66px;
-        transform: translateX(-50%);
-        background: #071729c9;
-        border: 1px solid #bccddd44;
-        border-radius: 12px;
-        padding: 5px 12px;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-      @media (max-width: 1180px) {
-        #keys {
-          display: none;
-        }
-      }
-      @media (pointer: coarse), (max-width: 740px) {
-        #towers {
-          display: none;
-        }
-      }
-      @media (max-width: 500px) {
-        body.play #order,
-        #switch {
-          top: 105px;
-        }
-        #hint {
-          font-size: 11px;
-        }
-      }
-      .wire header,
-      .wire footer,
-      .wire #touch,
-      .wire #help,
-      .wire #status,
-      .wire #towers {
-        filter: grayscale(1);
-      }
-      @media (max-width: 500px) {
-        #help .flex {
-          flex-wrap: wrap;
-        }
-      }
-    </style>
   </head>
   <body>
     <canvas aria-label="潮汐双港战场"></canvas>
     <header>
-      <div><strong>迁城之战</strong> <small class="brand">　潮汐双港　 /　 双塔争夺</small></div>
-      <div id="center">
-        <b id="blue">0</b>
-        <div id="clock"><span id="time">08:00</span><small>先得 6 分</small></div>
-        <b id="red">0</b>
-      </div>
-      <nav><button id="zoom">跟随</button><button id="rules">玩法</button><button id="pause" hidden>暂停</button></nav>
+      <div class="brand"><h1>迁城之战</h1><span>潮汐双港</span></div>
+      <section id="player" class="glass" aria-label="我的状态" hidden>
+        <div class="caption"><b id="hero"></b><span id="role"></span></div>
+        <div class="meter"><i id="life"></i><span id="hp"></span></div>
+        <div class="meter secondary"><i id="action"></i><span id="charge"></span></div>
+      </section>
+      <div id="towers" class="glass" aria-label="四座塔的状态" hidden></div>
+      <section id="match" aria-label="对局比分">
+        <div id="center" class="glass">
+          <b id="blue" aria-label="蓝方得分">0</b>
+          <span id="time">08:00</span>
+          <b id="red" aria-label="红方得分">0</b>
+          <span id="summary"></span>
+        </div>
+        <div id="lineup" aria-label="双方阵容" hidden></div>
+        <div id="status"></div>
+      </section>
+      <nav aria-label="视角和对局" id="tools">
+        <button id="zoom">跟随</button>
+        <button id="rules">玩法</button>
+        <button id="pause" hidden>暂停</button>
+      </nav>
     </header>
-    <div id="towers" hidden></div>
-    <div id="status"></div>
     <footer>
       <div id="hint"></div>
-      <div id="keys"><b>WASD</b> 移动　 <b>F</b> 搬放　 <b>空格</b> 连射　 <b>Shift</b> 冲刺</div>
-      <div class="flex">
+      <nav class="options" aria-label="对局设置">
         <button id="switch" hidden>换桥</button>
-        <select id="order" aria-label="队友战术" hidden></select
-        ><select id="size" aria-label="队伍规模">
+        <select id="order" aria-label="队友战术" hidden></select>
+        <select id="size" aria-label="队伍规模">
           <option value="3">3v3</option>
-          <option value="5">5v5</option></select
-        ><select id="level" aria-label="对局难度">
+          <option value="5">5v5</option>
+        </select>
+        <select id="level" aria-label="对局难度">
           <option value="easy">轻松对战</option>
           <option value="normal">标准对战</option>
           <option value="practice">自由练习</option>
         </select>
         <button class="primary" id="start">开始试玩</button>
-      </div>
+      </nav>
     </footer>
     <div id="touch" hidden>
       <div id="stick" aria-label="移动摇杆"><i id="knob"></i></div>
-      <nav>
-        <button id="dash">冲刺</button><button id="fire">射击</button><button id="use" class="primary">搬塔</button>
+      <nav aria-label="战斗操作">
+        <button id="fire" aria-keyshortcuts="Space"><kbd>空格</kbd><span>连射</span></button>
+        <button id="dash" aria-keyshortcuts="Shift"><kbd>Shift</kbd><span id="dashText">冲刺</span></button>
+        <button id="use" aria-keyshortcuts="F"><kbd>F</kbd><span id="useText">搬塔</span></button>
       </nav>
     </div>
-    <dialog id="help">
-      <strong id="title">潮汐双港</strong>
-      <p>
-        <b>你在蓝方上路，头顶有「我」。</b> 用 WASD 或摇杆移动。按 F
-        牵塔，再按一次放下。空格连射，鼠标按住目标优先攻击。空手移动时按 Shift 冲刺。
-      </p>
-      <p><b>送塔 +2</b>　带蓝塔走到对岸任一「部署」圈，守住 8 秒。可以放下再守。塔停在圈外会自动开炮。</p>
-      <p>
-        <b>偷塔 +1</b>　先打空红塔血条。靠近停机的塔，长按 F 3 秒。带回左岸金色「俘获」圈守 5 秒。靠近被抢的蓝塔长按 1.5
-        秒可以夺回。
-      </p>
-      <p>
-        <b>过桥</b>　对准桥口左右走，转弯自动跟随。汇聚桥中央上下选出口。变轨前 5
-        秒出现黄虚线。草丛能藏人，藏不住塔。木箱能打碎。
-      </p>
-      <p>
-        <b>分配队友</b
-        >　你负责第一座塔。选「集中上路」或「集中下路」，队友会把第二座塔送到指定桥口。「留塔防守」让队友放塔守家，「绕后夺塔」让他们转攻敌塔。靠得太近的两座塔共用开炮冷却，搬塔相遇会减速穿过。
-      </p>
-      <p>
-        <b>反制</b>　搬运者阵亡会掉塔，6 秒复活。敌塔停机 10 秒，修好后有 10 秒防夺保护。被抢的塔不会开火。部署成功后 10
-        秒返场，被俘则扣留 15 秒。双方没有局内等级和商店。步行栈道不通塔。
-      </p>
-      <p>
-        先拿 6 分或 8 分钟后领先即胜。自由练习中队友和对手原地待命，可随时换桥。手机建议横屏。B 切换线稿，按住 V
-        在指针处观察彩色画面，F8 黑屏或恢复。
-      </p>
-      <div class="flex">
-        <button class="primary" id="close">返回</button><button id="wire">切换线稿</button
-        ><button id="reset">重新选难度</button>
+    <dialog id="help" aria-labelledby="title">
+      <h2 id="title">潮汐双港 · 玩法</h2>
+      <div id="guide">
+        <p><b>你在蓝方上路，名字前有 ▼。</b>用 WASD 或摇杆移动。按 F 或点「搬塔」牵引，再按一次放下。按住空格或「连射」攻击，鼠标左键按住目标可优先攻击。空手移动时按 Shift 或点「冲刺」。</p>
+        <p><b>送塔 +2</b>　把蓝塔带到右岸任一「部署」圈，留在圈中 8 秒。可以放下再守，圈外的驻塔会自动开炮。</p>
+        <p><b>偷塔 +1</b>　打空红塔血条，靠近停机的塔，按住 F 或「夺塔」3 秒。带回左岸金色「俘获」圈守 5 秒。靠近被抢的蓝塔，按住 F 或「抢回」1.5 秒可以夺回。</p>
+        <p><b>过桥</b>　对准桥口左右走，转弯自动跟随。汇聚桥中央上下选出口。变轨前 5 秒出现虚线。草丛能藏人，藏不住塔。木箱能打碎，步行栈道不通塔。</p>
+        <p><b>分配队友</b>　选「集中上路」或「集中下路」，队友会把第二座塔送往指定桥口。「留塔防守」让队友放塔守家，「绕后夺塔」让他们转攻敌塔。相邻的同队塔共用开炮冷却，搬塔相遇会减速穿过。</p>
+        <p><b>反制</b>　搬运者阵亡会掉塔，6 秒复活。敌塔停机 10 秒，修好后有 10 秒防夺保护。被抢的塔不会开火。部署成功后 10 秒返场，被俘则扣留 15 秒。</p>
+        <p><b>胜负</b>　先拿 6 分或 8 分钟后领先即胜。自由练习中双方 AI 原地待命，可随时换桥。</p>
+        <p><b>看地图</b>　跟随时按住鼠标右键或在手机空白处拖动，松开回中。点「全景」看双港。B 切换线稿，按住 V 观察局部彩色画面，F8 黑屏或恢复，Esc 暂停或继续。</p>
+      </div>
+      <div class="dialogActions">
+        <button class="primary" id="close">返回</button>
+        <button id="wire">切换线稿</button>
+        <button id="reset">重新选难度</button>
       </div>
     </dialog>
   </body>

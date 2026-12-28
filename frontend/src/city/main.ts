@@ -1,16 +1,12 @@
-import { bridgeNames, onBridge } from '../../../shared/city/map';
+import { hud, label } from './hud';
 import {
   orders,
-  available,
-  carried,
   finished,
   hz,
   idle,
   match,
-  maxTicks,
   step,
   switchBridge,
-  waitFor,
   type Difficulty,
   type Input,
 } from '../../../shared/city/match';
@@ -51,73 +47,6 @@ const keys = new Set<string>();
 const canAct = () => started && !paused && !blocked && !help.open && !finished(s) && !s.players[0].dead;
 let target: { x: number; y: number } | undefined;
 bindCameraPan(canvas, () => canAct() && follow ? pan : undefined);
-function label(id: string, msg: string) {
-  const item = el(id);
-  if (item.textContent !== msg) item.textContent = msg;
-}
-function hud() {
-  const p = s.players[0],
-    tower = carried(s, p),
-    a = available(s, p);
-  const secs = Math.ceil((maxTicks - s.tick) / hz),
-    bridge = Math.ceil((s.switchAt - s.tick) / hz);
-  label('time', [Math.floor(secs / 60), secs % 60].map((n) => String(n).padStart(2, '0')).join(':'));
-  label('blue', String(s.scores[0]));
-  label('red', String(s.scores[1]));
-  label(
-    'status',
-    paused
-      ? '已暂停'
-      : s.tick < s.until
-        ? s.notice
-        : bridgeNames[s.mode] + '　' + bridge + ' 秒后' + (bridge <= 5 ? '切换至 ' + bridgeNames[s.next] : '变轨'),
-  );
-  const use = tower ? '放下' : !a ? '互动' : waitFor(p, a) ? (a.team ? '夺塔' : '抢回') : '搬塔';
-  label('use', use);
-  label('dash', tower ? '牵引中' : p.dash ? Math.ceil(p.dash / hz) + 's' : '冲刺');
-  label(
-    'towers',
-    s.towers
-      .map(
-        (o, i) =>
-          (i < 2 ? '蓝' : '红') +
-          (i % 2 ? '下' : '上') +
-          ' ' +
-          (o.back
-            ? (o.stolen ? '扣留' : '返场') + Math.ceil(o.back / hz)
-            : o.down
-              ? '停机'
-              : o.scoreTime
-                ? '占领'
-                : o.stolen
-                  ? '被夺'
-                  : o.carrier < 0
-                    ? '驻守'
-                    : '移动'),
-      )
-      .join('　'),
-  );
-  label(
-    'hint',
-    !started
-      ? '你在左上方 · 搬蓝塔到右岸，或偷红塔回家'
-      : p.dead
-        ? '阵亡 · ' + Math.ceil(p.dead / hz) + ' 秒后复活'
-        : tower?.scoreTime
-          ? '守在圈中，等待得分'
-          : tower
-            ? tower.stolen
-              ? '回左岸金圈 · 守住 5 秒'
-              : '进右岸部署圈 · 守住 8 秒'
-            : a
-              ? waitFor(p, a)
-                ? '长按 F ' + use + ' · ' + waitFor(p, a) / hz + ' 秒'
-                : '按 F 搬塔  →  右岸部署 +2'
-              : onBridge(p.x)
-                ? '沿桥左右移动'
-                : '击停红塔 · 长按 F 夺塔回家',
-  );
-}
 function clear() {
   keys.clear();
   pan.reset();
@@ -147,7 +76,7 @@ function launch(level: Difficulty) {
   order.selectedIndex = 0;
   pause(false);
   document.body.classList.add('play');
-  el('towers').hidden = el('touch').hidden = false;
+  el('touch').hidden = false;
   el('switch').hidden = level !== 'practice';
   size.hidden = select.hidden = true;
   order.hidden = level === 'practice';
@@ -160,15 +89,18 @@ function menu() {
   started = false;
   follow = false;
   label('zoom', '跟随');
-  s = match();
+  s = match('easy', 1, size.value === '5' ? 5 : 3);
   pause(false);
   select.hidden = size.hidden = false;
   order.hidden = true;
   document.body.classList.remove('play');
-  el('towers').hidden = el('switch').hidden = el('touch').hidden = true;
+  el('switch').hidden = el('touch').hidden = true;
   label('start', '开始试玩');
   el('start').classList.add('primary');
 }
+size.addEventListener('change', () => {
+  if (!started) s = match('easy', 1, size.value === '5' ? 5 : 3);
+});
 function begin() {
   launch(select.value === 'practice' ? 'practice' : select.value === 'normal' ? 'normal' : 'easy');
 }
@@ -340,7 +272,7 @@ function frame(now: number) {
   last = now;
   if (!blocked) {
     view.draw(s, follow, wire, keys.has('KeyV') ? pointer : undefined, pan.sample(now, reduced.matches));
-    hud();
+    hud(s, started, paused);
   }
   requestAnimationFrame(frame);
 }
