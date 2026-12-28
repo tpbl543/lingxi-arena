@@ -286,7 +286,13 @@
         </div>
         <button data-action="ready" id="readyButton" hidden>确认开战</button>
       </aside>
-      <div id="cityHud" hidden><span></span><select aria-label="队友战术"></select><button type="button">换桥</button></div>
+      <div id="cityHud" hidden>
+        <span></span><select aria-label="队友战术"></select><button type="button">换桥</button>
+        <div id="cityHold" hidden>
+          <label for="cityProgress"></label>
+          <progress id="cityProgress" value="0" max="1"></progress>
+        </div>
+      </div>
       <div id="touch">
         <button id="interact" data-input="f" hidden>长按互动</button>
         <div id="stick" aria-label="移动摇杆"><i></i></div>

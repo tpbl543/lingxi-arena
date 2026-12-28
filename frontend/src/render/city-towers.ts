@@ -1,4 +1,4 @@
-import { scoreWait, type City } from '../../../shared/city/objectives';
+import { cityRules, scoreWait, type City } from '../../../shared/city/objectives';
 import { basic, circle, label, rect, TEAM_COLORS, WHITE, INK } from './brush';
 import { raisedTower, flatTower } from './props';
 import { upright } from './projection';
@@ -21,14 +21,20 @@ export function cityTowerTags(c:Brush,city:City,team:number,depth:boolean,visibl
     if(t.back||!visible(t.x,t.y,165))continue;
     const color=TEAM_COLORS[t.team];
     const name=(t.stolen?'被夺':t.team===team?'我方':'敌方')+'塔';
-    const state=t.down?'停机 '+Math.ceil(t.down):t.scoreTime?(t.stolen?'俘获 ':'部署 ')+Math.ceil(scoreWait(t)-t.scoreTime):t.lock?'保护 '+Math.ceil(t.lock):'';
+    const state=t.down?'停机 '+Math.ceil(t.down)+'秒':t.scoreTime?(t.stolen?'俘获 ':'部署 ')+Math.ceil(scoreWait(t)-t.scoreTime):'';
     c.save();
     c.translate(t.x,t.y);
     if(depth)upright(c);
     const y=t.carrier>=0?-174:-79;
     rect(c,-38,y,76,7,INK);
-    rect(c,-37,y+1,74*t.hp/t.max,5,color);
+    if(t.hp)rect(c,-37,y+1,74*t.hp/t.max,5,color);
     label(c,name+' '+state,0,y-12,14,color,'center',4);
+    if (t.lock) {
+      const shield = '#ffdc83';
+      label(c, '防夺保护 '+Math.ceil(t.lock)+'秒', 0, y-36, 14, shield, 'center', 4);
+      rect(c, -38, y-27, 76, 5, INK);
+      rect(c, -37, y-26, 74*t.lock/cityRules.protection, 3, shield);
+    }
     if(t.scoreTime)rect(c,-38,y+9,76*t.scoreTime/scoreWait(t),4,'#ffda75');
     c.restore();
   }

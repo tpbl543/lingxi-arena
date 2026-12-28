@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { configure, wire } from '../src/render/brush.ts';
+import { cityTowerTags } from '../src/render/city-towers.ts';
+import { createGame } from '../../shared/simulation/kernel.ts';
+import { setup } from '../../shared/test/scenario.ts';
+import { configure, standard, wire } from '../src/render/brush.ts';
 import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
 import { groundScale, groundSkew, screenOffset } from '../src/render/projection.ts';
 import { layout } from '../../shared/maps.ts';
@@ -185,4 +188,26 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   grassEdge(c, [patch], patch);
   assert.equal(widths.length, 0);
   assert.deepEqual(state(), [0, 0, 1, 0]);
+});
+
+test('迁城塔同时标出停机和防夺时间，线稿保留保护条', () => {
+  const game = createGame(setup('city', true), 77);
+  const city = game.city!;
+  const t = city.towers[2];
+  Object.assign(t, { down: 8, hp: 0, lock: 5 });
+  for (const mode of [standard, wire]) {
+    const { c, marks } = recorder();
+    const words: string[] = [];
+    c.fillText = text => words.push(text);
+    configure(c, mode);
+    const draw = () => cityTowerTags(c, city, 0, false, (x, y) => x === t.x && y === t.y);
+    draw();
+    assert.deepEqual(words, mode.showText ? ['敌方塔 停机 8秒', '防夺保护 5秒'] : []);
+    assert.ok(marks.some(([, , w, h]) => w === 37 && h === 3));
+    marks.length = 0;
+    t.lock = 0;
+    draw();
+    assert.ok(marks.every(([, , , h]) => h !== 3));
+    t.lock = 5;
+  }
 });

@@ -5,6 +5,18 @@
   font-size:14px; white-space:nowrap;
 }
 #cityHud select,#cityHud button { width:auto; min-height:30px; font:inherit; padding:4px; color:#c2f1ff; background:#253d61; border:1px solid #7ca0c2; border-radius:5px; pointer-events:auto; }
+#cityHold {
+  position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%);
+  padding:5px 10px; border-radius:7px; background:#101d35ef; pointer-events:none;
+  text-align:center; color:#ffdf98; font-weight:700; font-variant-numeric:tabular-nums;
+}
+#cityProgress:not([hidden]) {
+  display:block; appearance:none; width:12em; height:7px; margin:4px auto 0;
+  border:0; border-radius:5px; overflow:hidden; background:#354965; accent-color:#68f5d1;
+}
+#cityProgress::-webkit-progress-bar { background:#354965; }
+#cityProgress::-webkit-progress-value { background:#68f5d1; }
+#cityProgress::-moz-progress-bar { background:#68f5d1; }
 @media(max-height:550px),(max-width:650px) {
   #cityHud:not([hidden]) { top:108px; font-size:11px; gap:3px; padding:2px 4px; }
 }

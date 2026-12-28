@@ -1,6 +1,45 @@
 import assert from 'node:assert/strict';
-import type { Browser } from 'playwright-core';
+import { build } from 'esbuild';
+import type { Browser, Page } from 'playwright-core';
 import { closeBulletin } from './bulletin';
+
+declare global {
+  interface Window {
+    cityFixture: typeof import('./city-hud-fixture');
+  }
+}
+
+// Reuse the release controls in an isolated page with deterministic battle input.
+async function checkCapture(page: Page) {
+  const controls = await page.locator('#cityHud, #interact').evaluateAll(nodes => nodes.map(n => n.outerHTML).join(''));
+  const { outputFiles } = await build({
+    entryPoints: ['frontend/test/city-hud-fixture.ts'], bundle: true, write: false,
+    format: 'iife', globalName: 'cityFixture', outdir: 'dist',
+  });
+  await page.goto('about:blank');
+  await page.setContent(controls);
+  await page.addStyleTag({ content: outputFiles.find(f => f.path.endsWith('.css'))!.text });
+  await page.addScriptTag({ content: outputFiles.find(f => f.path.endsWith('.js'))!.text });
+  const advance = (frames: number, held = true, spectator = false) =>
+    page.evaluate(args => {
+      window.cityFixture.advance(args.frames, args.held, args.spectator);
+    }, { frames, held, spectator });
+  const bar = page.locator('#cityProgress');
+  await advance(60);
+  assert.match(await page.innerText('#cityHold'), /防夺保护还剩 1.0 秒/);
+  assert.ok(await bar.isHidden());
+  await advance(150);
+  assert.ok(await bar.isVisible());
+  assert.match(await page.innerText('#cityHold'), /夺塔中/);
+  assert.ok(await bar.evaluate(el => el instanceof HTMLProgressElement && Math.abs(el.position - 0.5) < 1e-8));
+  await advance(0, true, true);
+  assert.ok(await bar.isHidden());
+  await advance(1, false);
+  assert.equal(await bar.evaluate(el => (el as HTMLProgressElement).value), 0);
+  await advance(180);
+  assert.ok(await bar.isHidden());
+  assert.equal(await page.innerText('#interact'), '放下');
+}
 
 export async function checkCityLobby(browser: Browser, url: string) {
   const page = await browser.newPage({ viewport: { width: 1360, height: 820 } });
@@ -69,6 +108,7 @@ export async function checkCityLobby(browser: Browser, url: string) {
     if(process.env.CITY_SHOTS)await mobile.screenshot({path:process.env.CITY_SHOTS+'/touch.png'});
     await mobile.tap('#interact');
     await mobile.locator('#interact',{hasText:'搬塔'}).waitFor();
+    await checkCapture(mobile);
     assert.deepEqual([...errors], []);
   } finally {await mobile.close()}
 
