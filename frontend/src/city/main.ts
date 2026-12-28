@@ -15,9 +15,13 @@ import {
   type Input,
 } from '../../../shared/city/match';
 import { createView } from '../render/city/view';
+import { bindCameraPan, CameraPan } from '../render/camera-pan';
+import { groundScale, stickVector } from '../render/projection';
 const el = (id: string) => document.getElementById(id)!;
 const canvas = document.querySelector('canvas')!,
   view = createView(canvas);
+const pan = new CameraPan();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const help = document.querySelector('dialog')!,
   select = el('level') as HTMLSelectElement,
   order = el('order') as HTMLSelectElement,
@@ -44,6 +48,9 @@ let input: Input = { ...idle },
   dy = 0,
   pressed = false;
 const keys = new Set<string>();
+const canAct = () => started && !paused && !blocked && !help.open && !finished(s) && !s.players[0].dead;
+let target: { x: number; y: number } | undefined;
+bindCameraPan(canvas, () => canAct() && follow ? pan : undefined);
 function label(id: string, msg: string) {
   const item = el(id);
   if (item.textContent !== msg) item.textContent = msg;
@@ -113,6 +120,12 @@ function hud() {
 }
 function clear() {
   keys.clear();
+  pan.reset();
+  target = undefined;
+  for (const [id, holder] of captures) {
+    if (holder.hasPointerCapture(id)) holder.releasePointerCapture(id);
+  }
+  captures.clear();
   dx = dy = 0;
   input = { ...idle };
   pressed = false;
@@ -130,6 +143,8 @@ function launch(level: Difficulty) {
   follow = true;
   label('zoom', '全景');
   s = match(level, crypto.getRandomValues(new Uint32Array(1))[0], size.value === '5' ? 5 : 3);
+  acc = 0;
+  order.selectedIndex = 0;
   pause(false);
   document.body.classList.add('play');
   el('towers').hidden = el('touch').hidden = false;
@@ -163,6 +178,7 @@ el('switch').onclick = () => {
   if (!paused && s.level === 'practice') switchBridge(s);
 };
 el('zoom').onclick = () => {
+  pan.reset();
   follow = !follow;
   label('zoom', follow ? '全景' : '跟随');
 };
@@ -183,6 +199,16 @@ window.onblur = () => {
   else clear();
 };
 window.onkeydown = (e) => {
+  if (e.code === 'F8') {
+    e.preventDefault();
+    if (e.repeat) return;
+    blocked = !blocked;
+    clear();
+    document.body.style.visibility = blocked ? 'hidden' : '';
+    document.documentElement.style.background = blocked ? 'black' : '';
+    return;
+  }
+  if (blocked) return;
   if (help.open || e.target instanceof HTMLSelectElement) return;
   if (['KeyP', 'Escape'].includes(e.code) && !e.repeat && started) {
     pause(!paused);
@@ -193,15 +219,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (e.code === 'KeyV') keys.add(e.code);
-  if (e.code === 'F8') {
-    blocked = !blocked;
-    clear();
-    document.body.style.visibility = blocked ? 'hidden' : '';
-    document.documentElement.style.background = blocked ? 'black' : '';
-    return;
-  }
   if (
-    blocked ||
     ![
       'Space',
       'KeyF',
@@ -219,29 +237,46 @@ window.onkeydown = (e) => {
   )
     return;
   e.preventDefault();
+  if (e.repeat) return;
   if (!started) begin();
-  if (e.code === 'KeyF' && !e.repeat) pressed = true;
+  if (!canAct()) return;
+  if (e.code === 'KeyF') pressed = true;
   keys.add(e.code);
 };
 window.onkeyup = (e) => keys.delete(e.code);
 for (const list of [select, size, order]) list.onchange = () => list.blur();
+const captures = new Map<number, HTMLElement>();
+function capture(holder: HTMLElement, event: PointerEvent) {
+  if (!canAct() || event.button !== 0 || [...captures.values()].includes(holder)) return false;
+  holder.setPointerCapture(event.pointerId);
+  captures.set(event.pointerId, holder);
+  return true;
+}
+function releasePointer(holder: HTMLElement, done: () => void) {
+  const end = (e: PointerEvent) => {
+    if (captures.get(e.pointerId) !== holder) return;
+    captures.delete(e.pointerId);
+    done();
+  };
+  holder.onlostpointercapture = holder.onpointercancel = holder.onpointerup = end;
+}
 function bind(id: string, field: 'use' | 'attack' | 'dash') {
   const b = el(id);
   b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
+    if (!capture(b, e)) return;
     input[field] = true;
     if (field === 'use') pressed = true;
   };
-  b.onlostpointercapture = () => {
+  releasePointer(b, () => {
     input[field] = false;
-  };
+  });
 }
 bind('use', 'use');
 bind('fire', 'attack');
 bind('dash', 'dash');
 const stick = el('stick');
 stick.onpointermove = (e) => {
-  if (!stick.hasPointerCapture(e.pointerId)) return;
+  if (captures.get(e.pointerId) !== stick) return;
   const r = stick.getBoundingClientRect(),
     x = e.clientX - r.left - r.width / 2,
     y = e.clientY - r.top - r.height / 2;
@@ -251,40 +286,42 @@ stick.onpointermove = (e) => {
   el('knob').style.transform = 'translate(' + dx * 30 + 'px,' + dy * 30 + 'px)';
 };
 stick.onpointerdown = (e) => {
-  stick.setPointerCapture(e.pointerId);
-  stick.onpointermove?.(e);
+  if (capture(stick, e)) stick.onpointermove?.(e);
 };
-stick.onlostpointercapture = () => {
+releasePointer(stick, () => {
   dx = dy = 0;
   el('knob').style.transform = '';
-};
+});
 canvas.onpointermove = (e) => {
-  if (canvas.hasPointerCapture(e.pointerId)) input.aim = view.point(e.clientX, e.clientY);
+  if (captures.get(e.pointerId) === canvas) target = { x: e.clientX, y: e.clientY };
 };
 canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId);
-  canvas.onpointermove?.(e);
+  if (e.pointerType !== 'touch' && capture(canvas, e)) canvas.onpointermove?.(e);
 };
-canvas.onlostpointercapture = () => {
-  input.aim = undefined;
-};
+releasePointer(canvas, () => { target = undefined; });
 let last = performance.now(),
   acc = 0;
 function frame(now: number) {
-  const active = started && !paused && !help.open && !blocked;
+  const active = started && !paused && !help.open && !blocked && !finished(s);
   if (active) {
     acc += Math.min(0.2, (now - last) / 1000) * hz;
     const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
     while (acc >= 1) {
+      const movement = stickVector(
+        dx + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
+        dy + held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp'),
+        groundScale,
+      );
+      const dead = s.players[0].dead;
       step(s, {
         order: order.selectedIndex,
-        x: dx + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
-        y: dy + held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp'),
+        ...movement,
         use: pressed || input.use || keys.has('KeyF'),
-        attack: input.attack || !!input.aim || keys.has('Space'),
-        aim: input.aim,
+        attack: input.attack || !!target || keys.has('Space'),
+        aim: target && view.point(target.x, target.y),
         dash: input.dash || !!held('ShiftLeft', 'ShiftRight'),
       });
+      if (!dead && s.players[0].dead) clear();
       pressed = false;
       acc--;
       if (finished(s)) {
@@ -302,7 +339,7 @@ function frame(now: number) {
   }
   last = now;
   if (!blocked) {
-    view.draw(s, follow, wire, keys.has('KeyV') ? pointer : undefined);
+    view.draw(s, follow, wire, keys.has('KeyV') ? pointer : undefined, pan.sample(now, reduced.matches));
     hud();
   }
   requestAnimationFrame(frame);

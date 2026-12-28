@@ -1,4 +1,5 @@
 import { radar } from './radar';
+import { cityCamera } from './camera';
 import {
   L,
   R,
@@ -24,7 +25,7 @@ import {
   type Match,
   type Tower,
 } from '../../../../shared/city/match';
-import { groundScale as g, groundSkew as k, skewGround, upright } from '../projection';
+import { groundPosition, groundScale as g, groundSkew as k, screenOffset, skewGround, upright } from '../projection';
 import { finishModels, model } from './models';
 import { circle, rect, path, paint, team, deep, gold, ink, text, scenery, bridge } from './islands';
 type C = CanvasRenderingContext2D;
@@ -121,23 +122,20 @@ function meter(c: C, p: Point, h: number, v: number, color: string, label: strin
 export function createView(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d')!;
   let bg: HTMLCanvasElement | undefined,
-    mode = -1,
-    zoom = 1,
-    ox = 0,
-    oy = 0;
+    mode = -1;
+  let camera = cityCamera(innerWidth, innerHeight, { x: midX, y: mid }, false);
   function point(x: number, y: number) {
-    const dy = (y - oy) / zoom / g;
-    return { x: (x - ox) / zoom + k * dy + midX, y: dy + mid };
+    return groundPosition(camera, x - innerWidth / 2, y - innerHeight / 2);
   }
-  function draw(s: Match, follow: boolean, wire = false, lens?: Point) {
+  function draw(s: Match, follow: boolean, wire = false, lens?: Point, pan?: Point) {
     if (wire && lens) {
-      draw(s, follow, true);
+      draw(s, follow, true, undefined, pan);
       c.save();
       c.setTransform(1, 0, 0, 1, 0, 0);
       const ratio = canvas.width / innerWidth;
       circle(c, lens.x * ratio, lens.y * ratio, 120 * ratio, 'white', 4 * ratio);
       c.clip();
-      draw(s, follow);
+      draw(s, follow, false, undefined, pan);
       c.restore();
       return;
     }
@@ -150,18 +148,10 @@ export function createView(canvas: HTMLCanvasElement) {
     }
     const me = s.players[0],
       t = carried(s, me);
-    const base = Math.min(width / 4270, (height - (height < 580 ? 76 : 136)) / 1720);
-    zoom = follow ? Math.max(base, Math.max(0.58, Math.min(width / 1450, height / 930))) : base;
-    ox = width / 2;
-    oy = height / 2;
-    if (follow) {
-      const offsetX = (me.x - midX - k * (me.y - mid)) * zoom,
-        offsetY = (me.y - mid - 42) * zoom * g;
-      const edge = (value: number, span: number, screen: number) =>
-        Math.sign(value) * Math.min(Math.abs(value), Math.max(0, span * zoom - screen / 2));
-      ox -= edge(offsetX, 2310, width);
-      oy -= edge(offsetY, 1030, height);
-    }
+    camera = cityCamera(width, height, me, follow, pan);
+    const zoom = camera.s;
+    const center = screenOffset(camera, { x: midX, y: mid });
+    const ox = width / 2 + center.x, oy = height / 2 + center.y;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = wire ? '#191919' : '#0a1c32';
     c.fillRect(0, 0, width, height);

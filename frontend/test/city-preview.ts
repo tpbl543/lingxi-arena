@@ -3,7 +3,10 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+  args: ['--enable-unsafe-swiftshader'],
+});
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 850 }, hasTouch: true });
   const issues: string[] = [];
@@ -23,6 +26,7 @@ try {
   await picture('view');
   await page.selectOption('#level', 'practice');
   await page.click('#start');
+  assert.equal(await page.locator('#order').isVisible(), false);
   await page.keyboard.press('f');
   await page.locator('#hint').filter({ hasText: '部署圈' }).waitFor();
   const old = await page.innerText('#status');
@@ -50,6 +54,7 @@ try {
   await page.click('#rules');
   await page.click('#reset');
   await page.selectOption('#size', '5');
+  await page.selectOption('#level', 'normal');
   await page.click('#start');
   await page.click('#pause');
   await page.click('#zoom');
