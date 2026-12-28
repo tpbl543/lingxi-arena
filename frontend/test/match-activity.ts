@@ -40,13 +40,14 @@ export async function checkMatchActivity(browser: Browser, url: string) {
       await page.setViewportSize({width,height});
       await page.waitForTimeout(160);
       if (process.env.ARENA_PREVIEW) await page.screenshot({path:'/tmp/arena-home-'+width+'.png'});
-      assert.ok(await page.evaluate(() => {
+      assert.deepEqual(await page.evaluate(() => {
         const controls = Array.from(document.querySelectorAll<HTMLElement>('.entryBar button,#formats button:not([hidden])'));
-        return controls.every(el => {
+        return controls.flatMap(el => {
           const r = el.getBoundingClientRect();
-          return r.width && r.x >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1;
+          return r.width && r.x >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1
+            ? [] : [{button: el.dataset.format ?? el.id, left:r.x, right:r.right, width:el.clientWidth, content:el.scrollWidth}];
         });
-      }), 'Controls must fit at '+width);
+      }), [], 'Controls must fit at '+width);
     }
     await page.setViewportSize({width:1360,height:820});
     await bomb.click();

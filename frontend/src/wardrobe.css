@@ -92,7 +92,7 @@
  #lobby:has(#skinWall) #formats button{display:grid;grid-template-columns:1fr auto;padding:0 5px;gap:2px;letter-spacing:0}
  #lobby:has(#skinWall) #formats button>:is(i,svg){display:none}
  #lobby:has(#skinWall) #formats .matchCount{font-size:10px;gap:0;flex-direction:column}
- #lobby:has(#skinWall) #formats button small{font-size:9px}
+ #lobby:has(#skinWall) #formats button small{font-size:9px;white-space:normal;text-wrap:balance}
 }
 .souvenir{display:flex;align-items:center;gap:12px;color:#ffe2a4}
 .souvenir img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px double currentColor}

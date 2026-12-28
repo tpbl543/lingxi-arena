@@ -264,7 +264,8 @@ async function checkSingleFile(address: string) {
   assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
-  assert.equal(await offline.locator('#formats button:visible').count(),6);
+  assert.equal(await offline.locator('#formats button:visible').count(), 7);
+  assert.ok(await offline.locator('[data-format=city]').isVisible());
   await offline.click('[data-format=solo]');
   await offline.locator('[data-action=quick]:disabled', { hasText:'服务器不可用' }).waitFor();
   await click(offline, 'previous');
@@ -533,7 +534,8 @@ async function checkAccount() {
   assert.equal(await profile.getAttribute('#competitive','aria-pressed'), 'true');
   for (const casual of [true, false]) {
     await profile.locator('.queueTypes button').nth(Number(casual)).click();
-    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 5 : 6);
+    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 6 : 7);
+    assert.ok(await profile.locator('[data-format=city]').isVisible());
     assert.equal(await profile.locator('[data-format=gift]').isVisible(),!casual);
     assert.equal(await profile.locator('[data-format=spy]').isVisible(), casual);
     assert.equal(await profile.locator('[data-format=duel]').isVisible(), !casual);
