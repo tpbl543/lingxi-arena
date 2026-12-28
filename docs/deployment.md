@@ -18,7 +18,7 @@ Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpb
 
 ## 发布 Pages 入口
 
-两站都需包含与首页同次构建的 `gh-pages/city.html`。它是「练习」中的迁城战场，复用相对路径下的模型和图片。Cloudflare Pages 同时允许静态文件的规范化路径 `/city`。单文件离线导出仅供本地使用，不上传到站点。
+两站都需包含与首页同次构建的 `gh-pages/city.html` 和 `gh-pages/city-rules.html`。前者是「练习」中的迁城战场，复用相对路径下的模型和图片。后者是独立规则页，来自 `frontend/public/city-rules.html`，无需加载战场。Cloudflare Pages 同时允许这两个静态文件的规范化路径 `/city` 和 `/city-rules`。单文件离线导出仅供本地使用，不上传到站点。
 
 构建后检查 `gh-pages/models/` 的 125 个 GLB 和 `gh-pages/looks/` 的 125 张 JPG、57 张 WebP。两个站点都需保留这两个目录。模型请求携带内容哈希查询参数，Pages 入口按路径清单返回 `model/gltf-binary`。不要将 Blender 工程、素材存档、制作脚本或模型查看器放到发布目录。
 

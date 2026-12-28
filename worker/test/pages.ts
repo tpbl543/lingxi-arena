@@ -18,7 +18,7 @@ export async function testPages() {
     assert.equal(incoming.pop(), request);
   }
   assert.equal(await (await pages.fetch(new Request(base), env)).text(), 'game');
-  for (const path of ['/city.html', '/city']) {
+  for (const path of ['/city.html', '/city', '/city-rules.html', '/city-rules']) {
     assert.equal(await (await pages.fetch(new Request(base + path + '?size=5'), env)).text(), 'game');
     assert.equal((await pages.fetch(new Request(base + path, { method: 'POST' }), env)).status, 404);
   }

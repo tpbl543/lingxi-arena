@@ -20,7 +20,8 @@ export default {
     if (request.method === 'GET' || request.method === 'HEAD') {
       const mime = artMime(path);
       // Pages may canonicalize the HTML file to its extensionless URL.
-      if (path === '/' || path === '/index.html' || path === '/city.html' || path === '/city' || path === '/config.json' || mime) {
+      if (path === '/' || path === '/index.html' || path === '/config.json' || mime ||
+          path === '/city.html' || path === '/city' || path === '/city-rules.html' || path === '/city-rules') {
         const asset = await env.ASSETS.fetch(request);
         if (mime !== modelMime || !asset.ok || asset.headers.get('content-type') === mime) return asset;
         const response = new Response(asset.body, asset);

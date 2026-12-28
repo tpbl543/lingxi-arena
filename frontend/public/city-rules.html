@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>迁城之战 · 详细规则 | 灵犀宇宙</title>
+  <style>
+    * { box-sizing:border-box; }
+    html { color-scheme:dark; scroll-padding-top:54px; }
+    body { margin:0; background:#0d1428; color:#cedbf1; font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif; }
+    main,nav { max-width:840px; margin:auto; }
+    main { padding:24px clamp(16px,4vw,36px) 36px; }
+    nav { display:flex; justify-content:space-evenly; position:sticky; top:0; background:#141f39; border-block:1px solid #324362; }
+    a { color:#9deaff; text-underline-offset:4px; }
+    nav a { padding:11px 0; flex:1; text-align:center; text-decoration:none; font-size:14px; font-weight:bold; }
+    nav a:hover,nav a:focus-visible { background:#234364; color:white; }
+    h1,h2,h3,strong,dt { color:#f7faff; }
+    h1,h2,h3,p,dl { margin:0; }
+    h1 { font-size:clamp(26px,5vw,36px); line-height:1.3; margin:4px 0 10px; }
+    .label,h2 span { font:bold 13px/1.5 system-ui; color:#86ddff; letter-spacing:.13em; }
+    h2 { display:flex; align-items:center; gap:12px; font-size:21px; margin:24px 0 10px; border-bottom:1px solid #364560; padding-bottom:6px; }
+    h3 { font-size:17px; margin:12px 0 4px; }
+    em { font-style:normal; font-weight:bold; color:#ffdb83; }
+    figure { margin:16px 0 8px; }
+    svg { display:block; width:100%; border-radius:12px; background:#141f39; }
+    figcaption,footer { margin-top:8px; font-size:14px; color:#adbedb; }
+    .routes { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .routes h3 { color:#87e4ff; }
+    .routes article+article h3 { color:#ffacb8; }
+    dl { display:grid; grid-template-columns:auto 1fr; gap:10px 18px; }
+    dd { margin:0; }
+    dt { font-weight:bold; }
+    footer { border-top:1px solid #364560; margin-top:26px; padding-top:14px; }
+    footer a { display:inline-block; padding:10px 0; }
+    @media(max-width:580px) {
+      body { font-size:15px; }
+      main { padding-top:16px; }
+      nav a { font-size:13px; }
+      .routes { display:block; }
+      dl { column-gap:12px; }
+      h2 { margin-top:18px; }
+    }
+    @media(max-height:440px) {
+      main { padding-top:12px; }
+      figure { max-width:480px; margin-inline:auto; }
+      nav a { padding-block:7px; }
+    }
+  </style>
+</head>
+<body id="top">
+  <nav aria-label="规则目录">
+    <a href="#score">得分</a><a href="#controls">操作</a><a href="#defense">攻防</a><a href="#bridges">过桥</a><a href="#team">战术</a>
+  </nav>
+  <main>
+    <header>
+      <div class="label">潮汐双港　/　单人练习</div>
+      <h1>迁城之战 · 详细规则</h1>
+      <p>你在蓝方，开局从左岸上路出发，名字前有 <strong>▼</strong>。双方各有两座塔，<em>先得 6 分</em>获胜。<strong>8 分钟</strong>到时，分高的一方获胜，同分则平局。击杀不加分。</p>
+    </header>
+    <section id="score">
+      <h2><span>01</span>两条得分路线</h2>
+      <figure>
+        <svg viewBox="0 0 640 188" role="img" aria-label="蓝塔向右送至右岸上路或下路部署圈。红塔向左带回左岸中间的金色俘获圈。">
+          <rect x="10" y="10" width="162" height="168" rx="10" fill="#163959"/>
+          <rect x="468" y="10" width="162" height="168" rx="10" fill="#482a43"/>
+          <path d="M172 60H468M172 144H468" stroke="#334968" stroke-width="42"/>
+          <g stroke-width="4" fill="none">
+            <circle cx="58" cy="105" r="19" stroke="#ffdb83"/>
+            <g stroke="#9eeaff">
+              <circle cx="580" cy="60" r="17"/><circle cx="580" cy="144" r="17"/>
+              <path d="M144 60H551m-14-10 14 10-14 10"/>
+            </g>
+            <path d="M494 144H134L85 109m3 16-3-16 16-2" stroke="#ff99ae" stroke-linejoin="round"/>
+          </g>
+          <defs><path id="tower" d="M-17 -16h9v8h5v-8h6v8h5v-8h9v15l-5 5 3 14h-30l3-14-5-5Z"/></defs>
+          <use href="#tower" x="117" y="59" fill="#80deff"/>
+          <use href="#tower" x="522" y="143" fill="#ff99ae"/>
+          <g fill="#eef5ff" font-size="21" font-weight="bold" text-anchor="middle">
+            <text x="90" y="35">左岸 · 我方</text><text x="550" y="35">右岸 · 敌方</text>
+            <text x="320" y="33" fill="#97e7ff">送蓝塔　+2</text>
+            <text x="320" y="114" fill="#ffadbc">夺红塔　+1</text>
+            <text x="58" y="160" fill="#ffdb83">俘获</text><text x="580" y="110">部署</text>
+          </g>
+        </svg>
+        <figcaption>以平行桥为例。送蓝塔可以走任一路，夺红塔后要回左岸中间的金圈。</figcaption>
+      </figure>
+      <div class="routes">
+        <article>
+          <h3>部署蓝塔　+2 分</h3>
+          <p>靠近蓝塔，点「搬塔」。向右过桥，把塔送进任一部署圈，看到倒计时后守满 <em>8 秒</em>。可以放下塔，再去拦截敌人。</p>
+        </article>
+        <article>
+          <h3>俘获红塔　+1 分</h3>
+          <p>打空红塔血条。等它停机且没有保护时，空手靠近，按住「夺塔」<em>3 秒</em>。把塔带回左岸金色俘获圈，守满 <em>5 秒</em>。</p>
+        </article>
+      </div>
+      <h3>倒计时为什么重置了？</h3>
+      <p>计时看塔的位置。塔离圈、停机或被重新拿起，进度都会清零。放下塔后让它留在圈里，就能继续计时。部署成功的塔 10 秒后返场，被俘的塔 15 秒后返场。</p>
+    </section>
+    <section id="controls">
+      <h2><span>02</span>手机和电脑怎么操作</h2>
+      <dl>
+        <dt>移动</dt><dd>拖动摇杆或按 WASD。空手移动时点「冲刺」或按 Shift，冷却 4 秒。搬塔会减速，不能冲刺。</dd>
+        <dt>搬塔</dt><dd>点「搬塔」或按 F，再按一次放下。夺塔、抢回要按住同一按钮或 F，直到进度完成。搬着塔时先放下，才能操作另一座塔。</dd>
+        <dt>攻击</dt><dd>按住「连射」或空格持续开火。用鼠标左键按住目标可优先攻击。木箱能打碎，墙会挡住射线。</dd>
+        <dt>看地图</dt><dd>跟随视角下，拖动屏幕空白处或按住鼠标右键拖动，松开回中。点「全景」查看两岸。</dd>
+        <dt>画面</dt><dd>按 B 切换线稿，按住 V 查看指针附近的彩色画面。F8 黑屏或恢复，Esc 暂停或继续。</dd>
+      </dl>
+    </section>
+    <section id="defense">
+      <h2><span>03</span>守塔与反抢</h2>
+      <dl>
+        <dt>蓝塔被抢</dt><dd>空手靠近被抢的蓝塔，按住「抢回」或 F <em>1.5 秒</em>。抢回后有 10 秒防夺保护。</dd>
+        <dt>塔停机</dt><dd>塔被打停后有 10 秒抢夺机会。若没有被夺走，修复后会获得 10 秒防夺保护。保护期内即使再次停机也不能夺塔。</dd>
+        <dt>火力支援</dt><dd>把完好的己方塔放在得分圈外，它会自动攻击靠近的敌人。搬运中或被夺的塔不会开炮。同队两座塔靠得太近会共用开炮冷却。</dd>
+        <dt>阵亡</dt><dd>搬运者阵亡时塔掉在原地，队友可以接手。阵亡后 6 秒复活。受伤时可以退到己方后场回血。</dd>
+      </dl>
+    </section>
+    <section id="bridges">
+      <h2><span>04</span>看清桥口再出发</h2>
+      <p>对准桥口向左或向右走，转弯会自动跟随。桥每隔 25 至 35 秒变轨一次，提前 <em>5 秒</em>在桥面和小地图上用虚线标出新路线。变轨时，桥上的人和塔会随桥移动。</p>
+      <h3>三种桥的出口</h3>
+      <dl>
+        <dt>平行桥</dt><dd>上路到上路，下路到下路。</dd>
+        <dt>交叉桥</dt><dd>上路通向对岸下路，下路通向对岸上路。</dd>
+        <dt>汇聚桥</dt><dd>两条路线在中段合并，向上或向下移动选择出口。</dd>
+      </dl>
+      <h3>掩护与绕行</h3>
+      <p>内港步行栈道只让空手角色通过。草丛可隐蔽空手角色，开火、夺塔或敌人靠近时会暴露。搬塔时即使进了草丛，对手也能看见你。</p>
+    </section>
+    <section id="team">
+      <h2><span>05</span>难度与队友战术</h2>
+      <p>3v3 和 5v5 都由你操控一人，其余角色由 AI 操控。第一次玩建议选「自由练习」，双方 AI 原地待命，点「换桥」熟悉路线。轻松对战中敌人射速较慢，标准对战中双方正常交战。</p>
+      <h3>轻松和标准对战中可随时调整战术</h3>
+      <dl>
+        <dt>双路分推</dt><dd>两路同时推进，让对手分兵防守。</dd>
+        <dt>集中上路<br>集中下路</dt><dd>让队友把第二座塔送往指定桥口。遇到交叉桥时，留意对岸的实际出口。</dd>
+        <dt>留塔防守</dt><dd>让队友留下一座塔守家，拦截来犯的敌人。</dd>
+        <dt>绕后夺塔</dt><dd>让队友转攻敌方塔，争取带回俘获圈。</dd>
+      </dl>
+    </section>
+    <footer>在大厅选择「练习 → 迁城之战」即可开局。单人练习不计入正式战绩，退出后不保存进度。<br><a href="#top">回到顶部 ↑</a></footer>
+  </main>
+</body>
+</html>
