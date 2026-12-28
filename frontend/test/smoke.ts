@@ -381,7 +381,11 @@ async function checkSingleFile(address: string) {
   await offline.click('#settingsPanel [data-action=help]');
   await offline.locator('.help-grid').waitFor();
   await click(offline,'modeHelp');
-  assert.equal(await offline.locator('.modeBook input').count(),7);
+  assert.equal(await offline.locator('.modeBook input').count(),8);
+  await offline.locator('label[for=guide-city]').click();
+  const cityGuide = offline.locator('.modeBook article:visible');
+  assert.match(await cityGuide.innerText(), /单人练习.*先得 6 分.*送塔得 2 分.*夺塔得 1 分/s);
+  assert.equal(await cityGuide.getByRole('link').count(), 0);
   await click(offline,'faq');
   await offline.locator('.playerHelp details').first().click();
   const serverHelp = offline.locator('.playerHelp details', { hasText: '直连游戏服' });

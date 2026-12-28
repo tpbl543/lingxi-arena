@@ -45,7 +45,9 @@ export function basics(keyLabel: (key: string) => string, keyGroup: (keys: strin
 export function modeGuide(key: (k: string) => string, current: Mode) {
   const f = key('f'),
     g = key('g');
-  const modes: Record<Mode, string[]> = {
+  // 单人练习也在帮助中展示，不向联机赛制登记。
+  type GuideMode = Mode | 'city';
+  const modes: Record<GuideMode, string[]> = {
     solo: [
       '8 人混战',
       '活到最后，拿下第一名。',
@@ -98,18 +100,29 @@ export function modeGuide(key: (k: string) => string, current: Mode) {
       '争夺终局｜冰面上移动更快。比赛 5 分钟，最后 30 秒双倍计分，同分加时至一方领先。联机计战绩，不计排位。',
       '看懂结算｜拾取按枚累计，掉落再捡也算。只有送回才给队伍加分。金银 MVP 各看本队送达分，同分看送回枚数。'
     ],
+    city: [
+      '3v3 / 5v5 · 单人练习',
+      '先得 6 分获胜。8 分钟到时分高者胜，同分平局。',
+      '从哪里开始｜在大厅选「练习 → 迁城之战」。你在蓝方上路，其余角色由 AI 操控。击杀不加分。',
+      '送塔得 2 分｜靠近蓝塔，按 F 或点「搬塔」。向右过桥，把塔放进任一部署圈，守满 8 秒。',
+      '夺塔得 1 分｜击停没有保护的红塔，空手靠近并按住 F 或「夺塔」3 秒。带回左岸中间的金色俘获圈，守满 5 秒。',
+    ],
   };
   return (
     '<div class="modeBook">' +
-    (Object.keys(modes) as Mode[])
+    (Object.keys(modes) as GuideMode[])
       .map((mode, i) => {
         const [size, goal, ...tips] = modes[mode];
-        return `<input type="radio" name="manualMode" id="guide-${mode}" ${mode === current || (!current && !i) ? 'checked' : ''}><label for="guide-${mode}">${modeNames[mode]}</label><article><em>0${i + 1}　/　${size}</em><h3>${goal}</h3>${tips
+        const name = mode === 'city' ? '迁城之战' : modeNames[mode];
+        const more = mode === 'city' && location.protocol !== 'file:'
+          ? '<a href="./city-rules.html" target="_blank" rel="noopener">查看详细规则与路线图 ↗</a>'
+          : '';
+        return `<input type="radio" name="manualMode" id="guide-${mode}" ${mode === current || (!current && !i) ? 'checked' : ''}><label for="guide-${mode}">${name}</label><article><em>0${i + 1}　/　${size}</em><h3>${goal}</h3>${tips
           .map((t) => {
             const [title, text] = t.split('｜');
             return '<h4>' + title + '</h4><p>' + text + '</p>';
           })
-          .join('')}</article>`;
+          .join('')}${more}</article>`;
       })
       .join('') +
     '</div>'

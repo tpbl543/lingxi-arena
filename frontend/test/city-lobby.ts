@@ -13,6 +13,19 @@ export async function checkCityLobby(browser: Browser, url: string) {
   try {
     await page.goto(url);
     await closeBulletin(page);
+    await page.click('#lobby [data-action=help]');
+    await page.click('#settingsPanel [data-action=modeHelp]');
+    await page.locator('label[for=guide-city]').click();
+    await picture('mode-help');
+    const [manual] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.locator('.modeBook').getByRole('link', { name: /详细规则/ }).click(),
+    ]);
+    await manual.locator('h1', { hasText: '迁城之战 · 详细规则' }).waitFor();
+    await manual.close();
+    assert.ok(await page.locator('#guide-city').isChecked());
+    await page.keyboard.press('Escape');
+    await page.locator('#settingsPanel').waitFor({state:'hidden'});
     const entry = page.locator('[data-format=city]');
     assert.equal(await entry.count(), 0);
     await page.click('#casual');
