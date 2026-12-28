@@ -127,7 +127,7 @@ function plinth(c: Brush, r: number, base: number, top: number, color: string) {
   path(c, [-r, v - s, -s, v - r, s, v - r], null, '#ffffffb5', 1.5);
 }
 
-export function raisedTower(c: Brush, tower: Tower, tint: string, time: number) {
+export function raisedTower(c: Brush, tower: Pick<Tower, 'x' | 'y' | 'r' | 'core'>, tint: string, time: number) {
   c.save();
   c.translate(tower.x, tower.y);
   upright(c);

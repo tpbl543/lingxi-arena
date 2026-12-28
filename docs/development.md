@@ -55,7 +55,7 @@
 
 单测按文件名前缀匹配，可用 `frontend/gift` 限定模块。多个参数取并集并去重。`npm run test:unit -- --list`、`npm run smoke -- --list`、`npm run smoke:rtc -- --list` 列出可选项。未知组会直接报错。运行 `npm test` 可覆盖全部单测。
 
-- **离线页面**可选 `default`、`training`、`slider`、`orientation`、`touch`、`terrain`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
+- **离线页面**可选 `default`、`training`、`slider`、`orientation`、`touch`、`terrain`、`city`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
 - **联调页面**可选 `startup`、`activity`、`theme`、`links`、`rooms`、`account`、`alerts`、`admin`。单跑后台会自动准备普通账号和玩家建议。组合执行时复用测试环境。
 - **常驻服和好友直连**都能按 `solo bomb tower spy freight duel gift` 选玩法。常驻服用 `npm run smoke -- gift`，好友直连用 `npm run smoke:rtc -- gift`。每组输出耗时，服务启动时间另计。
 - `npm run smoke -- --ui` 跑全部页面，`npm run smoke -- --games` 跑全部常驻服模式。无参数的两个 smoke 命令保留完整覆盖。只跑指定组时在交付说明中标明范围。

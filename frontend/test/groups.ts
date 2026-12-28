@@ -11,6 +11,7 @@ export const pages = {
   orientation: '手机横屏与全屏指引',
   touch: '手机摇杆和触控',
   terrain: '地图缓存与画布恢复',
+  city: '迁城之战二级菜单和单人对局',
   offline: '离线通知、选角、帮助和暂停',
   links: '登录与邀请链接',
   rooms: '房间目录、断线和恢复',
@@ -22,7 +23,7 @@ export const pages = {
 export type PageGroup = keyof typeof pages;
 const pageNames = Object.keys(pages) as PageGroup[];
 const modes = Object.keys(modeNames) as Mode[];
-const localOnly = new Set<PageGroup>(['default', 'training', 'slider', 'orientation', 'touch', 'terrain', 'offline']);
+const localOnly = new Set<PageGroup>(['default', 'training', 'slider', 'orientation', 'touch', 'terrain', 'city', 'offline']);
 
 export function selectGroups(args: string[], rtc = false) {
   const skipRematch = rtc && args.includes('--no-rematch');

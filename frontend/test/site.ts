@@ -20,7 +20,8 @@ export async function startSite(
     if(serveLook(req.url,res))return;
     const config = req.url === '/config.json';
     res.setHeader('Content-Type', config ? 'application/json' : 'text/html; charset=utf-8');
-    res.end(config ? JSON.stringify({ backend }) : readFileSync(html));
+    const city = req.url?.split('?', 1)[0] === '/city.html';
+    res.end(config ? JSON.stringify({ backend }) : readFileSync(city ? new URL('city.html', html) : html));
   });
   const servers: Awaited<ReturnType<typeof startLocal>>[] = [];
   async function stopServers() {
