@@ -1,3 +1,6 @@
+import { cityScore } from '../../shared/city-score';
+import { cityCounts, cityRecap } from './city-score';
+import { updateCityHud } from './city-hud';
 import { giftScore } from '../../shared/gift-score';
 import {installRewards} from './rewards';
 import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
@@ -44,7 +47,7 @@ import { directory } from './directory';
 import { configReady, endpoints } from './config';
 import { recordLocal, localHistory } from './practice';
 import { pref, save } from './preferences';
-import { modeNames } from '../../shared/modes';
+import { hasShop, modeNames } from '../../shared/modes';
 import { bindTouch, toggleScreen } from './mobile';
 import { isHelp, settingsView, bindServerSettings, serverSettings, type SettingsTab } from './settings';
 import { arenas, supportsMap, duel } from '../../shared/maps.ts';
@@ -177,7 +180,7 @@ function openSettings(tab: SettingsTab = 'settings', initialPower?: number) {
 }
 const savedMap = Number(pref('map', -1));
 let chosenMap = Number.isInteger(savedMap) && arenas[savedMap] ? savedMap : -1;
-const mapLabel = () => format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
+const mapLabel = () => format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
 const mapChoices = () => arenas.map((_, id) => id).filter((id) => supportsMap(format, id));
 function resolveMap() {
   if (supportsMap(format, chosenMap)) return chosenMap;
@@ -211,7 +214,7 @@ function showStats() {
   $('#selectedStats').innerHTML = rosterStats(selected, format);
 }
 function selectFormat() {
-  $('#mapPick').textContent = mapLabel() + ' ▾';
+  $('#mapPick').textContent = mapLabel() + (format === 'city' ? '' : ' ▾');
   showStats();
   save('format', format);
   if (format === 'freight') save('firstSide', preferences.firstSide);
@@ -503,8 +506,10 @@ function suggestionMenu(selectedId?: number) {
   renderFeedback($('#feedbackPane'), gameProfiles, context, !!match?.online, selectedId);
 }
 function mapMenu() {
+  if (format === 'city') return;
   state = 'help';
   const rule = {
+    city: '潮汐双港 · 送塔得 2 分，俘获得 1 分，先得 6 分获胜。',
     gift:'4v4 · 靠近自动拾取，送回己方基地得分。最后 30 秒双倍，平分加时。',
     freight: '亡命快递 · 双线取件，北线和南线各有独立签收站，黑市与撤离点在中部。',
     spy: '绝密快递 · 金色取件，中央验货，青色签收',
@@ -556,7 +561,7 @@ function mapMenu() {
 }
 let shop: ReturnType<typeof buildShop> | undefined;
 function showShop(open: boolean) {
-  if (open && (!match?.teamGame || match.gifts || state !== 'battle')) return;
+  if (open && (!match || !hasShop(match.mode) || state !== 'battle')) return;
   const lesson = tutorialPractice;
   if (open && lesson && lesson.step < Lesson.Shop) return;
   if (lesson?.step === Lesson.Shop && !lesson.complete) {
@@ -582,8 +587,8 @@ function setupShop() {
   shoppingRound = 0;
   $('#readyButton').hidden = true;
   showShop(false);
-  $('#gearHud').hidden = !match.teamGame || !!match.gifts;
-  if (!match.teamGame || match.gifts) return;
+  $('#gearHud').hidden = !hasShop(match.mode);
+  if (!hasShop(match.mode)) return;
   const bomb = match.mode === 'bomb';
   $('#belt').hidden = !bomb;
   $('#currencyName').textContent = bomb ? '赏金' : '金币';
@@ -598,7 +603,7 @@ function setupShop() {
 }
 function refreshShop() {
   if (!match) return;
-  if (!match.teamGame || match.gifts || room?.spectator) return;
+  if (!hasShop(match.mode) || room?.spectator) return;
   const m = match.me;
   const put = (node: HTMLElement, s: string) => {
     if (node.textContent !== s) node.textContent = s;
@@ -664,7 +669,7 @@ function storySummary(b: Battle) {
 }
 function refreshStory(reset = false) {
   if (!match) return;
-  if (match.caseFile || match.gifts || match.freight || match.mode === 'duel') return;
+  if (match.caseFile || match.gifts || match.city || match.freight || match.mode === 'duel') return;
   const b = match,
     f = b.me,
     hud = $('#storyHud'),
@@ -765,13 +770,14 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   startBattleChat(!!config);
   resetLineup();
   if (!practice && (!config || hosted)) updateLineup(match,config || undefined);
-  clock = practice ? 0 : match.teamGame && !match.gifts ? shoppingSeconds : 3;
+  clock = practice ? 0 : hasShop(match.mode) ? shoppingSeconds : 3;
   setupShop();
   setupCase();
   setupFreight(match);
-  if (match.gifts || match.mode === 'duel') $('#storyHud').hidden = true;
+  if (match.gifts || match.city || match.mode === 'duel') $('#storyHud').hidden = true;
   resetMetrics();
   $('#interact').hidden = opts.mode !== 'bomb';
+  updateCityHud(match, !!room?.spectator, clock, keyLabel('f'), enqueueCity);
   renderer.draw(match, null, clock);
   refreshStory(true);
   beep('start');
@@ -813,7 +819,7 @@ function returnToMode() {
   back();
   preferences.mode = mode;
   if (mode === 'spy') preferences.spy = count;
-  if (mode === 'tower' || mode === 'bomb') preferences.team = count;
+  if (mode === 'tower' || mode === 'bomb' || mode === 'city') preferences.team = count;
   navigation.multi = previousRoute !== 'single';
   navigation.intent = previousRoute === 'queue' ? 'quick' : 'host';
   if (previousRoute === 'direct') navigation.hosting = 'direct';
@@ -864,13 +870,14 @@ function finish() {
   else if (!match.caseFile && (!match.online || room?.direct)) recordLocal(match, !!room?.direct);
   const directId = room?.config?.directId;
   if (!trial && !match.caseFile && room?.direct && directId) {
-    const draw = match.mode === 'duel' && match.winner === -1;
+    const draw = (match.mode === 'duel' || match.mode === 'city') && match.winner === -1;
     const ranks = finished.fighters.map(p => draw ? 0 : finished.teamGame ? (finished.winner === p.team ? 1 : 2) : p.rank);
     gameProfiles.uploadDirect({
       uuid: directId, auto: room.direct.automatic && !room.continued, played: Date.now(), slot: room.slot, ranks,
       mode: match.mode, arena: match.map, power: f.p, rank: ranks[room.slot],
       kills: f.kills, deaths: f.deaths, assists: f.assists, damage: Math.round(f.total),
       siege: Math.round(f.siegeDamage), towers: f.towerTakes,
+      city: match.city ? cityScore(match, f) : undefined,
       gift: match.gifts ? giftScore(match, f) : undefined,
       mvp: +(!draw && (match.mvpId ?? match.bestPlayer()?.id) === f.id),
       silver: +(!draw && (match.silverId ?? match.bestPlayer(false,true)?.id) === f.id),
@@ -889,10 +896,11 @@ function finish() {
   }
   const gold = match.fighters[match.mvpId ?? -1] || match.bestPlayer();
   const silver = match.fighters[match.silverId ?? -1] || match.bestPlayer(false, true);
-  const draw = match.mode === 'duel' && match.winner === -1;
+  const draw = (match.mode === 'duel' || match.mode === 'city') && match.winner === -1;
   const awards = '<div id="medal"></div>';
   const medal = match.gifts
     ? giftRecap(match) + awards
+    : match.city ? cityRecap(match) + awards
     : match.mode === 'duel' ? awards
     : awards + '<p class="storyResult">' + (match.freight ? freightStats(match) : storySummary(match)) + '</p>';
   function showMedal() {
@@ -900,12 +908,13 @@ function finish() {
     const recent = finished.news.filter(n => finished.time - n.time < 2.15);
     const last = recent.find(n => n.title || n.reversal);
     const shutdown = recent.find(n => n.shutdown);
-    if (!finished.gifts && (last || shutdown)) {
+    if (!finished.gifts && !finished.city && (last || shutdown)) {
       const recap = document.createElement('div');
       recap.className = 'finalCall';
       recap.textContent = [last && last.by + ' · ' + headline(last), shutdown?.shutdown].filter(Boolean).join('　');
       $('#medal').append(recap);
     }
+    if (draw) return;
     for (const star of [gold, silver]) {
       if (!star) continue;
       $('#medal').append(medalCard(finished, star, star === gold, resultName(star)));
@@ -914,8 +923,8 @@ function finish() {
   if (!draw) beep(won ? 'win' : 'lose');
   if (match.mode === 'duel' || match.teamGame || match.online || trial) {
     const m = match;
-    const result = m.mode === 'duel' ? (draw ? '单挑平局' : won ? '单挑胜利' : '单挑失利') : m.teamGame ? (won ? '团队胜利' : '团队失利') : won ? '对战胜利' : '本局第 ' + m.rank + ' 名';
-    const summary = m.gifts ? '雪夜钟城 · 按送达分排名，同分看送回枚数' : m.mode === 'duel' ? (draw ? '同时出局 · 不计正式战绩' : '1v1 单挑 · ' + arenas[m.map].name) : m.freight ? m.reason + '　' + freightSummary(m) :
+    const result = m.mode === 'duel' ? (draw ? '单挑平局' : won ? '单挑胜利' : '单挑失利') : m.teamGame ? (draw ? '团队平局' : won ? '团队胜利' : '团队失利') : won ? '对战胜利' : '本局第 ' + m.rank + ' 名';
+    const summary = m.city ? m.reason : m.gifts ? '雪夜钟城 · 按送达分排名，同分看送回枚数' : m.mode === 'duel' ? (draw ? '同时出局 · 不计正式战绩' : '1v1 单挑 · ' + arenas[m.map].name) : m.freight ? m.reason + '　' + freightSummary(m) :
       m.mode === 'bomb'
         ? m.score[0] + ' ∶ ' + m.score[1] + '　' + m.reason
         : m.mode === 'tower'
@@ -946,7 +955,8 @@ function finish() {
 
       const conf = room?.config;
       if (m.mode === 'duel' && conf?.duelScore && !seats?.some((seat) => seat?.takeover)) $('#medal').prepend(series(conf,f.id,m.winner));
-      if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
+      if (draw) $('#earned').textContent = '本局平局，不计正式战绩。';
+      else if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
       else if (!draw && !room?.direct && !conf?.casual && conf?.resultId)
         void gameProfiles.rewards(conf.resultId, f.p, $('#earned'));
     }
@@ -1132,7 +1142,7 @@ document.addEventListener('click', async (e) => {
           match?.refunds?.[match.me.id]?.length) queue.push('refund');
       break;
     case 'ready':
-      if (state === 'battle' && match?.teamGame && clock > 0) queue.push('ready');
+      if (state === 'battle' && match && hasShop(match.mode) && clock > 0) queue.push('ready');
       break;
     case 'shop':
       showShop($('#store').hidden);
@@ -1335,7 +1345,7 @@ function refreshBoard() {
     tower = b.mode === 'tower',
     bomb = b.mode === 'bomb';
   const kills = (team: number) => b.fighters.reduce((sum, f) => sum + (f.team === team ? f.kills : 0), 0);
-  $('#liveScore').textContent = b.gifts ? '送达　蓝 '+b.score.join(' ∶ ')+' 红' : b.freight ? freightSummary(b) : b.teamGame
+  $('#liveScore').textContent = b.city ? '迁城　蓝 ' + b.score.join(' ∶ ') + ' 红' : b.gifts ? '送达　蓝 '+b.score.join(' ∶ ')+' 红' : b.freight ? freightSummary(b) : b.teamGame
     ? (bomb ? '局分 ' : '击败 ') +
       '蓝 ' +
       (bomb ? b.score[0] : kills(0)) +
@@ -1345,9 +1355,9 @@ function refreshBoard() {
     : b.caseFile
       ? '真件 ' + b.score[0] + ' / 假件 ' + b.score[1]
       : '存活 ' + b.fighters.filter((f) => !f.dead).length + ' / ' + b.fighters.length;
-  $('#liveStats').textContent = b.gifts ? '拾取 / 送回 / 掉落' : '击败 / 阵亡 / 助攻';
+  $('#liveStats').textContent = b.city ? '部署 / 俘获 / 抢回' : b.gifts ? '拾取 / 送回 / 掉落' : '击败 / 阵亡 / 助攻';
   $('#liveAmount').textContent = b.gifts ? '携带' : '伤害';
-  $('#liveExtra').textContent = b.gifts ? '送达分' : tower ? '攻城伤害' : bomb || b.freight ? '目标分' : '状态';
+  $('#liveExtra').textContent = b.gifts ? '送达分' : tower ? '攻城伤害' : bomb || b.freight || b.city ? '目标分' : '状态';
   const rows = $('#liveRows');
   const order = b.fighters.slice();
   while (rows.rows.length > order.length) rows.deleteRow(-1);
@@ -1379,10 +1389,10 @@ function refreshBoard() {
       cell(3, masked ? '—' : String(f.objectives));
       continue;
     }
-    cell(1, [f.kills, f.deaths, f.assists].join(' / '));
+    cell(1, b.city ? cityCounts(b, f) : [f.kills, f.deaths, f.assists].join(' / '));
     cell(2, String(Math.round(f.total)));
     cell(3, tower ? String(Math.round(f.siegeDamage))
-      : bomb || b.freight ? String(f.objectives)
+      : bomb || b.freight || b.city ? String(f.objectives)
       : b.caseFile?.down[f.id] ? '倒地' : f.dead ? '出局' : '存活');
   }
 }
@@ -1454,7 +1464,7 @@ window.addEventListener('keydown', (e) => {
   if (!keyOrder.includes(key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (key === 'b') {
     e.preventDefault();
-    if (!e.repeat && match?.teamGame) {
+    if (!e.repeat && match && hasShop(match.mode)) {
       showShop($('#store').hidden);
     }
     return;
@@ -1470,6 +1480,7 @@ window.addEventListener('keydown', (e) => {
     if (['q', 'e', 'r'].includes(key)) {
       if (match && !match.me.dead && !match.pauseRound) previewKey = key;
     } else if (['t', ' ', 'g'].includes(key)) queue.push(key);
+    else if (key === 'f' && match?.city && !match.me.dead) queue.push('cityUse');
   }
 });
 window.addEventListener('keyup', (e) => {
@@ -1517,6 +1528,7 @@ window.addEventListener('pointerup', (e) => {
   if (e.pointerType !== 'touch' && e.button === 0) shooting = false;
 });
 initPads();
+const enqueueCity = (key: string) => queue.push(key);
 const touch = bindTouch({
   activate: () => { mouse = null; },
   playing: () => !!match && state === 'battle',
@@ -1529,6 +1541,7 @@ const touch = bindTouch({
   },
   release: releaseSkill,
   cancel: () => { previewKey = ''; },
+  city: () => !!match?.city,
   press: key => { if (!clock) queue.push(key); },
 });
 const diagnostics = new URLSearchParams(location.search).get('debug') === '1';
@@ -1732,7 +1745,7 @@ function frame(now: number) {
     else smoothGuests(now, input);
   } else if (clock > 0) {
     const prev = Math.ceil(clock);
-    clock = match.teamGame && !match.gifts ? match.shoppingStep(clock, elapsed * speed, input, {}) : Math.max(0, clock - dt);
+    clock = hasShop(match.mode) ? match.shoppingStep(clock, elapsed * speed, input, {}) : Math.max(0, clock - dt);
     queue = [];
     casts = {};
     if (Math.ceil(clock) < prev && clock <= 3) beep(clock ? 'pick' : 'start');
@@ -1778,6 +1791,7 @@ function frame(now: number) {
     if (task)
       $('#interact').textContent = task.name + '\n' + (task.duration - match.me.action).toFixed(1) + 's';
   }
+  updateCityHud(match, !!room?.spectator, clock, keyLabel('f'), enqueueCity);
   refreshShop();
   refreshStory();
   if (match.caseFile) refreshCase();

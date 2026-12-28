@@ -5,6 +5,7 @@ type Drag = { id: number; x: number; y: number; startX: number; startY: number; 
 
 export function bindTouch(actions: {
   playing: () => boolean;
+  city: () => boolean;
   blocked: () => boolean;
   activate: () => void;
   prepare: (key: string) => boolean;
@@ -88,6 +89,7 @@ export function bindTouch(actions: {
       if (key === 'f') {
         if (interacting !== null) return;
         interacting = e.pointerId;
+        if (actions.city()) actions.press('cityUse');
       } else if (key === 'attack') {
         if (fire) return;
         fire = drag;

@@ -1,5 +1,6 @@
 import type { Battle, Fighter } from '../../shared/battle';
 import { giftScore, pickedCoins, type GiftScore } from '../../shared/gift-score';
+import { objectiveRow } from './objective-row';
 
 export const giftLabels = ['拾取', '送回', '掉落', '未送回', '送达分'] as const;
 export function giftValues(s: GiftScore) {
@@ -23,7 +24,7 @@ export function giftCounts(game: Battle, f: Fighter) {
 
 export function giftRecap(game: Battle) {
   const values = giftValues(giftScore(game, game.me));
-  return `<section class="giftRecap" aria-label="你的金币统计">
+  return `<section class="objectiveRecap giftRecap" aria-label="你的金币统计">
     <div><strong>金币争夺战 · 个人表现</strong><span>蓝队 ${game.score[0]} ∶ ${game.score[1]} 红队</span></div>
     <dl>${giftLabels.map((label, i) =>
       `<div><dt>${i === 0 ? '累计拾取' : label}</dt><dd>${values[i]}${i === 0 ? '<small> 枚</small>' : ''}</dd></div>`
@@ -33,7 +34,5 @@ export function giftRecap(game: Battle) {
 
 export function giftRow(game: Battle, player?: Fighter) {
   const values = player ? giftValues(giftScore(game, player)) : giftLabels;
-  const name = player ? '<b></b>' : '<span>选手</span>';
-  return '<div class="scoreRow giftRow' + (player === game.me ? ' mine' : '') + '">' + name +
-    values.map(v => '<span>' + v + '</span>').join('') + '</div>';
+  return objectiveRow('gift', game, values, player);
 }

@@ -11,7 +11,7 @@ export function basics(keyLabel: (key: string) => string, keyGroup: (keys: strin
       ['左键 / ' + keyLabel('j'), '持续普攻'],
       [keyLabel('c'), '按住查看普攻范围'],
       [keyGroup('qer'), '松开施放'],
-      [keyLabel('f'), '安放 / 拆除'],
+      [keyLabel('f'), '安放 / 拆除 / 搬塔'],
       [keyLabel('g'), '丢下炸药包'],
       [keyLabel('b'), '装备商店'],
       [keyGroup('123'), '烟 / 闪 / 火'],
@@ -45,9 +45,7 @@ export function basics(keyLabel: (key: string) => string, keyGroup: (keys: strin
 export function modeGuide(key: (k: string) => string, current: Mode) {
   const f = key('f'),
     g = key('g');
-  // 单人练习也在帮助中展示，不向联机赛制登记。
-  type GuideMode = Mode | 'city';
-  const modes: Record<GuideMode, string[]> = {
+  const modes: Record<Mode, string[]> = {
     solo: [
       '8 人混战',
       '活到最后，拿下第一名。',
@@ -101,19 +99,20 @@ export function modeGuide(key: (k: string) => string, current: Mode) {
       '看懂结算｜拾取按枚累计，掉落再捡也算。只有送回才给队伍加分。金银 MVP 各看本队送达分，同分看送回枚数。'
     ],
     city: [
-      '3v3 / 5v5 · 单人练习',
+      '3v3 / 5v5 · 潮汐双港',
       '先得 6 分获胜。8 分钟到时分高者胜，同分平局。',
-      '从哪里开始｜在大厅选「练习 → 迁城之战」。你在蓝方上路，其余角色由 AI 操控。击杀不加分。',
-      '送塔得 2 分｜靠近蓝塔，按 F 或点「搬塔」。向右过桥，把塔放进任一部署圈，守满 8 秒。',
-      '夺塔得 1 分｜击停没有保护的红塔，空手靠近并按住 F 或「夺塔」3 秒。带回左岸中间的金色俘获圈，守满 5 秒。',
+      '双港扩建｜地图扩大至与推塔相同的 3888 × 3888。选角、皮肤、普攻弹道、三个角色技能和觉醒沿用原有规则。可单人练习、组房或匹配。',
+      '送塔得 2 分｜靠近己方塔，按 ' + f + ' 或点「搬塔」。蓝方向右，红方向左，把塔送到对岸任一部署圈，守满 8 秒。',
+      '夺塔得 1 分｜打停敌塔，趁它没有防夺保护时靠近，按住 ' + f + ' 或「夺塔」3 秒。带回己方岸边的金色俘获圈，守满 5 秒。',
+      '护送与反抢｜击败对手不加分。搬塔时无法冲刺或闪避，注意变轨预告。己方塔被夺后，空手靠近，按住 ' + f + ' 或「抢回」1.5 秒。',
     ],
   };
   return (
     '<div class="modeBook">' +
-    (Object.keys(modes) as GuideMode[])
+    (Object.keys(modes) as Mode[])
       .map((mode, i) => {
         const [size, goal, ...tips] = modes[mode];
-        const name = mode === 'city' ? '迁城之战' : modeNames[mode];
+        const name = modeNames[mode];
         const more = mode === 'city' && location.protocol !== 'file:'
           ? '<a href="./city-rules.html" target="_blank" rel="noopener">查看详细规则与路线图 ↗</a>'
           : '';

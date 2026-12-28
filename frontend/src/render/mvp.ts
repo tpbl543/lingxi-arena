@@ -1,5 +1,6 @@
 import type { Battle, Fighter } from '../../../shared/battle';
 import { giftSummary } from '../gift-score';
+import { citySummary } from '../city-score';
 import { fillCanvas, players, skinCard } from '../portraits';
 import { mvpBadge } from '../records';
 import { outfit } from './mastery';
@@ -39,6 +40,7 @@ export function medalCard(match: Battle, player: Fighter, gold: boolean, name: s
 
   const stats = document.createElement('small');
   stats.textContent = match.gifts ? giftSummary(match, player) :
+    match.city ? citySummary(match, player) :
     player.kills + ' 击败 · ' + player.assists + ' 助攻 · ' + Math.round(player.total) + ' 伤害' +
     (match.mode === 'tower'
       ? ' · 攻城 ' + Math.round(player.siegeDamage) + ' · 参与拆塔 ' + player.towerTakes

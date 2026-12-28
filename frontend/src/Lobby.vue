@@ -5,7 +5,6 @@ import { unreadCount } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
 import {phase} from '../../shared/festival';
 import RoomBrowser from './RoomBrowser.vue';
-import CityMenu from './CityMenu.vue';
 import { statusPage } from './config';
 import { directory } from './directory';
 import { factions } from '../../shared/freight';
@@ -24,7 +23,7 @@ const shortcuts = [
 const matching = computed(() => nav.multi && nav.intent === 'quick' && nav.step === 'home');
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
 const entry = ref<HTMLElement>();
-const city = ref(false);
+const hosted = location.protocol !== 'file:';
 const shown = ref(false);
 const visible = ref(!document.hidden);
 const visibility = () => { visible.value = !document.hidden; };
@@ -45,10 +44,9 @@ const policies = {private:'私密房间',public:'公开房间',direct:'WebRTC �
 const teams = [3, 5].map((value) => ({ value, text: value + 'v' + value }));
 const totals = [5, 6, 7, 8, 9, 10].map((value) => ({ value, text: value + ' 人' }));
 const sides = factions.map((text, value) => ({ value, text }));
-const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜' };
+const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜', city: '双港扩建 · 运塔渡桥' };
 </script>
 <template>
-  <CityMenu v-if="city" @close="city=false" />
   <div id="art" :hidden="nav.step !== 'ready'"><div id="splash"></div></div>
   <header class="entryBar">
     <div v-if="nav.atHome" class="brand">
@@ -95,11 +93,6 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       <strong v-if="nav.step === 'modes'">创建房间</strong>
       <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
       <div v-else id="formats" role="group" aria-label="对战模式">
-        <button v-if="!nav.multi" data-format="city" aria-haspopup="dialog" @click="city=true">
-          <i>01</i>
-          <span class="formatName">迁城之战<small>搬塔夺城 · 单人 AI</small></span>
-          <svg><use href="#arrow" /></svg>
-        </button>
         <button
           v-for="(label, id, i) in modeNames"
           :key="id"
@@ -112,7 +105,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
             nav.step = 'ready';
           "
         >
-          <i>0{{ i + (nav.multi ? 1 : 2) }}</i>
+          <i>0{{ i + 1 }}</i>
           <span class="formatName">{{ id==='gift' && phase(Date.now()) ? '礼物争夺战' : label }}
             <small>{{ hints[id] }}</small>
           </span>
@@ -178,6 +171,7 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
         :options="sides"
       />
       <RuleSlider v-else v-model="prefs.team" label="每队人数" :options="teams" />
+      <a v-if="hosted && prefs.mode === 'city'" id="cityRules" href="./city-rules.html" target="_blank" rel="noopener">详细规则 ↗</a>
     </div>
     <div v-if="nav.multi && nav.intent==='quick' && directory.online && activity.get(prefs.mode)?.waiting"
       class="queueHint">{{ queueHint(activity.get(prefs.mode)) }}</div>
@@ -185,7 +179,8 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       {{ nav.multi && nav.intent === 'quick'
         ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
         : 'AI 难度' }}
-      <button id="mapPick" data-action="maps" title="选择地图">随机地图</button>
+      <button id="mapPick" data-action="maps" :disabled="prefs.mode === 'city'"
+        :title="prefs.mode === 'city' ? '固定地图' : '选择地图'">随机地图</button>
       <button :disabled="nav.multi && !directory.online" id="presence" data-action="presence" title="本服在线人数设置">在线人数</button>
     </h2>
     <div id="levels" :hidden="nav.multi && nav.intent === 'quick'"></div>
@@ -213,3 +208,10 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
   </section>
   <button id="returnGame" data-action="returnGame" hidden>返回房间</button>
 </template>
+
+<style scoped>
+.rules:has(#cityRules) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
+.rules:has(#cityRules) .ruleSlider { width:100%; }
+#cityRules { padding:9px 2px; color:#9deaff; font-size:14px; font-weight:700; text-underline-offset:4px; }
+#mapPick:disabled { cursor:default; opacity:1; }
+</style>

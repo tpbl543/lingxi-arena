@@ -175,15 +175,15 @@ html[data-wire] .records .pickRow small {grid-column:1/-1}
   html[data-wire] .records #matchHistory article.recordRow small {grid-column:1/-1}
 }
 
-/* The post-match coin ledger uses the same column order as the personal recap. */
-.records .giftRecap {
+/* The post-match objective table uses the same column order as the personal recap. */
+.records .objectiveRecap {
   background:linear-gradient(103deg,#49382d 0%,#202640 37%,#15283c 82%,#193a3a);
   border:1px solid #ffeead38;
   border-left:4px solid #ffd368;
   padding:clamp(10px,1.5vh,18px) clamp(12px,2vw,24px);
   margin-bottom:14px;
 }
-.giftRecap > div {
+.objectiveRecap > div {
   display:flex;
   justify-content:space-between;
   gap:8px;
@@ -192,39 +192,50 @@ html[data-wire] .records .pickRow small {grid-column:1/-1}
   font-weight:700;
   font-size:clamp(14px,1.4vw,19px);
 }
-.giftRecap > div strong {color:#ffe4a4;}
-.records .giftRecap ~ .resultActions {background:#11172b;}
+.objectiveRecap > div strong {color:#ffe4a4;}
+.cityRecap footer {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-evenly;
+  gap:4px 16px;
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px solid #ffffff26;
+  color:#d0daed;
+  font-size:clamp(13px,1.2vw,16px);
+}
+.records .objectiveRecap ~ .resultActions {background:#11172b;}
 @media(max-height:540px) {
-  .records .giftRecap ~ .resultActions {position:static;}
-  .records .giftRecap ~ #medal section {min-height:84px;padding-block:10px;}
+  .records .objectiveRecap ~ .resultActions {position:static;}
+  .records .objectiveRecap ~ #medal section {min-height:84px;padding-block:10px;}
 }
 @media(max-width:360px) {
-  .giftRecap > div {flex-wrap:wrap;justify-content:center;gap:2px 16px;}
+  .objectiveRecap > div {flex-wrap:wrap;justify-content:center;gap:2px 16px;}
 }
-.giftRecap dl {
+.objectiveRecap dl {
   margin:9px 0 0;
   display:grid;
   grid-template-columns:1.2fr repeat(4,1fr);
   border-top:1px solid #ffffff26;
   padding-top:10px;
 }
-.giftRecap dl > div {text-align:center;min-width:0;}
-.giftRecap dl > div + div {border-left:1px solid #ffffff24;}
-.giftRecap dt {color:#d0daed;font-size:clamp(13px,1.2vw,16px);}
-.giftRecap dd {margin:4px 0 0;font:italic 800 clamp(22px,3vw,38px)/1.1 var(--headline);overflow-wrap:anywhere;}
-.giftRecap dd small {font-size:.55em;}
-.giftRecap dl > div:first-child dd,.records .giftRow span:nth-child(2) {color:#ffdb7c;font-weight:900;}
-.giftRecap dl > div:last-child dd,.records .giftRow span:last-child {color:#83f9c6;font-weight:900;}
-.records .scoreRow.giftRow {
+.objectiveRecap dl > div {text-align:center;min-width:0;}
+.objectiveRecap dl > div + div {border-left:1px solid #ffffff24;}
+.objectiveRecap dt {color:#d0daed;font-size:clamp(13px,1.2vw,16px);}
+.objectiveRecap dd {margin:4px 0 0;font:italic 800 clamp(22px,3vw,38px)/1.1 var(--headline);overflow-wrap:anywhere;}
+.objectiveRecap dd small {font-size:.55em;}
+.objectiveRecap dl > div:first-child dd,.records .objectiveRow span:nth-child(2) {color:#ffdb7c;font-weight:900;}
+.objectiveRecap dl > div:last-child dd,.records .objectiveRow span:last-child {color:#83f9c6;font-weight:900;}
+.records .scoreRow.objectiveRow {
   grid-template-columns:minmax(0,2.4fr) repeat(5,minmax(0,1fr));
   text-align:center;
   gap:4px;
 }
-.records .giftRow b,.records .giftRow span:first-child {text-align:left;overflow-wrap:anywhere;}
-.records .giftRow span:last-child {text-align:center;}
-.records .giftRow.mine {background:#dbff4610;box-shadow:inset 3px 0 var(--lime);}
+.records .objectiveRow b,.records .objectiveRow span:first-child {text-align:left;overflow-wrap:anywhere;}
+.records .objectiveRow span:last-child {text-align:center;}
+.records .objectiveRow.mine {background:#dbff4610;box-shadow:inset 3px 0 var(--lime);}
 @media(max-width:600px) {
-  .records .scoreRow.giftRow {font-size:12px;padding-inline:4px;grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,1fr));}
-  .records .giftRecap {padding-inline:5px;}
-  .giftRecap dt {font-size:12px;}
+  .records .scoreRow.objectiveRow {font-size:12px;padding-inline:4px;grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,1fr));}
+  .records .objectiveRecap {padding-inline:5px;}
+  .objectiveRecap dt {font-size:12px;}
 }

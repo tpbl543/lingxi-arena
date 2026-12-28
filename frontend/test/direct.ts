@@ -159,6 +159,13 @@ try {
     assert.ok(await b.isVisible('#game'));
     assert.ok(await a.isVisible('#game'));
     assert.deepEqual(errors, []);
+    if (mode === 'city') {
+      await b.locator('#cityHud').waitFor();
+      await b.keyboard.down('Tab');
+      await b.locator('#liveStats', {hasText:'部署 / 俘获 / 抢回'}).waitFor();
+      assert.equal(await b.innerText('#liveExtra'), '目标分');
+      await b.keyboard.up('Tab');
+    }
     if (mode === 'gift') {
       await b.keyboard.down('Tab');
       await b.locator('#liveStats', { hasText: '拾取 / 送回 / 掉落' }).waitFor();

@@ -37,6 +37,8 @@ import {
 } from './app.ts';
 import {tint as applyInk} from './render/regalia';
 import {validGifts} from '../../shared/gifts';
+import { validCity } from '../../shared/city/objectives';
+import { canSwapTeam } from '../../shared/modes';
 import { factions, freightSide, validFreight } from '../../shared/freight.ts';
 import { modeTitle, preferences, navigation } from './lobby.ts';
 import { WHITE, TEAM_COLORS } from './draw.ts';
@@ -215,6 +217,7 @@ function startBattleChat(online: boolean) {
 }
 function localTip(mode: Mode) {
   return {
+    city: '潮汐双港已扩大至推塔同等大小。角色技能和觉醒照常使用。送己方塔到对岸部署圈守 8 秒得 2 分，夺敌塔回己方金圈守 5 秒得 1 分。先得 6 分获胜。',
     gift: '靠近拾取，送回己方基地得分。最后 30 秒双倍，平分加时。阵亡掉落，5 秒复活。',
     duel: '只有一条命。利用掩体躲避攻击，注意缩圈，留好体力再反击。',
     solo: '利用草丛避开交火，留好闪避，注意安全区。',
@@ -750,7 +753,7 @@ function buildPicker(r: ClientRoom) {
       '<section><h3>选择出战角色 <small class="inspectTip">右键或长按查看图鉴</small></h3><div id="castPicks"></div></section></div>' +
       '<div class="roomFooter"><div><strong id="myPick"></strong><div id="netStatus" role="status"></div></div>' +
       (r.quick ? button('back', '取消匹配', 'secondary') :
-        r.slot !== 0 && !['solo','spy','duel'].includes(conf.mode) ? button('switchTeam','切换阵营','secondary') : '') +
+        r.slot !== 0 && (canSwapTeam(conf.mode) || conf.mode === 'freight') ? button('switchTeam','切换阵营','secondary') : '') +
       '<button type="button" id="draftWardrobe" class="secondary">换装</button>' +
       button('lockRole','锁定角色') +
       '</div></div>',
@@ -906,6 +909,10 @@ function readWorld(m: Frame) {
     !Array.isArray(m.state.score)
   )
     throw Error();
+  if (b.mode === 'city') {
+    if (!validCity(m.state.city, b.fighters.length) || m.state.score.length !== 2 ||
+        !m.state.score.every(n => Number.isSafeInteger(n) && n >= 0)) throw Error();
+  } else if (m.state.city !== undefined) throw Error();
   if (b.mode === 'gift') {
     const totals = m.giftTotals;
     if (!validGifts(m.state.gifts) || !Array.isArray(totals) || totals.length !== b.fighters.length ||
@@ -964,7 +971,7 @@ function readWorld(m: Frame) {
       f.story = m.stories[i];
     });
   }
-  if (b.gifts || b.freight || b.mode === 'duel') b.storyEnabled = false;
+  if (b.city || b.gifts || b.freight || b.mode === 'duel') b.storyEnabled = false;
   if (b.mode === 'spy') {
     if (!m.caseFile?.pack || !Array.isArray(m.personal?.partners) || !Array.isArray(m.personal.cds))
       throw Error();
@@ -1060,7 +1067,8 @@ function readWorld(m: Frame) {
     style,
     flash,
   }));
-  for (const k of ['fx', 'fields', 'items', 'news', 'towers', 'minions'] as const) Reflect.set(b, k, m[k]);
+  for (const k of ['fx', 'fields', 'items', 'news', 'minions'] as const) Reflect.set(b, k, m[k]);
+  b.towers = b.city?.towers ?? m.towers;
   for (const e of b.fx) e.received = now;
   if (b.me.ultTime != null && oldUlt !== b.me.ultTime && b.me.profile)
     b.special = { profile: b.me.profile, title: b.me.profile.ability, time: b.time };

@@ -7,7 +7,7 @@ import { outlines } from './render/icons';
 import './course.css';
 
 const titles = { basics: '基础操作', ...modeNames };
-const modes = chapters.filter((id): id is Exclude<Mode,'gift'> => id !== 'basics');
+const modes = chapters.filter((id): id is Exclude<Mode,'gift' | 'city'> => id !== 'basics');
 const symbol = (id: Chapter) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${outlines[id === 'basics' ? 'help' : id]}"/></svg>`;
 const close = '<button data-action="back" class="close" aria-label="退出教程">×</button>';
@@ -101,7 +101,7 @@ export class Course {
     this.menu();
   }
   played(mode: Mode) {
-    if(mode!=='gift')this.progress.mark(mode, { played: true });
+    if(mode!=='gift' && mode!=='city')this.progress.mark(mode, { played: true });
   }
   checkpoint(step: number) {
     this.step = step;

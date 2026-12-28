@@ -13,6 +13,12 @@ test('默认全量，原有页面和对局选项保持可用', () => {
 });
 
 test('局部回归按组去重，纯离线跳过服务，拒绝错拼与无效直连分组', () => {
+  assert(selectGroups(['city-lobby']).staticOnly);
+  const city = selectGroups(['city-lobby', 'city']);
+  assert(!city.staticOnly);
+  assert.deepEqual([...city.ui], ['city-lobby']);
+  assert.deepEqual([...city.games], ['city']);
+  assert.deepEqual([...selectGroups(['city'], true).games], ['city']);
   assert(selectGroups(['touch', 'slider']).staticOnly);
   const part = selectGroups(['touch', 'gift', 'gift']);
   assert(!part.staticOnly);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle, distance } from '../../shared/battle';
-import { modeNames } from '../../shared/modes';
+import { chapters } from '../../shared/training';
 import type { Mode, Input } from '../../shared/protocol';
 import { Scenario } from '../src/scenarios';
 import { groundScale, stickVector } from '../src/render/projection';
@@ -92,7 +92,8 @@ function play(s: Scenario) {
     }
   }
 }
-for (const mode of Object.keys(modeNames).filter(m=>m!=='gift') as Mode[]) {
+const lessons = chapters.filter(chapter => chapter !== 'basics');
+for (const mode of lessons) {
   test(mode + ' 教程可从开局和每个检查点操作到结算', (t) => {
     let seed = 42;
     t.mock.method(Math, 'random', () => ((seed = Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
@@ -106,7 +107,7 @@ for (const mode of Object.keys(modeNames).filter(m=>m!=='gift') as Mode[]) {
 }
 
 test('没有实际操作不会推进任何演练', () => {
-  for (const mode of Object.keys(modeNames).filter(m=>m!=='gift') as Mode[]) {
+  for (const mode of lessons) {
     const lesson = setup(mode, 0);
     for (let i = 0; i < 120; i++) {
       lesson.b.step(1 / 60);

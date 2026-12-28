@@ -169,7 +169,7 @@ html[data-wire] #modal:is(.records,:has(#career)) :is(#cloudStats,.localStats,.r
   background:var(--paper);
   box-shadow:none;
 }
-html[data-wire] #modal :is(.recordRow,.pickRow,.giftRecap) {
+html[data-wire] #modal :is(.recordRow,.pickRow,.objectiveRecap) {
   border:1px solid var(--rule);
   border-left-width:3px;
   background:transparent;

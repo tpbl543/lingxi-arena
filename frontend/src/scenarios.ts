@@ -266,6 +266,7 @@ export class Scenario {
     const use = touch ? '长按互动' : '长按 ' + key('f');
     const shoot = touch ? '拖动普攻瞄准' : '鼠标瞄准，按住左键或 ' + key('j');
     switch (b.mode) {
+      case 'city': return {title:'潮汐双港',task:'搬塔过桥，守住部署圈',point:CENTER};
       case 'gift': return {title:'雪夜钟城',task:'拾取后返回己方基地',point:CENTER};
       case 'solo':
         if (!i)

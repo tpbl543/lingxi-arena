@@ -1,4 +1,6 @@
 import { giftSummary } from './gift-score';
+import { cityScore } from '../../shared/city-score';
+import { cityRecord } from './city-score';
 import type { Battle } from '../../shared/battle';
 import { modeNames } from '../../shared/modes';
 import { arenas } from '../../shared/maps';
@@ -19,7 +21,7 @@ function entries(): string[] {
 
 export function recordLocal(game: Battle, direct: boolean) {
   const me = game.me;
-  const draw = game.mode === 'duel' && game.winner === -1;
+  const draw = (game.mode === 'duel' || game.mode === 'city') && game.winner === -1;
   const result = draw ? '平局' : game.mode === 'solo' ? '第 ' + game.rank + ' 名' : game.rank === 1 ? '胜利' : '失利';
   let medal = '';
   if (!draw) {
@@ -32,7 +34,8 @@ export function recordLocal(game: Battle, direct: boolean) {
     modeNames[game.mode],
     arenas[game.map].name,
     result,
-    game.gifts ? giftSummary(game, me) : me.kills + ' 击败 / ' + me.deaths + ' 阵亡 / ' + me.assists + ' 助攻　' + Math.round(me.total) + ' 伤害',
+    game.gifts ? giftSummary(game, me) : game.city ? cityRecord(cityScore(game, me)) :
+      me.kills + ' 击败 / ' + me.deaths + ' 阵亡 / ' + me.assists + ' 助攻　' + Math.round(me.total) + ' 伤害',
     me.p,
     medal,
   ].join(' · ');

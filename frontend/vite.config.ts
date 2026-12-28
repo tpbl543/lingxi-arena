@@ -1,6 +1,5 @@
 import { offlinePublications } from './scripts/offline-publications';
 import { modelAssets } from './scripts/model-assets';
-import { cityPage } from './scripts/city-page';
 import { backendOrigin } from './src/backend-address';
 import { routes } from '../shared/routes.ts';
 import { defineConfig } from 'vite';
@@ -36,23 +35,6 @@ export default defineConfig({
     vue(),
     viteSingleFile(),
     modelAssets(),
-    {
-      name: 'moving-city',
-      configureServer(server) {
-        server.middlewares.use('/city.html', async (_req, res, next) => {
-          try {
-            res.setHeader('Content-Type', 'text/html; charset=utf-8');
-            res.end(await cityPage(false));
-          } catch (error) { next(error); }
-        });
-      },
-      generateBundle: {
-        order: 'post',
-        async handler() {
-          this.emitFile({ type: 'asset', fileName: 'city.html', source: await cityPage(false) });
-        },
-      },
-    },
     {
       name: 'font-license',
       transformIndexHtml(html) {

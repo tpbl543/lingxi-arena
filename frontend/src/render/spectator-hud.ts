@@ -23,7 +23,7 @@ export function updateSpectator(b: Battle, viewer: Fighter, guest: boolean, enab
   const who = b.caseFile ? slot : viewer.human ? outfit(b, viewer.id)?.name || slot : 'AI ' + (viewer.id + 1);
   const target = viewer.dead ? '暂无可跟随目标' : who + '　·　' + POWERS[viewer.p].name;
   const tips: string[] = [];
-  if (!guest && (b.mode === 'tower' || b.freight || b.gifts)) tips.push(Math.ceil(me.respawn) + ' 秒后复活');
+  if (!guest && (b.mode === 'tower' || b.freight || b.gifts || b.city)) tips.push(Math.ceil(me.respawn) + ' 秒后复活');
   if (!guest && b.teamGame && !viewer.dead &&
       b.fighters.some(f => !f.hidden && !f.dead && f !== viewer && f.team === me.team)) tips.push('点击画面切换队友');
   if (enabled && !guest) tips.push(touchDevice ? '长按快进' : '按住 > 或 ' + key + ' 快进');

@@ -13,7 +13,7 @@ const attributes: [string, (p: number) => number][] = [
   ['乱斗', p => baseHealth(p, 'solo')],
   ['卧底 · 单挑', p => baseHealth(p, 'duel')],
   ['爆破', p => baseHealth(p, 'bomb')],
-  ['推塔 · 快递', p => baseHealth(p, 'tower')],
+  ['推塔 · 快递 · 金币 · 迁城', p => baseHealth(p, 'tower')],
 ];
 
 function meter(p: number, [label, get]: typeof attributes[number], compact = false) {

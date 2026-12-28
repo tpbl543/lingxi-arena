@@ -1,6 +1,7 @@
 import type { HistoryPage, PerformanceRow } from '../../shared/accounts';
 import { modeNames } from '../../shared/modes';
 import { giftLabels, giftValues } from './gift-score';
+import { cityLabels, cityValues } from './city-score';
 import { cardLabel } from './portraits';
 import { portrait } from './render/lineup';
 
@@ -65,7 +66,7 @@ export function recordSummary(root: HTMLElement, data: Pick<HistoryPage, 'games'
 function sum(rows: PerformanceRow[], field: Exclude<keyof PerformanceRow, 'mode' | 'power'>) {
   return rows.reduce((v, r) => v + r[field], 0);
 }
-export function performanceCharts(root: HTMLElement, rows: PerformanceRow[], totals?: HistoryPage['giftTotals']) {
+export function performanceCharts(root: HTMLElement, rows: PerformanceRow[], gift?: HistoryPage['giftTotals'], city?: HistoryPage['cityTotals']) {
   const modes = node('section'),
     heroes = node('section');
   root.replaceChildren(modes, heroes);
@@ -110,19 +111,28 @@ export function performanceCharts(root: HTMLElement, rows: PerformanceRow[], tot
     ring.append(node('b', groups.length + ' 位角色'));
     chart.append(ring, legend);
     const avg = node('div', '', 'recordAvg');
-    if (subset.every(row => row.mode === 'gift')) {
+    const cityOnly = subset.every(row => row.mode === 'city');
+    if (cityOnly || subset.every(row => row.mode === 'gift')) {
       heroes.append(chart);
-      if (!totals?.games) {
-        heroes.append(node('small', '这些对局未记录完整的金币明细。'));
+      const details = cityOnly
+        ? city && {
+            count: city.games, labels: cityLabels, values: cityValues(city, sum(subset, 'damage')),
+            note: '场均伤害按全部对局统计，迁城目标按有完整明细的 ' + city.games + ' 场统计。',
+          }
+        : gift && {
+            count: gift.games, labels: giftLabels, values: giftValues(gift),
+            note: '按有完整明细的 ' + gift.games + ' 场统计，掉落后再捡会重复计入拾取。',
+          };
+      if (!details?.count) {
+        heroes.append(node('small', cityOnly ? '这些对局未记录完整的迁城明细。' : '这些对局未记录完整的金币明细。'));
         return;
       }
-      const values = giftValues(totals);
-      giftLabels.forEach((label, i) => {
+      details.labels.forEach((label, i) => {
         const item = node('span', '场均' + label);
-        item.prepend(node('b', (values[i] / totals.games).toFixed(1)));
+        item.prepend(node('b', (details.values[i] / (label === '伤害' ? games : details.count)).toFixed(1)));
         avg.append(item);
       });
-      heroes.append(avg, node('small', '按有完整明细的 ' + totals.games + ' 场统计，掉落后再捡会重复计入拾取。', 'kdaNote'));
+      heroes.append(avg, node('small', details.note, 'kdaNote'));
       return;
     }
     const kda = node('span', 'KDA');
@@ -141,7 +151,7 @@ export function performanceCharts(root: HTMLElement, rows: PerformanceRow[], tot
     }
     heroes.append(chart, avg, node('small', 'KDA =（击败 + 助攻）÷ 阵亡，零阵亡按 1 计算', 'kdaNote'));
   }
-  const filters = ['all', 'solo', 'bomb', 'tower', 'freight', 'duel', 'gift'] as const;
+  const filters = ['all', 'solo', 'bomb', 'tower', 'freight', 'duel', 'gift', 'city'] as const;
   filters.forEach((key, i) => {
     const label = key === 'all' ? '全部模式' : modeNames[key];
     const subset = rows.filter((r) => key === 'all' || r.mode === key);

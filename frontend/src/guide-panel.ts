@@ -1,7 +1,7 @@
 import { CENTER, distance, type Battle } from '../../shared/battle';
 import { cargo, job, threatened } from '../../shared/freight';
 import { undercover } from '../../shared/undercover';
-import { modeNames } from '../../shared/modes';
+import { hasShop, modeNames } from '../../shared/modes';
 import type { View } from './draw';
 import type { Scenario } from './scenarios';
 
@@ -13,8 +13,9 @@ function advice(b: Battle, clock: number, use: string) {
       ? '复活前看小地图，规划下一次支援路线。'
       : '观察存活玩家的站位与走位。';
   if (b.pauseRound) return '下回合攻守互换，注意自己的阵营。';
-  if (clock && b.teamGame && !b.gifts) return '打开商店购买装备，观察小地图上的目标位置。';
+  if (clock && hasShop(b.mode)) return '打开商店购买装备，观察小地图上的目标位置。';
   switch (b.mode) {
+    case 'city': return '靠近己方塔，按 ' + use + ' 搬塔过桥。';
     case 'gift': return '靠近拾取，送回己方基地得分。';
     case 'solo':
     case 'duel':

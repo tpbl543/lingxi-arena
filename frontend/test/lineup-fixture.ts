@@ -24,7 +24,7 @@ export async function intro(mode: Mode, size: number, wire: boolean) {
     mastery: 4,
     look: { title: i % 2, frame: i % 3, ink: i % 4 },
   }));
-  const config: Config = { mode, size, online: true, map: 0, level: 1, seats, rotation: 1 };
+  const config: Config = { mode, size, online: true, map: mode === 'city' ? 10 : 0, level: 1, seats, rotation: 1 };
   if (mode === 'duel') config.duelScore = { wins: [1, 2], draws: 0 };
   const battle = new Battle(seats[0].p, 1, undefined, players, { ...config, seed: 42 });
   battle.me = battle.fighters[1];

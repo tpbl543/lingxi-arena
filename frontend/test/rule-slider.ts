@@ -50,6 +50,13 @@ export async function checkRuleSlider(browser: Browser, url: string) {
     assert.equal(await value(), '5v5');
     await choose('bomb');
     assert.equal(await value(), '5v5');
+    await choose('city');
+    assert.equal(await value(), '5v5');
+    await swipe(55);
+    assert.equal(await value(), '3v3');
+    assert.match(await page.innerText('#modePeople'), /5 AI/);
+    await swipe(-55);
+    assert.equal(await value(), '5v5');
     await choose('spy');
     await swipe(-50, 0, true);
     await swipe(-9);

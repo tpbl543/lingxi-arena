@@ -3,6 +3,7 @@ import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
 import { loadControls } from './control-profile';
 import { giftRecord } from './gift-score';
+import { cityRecord } from './city-score';
 import { mvpBadge, performanceCharts, recordSummary } from './records';
 import { uploads } from './rtc/uploads';
 import { activityTracker } from './game-activity';
@@ -749,8 +750,8 @@ function profiles() {
       if (data.heroes && u === user) cacheHeroes(data.heroes);
       if (!list.isConnected || user !== u) return;
       if (data.breakdown) recordSummary($('#cloudStats'), data);
-      status.textContent = '仅统计服务器结算的竞技匹配和自建房对局。休闲匹配、卧底和单挑平局不计战绩。';
-      if(data.breakdown)performanceCharts($('#performanceCharts'), data.breakdown, data.giftTotals);
+      status.textContent = '仅统计服务器结算的竞技匹配和自建房对局。休闲匹配、卧底、单挑平局和迁城平局不计战绩。';
+      if(data.breakdown)performanceCharts($('#performanceCharts'), data.breakdown, data.giftTotals, data.cityTotals);
       for (const r of data.history) {
         const row = document.createElement('article'),
           title = document.createElement('strong'),
@@ -772,6 +773,7 @@ function profiles() {
           document.createTextNode(
             cardLabel(r.power) + '　' + (r.mode === 'gift'
               ? giftRecord(r.gift, r.legacyDelivered)
+              : r.mode === 'city' ? cityRecord(r.city)
               : r.kills + ' 击败 / ' + r.deaths + ' 阵亡 / ' + r.assists + ' 助攻　' + r.damage + ' 伤害' +
                 (r.mode === 'tower' ? ' · 攻城 ' + (r.siege || 0) + ' · 参与拆塔 ' + (r.towers || 0) : '')),
           ),

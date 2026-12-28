@@ -1,0 +1,10 @@
+#cityHud:not([hidden]) {
+  position:absolute; top:136px; z-index:2; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:6px; color:white;
+  background:#101d35dc; padding:4px 8px; border-radius:7px;
+  font-size:14px; white-space:nowrap;
+}
+#cityHud select,#cityHud button { width:auto; min-height:30px; font:inherit; padding:4px; color:#c2f1ff; background:#253d61; border:1px solid #7ca0c2; border-radius:5px; pointer-events:auto; }
+@media(max-height:550px),(max-width:650px) {
+  #cityHud:not([hidden]) { top:108px; font-size:11px; gap:3px; padding:2px 4px; }
+}

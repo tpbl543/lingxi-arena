@@ -21,7 +21,7 @@ export async function startSite(
     const config = req.url === '/config.json';
     res.setHeader('Content-Type', config ? 'application/json' : 'text/html; charset=utf-8');
     const path = req.url?.split('?', 1)[0];
-    const file = path === '/city.html' || path === '/city-rules.html' ? new URL(path.slice(1), html) : html;
+    const file = path === '/city-rules.html' ? new URL(path.slice(1), html) : html;
     res.end(config ? JSON.stringify({ backend }) : readFileSync(file));
   });
   const servers: Awaited<ReturnType<typeof startLocal>>[] = [];

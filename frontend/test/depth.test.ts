@@ -68,8 +68,8 @@ test('长墙两端深度相同，隐藏者不参与遮挡排序', () => {
 
 test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位，碎片和线稿不升高', () => {
   const { c, state, marks, faces } = recorder();
-  for (const id of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-    const { blocks } = layout(id, id === 9 ? 'gift' : id === 8 ? 'freight' : 'solo');
+  for (const id of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    const { blocks } = layout(id, id === 10 ? 'city' : id === 9 ? 'gift' : id === 8 ? 'freight' : 'solo');
     for (const block of [...blocks, { ...wall, w: 28, h: 158, type: 'ice' }]) {
       marks.length = 0;
       faces.length = 0;

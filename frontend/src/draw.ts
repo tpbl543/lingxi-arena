@@ -3,7 +3,7 @@ import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassEdge, nearGrass, raisedBlock, raisedGrass, wallLayers } from './render/depth';
-import { drawPickups, raisedTower, raisedPack, raisedBomb, raisedMail } from './render/props';
+import { drawPickups, raisedTower, flatTower, raisedPack, raisedBomb, raisedMail } from './render/props';
 import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
 import { spectatorFocus } from './render/spectate';
@@ -12,6 +12,9 @@ import { HealthFeedback, healthBar, impact } from './render/health';
 import {solstice} from './render/solstice';
 import {outfit} from './render/mastery';
 import {pigments} from './render/regalia';
+import { harborField, harborFloor, harborMini } from './render/harbor';
+import { cityTowerBases, cityTowerTags, towerRadar } from './render/city-towers';
+import { cityRules } from '../../shared/city/objectives';
 import {winterFloor,town,treasures,giftHud} from './render/winter';
 import { drawSight, drawTerminal } from './render/attack';
 import { casting, spell, ultimateFrame } from './render/spells';
@@ -293,6 +296,7 @@ function terrain(c: CanvasRenderingContext2D, id: number) {
   }
 }
 function paintFloor(c: CanvasRenderingContext2D, id: number, mode: Mode, simple = false) {
+  if (mode === 'city') return harborFloor(c, simple);
   if (basic(c)) {
     rect(c, 0, 0, WORLD, WORLD, INK);
     c.strokeStyle = '#fff';
@@ -336,6 +340,7 @@ function mapPreview(tile: HTMLCanvasElement, id: number, mode: Mode) {
   c.scale(unit, unit);
   c.translate((span - WORLD) / 2, (span - WORLD) / 2);
   paintFloor(c, id, mode);
+  if (mode === 'city') harborMini(c, 1);
   for (const b of blocks) rect(c, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, arenas[id].color);
   for (const g of brush) circle(c, g.x, g.y, g.r, '#5fb38f');
   for (const u of camps) circle(c, u.x, u.y, 94, campColor(u), INK, 18);
@@ -360,7 +365,7 @@ function mapPreview(tile: HTMLCanvasElement, id: number, mode: Mode) {
   } else if (mode === 'spy') {
     for (const p of undercover.sites(id, stations, CENTER)) circle(c, p.x, p.y, 99, '#ffda74', INK, 28);
     circle(c, HALF, HALF, 155, '#d5aaff', INK, 30);
-  } else {
+  } else if (mode !== 'city') {
     for (const p of spawns) circle(c, p.x, p.y, 83, WHITE, INK, 34);
   }
 }
@@ -996,47 +1001,7 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
         path(c, [x, v - 34, x + 24, v, x, v + 34, x - 24, v, x, v - 34], tint, WHITE, 2);
         path(c, [x, v - 34, x + 24, v, x, v + 7, x - 24, v], '#ffffff66');
         path(c, [x, v + 34, x + 24, v, x, v + 7], '#0e173a77');
-      } else {
-        path(
-          c,
-          [
-            x - 19,
-            y + 18,
-            x - 13,
-            y - 9,
-            x - 24,
-            y - 16,
-            x - 24,
-            y - 31,
-            x - 13,
-            y - 31,
-            x - 13,
-            y - 23,
-            x - 5,
-            y - 23,
-            x - 5,
-            y - 31,
-            x + 5,
-            y - 31,
-            x + 5,
-            y - 23,
-            x + 13,
-            y - 23,
-            x + 13,
-            y - 31,
-            x + 24,
-            y - 31,
-            x + 24,
-            y - 16,
-            x + 13,
-            y - 9,
-            x + 19,
-            y + 18,
-          ],
-          tint,
-        );
-        rect(c, x - 6, y, 12, 18, INK);
-      }
+      } else flatTower(c, x, y, tint);
       const top = y - r - (use3D() && !basic(c) ? 18 : 0);
       label(
         c,
@@ -1072,8 +1037,8 @@ function teamHud(c: CanvasRenderingContext2D, b: Battle, mid: number, compact: b
     tint = TEAM_COLORS[m.team];
   glass(mid - d, 16, d * 2, 65);
   const live = (t: number) => b.fighters.filter((f: Fighter) => f.team === t && !f.dead).length;
-  const stat = (t: number) => (bomb ? b.score[t] : b.towers.filter((u) => u.team === t && u.hp).length);
-  const center = bomb ? timeText(Math.ceil(b.timer)) : timeText(b.time);
+  const stat = (t: number) => (bomb || b.city ? b.score[t] : b.towers.filter((u) => u.team === t && u.hp).length);
+  const center = bomb || b.city ? timeText(Math.ceil(b.timer)) : timeText(b.time);
   if (basic(c)) {
     for (const t of [0, 1]) {
       const x = mid + (t ? 1 : -1) * (d - 27);
@@ -1092,7 +1057,7 @@ function teamHud(c: CanvasRenderingContext2D, b: Battle, mid: number, compact: b
       : b.overtime
         ? '加赛 · 净胜 2 局'
         : '第 ' + b.round + ' 局 · 抢 8'
-    : '剩余建筑';
+    : b.city ? '先得 ' + cityRules.goal + ' 分' : '剩余建筑';
   label(c, role + ' · ' + status + ' · ' + live(0) + 'v' + live(1), mid, 64, compact ? 11 : 13, tint);
 }
 function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number, h: number, ratio: number, top: number) {
@@ -1487,6 +1452,7 @@ class View {
     c.translate(-x, -y);
     const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
     this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
+    if (b.city) harborField(c, b.city, t, this.viewer.team, depth);
     drawWilderness(c, b, t, depth, this.inView);
     if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
     const q = b.delivery;
@@ -1527,6 +1493,7 @@ class View {
     if (b.caseFile) paintCase(c, b);
     else if (b.gifts) treasures(c, b, 1, this.inView, depth);
     else if (b.freight) paintFreight(c, b);
+    else if (b.city) cityTowerBases(c, b.city, t, this.viewer.team, depth, this.inView);
     else if (b.teamGame) drawObjectives(c, b, this.viewer);
     else {
       c.beginPath();
@@ -1568,6 +1535,7 @@ class View {
     }
     if (depth) finishModelFrame();
     paintThrough(Infinity);
+    if (b.city) cityTowerTags(c, b.city, this.viewer.team, depth, this.inView);
     for (const paintLabel of labels) paintLabel();
     if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
       markViewer(c, this.viewer);
@@ -1640,6 +1608,7 @@ class View {
       if (w > 660)
         label(
           c,
+          b.city ? (this.touch ? '点击搬塔' : keyLabel('f') + ' 搬塔') + ' · 送塔到对岸部署 · 夺塔回本岸俘获' :
           this.touch ? '左摇杆移动 · 推远冲刺 · 拖动普攻或技能瞄准' :
           b.mode === 'bomb'
             ? keyLabel('b') +
@@ -1726,7 +1695,7 @@ class View {
       m.color,
       'left',
     );
-    label(c, b.gifts ? '送回 ' + (m.delivered ?? 0) : '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
+    label(c, b.gifts ? '送回 ' + (m.delivered ?? 0) : b.city ? '目标分 ' + m.objectives : '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
     const bar = (y: number, v: number, col: string, txt: string) => {
       if (basic(c)) return meter(c, 30, y, 202, 14, v);
       rect(c, 30, y, 202, 17, '#c7daff36');
@@ -1770,7 +1739,7 @@ class View {
     else if (b.freight) freightHud(c, b, width, this.glass);
     else if (b.teamGame) {
       teamHud(c, b, small ? Math.max(345, width * 0.57) : mid, small, this.glass);
-      teamHints.call(this, c, b, width, height, ratio, top);
+      if (!b.city) teamHints.call(this, c, b, width, height, ratio, top);
     } else {
       this.glass(mid - 78, 16, 156, 55);
       if (basic(c)) {
@@ -1940,6 +1909,7 @@ class View {
     const unit = n / span;
     const shift = (span - WORLD) * unit / 2;
     c.translate(shift, shift);
+    if (b.city) harborMini(c, unit, b.city, b.time, this.viewer.team);
     for (let o of b.blocks)
       if (o.hp) {
         if (basic(c)) c.globalAlpha = 0.35;
@@ -2006,7 +1976,7 @@ class View {
       for (const m of b.minions) circle(c, m.x * unit, m.y * unit, 1.5, TEAM_COLORS[m.team]);
     } else if(b.gifts)treasures(c,b,unit);
     else if (b.freight) paintFreight(c, b, unit);
-    else circle(c, HALF * unit, HALF * unit, b.radius * unit, null, '#ff859e', 2);
+    else if (!b.city) circle(c, HALF * unit, HALF * unit, b.radius * unit, null, '#ff859e', 2);
     if (b.caseFile) paintCase(c, b, unit);
     for (let f of b.combatants())
       if (
@@ -2026,6 +1996,7 @@ class View {
           1,
         );
       }
+    if (b.city) towerRadar(c, b.city, this.viewer.team, unit);
     c.restore();
   }
 }

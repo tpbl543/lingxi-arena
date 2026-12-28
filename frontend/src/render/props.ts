@@ -152,3 +152,15 @@ export function raisedTower(c: Brush, tower: Pick<Tower, 'x' | 'y' | 'r' | 'core
   }
   c.restore();
 }
+
+export function flatTower(c: Brush, x: number, y: number, tint: string) {
+  c.save();
+  c.translate(x, y);
+  path(c, [
+    -19, 18, -13, -9, -24, -16, -24, -31, -13, -31, -13, -23,
+    -5, -23, -5, -31, 5, -31, 5, -23, 13, -23, 13, -31, 24, -31,
+    24, -16, 13, -9, 19, 18,
+  ], tint);
+  rect(c, -6, 0, 12, 18, INK);
+  c.restore();
+}

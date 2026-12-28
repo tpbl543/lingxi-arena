@@ -43,6 +43,8 @@ try {
     ['spy', 10],
     ['freight', 5],
     ['gift', 4],
+    ['city', 3],
+    ['city', 5],
   ];
   for (const [width, height] of [
     [1440, 900],

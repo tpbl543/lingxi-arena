@@ -384,7 +384,7 @@ async function checkSingleFile(address: string) {
   assert.equal(await offline.locator('.modeBook input').count(),8);
   await offline.locator('label[for=guide-city]').click();
   const cityGuide = offline.locator('.modeBook article:visible');
-  assert.match(await cityGuide.innerText(), /单人练习.*先得 6 分.*送塔得 2 分.*夺塔得 1 分/s);
+  assert.match(await cityGuide.innerText(), /潮汐双港.*先得 6 分.*送塔得 2 分.*夺塔得 1 分/s);
   assert.equal(await cityGuide.getByRole('link').count(), 0);
   await click(offline,'faq');
   await offline.locator('.playerHelp details').first().click();
@@ -1037,6 +1037,7 @@ async function checkGames() {
       await a.locator('#balance',{hasText:'850'}).waitFor();
       assert.ok(await a.isDisabled('#refundBuy'));
     }
+    if (mode === 'bomb' || mode === 'tower' || mode === 'freight') await click(b, 'ready');
     await a.locator('#debugButton').waitFor();
     assert.equal(await b.locator('#debugButton').isVisible(), false);
     await a.click('#debugButton');
@@ -1044,6 +1045,13 @@ async function checkGames() {
     await b.reload();
     await b.locator('#game').waitFor();
     assert.ok(restored);
+    if (mode === 'city') {
+      await b.locator('#cityHud').waitFor();
+      await b.keyboard.down('Tab');
+      await b.locator('#liveStats', {hasText:'部署 / 俘获 / 抢回'}).waitFor();
+      assert.equal(await b.innerText('#liveExtra'), '目标分');
+      await b.keyboard.up('Tab');
+    }
     if (mode === 'gift') {
       await b.keyboard.down('Tab');
       await b.locator('#liveStats', { hasText: '拾取 / 送回 / 掉落' }).waitFor();
@@ -1126,7 +1134,6 @@ async function checkGames() {
       assert.match(await b.locator('#freightPanel').innerText(), /盗贼/);
       await b.locator('#frAct').waitFor();
     }
-    if (mode === 'bomb' || mode === 'tower' || mode === 'freight') await click(b, 'ready');
     const until = Date.now() + 7000;
     while (!(frames - start >= 5 && (latest?.state.time ?? 0) > 0.4) && Date.now() < until)
       await b.waitForTimeout(100);
@@ -1161,7 +1168,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),
   terrain: () => checkTerrain(browser, url),
-  city: () => checkCityLobby(browser, url),
+  'city-lobby': () => checkCityLobby(browser, url),
   offline: checkOffline,
   links: checkLinks,
   rooms: checkRooms,
