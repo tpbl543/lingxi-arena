@@ -1,4 +1,6 @@
 import { type Fighter, type Point } from '../../../shared/battle';
+import { captureBody, type BodyMask } from './occlusion';
+import { upright, skewGround } from './projection';
 import { pack } from '../../../shared/beasts';
 import { basic, circle, path, rect, label, INK, WHITE, LIME } from './brush';
 
@@ -20,7 +22,7 @@ function animal(c: Brush, wolf: boolean, tint: string, stride: number) {
   circle(c, wolf ? 18 : 12, 0, 3, INK);
 }
 
-export function companion(c: Brush, v: Fighter, ally: boolean, t: number, owner?: Point) {
+export function companion(c: Brush, v: Fighter, ally: boolean, t: number, owner?: Point, mask?: BodyMask) {
   const tint = ally ? LIME : '#ff7268';
   c.save();
   c.translate(v.x, v.y);
@@ -29,9 +31,20 @@ export function companion(c: Brush, v: Fighter, ally: boolean, t: number, owner?
   c.rotate(v.angle);
   if (!ally) c.setLineDash([4,3]);
   circle(c, 0, 0, 22, '#10203988', tint, 2);
-  c.setLineDash([]);
-  animal(c, v.beast === 'wolf', v.flash ? WHITE : v.color, v.stun || v.root ? 0 : 5*Math.sin(18*t));
   c.restore();
+  const paint = (target: Brush) => {
+    target.save();
+    if (mask) skewGround(target);
+    target.rotate(v.angle);
+    animal(target, v.beast === 'wolf', v.flash ? WHITE : v.color, v.stun || v.root ? 0 : 5*Math.sin(18*t));
+    target.restore();
+  };
+  if (mask) {
+    c.save();
+    upright(c);
+    captureBody(c, v, tint, paint, 0, mask);
+    c.restore();
+  } else paint(c);
   if (v.stun || v.root) path(c, [-9,-8, 9,8, 0,0, 9,-8, -9,8], null, WHITE, 3);
   // 跟随时把状态条移到侧面，避免盖住主人的头像。
   if (owner && Math.abs(owner.x-v.x) < 50 && Math.abs(owner.y-v.y+32) < 54) {

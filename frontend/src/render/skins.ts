@@ -1,7 +1,7 @@
 import {sheetId,sheetDirection} from '../../../models/shared/directions'
 export {octant} from '../../../models/shared/directions'
 import {drawModel} from './actors/stage'
-import {captureBody} from './occlusion'
+import {captureBody, type BodyMask} from './occlusion'
 import {modelHeading,bodyHeight,groundScale,upright} from './projection'
 import {motion} from '../../../models/runtime/motion'
 export {motion} from '../../../models/runtime/motion'
@@ -167,7 +167,7 @@ export function battleSkin(b:Battle,f:Fighter){
 export function drawFighter(
   c: CanvasRenderingContext2D, f: Fighter, t: number, starId: number, tier: number, fr: string,
   moving: boolean, reduced: boolean, {act, heading, dist, pose, unit}: ReturnType<typeof motion>,
-  covered?: Point, hurt = 0,
+  covered?: Point, hurt = 0, mask?: BodyMask,
 ) {
   // Project the ring with the ground, but keep the actual body upright.
   c.save();
@@ -200,7 +200,7 @@ export function drawFighter(
       c.restore();
     }
   };
-  if (covered || hurt > 0) captureBody(c, covered, fr, body, hurt);
+  if (covered || hurt > 0) captureBody(c, covered, fr, body, hurt, mask);
   else body(c);
   c.save();
   c.rotate(heading);

@@ -2,7 +2,7 @@ import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
-import { grassEdge, nearGrass, raisedBlock, raisedGrass, wallLayers } from './render/depth';
+import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
 import { drawPickups, raisedTower, flatTower, raisedPack, raisedBomb, raisedMail } from './render/props';
 import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
@@ -544,11 +544,12 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
 function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback,
   reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[], occluded = false) {
   const unit = f;
+  const mask = labels && onscreen ? grassMask(b.brush, unit) : undefined;
   const hunted = marked(b, f.id, b.me.team);
   if (hunted) prey(c, f);
   if (f.beast) {
     const master = b.fighters[f.owner];
-    return companion(c, f, f.team === b.me.team, t, b.visible(master, b.me) ? master : undefined);
+    return companion(c, f, f.team === b.me.team, t, b.visible(master, b.me) ? master : undefined, mask);
   }
   if (f.windup?.heading != null) chargeLane(c, f, f.windup.heading, f.color);
   const owner = f.owner == null ? null : b.fighters[f.owner];
@@ -589,7 +590,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   if (basic(c)) {
     figure(c, f, self, b.teamGame && f.team === b.me.team, !!mark, step.heading);
   } else if (dressed) {
-    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step, occluded ? unit : undefined, hurt);
+    if (onscreen) drawFighter(c, f, t, id, tier, fr, moving, reduced, step, occluded || mask ? unit : undefined, hurt, mask);
   } else if (onscreen) {
     // Copies share the visible owner's equipment. The portrait stays upright
     // and stationary, with only the small arrow following the shot.
@@ -818,7 +819,7 @@ function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number, depth
     circle(c, 0, 0, g.r, '#1c524baf', '#89eab478', 2);
     for (let i = 0; i < 46; i++) {
       const a = i * 2.4,
-        r = Math.sqrt(i / 46) * 76;
+        r = Math.sqrt(i / 46) * (g.r - 16);
       const x = Math.cos(a) * r,
         y = Math.sin(a) * r;
       path(
@@ -827,7 +828,6 @@ function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number, depth
         i % 3 ? '#41a98180' : '#7ee4a882',
       );
     }
-    label(c, '隐蔽', 0, 63, 13, '#bcffdf', 'center', 3);
     c.restore();
   }
   for (const u of b.camps) {
@@ -1537,9 +1537,8 @@ class View {
       const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
       const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
       const occluded = depth && onscreen && !f.beast &&
-        (layers.some(layer => layer.covered.includes(f)) || b.brush.some(g => nearGrass(f, g)));
+        layers.some(layer => layer.covered.includes(f));
       actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading, depth ? labels : undefined, occluded);
-      if (depth && onscreen) grassEdge(c, b.brush, f);
     }
     if (depth) finishModelFrame();
     paintThrough(Infinity);

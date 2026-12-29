@@ -1,8 +1,8 @@
 import type { Entity, Point } from '../../../shared/battle';
 import { arenas } from '../../../shared/maps';
 import { actorFrame } from '../../../models/runtime/stage';
-import { basic, circle, configure, label, options, paintPath, path, rect, type RenderOptions } from './brush';
-import { foreground } from './occlusion';
+import { basic, circle, configure, options, paintPath, path, rect, type RenderOptions } from './brush';
+import { foreground, type BodyMask } from './occlusion';
 import { groundSkew, groundScale, projectGround, projectHeight, upright } from './projection';
 
 // The footprint never moves. Only the roof is lifted towards the top of the screen.
@@ -141,6 +141,7 @@ export function raisedBlock(
 // ground foreshortening, while the root positions stay on the original disc.
 const grassHeight = Math.ceil(-actorFrame.y * 1.12);
 const rows = 7;
+const bladeReach = actorFrame.width / 2 + 5;
 const rowY = (r: number, i: number) => (i * 2 + 1 - rows) * r / rows;
 
 function reeds(c: CanvasRenderingContext2D, radius: number, row: number, near?: number) {
@@ -151,7 +152,7 @@ function reeds(c: CanvasRenderingContext2D, radius: number, row: number, near?: 
   for (let i = 0; i < count; i++) {
     const seed = i * 13 + row * 31;
     const root = ((2 * i + 1) / count - 1) * reach + 3 * Math.cos(seed);
-    if (near !== undefined && Math.abs(root - near) > 66) continue;
+    if (near !== undefined && Math.abs(root - near) > bladeReach + 28) continue;
     // Tall, lightly bowed centre blades interleaved with shorter leaves at the roots.
     const h = grassHeight * (.94 + .06 * Math.sin(seed * .73));
     for (const side of [0, -1, 1]) {
@@ -219,8 +220,7 @@ function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point) {
   for (let i = 0; i < rows; i++) {
     const root = rowY(r, i);
     if (actor) {
-      // Blend the nearest row in as the feet pass its roots. Only redraw a
-      // local strip so one player entering the grass never fades a whole patch.
+      // Fade the nearest row into the body mask as the feet pass its roots.
       const depth = root - actor.y;
       const weight = Math.min(1, .5 + depth * rows / (2 * r));
       if (weight <= 0 || depth > grassHeight + 12) continue;
@@ -236,19 +236,14 @@ function grass(c: CanvasRenderingContext2D, patch: Entity, actor?: Point) {
       continue;
     }
     const mid = atlas.width / 2;
-    const start = actor ? Math.max(0, mid + (localX - 66) * density) : 0;
-    const end = actor ? Math.min(atlas.width, mid + (localX + 66) * density) : atlas.width;
+    const start = actor ? Math.max(0, mid + (localX - bladeReach) * density) : 0;
+    const end = actor ? Math.min(atlas.width, mid + (localX + bladeReach) * density) : atlas.width;
     if (start < end) c.drawImage(atlas, start, i * strip, end - start, strip,
       shift + (start - mid) / density, root - (strip - 2) / (density * groundScale),
       (end - start) / density, strip / (density * groundScale));
   }
   c.restore();
-  if (!actor) {
-    circle(c, 0, 0, r, null, '#a1f5bd9a', 2);
-    c.translate(0, r - 16);
-    upright(c);
-    label(c, '隐蔽', 0, 0, 13, '#bcffdf', 'center', 3);
-  }
+  if (!actor) circle(c, 0, 0, r, null, '#a1f5bd9a', 2);
   c.restore();
 }
 
@@ -261,16 +256,14 @@ export function raisedGrass(
 }
 
 // The caller has already filtered hidden actors. Nothing here queries battle state.
-export function nearGrass(actor: Point, patch: Entity) {
-  return Math.hypot(actor.x - patch.x, actor.y - patch.y) <= patch.r + 20;
-}
-export function grassEdge(c: CanvasRenderingContext2D, brush: readonly Entity[], actor: Point) {
-  if (basic(c)) return;
-  for (const patch of brush) {
-    if (!nearGrass(actor, patch)) continue;
-    const local = projectGround(actor.x - patch.x, actor.y - patch.y);
-    const reach = grassHeight + 40;
-    foreground(c, { x: actor.x - 112, y: actor.y - reach, w: 224, h: reach * 2 }, [actor],
-      target => grass(target, patch, local));
-  }
+export function grassMask(brush: readonly Entity[], actor: Point): BodyMask | undefined {
+  const near = (patch: Entity) => Math.hypot(actor.x - patch.x, actor.y - patch.y) <= patch.r + 20;
+  if (!brush.some(near)) return;
+  // Only blade alpha is used. Never stamp a second strip of grass onto the map.
+  return target => {
+    if (basic(target)) return;
+    for (const patch of brush) {
+      if (near(patch)) grass(target, patch, projectGround(actor.x - patch.x, actor.y - patch.y));
+    }
+  };
 }

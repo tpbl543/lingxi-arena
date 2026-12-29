@@ -54,7 +54,7 @@ function advice(b: Battle, clock: number, use: string) {
       const q = b.caseFile!.pack;
       if (undercover.brief(b, f.id)?.agent)
         return q.checked
-          ? '包裹已封签，留意下次取件，注意隐蔽身份。'
+          ? '包裹已封签，留意下次取件，注意隐藏身份。'
           : '你是卧底。靠近未封签的包裹，找机会调包。';
       if (q.owner === f.id)
         return q.checked

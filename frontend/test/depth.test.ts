@@ -4,7 +4,7 @@ import { cityTowerTags } from '../src/render/city-towers.ts';
 import { createGame } from '../../shared/simulation/kernel.ts';
 import { setup } from '../../shared/test/scenario.ts';
 import { configure, standard, wire } from '../src/render/brush.ts';
-import { behindWall, grassEdge, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
+import { behindWall, grassMask, raisedBlock, raisedGrass, wallLayers, wallLift } from '../src/render/depth.ts';
 import { groundScale, groundSkew, screenOffset } from '../src/render/projection.ts';
 import { layout } from '../../shared/maps.ts';
 import { actorFrame } from '../../models/runtime/stage.ts';
@@ -115,12 +115,13 @@ test('建筑、木箱、钢板、车辆和临时冰墙都沿用原地面占位�
 test('高草前景沿用靠近镜头的草叶，镜头外和线稿不添加细节', () => {
   const patch = Object.freeze({ x: 120, y: 140, r: 92 });
   const { c, state, marks } = recorder();
+  c.fillText = () => assert.fail('草丛不再绘制文字');
   raisedGrass(c, [patch], () => false);
-  grassEdge(c, [patch], { x: patch.x + 300, y: patch.y });
+  assert.equal(grassMask([patch], { x: patch.x + 300, y: patch.y }), undefined);
   assert.equal(marks.length, 0);
   raisedGrass(c, [patch]);
   const original = marks.splice(0);
-  grassEdge(c, [patch], patch);
+  grassMask([patch], patch)?.(c);
   assert.ok(marks.length > 0 && marks.length < original.length);
   for (const [x, y] of marks) assert.ok(original.some(([a, b]) => x === a && y === b));
   for (let i = 0; i < marks.length; i += 2) assert.ok(marks[i][1] >= patch.y);
@@ -128,12 +129,12 @@ test('高草前景沿用靠近镜头的草叶，镜头外和线稿不添加细�
   marks.length = 0;
   configure(c, wire);
   raisedGrass(c, [patch]);
-  grassEdge(c, [patch], patch);
+  grassMask([patch], patch)?.(c);
   assert.equal(marks.length, 0);
 });
 
 test('各地图的草尖高过模型头顶，裁剪范围包含后排草尖，前景草叶保持实色', () => {
-  for (const r of [78, 92, 95]) {
+  for (const r of [78, 91, 92, 95]) {
     const patch = Object.freeze({ x: 120, y: 140, r });
     const { c, state } = recorder();
     const tips: number[] = [];
@@ -147,7 +148,7 @@ test('各地图的草尖高过模型头顶，裁剪范围包含后排草尖，�
     tips.length = 0;
     let opacity = 0;
     c.fill = () => { opacity = Math.max(opacity, c.globalAlpha); };
-    grassEdge(c, [patch], patch);
+    grassMask([patch], patch)?.(c);
     assert.ok(Math.min(...tips) < actorFrame.y);
     assert.equal(opacity, 1);
     assert.deepEqual(state(), [0, 0, 1, 0]);
@@ -173,7 +174,7 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   raisedGrass(c, [patch, { ...patch, x: 410 }]);
   const background = widths.splice(0);
   assert.ok(background.length > 0);
-  grassEdge(c, [patch], patch);
+  grassMask([patch], patch)?.(c);
   assert.ok(widths.length > 0 && widths.every(width => width < background[0]));
   assert.equal(marks.length, 0);
   assert.equal(sheets.length, 1);
@@ -185,7 +186,7 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   configure(c, wire);
   widths.length = 0;
   raisedGrass(c, [patch]);
-  grassEdge(c, [patch], patch);
+  grassMask([patch], patch)?.(c);
   assert.equal(widths.length, 0);
   assert.deepEqual(state(), [0, 0, 1, 0]);
 });

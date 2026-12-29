@@ -1,0 +1,70 @@
+import { grassMask, raisedGrass } from '../src/render/depth';
+import { captureBody } from '../src/render/occlusion';
+import { groundScale, skewGround, upright } from '../src/render/projection';
+
+export { captureBody, foreground } from '../src/render/occlusion';
+
+// Hold the camera still. Covered pixels and the rim may change, but neither
+// entering a patch nor drawing a second actor may repaint the surrounding map.
+export function sampleGrass(radius: number, zoom: number) {
+  const surface = document.createElement('canvas');
+  surface.width = 400;
+  surface.height = 352;
+  const c = surface.getContext('2d', { willReadFrequently: true })!;
+  const patch = { x: 1312.25, y: 1083.5, r: radius };
+  const brush = [patch];
+  const terrain = () => {
+    c.reset();
+    c.translate(200, 223);
+    c.scale(zoom, zoom * groundScale);
+    skewGround(c);
+    c.translate(-patch.x, -patch.y);
+    c.fillStyle = '#112644';
+    c.fillRect(patch.x - 500, patch.y - 500, 1000, 1000);
+    raisedGrass(c, brush);
+  };
+  const pixels = () => new Uint32Array(c.getImageData(0, 0, surface.width, surface.height).data.buffer);
+  const first = { x: patch.x - 14.3, y: patch.y + 1.5 };
+  const second = { x: patch.x + 21.2, y: patch.y + 10.25 };
+  const draw = (actor: typeof first, hurt = 0) => {
+    c.save();
+    c.translate(actor.x, actor.y);
+    upright(c);
+    const center = c.getTransform().transformPoint({ x: 0, y: 0 });
+    captureBody(c, actor, '#ffff00', target => {
+      target.fillStyle = '#ff00ff';
+      target.fillRect(-10, -75, 20, 75);
+    }, hurt, grassMask(brush, actor));
+    c.restore();
+    return center;
+  };
+  terrain();
+  let baseline = pixels();
+  const results = [];
+  for (const actor of [first, second]) {
+    const { x, y } = draw(actor, actor === second ? 1 : 0);
+    const frame = pixels();
+    let outside = 0, rim = 0, covered = 0;
+    for (let i = 0; i < frame.length; i++) {
+      const dx = (i % surface.width - x) / zoom, dy = (Math.floor(i / surface.width) - y) / zoom;
+      if (Math.abs(dx) > 15 || dy > 5 || dy < -75 * groundScale - 5) {
+        if (frame[i] !== baseline[i]) outside++;
+      } else {
+        if (Math.abs(dx) < 7 && dy < -3 && dy > -40 && frame[i] === baseline[i]) covered++;
+        if ((frame[i] & 255) > 205 && ((frame[i] >>> 8) & 255) > 205) rim++;
+      }
+    }
+    results.push({ outside, rim, covered });
+    baseline = frame;
+  }
+  // The same actor walks out and back. No old silhouette should stay in a
+  // shared scratch surface, nor should the blade cache absorb an occupant.
+  terrain();
+  first.x += radius + 70;
+  draw(first);
+  first.x -= radius + 70;
+  terrain();
+  draw(first);
+  draw(second, 1);
+  return { results, restored: pixels().every((value, index) => value === baseline[index]) };
+}

@@ -3,20 +3,22 @@ import { build } from 'esbuild';
 import type { Browser } from 'playwright-core';
 import { groundSkew, groundScale } from '../src/render/projection';
 
+declare global {
+  interface Window { testCover: typeof import('./occlusion-fixture') }
+}
+
 // Exercise Canvas compositing itself, including a gap in the foreground, without
 // depending on which character or map the random match selects.
 export async function checkOcclusion(browser: Browser) {
   const page = await browser.newPage();
   try {
     const { outputFiles } = await build({
-      entryPoints: ['frontend/src/render/occlusion.ts'], bundle: true, write: false,
+      entryPoints: ['frontend/test/occlusion-fixture.ts'], bundle: true, write: false,
       platform: 'browser', globalName: 'testCover',
     });
     await page.addScriptTag({ content: outputFiles[0].text });
     const pixels = await page.evaluate(({ skew, groundY }) => {
-      const { captureBody, foreground } = (window as Window & typeof globalThis & {
-        testCover: typeof import('../src/render/occlusion')
-      }).testCover;
+      const { captureBody, foreground } = window.testCover;
       const surface = document.createElement('canvas');
       surface.width = surface.height = 192;
       const c = surface.getContext('2d')!;
@@ -68,6 +70,18 @@ export async function checkOcclusion(browser: Browser) {
     assert.deepEqual(moved.edge, first.covered);
     assert.deepEqual(hidden.edge, first.covered);
     console.log('前景保持实色，缝隙、动作变化和隐藏角色不残留轮廓');
+    const patches = await page.evaluate(() => {
+      const { sampleGrass } = window.testCover;
+      return [[78, .84], [91, 1.36], [92, 1], [95, 1.5]].map(([r, zoom]) => sampleGrass(r, zoom));
+    });
+    for (const { results, restored } of patches) {
+      for (const sample of results) {
+        assert.equal(sample.outside, 0, '角色进草不重绘周边草叶、边界和其他人的轮廓');
+        assert.ok(sample.covered > 10 && sample.rim > 5, '草叶遮住身体并保留空心轮廓');
+      }
+      assert.ok(restored, '退出再进入时草丛纹理不变');
+    }
+    console.log('不同缩放下多人进出草丛，遮挡与轮廓仅作用于当前角色');
   } finally {
     await page.close();
   }
