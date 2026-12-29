@@ -5,6 +5,8 @@ import { skinFor } from '../../../shared/skins';
 import { power } from '../../../shared/validation/config';
 import { many, query } from './sql';
 import { balance, funds } from './festival';
+import { challengeList, claimChallenge, seasonalTasks } from './challenges';
+import { unreadNotifications } from './inbox';
 import { attendance, checkIn, dayMs, seasonAt } from './attendance';
 
 const ownership = `SELECT power,skin FROM hero_skins WHERE player=?1
@@ -125,6 +127,7 @@ async function activate(
 
 async function mutate(db: D1Database, id: number, now: number, cmd: CollectionCommand) {
   if (!cmd || typeof cmd !== 'object') return '无效操作';
+  if (cmd.op === 'claim') return claimChallenge(db, id, now, cmd.event);
   if (cmd.op === 'sign' || cmd.op === 'makeup') return checkIn(db, id, now, cmd.op === 'makeup');
   if (!('power' in cmd) || !power(cmd.power)) return '请选择角色';
   if (cmd.op === 'buy') return purchase(db, id, now, cmd);
@@ -173,7 +176,7 @@ export async function collection(
     const failure = await mutate(db, id, now, cmd);
     if (failure) return failure;
   }
-  const [wallet, days, owned, active, tickets, gear, milestones, fragments] = await Promise.all([
+  const [wallet, days, owned, active, tickets, gear, milestones, fragments, tasks, festivalPending, unread] = await Promise.all([
     balance(db, id),
     attendance(db, id, now),
     many<CollectionPage['owned'][number]>(db, ownership, id),
@@ -194,12 +197,18 @@ export async function collection(
     query(db, 'SELECT coalesce(sum(fragments),0) n FROM collection_ledger WHERE player=?', id).first<number>(
       'n',
     ),
+    challengeList(db, id, now),
+    seasonalTasks(db, id, now),
+    cmd?.op === 'claim' ? unreadNotifications(db, id) : undefined,
   ]);
   if (!days) return '请重新登录';
   return {
     now,
     ...wallet,
     ...days,
+    ...tasks,
+    festivalPending,
+    unreadNotifications: unread,
     signed: !!days.signed,
     canMakeup: !!days.canMakeup,
     owned,

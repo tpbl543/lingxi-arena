@@ -9,6 +9,7 @@ import {
   type SuggestionReply,
   type SuggestionStatus,
 } from '../../../shared/accounts';
+import { describePrize, type Receipt } from '../../../shared/rewards';
 import { supportsMap } from '../../../shared/maps';
 import { isMode } from '../../../shared/modes';
 import { fail, json } from './auth';
@@ -100,22 +101,41 @@ export async function unreadNotifications(db: D1Database, player: number) {
   return (await unreadQuery(db, player).first<number>('unread')) ?? 0;
 }
 
-type StoredNotice = Omit<PersonalNotice, 'read' | 'suggestionId'> & { opened: number; suggestion: number | null };
+type StoredNotice = Omit<PersonalNotice, 'read' | 'suggestionId'> & {
+  opened: number; suggestion: number | null; prize: string | null;
+};
+function receiptBody(reason: string, prize: string | null) {
+  if (!prize) return reason;
+  const receipt: Omit<Receipt, 'id' | 'reason' | 'created'> = JSON.parse(prize);
+  const amounts = [reason, describePrize(receipt, !!receipt.badge) + ' 已到账'];
+  if (receipt.coins && receipt.coinsAfter != null)
+    amounts.push('金币余额　' + (receipt.coinsAfter - receipt.coins) + ' → ' + receipt.coinsAfter);
+  if (receipt.diamonds && receipt.diamondsAfter != null)
+    amounts.push('钻石余额　' + (receipt.diamondsAfter - receipt.diamonds) + ' → ' + receipt.diamondsAfter);
+  if (receipt.days) amounts.push('在「角色成长」中使用体验卡后开始计时。');
+  if (receipt.badge) amounts.push('已拥有同款皮肤，已转为纪念徽章。');
+  return amounts.join('\n');
+}
 
 export async function notifications(db: D1Database, player: number, cursor: number) {
   // Read the page and the total unread count from the same D1 transaction.
   const [page, total] = await db.batch([
     query(
       db,
-      `SELECT id,title,body,created,opened,suggestion FROM personal_notifications
-       WHERE player=? AND id<? ORDER BY id DESC LIMIT ?`,
+      `SELECT n.id,n.title,n.body,n.created,n.opened,n.suggestion,
+         CASE WHEN r.id IS NOT NULL THEN json_object(
+           'coins',r.coins,'diamonds',r.diamonds,'fragments',r.fragments,'power',r.power,
+           'skin',r.skin,'days',r.days,'badge',r.badge,
+           'coinsAfter',r.coins_after,'diamondsAfter',r.diamonds_after) END AS prize
+       FROM personal_notifications n LEFT JOIN reward_receipts r ON r.id=n.reward AND r.player=n.player
+       WHERE n.player=? AND n.id<? ORDER BY n.id DESC LIMIT ?`,
       player, cursor || Number.MAX_SAFE_INTEGER, pageSize + 1,
     ),
     unreadQuery(db, player),
   ]) as [D1Result<StoredNotice>, D1Result<{ unread: number }>];
   return json({
-    notifications: page.results.slice(0, pageSize).map(({ opened, suggestion, ...row }) => ({
-      ...row, read: !!opened, suggestionId: suggestion ?? undefined,
+    notifications: page.results.slice(0, pageSize).map(({ opened, suggestion, prize, ...row }) => ({
+      ...row, body: receiptBody(row.body, prize), read: !!opened, suggestionId: suggestion ?? undefined,
     })),
     more: page.results.length > pageSize,
     unread: total.results[0].unread,

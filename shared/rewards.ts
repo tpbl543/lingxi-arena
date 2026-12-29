@@ -45,13 +45,6 @@ export type EventProgress = Challenge & {
   reserved: number;
   claimed: number | null;
 };
-export type MailPage = {
-  now: number;
-  messages: Receipt[];
-  unread: number;
-  more: boolean;
-  events: EventProgress[];
-};
 export const heroName = (power: number) => CAST.find(c => c.p === power)?.alias ?? '';
 export function describePrize(p: Prize, badge = false, copies = 1) {
   const skin = p.power == null ? '' : heroName(p.power) + '「' + skinFor(p.power, p.skin)?.name + '」';

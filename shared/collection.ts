@@ -1,6 +1,7 @@
 // Read and mutate only the signed-in player's collection through /profile.
 export type CollectionCommand =
   | { op: 'sign' | 'makeup' }
+  | { op: 'claim'; event: number }
   | { op: 'buy'; power: number; skin: number; currency: 'coins' | 'diamonds' }
   | { op: 'equip'; power: number; skin: number; trait: number }
   | { op: 'trial'; power: number; skin: number; ticket: string }
@@ -14,6 +15,10 @@ export type CollectionPage = {
   fragments: number;
   dailyCoins: number;
   signed: boolean;
+  events: import('./rewards').EventProgress[];
+  nextEvent?: number;
+  festivalPending: boolean;
+  unreadNotifications?: number;
   streak: number;
   canMakeup: boolean;
   milestones: number[];

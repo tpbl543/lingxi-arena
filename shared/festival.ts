@@ -28,7 +28,7 @@ export function missions(s:Stats) {
   return [
     ['完成有效对局',s.games,0,15],['获得胜利',s.wins,0,5],['每日首局',s.days,0,20],
     ['初访雪夜钟城',s.snow,1,40],['使用不同角色',s.roles,5,50],['真人单挑',s.duels,3,40],
-    ['圣诞 · 送回礼物',s.gifts,5,60],['迎新 · 12.31 起完成钟城对局',s.newYear,1,60],
+    ['圣诞 · 送回礼物',s.gifts,5,60],['迎新 · 12.31 起完成钟城对局',s.newYear,1,60,second],
   ] as const;
 }
 export const crystals = (s:Stats) => missions(s).reduce((n,[,v,t,p])=>n+p*(t ? +(v>=t) : v),0);
@@ -37,8 +37,15 @@ export function challenges(s:Stats) {
   return [
     ['参与活动',s.games,1],['送回礼物',s.gifts,30],['完成击败',s.kills,30],['绝境逆转',s.reversals,1],
     ['完美闪避',s.dodges,5],['获得 MVP',s.mvp,3],['与同一玩家单挑',s.repeat,3],['使用不同角色',s.roles,5],
-    ['双节任务',+(s.gifts>=5)+ +(s.newYear>0),2],['双节任务并集齐 500 结晶',+both+ +(crystals(s)>=500),2],
+    ['双节任务',+(s.gifts>=5)+ +(s.newYear>0),2,second],['双节任务并集齐 500 结晶',+both+ +(crystals(s)>=500),2,second],
   ] as const;
+}
+// A target of zero is repeatable. Only currently available finite goals need a reminder.
+export function festivalPending(stats:Stats, now:number) {
+  return !!phase(now) && (
+    missions(stats).some(([, value, target, , starts = opening]) => now >= starts && value < target) ||
+    challenges(stats).some(([, value, target, starts = opening]) => now >= starts && value < target)
+  );
 }
 export type Wallet = { coins:number; diamonds:number; owned:number[] };
 export type FestivalPage = Wallet & { now:number; look:Look; stats:Stats; points:number; milestones?:number[];

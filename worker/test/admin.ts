@@ -1,6 +1,9 @@
 import { rules } from '../../shared/simulation/version';
 import assert from 'node:assert/strict';
-import { emptyPrize, type MailPage } from '../../shared/rewards';
+import { emptyPrize } from '../../shared/rewards';
+import type { NotificationPage } from '../../shared/accounts';
+import type { CollectionPage } from '../../shared/collection';
+import type { AdminRewardsPage } from '../src/admin/rewards';
 import type { Settlement } from '../../shared/cloud';
 
 export async function testAdmin(endpoint: string, admin: string, secret: string) {
@@ -39,9 +42,9 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
     const first = await call(articles,draft);
     assert.deepEqual(await view(),original);
     const edit = { ...draft, ...first, visible:true, content:{...content,title:'新标题'} };
-    await call(articles,edit);
+    const published = await call(articles,edit);
     await call(articles,edit,409);
-    assert.deepEqual((await view())[0],edit.content);
+    assert.deepEqual((await view())[0],kind === 'notice' ? { ...edit.content, ...published } : edit.content);
     const path = articles+'?id='+first.id;
     await call(path+'&history',undefined,401,secret);
     assert.deepEqual((await call(path+'&revision=1')).content,content);
@@ -268,19 +271,27 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   const rewardsPath = api + 'rewards';
   await call(rewardsPath, undefined, 401, secret);
   const origin = (await call(api + 'origins')).origins[0];
-  async function mail(action = 'mail', id?: number, status = 200): Promise<MailPage> {
+  async function profile<T>(action: string, data: object = {}, status = 200): Promise<T> {
     const reply = await fetch(endpoint + '/profile', {
       method: 'POST', headers: { origin },
-      body: JSON.stringify({ name: '测试账号', key: 'b'.repeat(64), action, id }),
+      body: JSON.stringify({ name: '测试账号', key: 'b'.repeat(64), action, ...data }),
     });
     assert.equal(reply.status,status);
     return reply.json();
   }
-  const initialMail = await mail();
-  assert.equal(initialMail.unread,2);
-  assert.deepEqual(initialMail.events,[]);
-  assert.deepEqual(initialMail.messages.map(m => [m.coins,m.coinsAfter,m.diamondsAfter]),[[11,49,10],[25,25,4]]);
-  assert.equal((await mail('mail',initialMail.messages[0].id)).unread,0);
+  const offers = (event?: number, status = 200) => profile<CollectionPage>('collection',
+    event === undefined ? {} : {collection:{op:'claim', event}},status);
+  const notices = () => profile<NotificationPage>('notifications');
+  const grants = async () => ((await call(rewardsPath)) as AdminRewardsPage).history.filter(m => m.player === 2);
+  const initial = await notices();
+  assert.equal(initial.unread,2);
+  assert.deepEqual((await offers()).events,[]);
+  assert.deepEqual((await grants()).map(m => [m.coins,m.coinsAfter,m.diamondsAfter]),[[11,49,10],[25,25,4]]);
+  for (const note of initial.notifications) {
+    assert.equal(note.title,'奖励到账');
+    await profile('readNotification',{id:note.id});
+  }
+  assert.equal((await notices()).unread,0);
   const prize = { ...emptyPrize(), coins:15, fragments:2, power:0, skin:1 };
   const delivery = { ids:[2], prize, reason:'活动回信', note:'内部说明', request:crypto.randomUUID() };
   await call(rewardsPath,{...delivery,action:'preview',prize:{...prize,skin:4}},400);
@@ -289,14 +300,17 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   const send = {...delivery,action:'send',confirmSkin:true,fingerprint:preview.fingerprint};
   await call(rewardsPath,{...send,ids:[1,2]},409);
   await Promise.all([1,2].map(()=>call(rewardsPath,send)));
-  const received = await mail();
+  const received = await notices();
   assert.equal(received.unread,1);
-  assert.equal(received.messages[0].coinsAfter,64);
-  assert.equal(received.messages[0].skin,1);
-  assert.equal(received.messages[0].badge,0);
+  assert.match(received.notifications[0].body,/活动回信.*15 金币.*2 灵犀碎片.*永久皮肤.*49 → 64/s);
+  const [paid] = await grants();
+  assert.equal(paid.coinsAfter,64);
+  assert.equal(paid.skin,1);
+  assert.equal(paid.badge,0);
   assert(!JSON.stringify(received).includes('内部说明'));
   await call(rewardsPath,{...send,request:crypto.randomUUID()});
-  assert.equal((await mail()).messages[0].badge,1);
+  assert.equal((await grants())[0].badge,1);
+  assert.match((await notices()).notifications[0].body,/纪念徽章/);
   const start = Date.now()-55000;
   const event = {
     title:'一封回信', mode:'duel', games:1, wins:0, gifts:0, hero:2, stock:1,
@@ -306,20 +320,25 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   const publish = { action:'publish',request:crypto.randomUUID(),event,ids:[2] };
   const eventId = (await call(rewardsPath,publish)).id;
   assert.equal((await call(rewardsPath,publish)).id,eventId);
-  await mail('claimChallenge',eventId,409);
+  await offers(eventId,400);
   late.seconds = 45;
   late.played = Date.now();
   late.rows[0][1].played = late.played;
   await settle(late, 200);
-  const earned = (await mail()).events[0];
+  const earned = (await offers()).events[0];
   assert.deepEqual([earned.played,earned.reserved,earned.remaining],[1,1,0]);
   await call(rewardsPath,{action:'pause',id:eventId,pause:true});
-  const claimed = await Promise.all([1,2].map(()=>mail('claimChallenge',eventId)));
+  const claimed = await Promise.all([1,2].map(()=>offers(eventId)));
   for (const page of claimed) {
-    assert.equal(page.messages.filter(m=>m.reason===event.title).length,1);
-    assert.equal(page.messages[0].days,3);
-    assert.equal(page.messages[0].diamondsAfter,12);
+    assert(page.events[0].claimed);
+    assert.equal(page.tickets.filter(t=>t.days===3 && t.power===2 && t.skin===2).length,1);
+    assert.equal(page.diamonds,12);
+    assert.equal(page.unreadNotifications,3);
   }
+  const notes = (await notices()).notifications.filter(m => m.body.startsWith(event.title));
+  assert.equal(notes.length,1);
+  assert.match(notes[0].body,/3 天体验卡.*10 → 12/s);
+  assert.equal((await grants()).filter(m=>m.reason===event.title).length,1);
   assert.equal((await call(rewardsPath)).events[0].paid,1);
   const [archive] = (await call(api + 'history?q=' + late.uuid)).games;
   assert.equal(archive.participants, 2);

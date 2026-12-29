@@ -5,7 +5,7 @@ import { many, query } from './profile/sql';
 
 const visible = `p.visible=1 AND coalesce(json_extract(p.content,'$.from'),0)<=?
   AND coalesce(json_extract(p.content,'$.until'),8640000000000000)>?`;
-const important = `p.kind='notice' AND json_extract(p.content,'$.priority') IN ('T0','T1') AND ${visible}`;
+const notice = `p.kind='notice' AND ${visible}`;
 
 // Existing /profile route also works through the Pages service binding.
 export async function published(db: D1Database, kind: string | null) {
@@ -17,8 +17,10 @@ export async function published(db: D1Database, kind: string | null) {
     kind, now, now,
   );
   const articles = rows.map<PublishedArticle>(({ id, revision, content }) => {
-    const { priority, ...article }: Article = JSON.parse(content);
-    return priority ? { ...article, priority, id, revision } : article;
+    const article: Article = JSON.parse(content);
+    if (kind === 'notice') return { ...article, id, revision };
+    const { priority, ...release } = article;
+    return release;
   });
   return json(articles);
 }
@@ -29,7 +31,7 @@ export async function noticeReads(db: D1Database, player: number) {
     db,
     `SELECT p.id || ':' || p.revision AS version FROM publication_reads r
       JOIN publications p ON p.id=r.publication AND p.revision=r.revision
-      WHERE r.player=? AND ${important} ORDER BY p.id DESC`,
+      WHERE r.player=? AND ${notice} ORDER BY p.id DESC`,
     player, now, now,
   );
   return json({ read: rows.map(({ version }) => version) });
@@ -45,7 +47,7 @@ export async function readNotice(db: D1Database, player: number, id?: number, re
   // A concurrent edit or withdrawal invalidates the acknowledgement. Retries
   // from another device must not write the same revision again.
   const now = Date.now();
-  const current = `FROM publications p WHERE p.id=? AND p.revision=? AND ${important}`;
+  const current = `FROM publications p WHERE p.id=? AND p.revision=? AND ${notice}`;
   const saved = await query(
     db,
     `INSERT INTO publication_reads(player,publication,revision)

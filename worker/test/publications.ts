@@ -28,9 +28,16 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   const notice = { kind: 'notice', visible: true, content };
   await request(adminPath, { ...notice, content: { ...content, priority: 'T2' } }, 400);
   const basic = await request(adminPath, notice);
-  await confirm(basic, 409);
+  assert.deepEqual((await live())[0], { ...content, ...basic });
+  assert.deepEqual(await confirm(basic), { ok: true });
+  assert.deepEqual(await confirm(basic), { ok: true });
+  assert.deepEqual(await reads(session), [basic.id + ':' + basic.revision]);
+  assert.deepEqual(await reads(other), []);
+  const release = (await request(adminPath + '?kind=release')).find((r: { visible: boolean }) => r.visible);
+  await confirm(release, 409);
   const idle = { ...content, priority: 'T1' };
   const first = await request(adminPath, { ...notice, ...basic, content: idle });
+  await confirm(basic, 409);
   const [visible] = await live();
   assert.ok(validPublished('notice', visible));
   assert.deepEqual(visible, { ...idle, ...first });

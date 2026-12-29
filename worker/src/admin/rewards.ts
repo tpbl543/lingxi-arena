@@ -4,12 +4,13 @@ import { isMode } from '../../../shared/modes';
 import { skinFor } from '../../../shared/skins';
 import { query, many } from '../profile/sql';
 import { digest, fail, json, within } from '../profile/auth';
-import { receiptFields } from '../rewards';
+const receiptFields = `m.id,m.created,m.reason,m.coins,m.diamonds,m.fragments,m.power,m.skin,
+  m.days,m.badge,m.coins_after coinsAfter,m.diamonds_after diamondsAfter`;
 
 type Target = { id: number; name: string };
 type Grant = { reason: string; prize: Prize; note: string; correction: number | null };
 export type Preview = { recipients: number; fingerprint: string; examples: Target[] };
-export type AdminMailPage = {
+export type AdminRewardsPage = {
   events: (Challenge & { id: number; paused: number; reserved: number; paid: number; audience: number })[];
   history: (Receipt & {
     player: number; name: string; source: string; note: string | null; operator: string;
@@ -69,7 +70,7 @@ async function sendBatch(db: D1Database, operator: string, now: number, body: {
   const players = await targets(db, body.ids, body.all === true);
   if (!players.length) return fail('请输入有效账号编号。账号已停用或名单重复时请重新核对。');
   if (correction && (players.length !== 1 || !await query(db,
-    'SELECT id FROM reward_mail WHERE id=? AND player=?', correction, players[0].id).first()))
+    'SELECT id FROM reward_receipts WHERE id=? AND player=?', correction, players[0].id).first()))
     return fail('关联补发只能选择原收件人');
   const audience = JSON.stringify(players);
   const fingerprint = await digest(payload + audience);
@@ -98,13 +99,13 @@ export async function adminRewards(req: Request, db: D1Database, operator: strin
       db, `SELECT e.id,e.config,e.paused,json_array_length(e.audience) audience,
         count(p.player) reserved,count(p.claimed) paid FROM reward_events e LEFT JOIN reward_progress p
         ON p.event=e.id AND p.reserved=1 GROUP BY e.id ORDER BY e.id DESC LIMIT 100`);
-    const history = await many<AdminMailPage['history'][number]>(db,
+    const history = await many<AdminRewardsPage['history'][number]>(db,
       `SELECT ${receiptFields},m.player,p.name,m.source,b.note,b.correction,
-        coalesce(b.operator,e.operator,'管理台') operator FROM reward_mail m JOIN players p ON p.id=m.player
+        coalesce(b.operator,e.operator,'管理台') operator FROM reward_receipts m JOIN players p ON p.id=m.player
         LEFT JOIN reward_batches b ON b.source=m.source
         LEFT JOIN reward_events e ON m.source='event/'||e.id WHERE m.id<? ORDER BY m.id DESC LIMIT 30`,before);
     return json({ history, events: events.map(({ config,...rest }) =>
-      ({ ...(JSON.parse(config) as Challenge),...rest })) } satisfies AdminMailPage);
+      ({ ...(JSON.parse(config) as Challenge),...rest })) } satisfies AdminRewardsPage);
   }
   if (req.method !== 'POST') return fail('无效请求',405);
   const body = await req.json().catch(() => null);

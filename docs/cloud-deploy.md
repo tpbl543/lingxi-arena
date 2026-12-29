@@ -95,9 +95,13 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 0025 对应版本还调整了观战快进，联机规则升级到 **8**。等旧局结束后，在同一维护窗口更新 Worker、家庭游戏服和 Pages，提示仍使用旧版的玩家刷新页面。网页更新后再启用 T0 或 T1。新游戏服产生的网络记录可关联到具体对局，历史匿名计量数据无法补齐此关联。
 
-从 0025 升级时，先应用 [0026 角色收藏](../worker/migrations/0026_collection.sql)、[0027 奖励收件箱](../worker/migrations/0027_reward_mail.sql) 和下述 0028。角色收藏启用第 **9** 版联机规则。按[联合升级步骤](deployment.md#从-0024-升级角色收藏)确认停局、备份和静态资源，在同一维护窗口更新 Worker、家庭游戏服和 Pages。
+从 0025 升级时，先应用 [0026 角色收藏](../worker/migrations/0026_collection.sql)、[0027 奖励发放流水](../worker/migrations/0027_reward_mail.sql) 和下述 0028。角色收藏启用第 **9** 版联机规则。按[联合升级步骤](deployment.md#从-0024-升级角色收藏)确认停局、备份和静态资源，在同一维护窗口更新 Worker、家庭游戏服和 Pages。
 
 从 0027 升级时，先应用 [0028 私人通知与建议回复](../worker/migrations/0028_personal_notifications.sql)，再更新 Worker 和 Pages。新增的 `personal_notifications` 表按收件账号保存通知与已读状态。建议回复直接关联原建议，旧建议无需回填，管理台代录且无关联玩家的建议仍保留原状。此项更新无需调整家庭游戏服。数据库备份含私人消息，按账号数据保护。
+
+从 0034 升级时，备份并验证 D1，在副本演练 [0035 管理台调整经验等级分](deployment.md#0035-管理台调整经验等级分)。先应用迁移，再发布 Worker，刷新管理台。
+
+从 0035 升级时，按 [0036 奖励流水和个人通知](deployment.md#0036-奖励流水和个人通知) 先在备份副本核对余额、已读状态和一对一的通知关联，再安排数据库、Worker 与前端的联合切换。
 
 从 0031 升级时，先备份并验证 D1，应用 [0032 玩家补充建议](../worker/migrations/0032_suggestion_followups.sql)，再发布 Worker 和 Pages。新表与索引不改动原建议及私人通知。回退应用时保留新表。
 

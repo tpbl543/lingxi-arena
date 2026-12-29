@@ -20,9 +20,11 @@ export type Article = {
   intro?: string;
   closing?: string;
 };
-// Only priority notices expose the version needed for account acknowledgements.
+// Public notices carry the exact version acknowledged by a player. Static
+// offline content and release notes have no server-side read marker.
+export type NoticeVersion = { id: number; revision: number };
 export type PublishedArticle = Article & (
-  | { priority: NoticePriority; id: number; revision: number }
+  | NoticeVersion
   | { priority?: undefined; id?: never; revision?: never }
 );
 export type Edition = {
@@ -76,12 +78,12 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
 export function validPublished(kind: PublicationKind, input: unknown): input is PublishedArticle {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   const article = input as PublishedArticle;
-  if (article.priority === undefined) return validArticle(kind, input);
+  if (!('id' in article) && !('revision' in article)) return article.priority === undefined && validArticle(kind, input);
   const { id, revision, ...content } = article;
   return (
     kind === 'notice' &&
-    Number.isSafeInteger(id) && id > 0 &&
-    Number.isSafeInteger(revision) && revision > 0 &&
+    typeof id === 'number' && Number.isSafeInteger(id) && id > 0 &&
+    typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 &&
     validArticle(kind, content)
   );
 }

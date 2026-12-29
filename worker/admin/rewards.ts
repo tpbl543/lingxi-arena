@@ -1,5 +1,5 @@
 import { bindWallet } from './wallet';
-import type { AdminMailPage, Preview } from '../src/admin/rewards';
+import type { AdminRewardsPage, Preview } from '../src/admin/rewards';
 import { describePrize, conditions, type Prize, type Challenge } from '../../shared/rewards';
 import { CAST } from '../../shared/powers';
 import { grades, skinFor } from '../../shared/skins';
@@ -110,7 +110,7 @@ export function rewardsPanel(
   }
   let before = 0;
   async function load(older = false) {
-    const page = await request<AdminMailPage>('rewards' + (older ? '?before=' + before : ''));
+    const page = await request<AdminRewardsPage>('rewards' + (older ? '?before=' + before : ''));
     eventRows.replaceChildren();
     for (const event of page.events) {
       const r = row(eventRows,[

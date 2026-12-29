@@ -1,3 +1,4 @@
+import { testRewardUpgrade } from './reward-upgrade';
 import { testGrowth, testReplay } from './growth';
 import { testFleet } from './fleet';
 import { testGiftScore } from './gift-score';
@@ -42,6 +43,7 @@ try {
   console.log('Turnstile policy, account proofs, hostname and action checks OK');
   console.log('Pages service binding and route isolation OK');
   testReplay();
+  testRewardUpgrade();
   testBackup(join(dir, 'backup.sqlite'));
   console.log('SQLite backup to isolated Wrangler D1 OK');
   instance = await startLocal({ origin, admin, adminId: '1', adminName: '测试管理员', deferGame: true });
@@ -52,6 +54,9 @@ try {
   await testLobby(endpoint, origin);
   await testAssisted(origin);
   console.log('Wrangler lobby and RTC signaling without home OK');
+  // The next independent suite reuses the profile fixture. Do not charge
+  // its reward and notification requests to the login/lobby test minute.
+  instance.seed('DELETE FROM throttle');
   await testAdmin(endpoint, admin, secret);
   await testPublicationReads(endpoint, origin, admin);
   await testInbox(endpoint, origin, admin, secret);

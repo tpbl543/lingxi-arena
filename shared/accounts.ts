@@ -13,7 +13,7 @@ export function validKey(value: unknown): value is string {
 export function allowsSession(action: string) {
   return [
     'history', 'training', 'controls', 'admit', 'direct', 'career', 'rewards', 'leaders', 'rivals', 'follow', 'unfollow',
-    'collection', 'mail', 'claimChallenge', 'suggestion', 'festival', 'buy', 'equip',
+    'collection', 'suggestion', 'festival', 'buy', 'equip',
     'noticeReads', 'readNotice', 'mySuggestions', 'notifications', 'readNotification',
   ].includes(action);
 }
