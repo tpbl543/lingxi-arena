@@ -7,7 +7,7 @@ import { POWERS } from '../powers.ts';
 import { setup } from './scenario.ts';
 import { W, H } from '../city/map.ts';
 import { WORLD } from '../maps.ts';
-import { carryingCity, validCity } from '../city/objectives.ts';
+import { carryingCity, cityTarget, validCity } from '../city/objectives.ts';
 import { gates, prisons } from '../city/arena.ts';
 import { packInput, unpackInput } from '../protocol.ts';
 import { stop } from '../input.ts';
@@ -73,7 +73,7 @@ test('双港搬塔、部署、抢夺、计分与中途恢复',()=>{
   assert.equal(canonical(logicalState(b)),canonical(logicalState(copy)));
 });
 
-test('保护期间再次停机，保护与修复并行倒计时，保护结束前的长按不计入夺塔', () => {
+test('修复后立即用普攻击停，防夺保护清零，可直接长按夺塔并从中途恢复', () => {
   const b = createGame(setup('city', true), 77);
   const tower = b.city!.towers[2];
   Object.assign(b.me, { x: tower.x - 88, y: tower.y });
@@ -84,21 +84,24 @@ test('保护期间再次停机，保护与修复并行倒计时，保护结束�
   b.damageUnit(tower, 1000, b.me);
   run(b, 600, stop);
   assert.equal(tower.lock, 10);
-  run(b, 360, stop);
-  b.damageUnit(tower, 1000, b.me);
-  run(b, 120);
-  assert.ok(Math.abs(tower.down - 8) < 1e-8);
-  assert.ok(Math.abs(tower.lock - 2) < 1e-8);
-  assert.equal(b.city!.players[0].hold, 0);
-  const copy = load(save(b, 1080, 0, 1023, { 0: held })).game;
+  assert.equal(cityTarget(b, b.me), null);
+  assert.equal(cityTarget(b, b.me, 'protected'), tower);
+  const fire = unpackInput(packInput({ ...stop, attack: true, heading: 0 }));
+  let elapsed = 0;
+  while (!tower.down && elapsed < 300) {
+    run(b, 1, fire);
+    elapsed++;
+  }
+  assert.ok(tower.down > 9.9);
+  assert.equal(tower.lock, 0);
+  assert.equal(cityTarget(b, b.me), tower);
+  assert.equal(cityTarget(b, b.me, 'protected'), null);
+  run(b, 60);
+  assert.ok(Math.abs(b.city!.players[0].hold - 1) < 1e-8);
+  const copy = load(save(b, 660 + elapsed, 0, 1023, { 0: held })).game;
   for (const game of [b, copy]) {
     const t = game.city!.towers[2];
     const p = game.city!.players[0];
-    run(game, 120);
-    assert.equal(t.lock, 0);
-    assert.equal(p.hold, 0);
-    run(game, 60);
-    assert.ok(Math.abs(p.hold - 1) < 1e-8);
     run(game, 1, stop);
     assert.equal(p.hold, 0);
     run(game, 179);
@@ -109,4 +112,27 @@ test('保护期间再次停机，保护与修复并行倒计时，保护结束�
     assert.equal(p.hold, 0);
   }
   assert.equal(canonical(logicalState(b)), canonical(logicalState(copy)));
+});
+
+test('返场保护还剩整整 10 秒时击停，蓝红双方都能在第 180 步夺走敌塔', () => {
+  for (const seat of [0, 1]) {
+    const b = createGame(setup('city', true), 77);
+    const f = b.fighters[seat];
+    const t = b.city!.towers.find(t => t.team !== f.team)!;
+    t.back = dt;
+    b.tick(dt, stop, {});
+    assert.equal(t.lock, 10);
+    Object.assign(f, { x: t.x + (f.team ? 88 : -88), y: t.y });
+    b.damageUnit(t, 1000, f);
+    assert.equal(t.lock, 0);
+    assert.equal(t.down, 10);
+    const hold = { ...stop, interact: true };
+    for (let i = 0; i < 180; i++) {
+      assert.equal(t.carrier, -1);
+      b.tick(dt, seat === 0 ? hold : stop, { [seat]: hold });
+    }
+    assert.equal(t.carrier, seat);
+    assert.equal(t.team, f.team);
+    assert.ok(t.stolen);
+  }
 });

@@ -51,7 +51,8 @@ export function cityTarget(b: Battle, f: Fighter, search: 'available' | 'protect
   return closest(f, b.city!.towers.filter(t => {
     if (t.back || distance(f, t) > cityRules.reach || !b.clearLine(f, t)) return false;
     if (t.team === f.team) return search === 'available' && t.carrier < 0 && !t.down;
-    return (t.stolen || t.down > 0) && (search === 'protected' ? t.lock > 0 : !t.lock);
+    if (search === 'protected') return t.lock > 0;
+    return t.down > 0 || (t.stolen && !t.lock);
   }));
 }
 export const holdFor=(t:CityTower,f:Fighter)=>t.team===f.team?0:t.stolen?1.5:3;
@@ -71,6 +72,8 @@ export function disableCity(b:Battle,unit:Tower) {
   release(t);
   t.team=t.id>>1;
   t.stolen=false;
+  // A disabling hit always opens a full capture window, including after repair or return.
+  t.lock=0;
   t.down=10;
   t.scoreTime=0;
   t.last=-1;
@@ -131,7 +134,6 @@ export function tickCity(b:Battle,dt:number) {
   }
   for(const t of c.towers) {
     if(t.back){if((t.back-=dt)<=1e-8)Object.assign(t,home(t.id),{lock:cityRules.protection});continue}
-    // Protection runs concurrently with downtime. Repair starts a fresh interval.
     if (t.lock && (t.lock -= dt) <= 1e-8) t.lock = 0;
     if(t.down){if((t.down-=dt)<=1e-8){t.hp=t.max;t.lock=cityRules.protection;t.down=0}continue}
     t.reload=Math.max(0,t.reload-dt);
@@ -164,6 +166,6 @@ export function validCity(c:City|undefined,count:number):c is City {
     Array.isArray(c.players)&&c.players.length===count&&c.players.every(p=>p&&int(p.lane,1)&&int(p.focus,3,-1)&&finite(p.hold)&&p.hold<=3&&
       typeof p.pressed==='boolean'&&typeof p.pending==='boolean'&&int(p.deployments,4)&&int(p.captures,7)&&int(p.recovers,1000))&&
     Array.isArray(c.towers)&&c.towers.length===4&&c.towers.every((t,i)=>t&&t.id===i&&int(t.lane,1)&&int(t.team,1)&&
-      t.stolen===(t.team!==(i>>1))&&int(t.carrier,count-1,-1)&&int(t.last,count-1,-1)&&t.max===cityRules.hp&&t.hp<=t.max&&
+      t.stolen===(t.team!==(i>>1))&&int(t.carrier,count-1,-1)&&int(t.last,count-1,-1)&&t.max===cityRules.hp&&t.hp<=t.max&&(!t.down || !t.lock)&&
       [t.x,t.y,t.hp,t.reload,t.scoreTime,t.back,t.lock,t.down].every(finite));
 }
