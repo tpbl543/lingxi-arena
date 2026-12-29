@@ -191,24 +191,26 @@ test('同半径高草共用分层贴图，前景只取局部，画布丢失后�
   assert.deepEqual(state(), [0, 0, 1, 0]);
 });
 
-test('迁城塔同时标出停机和防夺时间，线稿保留保护条', () => {
+test('迁城塔击停后立即撤掉保护条，普通与线稿同步', () => {
   const game = createGame(setup('city', true), 77);
   const city = game.city!;
   const t = city.towers[2];
-  Object.assign(t, { down: 8, hp: 0, lock: 5 });
+
   for (const mode of [standard, wire]) {
+    Object.assign(t, { down: 0, hp: t.max, lock: 5 });
     const { c, marks } = recorder();
     const words: string[] = [];
     c.fillText = text => words.push(text);
     configure(c, mode);
     const draw = () => cityTowerTags(c, city, 0, false, (x, y) => x === t.x && y === t.y);
     draw();
-    assert.deepEqual(words, mode.showText ? ['敌方塔 停机 8秒', '防夺保护 5秒'] : []);
+    assert.deepEqual(words, mode.showText ? ['敌方塔 ', '防夺保护 5秒'] : []);
     assert.ok(marks.some(([, , w, h]) => w === 37 && h === 3));
     marks.length = 0;
-    t.lock = 0;
+    words.length = 0;
+    game.damageUnit(t, 1000, game.me);
     draw();
+    assert.deepEqual(words, mode.showText ? ['敌方塔 可夺 10秒'] : []);
     assert.ok(marks.every(([, , , h]) => h !== 3));
-    t.lock = 5;
   }
 });

@@ -25,10 +25,14 @@ async function checkCapture(page: Page) {
       window.cityFixture.advance(args.frames, args.held, args.spectator);
     }, { frames, held, spectator });
   const bar = page.locator('#cityProgress');
-  await advance(60);
-  assert.match(await page.innerText('#cityHold'), /防夺保护还剩 1.0 秒/);
+  await advance(0, false);
+  assert.match(await page.innerText('#cityHold'), /击停即解除/);
   assert.ok(await bar.isHidden());
-  await advance(150);
+  await page.evaluate(() => window.cityFixture.disableTower());
+  await advance(0, false);
+  assert.match(await page.innerText('#cityHold'), /长按夺塔/);
+  assert.match(await page.innerText('#interact'), /夺塔/);
+  await advance(90);
   assert.ok(await bar.isVisible());
   assert.match(await page.innerText('#cityHold'), /夺塔中/);
   assert.ok(await bar.evaluate(el => el instanceof HTMLProgressElement && Math.abs(el.position - 0.5) < 1e-8));

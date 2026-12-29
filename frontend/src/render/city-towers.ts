@@ -21,7 +21,7 @@ export function cityTowerTags(c:Brush,city:City,team:number,depth:boolean,visibl
     if(t.back||!visible(t.x,t.y,165))continue;
     const color=TEAM_COLORS[t.team];
     const name=(t.stolen?'被夺':t.team===team?'我方':'敌方')+'塔';
-    const state=t.down?'停机 '+Math.ceil(t.down)+'秒':t.scoreTime?(t.stolen?'俘获 ':'部署 ')+Math.ceil(scoreWait(t)-t.scoreTime):'';
+    const state=t.down?(t.team===team?'停机 ':'可夺 ')+Math.ceil(t.down)+'秒':t.scoreTime?(t.stolen?'俘获 ':'部署 ')+Math.ceil(scoreWait(t)-t.scoreTime):'';
     c.save();
     c.translate(t.x,t.y);
     if(depth)upright(c);

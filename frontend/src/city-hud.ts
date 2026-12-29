@@ -42,7 +42,7 @@ export function updateCityHud(b:Battle,spectator:boolean,clock:number,key:string
   const tip = need ? '\n' + seconds(remaining) : '';
   action.hidden = !active || (!t && !target && !player.pressed);
   if (locked) {
-    showHold('防夺保护还剩 ' + seconds(locked.lock));
+    showHold('防夺保护 ' + seconds(locked.lock) + ' · 击停即解除');
   } else if (target && need) {
     if (target.down && target.down + 1e-8 < remaining) showHold('即将修复，剩余时间不足以夺塔');
     else showHold((elapsed ? verb + '中' : '长按' + verb) + ' · ' + seconds(remaining), need, elapsed);
