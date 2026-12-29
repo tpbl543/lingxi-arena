@@ -205,7 +205,10 @@ export async function checkPanel(browser: Browser, address: string, token: strin
         assert.match(legacy,/1\. 重新设计了游戏主页面/);
         assert.match(legacy,/希望大家多多贡献日活/);
       }
+      // The heading changes before history finishes loading. New is ignored while the editor is busy.
+      await page.locator('#pubForm:not([inert])').waitFor();
       await page.click('#pubNew');
+      await page.locator('#pubHeading', {hasText: kind === 'notice' ? '新增全服通知' : '新增更新日志'}).waitFor();
       await page.fill('#pubTitle','本地发布'+kind);
       if (kind === 'notice') {
         await page.fill('#pubBody', '标题');
