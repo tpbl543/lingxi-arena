@@ -98,7 +98,7 @@ export async function testLobby(endpoint: string, origin: string) {
   try {
     await call(0, 'register');
     await call(1, 'register');
-    const options = { mode: 'tower', map: 0, level: 1, size: 3, casual: true } as const;
+    const options = { mode: 'solo', map: 0, level: 1, size: 3, casual: true } as const;
     async function enter(who: number, command: Hello) {
       const ws = await open();
       ws.send({ ...command, admission: (await call(who, 'admit')).admission, rules, rtcOptIn: true });
@@ -201,7 +201,7 @@ export async function testLobby(endpoint: string, origin: string) {
       played: Date.now(),
       power: 0,
       arena: 0,
-      mode: 'tower',
+      mode: 'solo',
       kills: 1,
       deaths: 0,
       assists: 0,

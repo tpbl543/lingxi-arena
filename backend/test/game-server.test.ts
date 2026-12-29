@@ -14,8 +14,9 @@ import { batchID } from '../../shared/lockstep/batch';
 
 import { origin, profile, launch, listen, until, localControl } from './control-fixture';
 const code = 'ABCDEFGH';
+const rankedOptions = { mode: 'tower', map: 0, level: 1, size: 3 } as const;
 test('家庭服只受理大厅预留的席位，全部到齐才启动，临时断开不能改写席位', () => {
-  const plan = launch(8);
+  const plan = launch(6, rankedOptions);
   const r = new Instance(code, plan);
   for (const { player, slot, ticket } of [...plan.members].reverse()) {
     const pass = { type: 'start', code, player, launch: plan } as const;
@@ -31,13 +32,13 @@ test('家庭服只受理大厅预留的席位，全部到齐才启动，临时�
   const aborted = r.result()!;
   assert.equal(aborted.roster.source, 'aborted');
   assert.equal(aborted.rows.length, 0);
-  assert.equal(aborted.roster.members.length, 8);
+  assert.equal(aborted.roster.members.length, 6);
   assert(r.game);
   r.game.rank = 1;
   r.finished = performance.now();
   const result = r.result()!;
   assert.equal(result.uuid, plan.matchId);
-  assert.equal(result.rows.length, 8);
+  assert.equal(result.rows.length, 6);
   assert(result.details.every(([, d]) => d.rated));
 });
 
@@ -309,7 +310,7 @@ test('临时掉线更新集合人数，不重置到齐期限，过期或全员�
 });
 
 test('竞技以集合到场者的段位中位数开局，超时玩家退场后难度固定', () => {
-  const plan = launch(3);
+  const plan = launch(3, rankedOptions);
   plan.quick = true;
   plan.members[1].player.points = 610;
   plan.members[2].player.points = 810;
@@ -326,7 +327,7 @@ test('竞技以集合到场者的段位中位数开局，超时玩家退场后�
 });
 
 test('同局有人掉线后重连、有人接管 AI，只有全程自己打的开局真人计分', () => {
-  const plan = launch(2);
+  const plan = launch(2, rankedOptions);
   plan.quick = true;
   const room = new Instance(code, plan);
   const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} };
@@ -347,7 +348,7 @@ test('同局有人掉线后重连、有人接管 AI，只有全程自己打的�
 });
 
 test('竞技只限单挑必须双方到齐，AI 补位局仍需锁定，开局真人独立计分', () => {
-  const partial = launch(1);
+  const partial = launch(1, rankedOptions);
   const pass = { type: 'start', code, player: partial.members[0].player, launch: partial } as const;
   partial.quick = true;
   assert(validatePass(pass));

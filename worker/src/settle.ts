@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { Settlement } from '../../shared/cloud';
-import { isMode } from '../../shared/modes';
+import { allowsQueue, isMode } from '../../shared/modes';
 import { supportsMap } from '../../shared/maps';
 import { power } from '../../shared/validation/config';
 import { skinFor } from '../../shared/skins';
@@ -9,7 +9,7 @@ import { cityRank, validCityFinal, validCityScore } from '../../shared/city-scor
 import { cityColumns, cityBindings } from './profile/city-score';
 import { giftColumns, giftBindings } from './profile/gift-score';
 import { earnings } from './profile/earnings';
-import { rankedRoster, seasonDelta } from '../../shared/career';
+import { accountXP, rankedRoster, seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
 
 const natural = (n: number) => Number.isSafeInteger(n) && n >= 0;
@@ -176,6 +176,21 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
       ),
     );
   const details = new Map(s.details);
+  // Credit only authenticated home-server seats. Casual relays have no
+  // individual score rows, so award participation only, never client wins.
+  const casual = source === 'casual' && isMode(s.mode) && allowsQueue(s.mode, true);
+  const ranked = source === 'quick' && rankedRoster(s.mode, r.members.filter(m => !m.takeover).length);
+  const draw = s.duel?.result === 0 || (s.city && s.city.blue === s.city.red);
+  const starters = r.members.filter(m => {
+    if (m.takeover) return false;
+    const d = details.get(m.player);
+    return casual || (ranked && (draw || (d && !d.disconnected &&
+      (eligible ? eligible.includes(m.player) : d.rated))));
+  });
+  if (starters.length) batch.push(sql(
+    'INSERT INTO experience_log(player,uuid,gain) SELECT value,?,? FROM json_each(?)',
+    s.uuid, casual ? accountXP.casual : accountXP.competitive, JSON.stringify(starters.map(m => m.player)),
+  ));
   for (const [id, row] of s.rows) {
     const d = details.get(id)!,
       j = d.journey;
@@ -186,7 +201,7 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
     batch.push(
       sql(
         `INSERT INTO matches(player,uuid,played,mode,arena,power,online,won,mvp,kills,deaths,assists,damage,rank,silver,siege,towers,verified,team,feat,rated,delta,${giftColumns},${cityColumns})
-      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM seasons WHERE player=? AND season=?),0)),?,?,?,?,?,?,?,?,?,?)`,
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,1,?,?,?,max(?, -coalesce((SELECT points FROM mode_seasons WHERE player=? AND season=? AND mode=?),0)),?,?,?,?,?,?,?,?,?,?)`,
         id,
         s.uuid,
         t,
@@ -209,6 +224,7 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
         delta,
         id,
         season,
+        s.mode,
         ...giftBindings(row.gift),
         ...cityBindings(row.city),
       ),
@@ -216,10 +232,11 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
     if (rated)
       batch.push(
         sql(
-          `INSERT INTO seasons VALUES(?,?,?,?,1)
-      ON CONFLICT(player,season) DO UPDATE SET points=max(0,points+?),peak=max(peak,points+?),games=games+1`,
+          `INSERT INTO mode_seasons VALUES(?,?,?,?,?,1)
+      ON CONFLICT(player,season,mode) DO UPDATE SET points=max(0,points+?),peak=max(peak,points+?),games=games+1`,
           id,
           season,
+          s.mode,
           Math.max(0, delta),
           Math.max(0, delta),
           delta,

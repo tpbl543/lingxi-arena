@@ -1,3 +1,4 @@
+import { modeNames, type RankedMode } from '../../shared/modes';
 import { tier } from '../../shared/career';
 import type { AdjustmentHistory, RankAdjustment, RankTarget } from '../src/admin/ratings';
 import { stamp } from './trend';
@@ -12,6 +13,7 @@ function change(cell: HTMLTableCellElement, delta: number) {
 export function openRating(
   players: RankTarget[],
   season: string,
+  mode: RankedMode,
   request: <T>(path: string, body?: object) => Promise<T>,
   refresh: () => void,
 ) {
@@ -36,7 +38,7 @@ export function openRating(
   history.replaceChildren();
   more.hidden = true;
   message('');
-  dialog.querySelector('#rankAudience')!.textContent = season + '　·　已选 ' + players.length + ' 人';
+  dialog.querySelector('#rankAudience')!.textContent = season + '　·　' + modeNames[mode] + '　·　已选 ' + players.length + ' 人';
   dialog.querySelector('section')!.hidden = players.length !== 1;
   const rows = players.map(p => {
     const row = preview.insertRow();
@@ -78,7 +80,7 @@ export function openRating(
       if (!before) history.replaceChildren();
       for (const e of data.history) {
         const row = history.insertRow();
-        for (const text of [stamp(e.created), e.season, e.operator, signed(e.delta)]) row.insertCell().textContent = text;
+        for (const text of [stamp(e.created), e.season + ' ' + (e.mode ? modeNames[e.mode] : '原综合分'), e.operator, signed(e.delta)]) row.insertCell().textContent = text;
         change(row.insertCell(), e.points - e.previous);
         row.insertCell().textContent = e.previous + ' → ' + e.points;
         row.insertCell().textContent = e.reason;
@@ -106,8 +108,8 @@ export function openRating(
     if (submit.disabled) return;
     if (!pending) {
       const target = players.length > 1 ? players.length + ' 名玩家' : '「' + players[0].name + '」';
-      if (!confirm('确认给' + target + '调整段位分，每人 ' + signed(amount) + ' 分？最低 0 分。\n' + reason.value.trim())) return;
-      pending = { request: crypto.randomUUID(), players, season, delta: amount, reason: reason.value.trim() };
+      if (!confirm('确认给' + target + '调整' + modeNames[mode] + '段位分，每人 ' + signed(amount) + ' 分？最低 0 分。\n' + reason.value.trim())) return;
+      pending = { request: crypto.randomUUID(), players, season, mode, delta: amount, reason: reason.value.trim() };
     }
     saving = true;
     message('正在提交…');

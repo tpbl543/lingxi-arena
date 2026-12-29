@@ -38,7 +38,7 @@ test('席位离线后保留战绩，卧底和休闲仅统计游玩量', () => {
 test('中途接管计入参与人数，获胜也不生成个人战绩或奖励', () => {
   const b = new Battle(0, 1, () => {}, CAST, {
     map: 1,
-    mode: 'solo',
+    mode: 'tower',
     size: 3,
     online: true,
     seats: [{ p: 0 }],

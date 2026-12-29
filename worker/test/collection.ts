@@ -135,7 +135,7 @@ try {
   assert.equal(sixty.diamonds, 329);
   assert.equal(sixty.tickets[0].days, 3);
   assert.deepEqual(sixty.milestones, [7, 14, 21, 30, 60]);
-  await db.prepare("INSERT INTO seasons VALUES(2,'2026 · S4',300,500,20)").run();
+  await db.prepare("INSERT INTO mode_seasons VALUES(2,'2026 · S4','city',300,500,20)").run();
   assert.equal((await page(undefined, 59)).diamonds, 339);
   assert.equal((await page(undefined, 59)).diamonds, 339);
   console.log('Collection migration, ownership, sign-in, trial, purchase and payouts OK');

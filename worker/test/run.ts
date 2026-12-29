@@ -1,3 +1,4 @@
+import { testGrowth, testReplay } from './growth';
 import { testFleet } from './fleet';
 import { testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
@@ -40,6 +41,7 @@ try {
   await testTurnstile(origin);
   console.log('Turnstile policy, account proofs, hostname and action checks OK');
   console.log('Pages service binding and route isolation OK');
+  testReplay();
   testBackup(join(dir, 'backup.sqlite'));
   console.log('SQLite backup to isolated Wrangler D1 OK');
   instance = await startLocal({ origin, admin, adminId: '1', adminName: '测试管理员', deferGame: true });
@@ -55,6 +57,7 @@ try {
   await testInbox(endpoint, origin, admin, secret);
   await testProfileTotals(endpoint, origin);
   await testGiftScore(endpoint, origin, admin, secret);
+  await testGrowth(endpoint, origin, secret);
   console.log('Gift history, verified averages, legacy delivery and direct reports OK');
   console.log('Wrangler admin, announcements, private messages, grants and idempotent settlement OK');
   await instance.startGame();

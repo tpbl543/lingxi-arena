@@ -74,9 +74,9 @@ export async function testRanked(factory = createGameServer) {
     await listen(game, Number(new URL(site.game).port));
     for (const id of [1, 2, 3]) await profile(id, 'register');
     site.seed(
-      "INSERT OR REPLACE INTO seasons SELECT id, '" +
+      "INSERT OR REPLACE INTO mode_seasons SELECT id, '" +
         seasonAt(Date.now()) +
-        "', (CASE id WHEN 2 THEN 100 ELSE 500 END),500,1 FROM players WHERE id IN (2,3)",
+        "', (CASE id WHEN 2 THEN 'duel' ELSE 'tower' END), (CASE id WHEN 2 THEN 100 ELSE 500 END),500,1 FROM players WHERE id IN (2,3)",
     );
     const start = Date.now();
     const solo = await queue(3, false);

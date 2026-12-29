@@ -1,3 +1,4 @@
+import { competitiveModes, modeNames, type RankedMode } from '../../shared/modes';
 import type { VerificationPolicy } from '../../shared/turnstile';
 import { tier } from '../../shared/career';
 import { openRating } from './ratings';
@@ -201,17 +202,26 @@ async function refreshActivity() {
   }
 }
 let listedSeason = '';
+const ladder = el('ratingMode') as HTMLSelectElement;
+let listedMode: RankedMode = competitiveModes[0];
+for (const mode of competitiveModes) ladder.add(new Option(modeNames[mode], mode));
+ladder.onchange = () => {
+  chosen.clear();
+  el('users').replaceChildren();
+  run(() => players());
+};
 async function players(append = false): Promise<void> {
   const id = ++version;
   const term = append ? query : input('query').value.trim();
   const offset = append ? cursor : 0;
-  const data = await request<{ players: Player[]; more: boolean; season: string }>(
-    'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir }),
+  const data = await request<{ players: Player[]; more: boolean; season: string; mode: RankedMode }>(
+    'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir, mode: ladder.value }),
   );
   if (id !== version) return;
   const list = el('users');
   if (append && listedSeason !== data.season) return players(false);
   listedSeason = data.season;
+  listedMode = data.mode;
   if (!append) {
     chosen.clear();
     query = term;
@@ -295,7 +305,7 @@ buttons.forEach(
         if (action === 'rating') {
           const targets = Array.from(el('users').querySelectorAll<HTMLInputElement>('input:checked'),
             box => ({id: Number(box.value), name: box.dataset.name!, points: Number(box.dataset.points)}));
-          return openRating(targets, listedSeason, request, () => run(() => players()));
+          return openRating(targets, listedSeason, listedMode, request, () => run(() => players()));
         }
         if (action === 'details') return openAccountDetails(ids[0], request);
         if (action === 'notify') return openNotification(chosen, request);

@@ -1,3 +1,5 @@
+import { rankedMode } from '../../../shared/modes';
+import type { Mode } from '../../../shared/protocol';
 import { seasonAt } from './attendance';
 import { loadouts } from './collection';
 import type { EarningDetail } from '../../../shared/collection';
@@ -127,21 +129,24 @@ export async function rivalsPage(db: D1Database, id: number) {
   return { rivals: opponents, looks: await costumes(db, opponents) };
 }
 
-export async function rewards(db: D1Database, id: number, now: number) {
-  const season = seasonAt(now);
-  const current = (await query(
-    db,
-    'SELECT season,points,peak,games FROM seasons WHERE player=? AND season=?',
-    id,
-    season,
-  ).first<Season>()) ?? { season, points: 0, peak: 0, games: 0 };
-  const last =
-    (await query(
-      db,
-      `SELECT uuid,power,rated,delta,played,${xp} xp,feat FROM matches m INDEXED BY matches_verified
-    WHERE player=? AND verified=1 ORDER BY id DESC LIMIT 1`,
-      id,
-    ).first<Career['last']>()) ?? undefined;
+async function experience(db: D1Database, id: number) {
+  return (await query(db, 'SELECT experience FROM players WHERE id=?', id).first<number>('experience')) ?? 0;
+}
+
+export async function rewards(db: D1Database, id: number, now: number, resultId?: string) {
+  const receipt = resultId ? await query(db,
+    `SELECT gm.uuid,h.mode,coalesce(e.gain,0) gain,h.ended FROM game_members gm
+     JOIN game_history h USING(uuid) LEFT JOIN experience_log e USING(uuid,player)
+     WHERE gm.player=? AND gm.uuid=?`, id, resultId).first<NonNullable<Career['receipt']> & {ended:number}>() : null;
+  const last = !resultId || receipt ? (await query(db,
+    `SELECT uuid,mode,power,rated,delta,played,${xp} xp,feat FROM matches m
+     WHERE player=? AND verified=1 ${resultId ? 'AND uuid=?' : ''} ORDER BY id DESC LIMIT 1`,
+    id, ...(resultId ? [resultId] : [])).first<NonNullable<Career['last']> & { mode: Mode }>()) ?? undefined : undefined;
+  const season = seasonAt(receipt?.ended ?? last?.played ?? now);
+  const mode = receipt?.mode ?? last?.mode;
+  const current = (await query(db,
+    'SELECT season,mode,points,peak,games FROM mode_seasons WHERE player=? AND season=? AND mode=?',
+    id, season, mode ?? '').first<Season>()) ?? { season, points: 0, peak: 0, games: 0 };
   const earned =
     last &&
     (await query(db, 'SELECT coins,diamonds FROM journeys WHERE player=? AND uuid=?', id, last.uuid).first<{
@@ -153,32 +158,29 @@ export async function rewards(db: D1Database, id: number, now: number) {
     id, last.uuid).first<EarningDetail>();
   const income = earned ? { ...earned, points: crystals(await progress(db, id)), details: details ?? undefined } : undefined;
 
-  return { current, heroes: await mastery(db, id), last, income };
+  return { current, experience: await experience(db, id), receipt: receipt ?? undefined, heroes: await mastery(db, id), last, income };
 }
 
 export async function career(db: D1Database, id: number, now: number): Promise<Career> {
   const season = seasonAt(now);
   const seasons = await many<Season>(
     db,
-    'SELECT season,points,peak,games FROM seasons WHERE player=? ORDER BY season DESC',
+    'SELECT season,mode,points,peak,games FROM mode_seasons WHERE player=? ORDER BY season DESC, points DESC,peak DESC,mode',
     id,
   );
   const current = seasons.find((s) => s.season === season) ?? { season, points: 0, peak: 0, games: 0 };
-  const friends = await many<Career['friends'][number]>(
-    db,
-    `SELECT p.name, ? season, coalesce(s.points,0) points,
-    coalesce(s.peak,0) peak, coalesce(s.games,0) games FROM players p
-    LEFT JOIN seasons s ON s.player=p.id AND s.season=?
+  const rows = await many<{name:string; ratings:string}>(db,
+    `SELECT p.name, json_group_object(s.mode,s.points) FILTER (WHERE s.mode IS NOT NULL) ratings
+    FROM players p LEFT JOIN mode_seasons s ON s.player=p.id AND s.season=?
     WHERE p.disabled=0 AND (p.id=? OR p.id IN (SELECT player FROM friends WHERE owner=?))
-    ORDER BY points DESC,peak DESC,p.name`,
-    season,
-    season,
-    id,
-    id,
-  );
+    GROUP BY p.id ORDER BY max(coalesce(s.points,0)) DESC,p.name`, season,id,id);
+  const friends = rows.map(({name,ratings}) => {
+    const scores = JSON.parse(ratings) as Career['friends'][number]['ratings'];
+    return { name, season, ratings:scores, points:Math.max(0,...Object.values(scores)) };
+  });
 
   return {
-    current,
+    current, experience: await experience(db,id),
     seasons,
     friends,
     looks: await costumes(db, friends),
@@ -188,13 +190,14 @@ export async function career(db: D1Database, id: number, now: number): Promise<C
   };
 }
 
-export async function playerInfo(db: D1Database, id: number): Promise<CloudPlayer | undefined> {
+export async function playerInfo(db: D1Database, id: number, mode?: Mode): Promise<CloudPlayer | undefined> {
   const now = Date.now();
   const row = await query(
     db,
     `SELECT p.name,coalesce(s.points,0) points FROM players p
-      LEFT JOIN seasons s ON s.player=p.id AND s.season=? WHERE p.id=? AND p.disabled=0 AND p.banned_until<=?`,
+      LEFT JOIN mode_seasons s ON s.player=p.id AND s.season=? AND s.mode=? WHERE p.id=? AND p.disabled=0 AND p.banned_until<=?`,
     seasonAt(now),
+    rankedMode(mode) ? mode : '',
     id,
     now,
   ).first<{ name: string; points: number }>();

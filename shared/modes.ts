@@ -14,9 +14,13 @@ export const modeNames: Record<Mode, string> = {
 export const hasShop = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'freight';
 export const canSwapTeam = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'gift' || mode === 'city';
 
+export const competitiveModes = ['city', 'freight', 'tower', 'bomb', 'duel'] as const satisfies readonly Mode[];
+export const casualModes = ['solo', 'gift', 'spy'] as const satisfies readonly Mode[];
+export type RankedMode = typeof competitiveModes[number];
+export const rankedMode = (mode: unknown): mode is RankedMode => competitiveModes.some(m => m === mode);
+
 export function allowsQueue(mode: Mode, casual: boolean) {
-  if (mode === 'gift') return !casual;
-  return casual ? mode !== 'duel' : mode !== 'spy';
+  return casual ? casualModes.some(m => m === mode) : rankedMode(mode);
 }
 
 export function isMode(value: unknown): value is Mode {

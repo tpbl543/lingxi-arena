@@ -1,9 +1,11 @@
+import { rankedMode, type RankedMode } from './modes';
+import type { Mode } from './protocol';
 import type { Battle, Fighter } from './battle.ts';
 
 export const rankPoints = { win: 30, loss: -15, gold: 10, silver: 5 } as const;
 // The caller verifies the competitive queue and each player's participation.
 export function rankedRoster(mode: string, starters: number) {
-  return starters > 0 && (mode === 'duel' ? starters === 2 : ['solo', 'bomb', 'tower', 'freight', 'city'].includes(mode));
+  return rankedMode(mode) && starters > 0 && (mode !== 'duel' || starters === 2);
 }
 export function seasonDelta(
   detail: { rated: boolean; win: boolean; disconnected?: true },
@@ -11,11 +13,14 @@ export function seasonDelta(
 ) {
   if (!detail.rated || detail.disconnected) return 0;
   const base = detail.win ? rankPoints.win : rankPoints.loss;
-  // In solo, second through fourth can earn both a placement win and silver.
   if (medals.mvp && detail.win) return base + rankPoints.gold;
   return base + (medals.silver ? rankPoints.silver : 0);
 }
 
+export const accountXP = { competitive: 10, casual: 3, step: 100 } as const;
+export function growth(xp: number) {
+  return { level: 1 + Math.floor(xp / accountXP.step), progress: xp % accountXP.step };
+}
 export const thresholds = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320];
 for (const [end, step] of [[20,88],[40,190],[60,400],[80,750],[90,1200],[100,2000]])
   while (thresholds.length < end) thresholds.push(thresholds.at(-1)! + step);
@@ -34,15 +39,17 @@ export const levelOf = (xp: number) => thresholds.filter(t => xp >= t).length;
 export const titleOf = (level: number) => milestones.filter(([l]) => level >= l).at(-1)![1];
 
 export type Mastery = { power: number; games: number; wins: number; xp: number; feat: number };
-export type Season = { season: string; points: number; peak: number; games: number };
+export type Season = { mode?: RankedMode; season: string; points: number; peak: number; games: number };
 export type Rival = { name: string; wins: number; losses: number; streak: number; mine?: number; theirs?: number;
   duel?: import('./protocol').DuelScore };
 export type Career = {
   looks?: Record<string,import('./festival').Look>;
   income?: {coins:number;diamonds:number;points:number;details?:import('./collection').EarningDetail};
   invites?: { name: string; code: string }[];
+  experience: number;
+  receipt?: { uuid: string; mode: Mode; gain: number };
   current: Season; seasons: Season[]; heroes: Mastery[]; rivals: Rival[];
-  friends: (Season & { name: string })[];
+  friends: { name: string; points: number; ratings: Partial<Record<RankedMode,number>> }[];
   leaders: (Mastery & { name: string })[];
   last?: { uuid: string; power: number; rated: number; delta: number; played: number; xp: number; feat: number };
 };

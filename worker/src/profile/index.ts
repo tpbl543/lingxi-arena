@@ -136,7 +136,11 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
         : await wardrobe(db, id, time, undefined, body.look);
     return typeof page === 'string' ? fail(page) : json(page);
   }
-  if (action === 'rewards') return json(await rewards(db, id, time));
+  if (action === 'rewards') {
+    if (body.resultId !== undefined && (typeof body.resultId !== 'string' || !/^[0-9a-f-]{36}$/.test(body.resultId)))
+      return fail('无效的对局编号');
+    return json(await rewards(db, id, time, body.resultId));
+  }
   if (action === 'rivals') return json(await rivalsPage(db, id));
   if (action === 'career' || action === 'leaders') {
     if (!within(body.power ?? 0, POWERS.length - 1)) return fail('请选择角色');

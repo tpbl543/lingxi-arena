@@ -357,7 +357,10 @@ export class Lobby {
   private async enter(ws: WebSocket, cmd: Hello) {
     if (cmd.rules !== rules) return reject(ws, '游戏版本已更新，请刷新网页后重新进入。');
     const id = typeof cmd.admission === 'string' && this.leases.consume(cmd.admission);
-    const player = id && (await playerInfo(this.env.DB, id));
+    const mode = cmd.type === 'queue' || cmd.type === 'create' ? cmd.options?.mode : 'code' in cmd ?
+      this.drafts.get(cmd.code)?.config.mode ?? this.leases.pending(cmd.code)?.config.mode ??
+      this.fleet.active().flatMap(s => s.beat.rooms).find(r => r.code === cmd.code)?.mode : undefined;
+    const player = id && (await playerInfo(this.env.DB, id, mode));
     if (!player) return reject(ws, '请先注册并登录游戏账号。');
     if (cmd.type === 'recover') {
       if (typeof cmd.code !== 'string' || !/^[A-Z2-9]{8}$/.test(cmd.code) ||

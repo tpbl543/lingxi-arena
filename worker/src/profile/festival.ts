@@ -78,7 +78,7 @@ export async function festival(db: D1Database, id: number, now: number): Promise
     ).first<number>('power'),
     query(
       db,
-      "SELECT coalesce(max(peak),0) n FROM seasons WHERE player=? AND season LIKE '2026%'",
+      "SELECT coalesce(max(peak),0) n FROM mode_seasons WHERE player=? AND season LIKE '2026%'",
       id,
     ).first<number>('n'),
     query(

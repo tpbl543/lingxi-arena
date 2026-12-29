@@ -162,9 +162,9 @@ export async function collection(
     await query(
       db,
       `INSERT OR IGNORE INTO collection_ledger(player,source,created,diamonds)
-    SELECT player,'season:'||season,?,CASE WHEN peak>=600 THEN 15 WHEN peak>=500 THEN 10
-    WHEN peak>=400 THEN 6 WHEN peak>=300 THEN 4 ELSE 2 END
-    FROM seasons WHERE player=? AND season>='2026 · S4' AND season<? AND games>=20 AND peak>=200`,
+    SELECT player,'season:'||season,?,CASE WHEN max(peak)>=600 THEN 15 WHEN max(peak)>=500 THEN 10
+    WHEN max(peak)>=400 THEN 6 WHEN max(peak)>=300 THEN 4 ELSE 2 END
+    FROM mode_seasons WHERE player=? AND season>='2026 · S4' AND season<? GROUP BY season HAVING sum(games)>=20 AND max(peak)>=200`,
       now,
       id,
       current,

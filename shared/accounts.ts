@@ -73,6 +73,7 @@ export type Score = Record<Stat, number> & {
   city?: import('./city-score').CityScore;
 };
 export type Action = {
+  resultId?: string;
   turnstile?: string;
   trust?: string;
   name: string;
