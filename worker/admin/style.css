@@ -716,6 +716,11 @@ select {
 #notificationComposer output { color:#275668; margin-right:auto; }
 #rating { width:min(900px,96vw); max-height:90dvh; padding:20px; }
 #rating h2 { margin:0; font-size:19px }
+#rankMetrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:16px 0 12px }
+#rankMetrics button { display:grid; gap:6px; padding:10px 6px; height:auto; line-height:1.3; white-space:normal }
+#rankMetrics button[aria-pressed=true] { background:#eef0ff; color:#303abf; border-color:#4149d9; box-shadow:inset 0 -2px #4149d9 }
+#rankMetrics span { font-size:13px; font-weight:400; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+#rankHint { margin:0 0 16px; font-size:14px; color:#475675 }
 #rating form { display:grid; grid-template-columns:175px 1fr auto; align-items:end; gap:12px }
 #rating label { display:grid; gap:6px; font-weight:600 }
 #rating input { width:100%; min-width:0; font-weight:400 }

@@ -157,9 +157,9 @@ test('玩家胜利和失败都会结算', () => {
   advance(b, 1);
   assert.equal(b.rank, 2);
 });
-test('竞技与休闲均可匹配迁城之战，各自的专属赛制不变', () => {
+test('休闲开放除单挑外的全部模式，竞技保留五种排位', () => {
   const modes = Object.keys(modeNames).filter(isMode);
-  assert.deepEqual(modes.filter(m => allowsQueue(m, true)), ['solo', 'spy', 'gift']);
+  assert.deepEqual(modes.filter(m => allowsQueue(m, true)), modes.filter(m => m !== 'duel'));
   assert.deepEqual(modes.filter(m => allowsQueue(m, false)), ['bomb', 'tower', 'freight', 'duel', 'city']);
 });
 test('统一选角覆盖二十五组搭配，五档难度各自覆盖八名选手', () => {

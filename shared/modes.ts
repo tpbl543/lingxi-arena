@@ -15,7 +15,9 @@ export const hasShop = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mo
 export const canSwapTeam = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'gift' || mode === 'city';
 
 export const competitiveModes = ['city', 'freight', 'tower', 'bomb', 'duel'] as const satisfies readonly Mode[];
-export const casualModes = ['solo', 'gift', 'spy'] as const satisfies readonly Mode[];
+const casualOnly = ['solo', 'gift', 'spy'] as const satisfies readonly Mode[];
+export const allModes = [...competitiveModes, ...casualOnly] as const;
+export const casualModes = [...casualOnly, ...competitiveModes.filter(mode => mode !== 'duel')] as const;
 export type RankedMode = typeof competitiveModes[number];
 export const rankedMode = (mode: unknown): mode is RankedMode => competitiveModes.some(m => m === mode);
 

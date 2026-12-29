@@ -33,6 +33,21 @@ export function testReplay() {
       ['2026 · S4','duel',30,40,3], ['2026 · S4','tower',30,30,1], ['2027 · S1','duel',0,0,1],
     ]);
     assert.equal(db.prepare('SELECT count(*) n FROM rank_adjustments WHERE mode IS NULL').get()?.n,1);
+    const ladders = db.prepare('SELECT * FROM mode_seasons ORDER BY season,mode');
+    const snapshot = ladders.all();
+    const grants = db.prepare('SELECT * FROM experience_log ORDER BY uuid');
+    const log = grants.all();
+    const experience = db.prepare('SELECT experience FROM players WHERE id=1');
+    assert.equal(log.length, 5);
+    assert.equal(experience.get()?.experience, 50);
+    db.exec(readFileSync(new URL('0035_experience_adjustments.sql', root), 'utf8'));
+    assert.equal(experience.get()?.experience, 50);
+    db.exec(`INSERT INTO rank_adjustments(request,player,name,season,mode,created,operator,reason,delta,previous,points)
+      VALUES('xp',1,'test','2027 · S1','experience',2,'test','test',123,50,173)`);
+    assert.equal(experience.get()?.experience, 173);
+    assert.deepEqual(grants.all(), log);
+    assert.equal(db.prepare('SELECT count(*) n FROM rank_adjustments WHERE mode IS NULL').get()?.n, 1);
+    assert.deepEqual(ladders.all(), snapshot);
     assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);
   } finally { db.close(); }
 }
@@ -50,12 +65,14 @@ export async function testGrowth(endpoint: string, origin: string, secret: strin
   let expected = before.experience;
   for (const [mode,source,takeover,gain] of [
     ['solo','casual',0,3], ['gift','casual',0,3], ['spy','casual',0,3],
+    ['city','casual',0,3], ['freight','casual',0,3], ['tower','casual',0,3], ['bomb','casual',0,3],
     ['spy','room',0,0], ['solo','casual',1,0], ['solo','aborted',0,0],
   ] as const) {
     const uuid = crypto.randomUUID();
     const game: Settlement = {
       uuid, played:Date.now(), seconds:200, participants:1, mode, rows:[], details:[],
-      roster:{ room:'GRPWTEST', arena:mode === 'gift' ? 9 : 0, capacity:8, reason:null,
+      roster:{ room:'GRPWTEST', arena:mode === 'gift' ? 9 : mode === 'city' ? 10 : 0,
+        capacity:mode === 'freight' ? 10 : mode === 'solo' || mode === 'gift' ? 8 : 6, reason:null,
         source, individualRating:true, members:[{ slot:0, player:1, power:0, takeover }] },
     };
     await Promise.all([settle(game),settle(game)]);

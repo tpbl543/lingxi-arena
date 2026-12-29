@@ -18,6 +18,8 @@ function validCitySettlement(s: Settlement) {
   const { roster, city } = s;
   if (roster.capacity !== 6 && roster.capacity !== 10) return false;
   if (roster.source === 'aborted') return city === undefined;
+  // 休闲转发房只有完赛确认，家庭服没有复算出的双方比分。
+  if (roster.source === 'casual' && city === undefined) return s.rows.length === 0;
   if (!validCityFinal(city) || Object.keys(city).length !== 2) return false;
   if (city.blue === city.red || roster.source === 'casual') return s.rows.length === 0;
   if (s.rows.length !== roster.members.filter(m => !m.takeover).length) return false;

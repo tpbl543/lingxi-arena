@@ -1,6 +1,4 @@
-import { competitiveModes, rankedMode } from '../../../shared/modes';
 import { activePlayers, activityLabel, type LiveRow } from './game-activity';
-import { seasonAt } from '../profile/attendance';
 import { reader } from './db';
 import type { Env } from '../env';
 import { validName } from '../../../shared/accounts';
@@ -10,7 +8,7 @@ import { lobby } from '../control';
 export type PlayerRow = {
   id: number;
   name: string;
-  points: number;
+  experience: number;
   disabled: number;
   until: number;
   manager: number;
@@ -23,7 +21,7 @@ export type PlayerRow = {
 const sorts = {
   id: 'p.id',
   name: 'p.name',
-  points: 'points',
+  experience: 'p.experience',
   state: 'p.disabled,until',
   online: 'online',
   login: 'login',
@@ -41,15 +39,12 @@ export async function listPlayers(a: Env, q: Record<string, string>) {
     .slice(0, 32);
 
   const now = Date.now();
-  const season = seasonAt(now);
-  const mode = rankedMode(q.mode) ? q.mode : competitiveModes[0];
   const rows = await reader(a.DB).many<PlayerRow & LiveRow>(
-    `${activePlayers} SELECT p.id,p.name,p.created,p.disabled,coalesce(s.points,0) points,
+    `${activePlayers} SELECT p.id,p.name,p.created,p.disabled,p.experience,
  CASE WHEN p.banned_until>? THEN p.banned_until ELSE 0 END AS until,
  p.id=? AND p.name=? COLLATE BINARY AS manager,c.id IS NOT NULL AS online,
  p.last_login AS login,p.online_ms AS duration,c.activity,c.activity_power,c.alias
  FROM players p LEFT JOIN active c ON c.id=p.id
- LEFT JOIN mode_seasons s ON s.player=p.id AND s.season=? AND s.mode=?
  WHERE instr(lower(p.name),lower(?))>0 OR CAST(p.id AS TEXT)=?
  ORDER BY ${order
    .split(',')
@@ -59,7 +54,6 @@ export async function listPlayers(a: Env, q: Record<string, string>) {
     now,
     a.ADMIN_ID || '',
     a.ADMIN_NAME || '',
-    season, mode,
     search,
     search,
     offset,
@@ -67,7 +61,7 @@ export async function listPlayers(a: Env, q: Record<string, string>) {
   const players = rows.slice(0, 50).map(({activity_power, alias, ...row}) => ({
     ...row, activity: activityLabel({ ...row, activity_power, alias }),
   }));
-  return { players, season, mode, more: rows.length > 50 };
+  return { players, more: rows.length > 50 };
 }
 
 

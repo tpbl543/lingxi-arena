@@ -1,7 +1,6 @@
-import { competitiveModes, modeNames, type RankedMode } from '../../shared/modes';
 import type { VerificationPolicy } from '../../shared/turnstile';
-import { tier } from '../../shared/career';
-import { openRating } from './ratings';
+import type { ScorePreview } from '../src/admin/ratings';
+import { experienceLabel, openRating } from './ratings';
 import { rewardsPanel } from './rewards';
 import { serverPanel } from './servers';
 import { historyPanel } from './history';
@@ -201,27 +200,15 @@ async function refreshActivity() {
     renderActivity(cell, live.has(player), live.get(player));
   }
 }
-let listedSeason = '';
-const ladder = el('ratingMode') as HTMLSelectElement;
-let listedMode: RankedMode = competitiveModes[0];
-for (const mode of competitiveModes) ladder.add(new Option(modeNames[mode], mode));
-ladder.onchange = () => {
-  chosen.clear();
-  el('users').replaceChildren();
-  run(() => players());
-};
 async function players(append = false): Promise<void> {
   const id = ++version;
   const term = append ? query : input('query').value.trim();
   const offset = append ? cursor : 0;
-  const data = await request<{ players: Player[]; more: boolean; season: string; mode: RankedMode }>(
-    'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir, mode: ladder.value }),
+  const data = await request<{ players: Player[]; more: boolean }>(
+    'players?' + new URLSearchParams({ offset: String(offset), q: term, sort, dir }),
   );
   if (id !== version) return;
   const list = el('users');
-  if (append && listedSeason !== data.season) return players(false);
-  listedSeason = data.season;
-  listedMode = data.mode;
   if (!append) {
     chosen.clear();
     query = term;
@@ -235,7 +222,7 @@ async function players(append = false): Promise<void> {
       p.name,
       p.manager ? '管理员' : p.disabled ? '已停用' : p.until ? '禁赛至 ' + stamp(p.until) : '正常',
       '',
-      tier(p.points) + ' · ' + p.points,
+      experienceLabel(p.experience),
       stamp(p.created),
       p.login ? stamp(p.login) : '—',
       duration(Math.floor(p.duration / 1000)),
@@ -246,10 +233,9 @@ async function players(append = false): Promise<void> {
     box.type = 'checkbox';
     box.value = String(p.id);
     box.dataset.name = p.name;
-    box.dataset.points = String(p.points);
     if (p.manager) {
       box.dataset.manager = '1';
-      box.title = '管理员账号支持查看详情、发通知、奖励发放和调整段位分，全选不包含管理员';
+      box.title = '管理员账号支持查看详情、发通知、奖励发放和调整分数，全选不包含管理员';
     }
     box.setAttribute('aria-label', '选择 ' + p.name);
     box.onchange = () => {
@@ -303,9 +289,23 @@ buttons.forEach(
         if (action === 'wallet') return rewards([...chosen].map(([id, name]) => ({ id, name })));
         if (!ids.length) return;
         if (action === 'rating') {
-          const targets = Array.from(el('users').querySelectorAll<HTMLInputElement>('input:checked'),
-            box => ({id: Number(box.value), name: box.dataset.name!, points: Number(box.dataset.points)}));
-          return openRating(targets, listedSeason, listedMode, request, () => run(() => players()));
+          const current = version;
+          const targets = [...chosen].map(([id, name]) => ({ id, name }));
+          busy = true;
+          selection();
+          try {
+            const data = await request<ScorePreview>('players/rating/preview', { players: targets });
+            if (current !== version || tab !== 'players') return;
+            if (chosen.size !== targets.length || targets.some(p => chosen.get(p.id) !== p.name)) {
+              message.textContent = '所选账号已变化，请重新打开调分窗口。';
+              return;
+            }
+            openRating(data, request, () => run(() => players()));
+          } finally {
+            busy = false;
+            selection();
+          }
+          return;
         }
         if (action === 'details') return openAccountDetails(ids[0], request);
         if (action === 'notify') return openNotification(chosen, request);
