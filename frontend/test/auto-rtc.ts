@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startSite } from './site';
 import { Receiver } from '../../shared/lockstep/receiver';
 import { isWorldFrame } from '../../shared/snapshot';
+import { projectGround } from '../src/render/projection';
 
 const site = await startSite();
 const { browser, url } = site;
@@ -77,7 +78,9 @@ async function assisted() {
       ws.on('framereceived', ({payload}) => {
         if (typeof payload === 'string' || isProbe(payload)) return;
         const frame = decoder.decode(payload);
-        if (frame && isWorldFrame(frame) && frame.shots.some(([, , vx, vy]) => Math.abs(vx) < 2 && vy < -500))
+        // A vertical swipe is vertical on screen, not along the skewed map's Y axis.
+        if (frame && isWorldFrame(frame) && frame.shots.some(([, , vx, vy]) =>
+          Math.abs(projectGround(vx, vy).x) < 2 && vy < -500))
           upward = true;
       });
     });
@@ -153,7 +156,7 @@ async function assisted() {
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await b.locator('[data-input=attack].aiming').waitFor({state:'detached'});
     await cdp.detach();
-    if (fallback) assert.ok(upward,'手动拖动方向应出现在权威快照中');
+    if (fallback) assert.ok(upward,'权威快照中的弹道投影后应沿手指方向竖直向上');
     await a.mouse.move(860,480);
     await a.keyboard.down('c');
     await a.mouse.down();
