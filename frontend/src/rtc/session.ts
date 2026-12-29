@@ -1,3 +1,4 @@
+import { observeLink, transmit } from '../debug';
 import {Playback} from '../network/playback';
 import { ArenaRoom, valid, type Seat, type RoomLink } from '../../../shared/room';
 import {
@@ -154,8 +155,7 @@ export class DirectSession {
       },
       send(data) {
         try {
-          if (typeof data === 'string') ch.send(data);
-          else ch.send(data as Uint8Array<ArrayBuffer>);
+          transmit(ch, 'peerRTC', data);
         } catch {
           ch.close();
         }
@@ -163,6 +163,7 @@ export class DirectSession {
       close: () => ch.close(),
       terminate: () => ch.close(),
     };
+    observeLink(ch, 'peerRTC');
     ch.binaryType = 'arraybuffer';
     const opened = () => {
       if (this.closed || !this.peers.has(peer)) return ch.close();
@@ -237,7 +238,7 @@ export class DirectSession {
   }
   send(m: Command) {
     if (this.host) this.host.command(this.host.members.get(0)!, m, performance.now());
-    else if (this.channel?.readyState === 'open') this.channel.send(JSON.stringify(m));
+    else if (this.channel?.readyState === 'open') transmit(this.channel, 'peerRTC', JSON.stringify(m));
   }
   input(input: Input, now: number) {
     if (this.host) {
@@ -253,7 +254,7 @@ export class DirectSession {
     if (!ch || ch.readyState !== 'open') return;
     if (ch.bufferedAmount > 65536) return ch.close();
     const data = this.stream.next(input, now, ch.bufferedAmount);
-    if (data) ch.send(numberedInput(data,++this.serial));
+    if (data) transmit(ch, 'peerRTC', numberedInput(data,++this.serial));
   }
   get open() {
     return !!this.host || this.channel?.readyState === 'open';

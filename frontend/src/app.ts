@@ -1,3 +1,5 @@
+import { BlankProbe } from './render/blank-probe';
+import { initDebug, debugging, debugPing, resetDebugFrame } from './debug';
 import { cityScore } from '../../shared/city-score';
 import { cityCounts, cityRecap } from './city-score';
 import { updateCityHud } from './city-hud';
@@ -1201,10 +1203,10 @@ document.addEventListener('click', async (e) => {
       connectRoom();
       break;
     case 'netDebug':
-      if (!diagnostics) return;
+      if (!debugging) return;
       $('#netDebug').hidden = !$('#netDebug').hidden;
       el.setAttribute('aria-expanded', String(!$('#netDebug').hidden));
-      if (room?.active) $('#netDebug').textContent = room.server.debug();
+      $('#netDebug').textContent = room?.active ? room.server.debug() : '本地对局 · 正在记录渲染';
       el.blur();
       break;
     case 'join':
@@ -1559,17 +1561,22 @@ const touch = bindTouch({
   city: () => !!match?.city,
   press: key => { if (!clock) queue.push(key); },
 });
-const diagnostics = new URLSearchParams(location.search).get('debug') === '1';
+const blank = new BlankProbe();
+initDebug(() => {
+  if (!match || state !== 'battle' || display.black || document.hidden) return blank.reset();
+  blank.check(document.querySelector<HTMLCanvasElement>('#recoveryField') ?? canvas, performance.now());
+});
 const fpsNode = $('#fps'),
   pingNode = $('#ping');
 let sampleStart = 0,
   frameCount = 0;
 function resetMetrics() {
+  resetDebugFrame();
   if (!match) return;
   sampleStart = performance.now();
   frameCount = 0;
   $('#metrics').classList.toggle('online', match.online);
-  $('#debugButton').hidden = !diagnostics || !match.online;
+  $('#debugButton').hidden = !debugging;
   $('#debugButton').setAttribute('aria-expanded', 'false');
   $('#netDebug').hidden = true;
   fpsNode.textContent = 'FPS —';
@@ -1592,6 +1599,7 @@ function updateMetrics(now: number) {
   if (!room?.active) return;
   const at = performance.now(),
     ms = room.server.ping(at);
+  if (debugging) debugPing(ms ?? null);
   if (!$('#netDebug').hidden) $('#netDebug').textContent = room.server.debug();
   const prefix = 'Ping ';
   pingNode.textContent = prefix + (ms == null ? '—' : ms + ' ms');

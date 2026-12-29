@@ -1,3 +1,4 @@
+import { observeLink, transmit } from './debug';
 import type { Notice } from '../../shared/protocol';
 import { endpoints } from './config';
 
@@ -9,7 +10,8 @@ function connect(counted: boolean, report: (event: Update) => void) {
   function start() {
     if (!endpoints.rooms) return report(false);
     const socket = (ws = new WebSocket(endpoints.rooms));
-    socket.onopen = () => socket.send(JSON.stringify({ type: counted ? 'presence' : 'alerts' }));
+    observeLink(socket, 'presence');
+    socket.onopen = () => transmit(socket, 'presence', JSON.stringify({ type: counted ? 'presence' : 'alerts' }));
     socket.onmessage = ({ data }) => {
       if (ws !== socket) return;
       const m: Notice = JSON.parse(data);

@@ -1,3 +1,4 @@
+import { observeLink, transmit } from '../debug';
 import { GameRoute, signal, type GamePacket } from '../../../shared/game-route';
 import { gameCandidate, gameSDP, gameStun } from '../../../shared/game-ice';
 
@@ -10,7 +11,7 @@ export function gameRTC(ws: WebSocket, deliver: (data: GamePacket) => void) {
     lan = false;
   const buffered = () => channel?.bufferedAmount ?? 0;
   const send = (data: GamePacket) => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(data as string | Uint8Array<ArrayBuffer>);
+    if (ws.readyState === WebSocket.OPEN) transmit(ws, 'ws', data);
   };
   const route = new GameRoute(true, {
     ws: send,
@@ -19,8 +20,7 @@ export function gameRTC(ws: WebSocket, deliver: (data: GamePacket) => void) {
     disconnect: () => ws.close(4002),
     rtc(data) {
       if (channel?.readyState !== 'open') throw Error();
-      if (typeof data === 'string') channel.send(data);
-      else channel.send(data as Uint8Array<ArrayBuffer>);
+      transmit(channel, 'gameRTC', data);
     },
     negotiate([type, value, stun, allowLan]) {
       if (type === 'offer' && !peer) {
@@ -59,6 +59,7 @@ export function gameRTC(ws: WebSocket, deliver: (data: GamePacket) => void) {
       )
         return fail();
       channel = dc;
+      observeLink(dc, 'gameRTC');
       dc.binaryType = 'arraybuffer';
       dc.onerror = dc.onclose = fail;
       dc.onmessage = ({ data }) =>

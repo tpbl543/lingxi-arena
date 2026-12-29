@@ -1,3 +1,4 @@
+import { bindDebug } from './debug';
 import {touchDevice} from './control-profile';
 import { watchEffect } from 'vue';
 import { checkServer, directory } from './directory';
@@ -38,9 +39,15 @@ export const serverSettings = `
     <p role="alert" id="backendError"></p>
     <button class="primary" type="submit">保存并切换</button>
     <button class="secondary" type="button" id="backendReset">恢复默认服务器</button>
+    <div class="serverRoute">
+      <label class="settingRow">Debug 模式<input id="debugMode" type="checkbox"></label>
+      <p>仅在本页暂存近期渲染、画布异常和网络收发统计，不保存截图或消息内容。刷新前请导出。</p>
+      <button id="exportDebug" type="button" class="secondary">导出 Debug 日志</button>
+    </div>
   </form>`;
 export function bindServerSettings(inGame: boolean) {
   const form = document.querySelector<HTMLFormElement>('#backendForm')!;
+  bindDebug(form);
   const address = form.querySelector<HTMLInputElement>('#backendAddress')!;
   const reset = form.querySelector<HTMLButtonElement>('#backendReset')!;
   const rtc = form.querySelector<HTMLInputElement>('#serverRTC')!;

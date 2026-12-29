@@ -153,7 +153,7 @@ button:enabled:active {
 .serverRoute label { cursor: pointer; }
 .serverRoute label:has(:disabled) { cursor: default; opacity: .7; }
 #serverRTCError { color: #ff9e9e; }
-#serverRTC {
+#serverRTC, #debugMode {
   flex: none;
   width: 20px;
   height: 20px;

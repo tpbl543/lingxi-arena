@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright-core';
 import { closeBulletin } from './bulletin';
@@ -14,6 +15,14 @@ export async function checkTerrain(browser: Browser, url: string) {
     try {
       await page.goto(url);
       await closeBulletin(page);
+      const diagnose = !touch && mode === 'solo';
+      if (diagnose) {
+        await page.click('#lobby [data-action=settings]');
+        await page.click('#settingsPanel [data-action=advanced]');
+        assert.ok(await page.isDisabled('#exportDebug'));
+        await page.check('#debugMode');
+        await page.click('[data-action=closeSettings]');
+      }
       await page.click('[data-action=single]');
       await page.click('[data-format=' + mode + ']');
       await page.click('[data-power="0"]');
@@ -80,6 +89,26 @@ export async function checkTerrain(browser: Browser, url: string) {
         }
       }, { mode, world: WORLD });
       console.log(mode, touch ? 'touch' : 'desktop', sizes);
+      if (diagnose) {
+        // Inject a real solid fill on just this visible canvas. A normal
+        // frame afterwards must recover without a repeated event per sample.
+        await page.locator('#field').evaluate(async el => {
+          const field = el as HTMLCanvasElement;
+          const ctx = field.getContext('2d')!;
+          const animation = { white() {
+            ctx.save();
+            ctx.resetTransform();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, field.width, field.height);
+            ctx.restore();
+            animation.pending = requestAnimationFrame(animation.white);
+          }, pending: 0 };
+          animation.white();
+          await new Promise(resolve => setTimeout(resolve, 900));
+          cancelAnimationFrame(animation.pending);
+          await new Promise(resolve => setTimeout(resolve, 450));
+        });
+      }
       await page.keyboard.press('Escape');
       await page.waitForSelector('#pauseMenu');
       const recovery = await page.locator('#field').evaluate(async (element) => {
@@ -103,6 +132,24 @@ export async function checkTerrain(browser: Browser, url: string) {
       });
       assert.deepEqual(recovery, { visible: true, redrawn: true, removed: true });
       assert(sizes.after < sizes.before);
+      if (diagnose) {
+        await page.click('#pauseMenu [data-action=settings]');
+        await page.click('#settingsPanel [data-action=advanced]');
+        await page.uncheck('#debugMode');
+        const download = page.waitForEvent('download');
+        await page.click('#exportDebug');
+        const file = await download;
+        assert.match(file.suggestedFilename(), /^lingxi-debug-.*\.json$/);
+        const raw = readFileSync(await file.path(), 'utf8');
+        const entries: {event:string;data?:{frames?:number};traffic?:object}[] = JSON.parse(raw).entries;
+        assert.equal(entries.filter(e => e.event === 'blankWhite').length,1,JSON.stringify(entries.map(e=>[e.event,e.data?.frames])));
+        for (const event of ['start','stop','recovered','contextLost','contextRestored','floorLost'])
+          assert.ok(entries.some(e => e.event === event), event);
+        assert.ok(entries.some(e => e.data?.frames));
+        assert.ok(entries.every(e => !e.traffic || !Object.keys(e.traffic).length));
+        assert.doesNotMatch(raw, /wss?:|https?:|ticket|password|token|data:image/i);
+        await page.click('[data-action=closeSettings]');
+      }
       await page.click('#pauseMenu [data-action=home]');
       assert.equal(await page.locator('#field').evaluate(el => (el as HTMLCanvasElement).width), 0);
       assert.deepEqual(errors, []);

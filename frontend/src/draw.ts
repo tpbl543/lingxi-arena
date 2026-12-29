@@ -1,3 +1,4 @@
+import { debugEvent, debugFrame, debugging } from './debug';
 import { practiceCityColor } from './render/city-team';
 import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { CameraPan } from './render/camera-pan';
@@ -1392,7 +1393,7 @@ class View {
   draw(b: Battle, aim: Point | null, countdown: number, preview = -1, sight?: Sight) {
     if (display.black) return;
     const field = this.surfaces.target(this.canvas, this.primary);
-    if (!field) return;
+    if (!field) { debugEvent('noSurface'); return; }
     this.c = field;
     const now = performance.now();
     this.camera(b, now, countdown);
@@ -1409,6 +1410,7 @@ class View {
     for(const f of this.actors) this.health.track(f);
     configure(field, display.wire ? wire : standard);
     this.paint(b, aim, countdown, preview, dx, dy, now, sight);
+    if (debugging) debugFrame(now, b.mode, field.canvas, display.wire, use3D());
     if (!display.observing || this.lens === null) return;
     if (!this.lens) {
       const layer = document.createElement('canvas');

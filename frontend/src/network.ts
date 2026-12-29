@@ -1,3 +1,4 @@
+import { observeLink, transmit } from './debug';
 import { tiers } from '../../shared/career';
 import { controlPacket, type GamePacket } from '../../shared/game-route';
 import { gameRTC } from './network/game-rtc';
@@ -87,6 +88,7 @@ export class Session {
   }
   private openLink(hello: Hello, transfer?: {url:string;ticket:string}, retries = 0) {
     const ws = (this.ws = new WebSocket(transfer?.url ?? endpoints.rooms));
+    observeLink(ws, 'ws');
     ws.binaryType = 'arraybuffer';
     const attempt = !!transfer && typeof RTCPeerConnection === 'function' && pref('serverRTC', '1') !== '0';
     // Relay clients only restore their own state. No peer can upload a world
@@ -143,7 +145,7 @@ export class Session {
       const message = transfer
         ? { type: 'enter', ticket: token, serverRTC: attempt || undefined }
         : { ...hello, rules, admission: token, rtcOptIn: this.rtcOptIn };
-      ws.send(JSON.stringify(message));
+      transmit(ws, 'ws', JSON.stringify(message));
     };
     let assemblyUntil = 0;
     const deliver = (data: GamePacket) => {
@@ -294,7 +296,7 @@ export class Session {
   }
   private write(data: string | Uint8Array<ArrayBuffer>) {
     if (this.direct) this.direct.send(data);
-    else this.ws!.send(data);
+    else transmit(this.ws!, 'ws', data);
   }
   send(m: Command) {
     if (this.open) this.write(JSON.stringify(m));

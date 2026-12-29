@@ -120,3 +120,12 @@
 - `node --import tsx frontend/test/determinism.ts 100000` 使用 Playwright 的 Chromium、Firefox、WebKit 对照 Node。单挑和推塔各累计 10 万步，每 180 步采样一次，结算或每 2400 步重开并轮换首选角色。其余玩法各 3600 步。分歧时重跑至首个异常采样，逐步定位字段。需预装对应浏览器和系统运行库。
 - `node --import tsx shared/test/replay.ts record /tmp/arena-demo.log tower` 录制固定输入。文件必须尚不存在。以 `node --import tsx shared/test/replay.ts play /tmp/arena-demo.log 720` 回放至指定步所在批次末，省略步号播放至结束。仅供当前版本脚本调试，不采集线上玩家操作。
 - `node --import tsx backend/test/command-bench.ts` 对照 [旧版样本与测量说明](measurements/README.md)。`shared/test/link.test.ts` 模拟可靠有序通道的延迟、拥塞与重传等待，不能替代公网与触控真机测试。
+
+## 客户端 Debug 日志
+
+在「设置 → 高级设置」启用 Debug，或临时用 `?debug=1` 打开页面。开关保存在本机，日志只在当前页面的内存中，关闭开关后仍可导出。刷新前点「导出 Debug 日志」下载 JSON。日志最多保存 1200 条，满后分批删除最早的记录。时间戳是 Unix 毫秒。
+
+- 每秒汇总实际绘制的主画布帧数、宽高、画面模式、绘制耗时均值和峰值、最大间隔、最近的延迟。绘制耗时是浏览器提交主画布命令的用时，不代表显卡完成时间。长帧间隔、切后台、上下文丢失与恢复另记事件。
+- `traffic` 按在线状态、目录、战斗与大厅 WebSocket、家庭服 RTC、玩家 RTC 分开计数。收发数为消息数，字节只统计应用消息体，文本按 UTF-8 计算。双链路实际重发的两份消息分别计数。本地模拟、HTTP、TLS、隧道和底层重传不计。日志不含消息正文、服务器 URL、账号、凭据、玩家身份或截图，不自动上传。
+- 启用后，每 200 ms 最多抽样一次主战场或恢复画布，缩小至 20 × 12，仅在超过 98% 的点接近全白或全黑时标记 `blankWhite` 或 `blankBlack`。同一次异常只写一条，恢复时记录持续时间。读取失败会退避。跳过后台和主动黑屏。系统桌面、浏览器合成层、DOM 遮挡及两个样本之间的短闪可能无法检测，需结合长帧、画布恢复和设备信息判断。
+- `npm run smoke -- terrain` 覆盖开关、白屏注入、恢复、导出和隐私检查。联机、直连与角色赛季流程分别用 `npm run smoke`、`npm run smoke:rtc` 和 `node --import tsx frontend/test/career.ts` 验证。

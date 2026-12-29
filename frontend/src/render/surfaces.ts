@@ -1,3 +1,4 @@
+import { debugEvent } from '../debug';
 import { WORLD } from '../../../shared/maps';
 import type { Mode } from '../../../shared/protocol';
 import { basic, configure, options, rect, type RenderOptions } from './brush';
@@ -41,11 +42,13 @@ export class BattleSurfaces {
 
   watch(c: Context) {
     c.canvas.addEventListener('contextlost', () => {
+      debugEvent('contextLost');
       this.lost.add(c);
       this.limit();
       this.invalidate();
     });
     c.canvas.addEventListener('contextrestored', () => {
+      debugEvent('contextRestored');
       this.lost.delete(c);
       this.invalidate();
     });
@@ -112,6 +115,7 @@ export class BattleSurfaces {
     this.floors.set(policy, floor);
     const discard = () => {
       if (this.floors.get(policy) !== floor) return;
+      debugEvent('floorLost');
       this.floors.delete(policy);
       this.retry();
     };
@@ -151,6 +155,7 @@ export class BattleSurfaces {
         c.drawImage(ctx.canvas, 0, 0, WORLD, WORLD);
         return;
       }
+      debugEvent('floorLost');
       this.floors.delete(policy);
       this.retry();
     }

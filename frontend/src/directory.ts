@@ -1,3 +1,4 @@
+import { observeLink, transmit } from './debug';
 import { reactive, watch } from 'vue';
 import { isProbe, probeByte, capacity, type PublicRoom } from '../../shared/protocol';
 import { isMode, validSize } from '../../shared/modes';
@@ -72,8 +73,9 @@ watch(
         timer = window.setTimeout(offline, 4500);
         let nonce = 0,
           version = -1;
+        observeLink(ws, 'directory');
         ws.binaryType = 'arraybuffer';
-        ws.onopen = () => ws.send(JSON.stringify({ type: 'directory' }));
+        ws.onopen = () => transmit(ws, 'directory', JSON.stringify({ type: 'directory' }));
         ws.onclose = offline;
         ws.onmessage = ({ data }) => {
           try {
@@ -107,7 +109,7 @@ watch(
             timer = window.setTimeout(() => {
               if (ws.readyState !== WebSocket.OPEN) return offline();
               nonce = probeByte(nonce + 1);
-              ws.send(Uint8Array.of(nonce));
+              transmit(ws, 'directory', Uint8Array.of(nonce));
               timer = window.setTimeout(offline, 4500);
             }, directory.previewing && !directory.inspecting ? 30000 : 6000);
           } catch {
