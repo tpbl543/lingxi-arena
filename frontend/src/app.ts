@@ -868,6 +868,8 @@ function finish() {
     return show('旁观结束',button('home','返回主页面'));
   }
   const finished = match;
+  // A one-player queue closes its transport before the result panel opens.
+  const resultId = room && !room.direct ? room.config?.resultId : undefined;
   const seats = room?.config?.seats;
   const takeover = room && seats?.[room.slot]?.takeover;
   const resultName = (player: Fighter) => {
@@ -905,6 +907,13 @@ function finish() {
   }
   if (match.caseFile) {
     finishCase(won, resultActions());
+    if (resultId && !takeover && previousRoute === 'queue') {
+      const reward = document.createElement('div');
+      reward.id = 'earned';
+      reward.setAttribute('role', 'status');
+      $('#caseOutcome').after(reward);
+      void gameProfiles.rewards(resultId, f.p, reward);
+    }
     revealRows(modal.querySelectorAll<HTMLElement>('#caseRoster > div'));
     if (won) celebrate(modal);
     return;
@@ -972,11 +981,10 @@ function finish() {
       $('#medal').prepend(series(room?.config, f.id, round));
     }
     if (online) {
-      const conf = room?.config;
-      if (draw) $('#earned').textContent = '本局平局，不计正式战绩。';
-      else if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
-      else if (!draw && !room?.direct && !conf?.casual && conf?.resultId)
-        void gameProfiles.rewards(conf.resultId, f.p, $('#earned'));
+      if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
+      else if (resultId && (!draw || previousRoute === 'queue'))
+        void gameProfiles.rewards(resultId, f.p, $('#earned'));
+      else if (draw) $('#earned').textContent = '本局平局，不计正式战绩。';
     }
     $('#summary').textContent =
       summary +

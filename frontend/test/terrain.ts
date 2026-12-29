@@ -13,9 +13,11 @@ export async function checkTerrain(browser: Browser, url: string) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
+      const diagnose = !touch && mode === 'solo';
+      // Run the zero-traffic check offline even when the full suite serves a live directory.
+      if (diagnose) await page.route('**/config.json', route => route.fulfill({ json: { backend: '' } }));
       await page.goto(url);
       await closeBulletin(page);
-      const diagnose = !touch && mode === 'solo';
       if (diagnose) {
         await page.click('#lobby [data-action=settings]');
         await page.click('#settingsPanel [data-action=advanced]');

@@ -340,3 +340,18 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
 @media(min-width:581px) and (max-width:760px) {
   #career header {width:calc(100% - 192px)}
 }
+
+#career .accountGrowth {
+  display:flex;align-items:center;gap:14px;font-size:14px;
+  font-variant-numeric:tabular-nums;color:#d4e0ff
+}
+#career .accountGrowth .gauge {flex:1;background:#364264;height:7px}
+#career .accountGrowth .gauge i {background:#60e7cd}
+#career .ladderPicks {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+#career .ladderPicks button {display:grid;gap:2px;padding:8px 3px;font-size:15px;border-radius:3px}
+#career .ladderPicks span {font-size:13px;opacity:.9}
+@media (max-width:680px) {
+  #career .accountGrowth {font-size:12px;gap:7px}
+  #career .ladderPicks {gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #career .ladderPicks button,#career .ladderPicks span {font-size:12px}
+}

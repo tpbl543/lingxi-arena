@@ -20,7 +20,7 @@ type Replies = {
   buy: import('../../shared/festival.ts').FestivalPage;
   equip: import('../../shared/festival.ts').FestivalPage;
   career: Career;
-  rewards: Pick<Career, 'current' | 'heroes' | 'last' | 'income'>;
+  rewards: Pick<Career, 'current' | 'heroes' | 'last' | 'income' | 'experience' | 'receipt'>;
   leaders: Pick<Career, 'leaders' | 'looks'>;
   rivals: Pick<Career, 'rivals' | 'looks'>;
   follow: { ok: boolean };

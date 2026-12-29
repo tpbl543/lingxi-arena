@@ -14,7 +14,7 @@ import './entry.css';
 import './roster.css';
 import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
-import { allowsQueue } from '../../shared/modes';
+import { casualModes, competitiveModes } from '../../shared/modes';
 import { menuModes, mainModes, secondaryModes } from './mode-menu';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
 const shortcuts = [
@@ -47,9 +47,9 @@ const totals = [5, 6, 7, 8, 9, 10].map((value) => ({ value, text: value + ' 人'
 const sides = factions.map((text, value) => ({ value, text }));
 const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜', city: '双港扩建 · 运塔渡桥' };
 const formats = ref<HTMLElement>();
-const secondary = computed(() => secondaryModes.filter(id => !matching.value || allowsQueue(id, nav.casual)));
-const choices = computed(() => nav.otherModesOpen ? secondary.value :
-  mainModes.filter(id => id === 'otherModes' || !matching.value || allowsQueue(id, nav.casual)));
+const secondary = secondaryModes;
+const choices = computed(() => matching.value ? (nav.casual ? casualModes : competitiveModes) :
+  nav.otherModesOpen ? secondary : mainModes);
 function choose(id: keyof typeof menuModes) {
   prefs.mode = id;
   nav.step = 'ready';
@@ -216,7 +216,7 @@ watch(() => nav.otherModesOpen, open => {
       <button v-if="!nav.multi" data-action="start" class="primary">
         开始对战 <svg><use href="#arrow" /></svg>
       </button>
-      <button v-else-if="nav.intent === 'quick'" data-action="quick" class="primary" :disabled="!directory.online">{{!directory.online ? directory.label : prefs.mode==='gift'?'钟城匹配 · 不计排位':nav.casual ? '休闲匹配' : '竞技匹配'}}</button>
+      <button v-else-if="nav.intent === 'quick'" data-action="quick" class="primary" :disabled="!directory.online">{{!directory.online ? directory.label : nav.casual ? '休闲匹配' : '竞技匹配'}}</button>
       <button v-else-if="nav.hosting==='direct'" data-action="prepareDirect" class="primary">创建私密直连房间</button>
       <button v-else data-action="create" class="primary" :disabled="!directory.online">创建{{policies[nav.hosting]}}</button>
     </div>

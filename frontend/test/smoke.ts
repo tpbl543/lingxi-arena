@@ -264,9 +264,9 @@ async function checkSingleFile(address: string) {
   assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
-  assert.equal(await offline.locator('#formats button:visible').count(), 6);
+  assert.equal(await offline.locator('#formats button:visible').count(), 5);
   assert.ok(await offline.locator('[data-format=city]').isVisible());
-  await offline.click('[data-format=solo]');
+  await offline.click('[data-format=city]');
   await offline.locator('[data-action=quick]:disabled', { hasText:'服务器不可用' }).waitFor();
   await click(offline, 'previous');
   await click(offline, 'multi');
@@ -535,14 +535,14 @@ async function checkAccount() {
   assert.equal(await profile.getAttribute('#competitive','aria-pressed'), 'true');
   for (const casual of [true, false]) {
     await profile.locator('.queueTypes button').nth(Number(casual)).click();
-    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 4 : 6);
-    assert.ok(await profile.locator('[data-format=city]').isVisible());
-    assert.equal(await profile.locator('[data-format=gift]').isVisible(),!casual);
-    assert.ok(await profile.locator('#otherModes').isVisible());
-    assert.equal(await profile.locator('[data-format=spy]').count(), 0);
+    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 3 : 5);
+    assert.equal(await profile.locator('[data-format=city]').isVisible(), !casual);
+    assert.equal(await profile.locator('[data-format=gift]').isVisible(),casual);
+    assert.ok(await profile.locator('[data-format=tower]').isVisible() !== casual);
+    assert.equal(await profile.locator('[data-format=spy]').count(), Number(casual));
     assert.equal(await profile.locator('[data-format=duel]').isVisible(), !casual);
   }
-  await profile.click('[data-format=solo]');
+  await profile.click('[data-format=tower]');
   assert.equal(await profile.locator('[data-action=start]').isVisible(), false);
   await click(profile, 'quick');
   assert.match(await profile.locator('#modal').innerText(), /联机对战需要登录/);
@@ -605,7 +605,7 @@ async function checkAccount() {
   await profile.keyboard.press('Escape');
   await submitSuggestion(profile);
   await click(profile, 'competitive');
-  await profile.click('[data-format=solo]');
+  await profile.click('[data-format=tower]');
   await click(profile, 'quick');
   assert.ok(await profile.locator('#levels').isHidden());
   await profile.getByText('同段优先 · AI 补位').waitFor();
@@ -626,7 +626,7 @@ async function checkAccount() {
   }
   await profile.setViewportSize({width:1440,height:960});
   await click(profile, 'lockRole');
-  await profile.locator('#queueStatus', {hasText:'还差 7 人'}).waitFor();
+  await profile.locator('#queueStatus', {hasText:'还差 5 人'}).waitFor();
   assert.match(await profile.innerText('.roomSummary'), /AI 入门/);
   assert.match(await profile.innerText('#queueStatus'), /秒后可补 AI/);
   await profile.locator('#queueRange', {hasText:'白银'}).waitFor();
@@ -640,7 +640,6 @@ async function checkAccount() {
   await optIn.check();
   assert.ok(await optIn.isChecked());
   await click(profile,'previous');
-  await profile.click('#otherModes');
   await profile.click('[data-format=spy]');
   assert.equal(await profile.locator('.setup .autoRoute').count(),0);
   await click(profile, 'quick');

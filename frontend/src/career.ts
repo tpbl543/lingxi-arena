@@ -1,7 +1,8 @@
+import { competitiveModes, modeNames, rankedMode, type RankedMode } from '../../shared/modes';
 import { revealRows } from './render/victory';
 import { heroPicker } from './hero-picker';
 import {tint} from './render/regalia';
-import { rankPoints, feats, levelOf, milestones, thresholds, tier, tiers, titleOf, type Career } from '../../shared/career';
+import { growth, accountXP, rankPoints, feats, levelOf, milestones, thresholds, tier, tiers, titleOf, type Career } from '../../shared/career';
 import { players } from './portraits';
 import { trim, drawStars } from './render/mastery';
 import { crest, mark } from './render/honors';
@@ -28,6 +29,10 @@ function gauge(value: number, max: number) {
 }
 export function openCareer(box: HTMLElement, me: string, initial: number, load: Load, loadBoard: LoadBoard, challenge: Challenge, overview: HTMLElement) {
   let p = initial, tab: number = overviewTab, loaded = -1, sequence = 0;
+  let ladder: RankedMode | undefined;
+  const strip = document.createElement('div');
+  strip.className = 'ladderStrip';
+  overview.prepend(strip);
   let page: Career, loadedRivals = false;
   box.innerHTML = '<header></header><div class="duelInvites"></div><nav aria-label="个人战绩"></nav><div class="careerDeck"><aside hidden><div class="careerHeading"><strong>角色阵容</strong><small></small></div><div class="heroPicker"></div></aside><div class="careerBody"></div></div><small role="status"></small>';
   const content = box.querySelector<HTMLElement>('.careerBody')!, message = box.querySelector<HTMLElement>('[role=status]')!;
@@ -61,6 +66,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
         const result = await load(which,action,name);
         if (request !== sequence || !box.isConnected) return;
         page = result;
+        ladder ??= page.current.mode ?? competitiveModes[0];
         loaded = -1;
         loadedRivals = false;
       }
@@ -89,11 +95,27 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       <div class="personalFeat ${row?.feat ? 'lit' : ''}" style="--hero:${c.color}"><b>${mark(p)}${row?.feat ? '已达成' : '待达成'}　·　${feat}</b><span>${desc}</span></div>
       <p>服务器正式对局每场 +10，获胜 +4，MVP +2。单机、直连、休闲和卧底不计入。</p>`;
   }
+  function standing(mode: RankedMode) {
+    return page.seasons.find(s => s.season === page.current.season && s.mode === mode) ??
+      { season: page.current.season, mode, points: 0, peak: 0, games: 0 };
+  }
+  function ladders() {
+    const { level, progress } = growth(page.experience);
+    return `<div class="accountGrowth"><strong>账号等级　Lv.${level}</strong>
+      ${gauge(progress, accountXP.step)}<span>${progress} / ${accountXP.step}　·　累计 ${page.experience} 经验</span></div>
+      <div class="ladderPicks">${competitiveModes.map(mode => {
+        const s = standing(mode);
+        return `<button data-ladder="${mode}" aria-pressed="${mode === ladder}"><b>${modeNames[mode]}</b>
+          <span>${tier(s.points)} · ${s.points} 分</span></button>`;
+      }).join('')}</div>`;
+  }
+  const friends = () => page.friends.map((q,index) => ({ ...q, index, points:q.ratings[ladder!] ?? 0 }))
+    .sort((a,b) => b.points - a.points || a.name.localeCompare(b.name));
   function board() {
-    if (tab === 1) return `<form><input name="friend" aria-label="好友昵称" required maxlength="12" placeholder="输入好友昵称"><button>添加好友</button></form>
-      <p>单向关注后即可比较本赛季积分。</p>` + page.friends.map((q,i) =>
+    if (tab === 1) return ladders() + `<form><input name="friend" aria-label="好友昵称" required maxlength="12" placeholder="输入好友昵称"><button>添加好友</button></form>
+      <p>单向关注后即可比较本赛季的分模式积分。</p>` + friends().map((q,i) =>
       `<div class="standing" data-place="${i+1}"><i>${i+1}</i>${crest(q.points)}<b>${escape(q.name)}</b><span>${tier(q.points)} · ${q.points} 分</span>
-      ${q.name === me ? '<strong>我</strong>' : '<button data-remove="'+i+'">移除</button>'}</div>`).join('');
+      ${q.name === me ? '<strong>我</strong>' : '<button data-remove="'+q.index+'">移除</button>'}</div>`).join('');
     if (tab === 2) return `<div class="careerHeading"><strong>${escape(hero(p))}</strong><small>累计熟练度 · 前 50 名</small></div>` +
       (page.leaders.map((q,i) => `<div class="standing" data-place="${i+1}"><i>${i+1}</i>${mark(p)}<b>${escape(q.name)}<small>${q.feat ? feats[p][0] : titleOf(levelOf(q.xp))}</small></b>
         <span>${q.wins} 胜 / ${q.games} 场</span><strong>Lv.${levelOf(q.xp)} · ${q.xp}</strong></div>`).join('') ||
@@ -104,16 +126,17 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       <small>我的优势角色　${escape(hero(q.mine))}　·　对方　${escape(hero(q.theirs))}</small>
       ${q.duel ? '<small>历次单挑　' + q.duel.wins.join(' ∶ ') + '　' + q.duel.draws + ' 平</small>' : ''}</div>
       <button data-versus="${i}">发起单挑</button></article>`).join('') || '<p>与其他真人完成服务器正式对局，即可在这里查看交手记录。</p>');
-    return `<div class="rankRoad">${tiers.map((t,i) => '<div class="' + (tier(page.current.points) === t ? 'current' : '') + '">' +
+    return ladders() + `<div class="rankRoad">${tiers.map((t,i) => '<div class="' + (tier(standing(ladder!).points) === t ? 'current' : '') + '">' +
       crest(i*100) + '<b>' + t + '</b><small>' + (i*100) + ' 分</small></div>').join('')}</div>
-      <p>北京时间每季度开启新赛季。竞技匹配按个人计分，开局补 AI 不影响真人，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。乱斗前四按胜场计分。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI、金币争夺战和再战不计排位。</p>
-      <h3>历季最高段位</h3>` + (page.seasons.map(s => `<div class="standing"><b>${s.season}</b>
+      <p>北京时间每季度开启新赛季。各竞技模式独立计分，开局补 AI 不影响真人，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI 和原房再战不计排位。</p><p>官方竞技每局 +${accountXP.competitive} 经验，官方休闲 +${accountXP.casual}。账号经验只增不减，每 ${accountXP.step} 点升一级，跨赛季保留。练习、自建房和玩家主持的直连不加。</p>
+      <h3>历季最高段位</h3>` + (page.seasons.filter(s => s.mode === ladder).map(s => `<div class="standing"><b>${s.season}</b>
         <span>${s.games} 场</span><strong>${tier(s.peak)} · ${s.peak} 分</strong></div>`).join('') || '<p>完成第一场排位后会记录赛季最高段位。</p>');
   }
   function render() {
-    const s = page.current;
+    const s = standing(ladder!);
+    strip.innerHTML = ladders();
     const progress = rankProgress(s.points);
-    box.querySelector('header')!.innerHTML = `${crest(s.points)}<div><small>${s.season}　·　${escape(me)}</small>
+    box.querySelector('header')!.innerHTML = `${crest(s.points)}<div><small>${modeNames[ladder!]}　·　${escape(me)}</small>
       <h3>${tier(s.points)}　${s.points} 分</h3></div><div class="careerRankSummary">赛季最高<span>　${tier(s.peak)} · ${s.peak} 分</span>
       ${rankProgressMarkup(progress)}</div>`;
     box.querySelector('.duelInvites')!.innerHTML = (page.invites ?? []).map((v,i) =>
@@ -135,7 +158,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
     }
     content.innerHTML = tab ? board() : card();
     revealRows(content.querySelectorAll<HTMLElement>('.standing[data-place]'));
-    const rows=tab===1?page.friends:tab===2?page.leaders:tab===3?page.rivals:[];
+    const rows=tab===1?friends():tab===2?page.leaders:tab===3?page.rivals:[];
     content.querySelectorAll<HTMLElement>('.standing b,.rival b').forEach((el,i)=>{
       if (rows[i]) tint(el,page.looks?.[rows[i].name]);
     });
@@ -170,6 +193,11 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
     }
     if (!page) return;
     const d = el.dataset;
+    if (rankedMode(d.ladder)) {
+      ladder = d.ladder;
+      render();
+      return;
+    }
     if (d.preview) {
       const level = Number(d.preview);
       const c = players.find(q => q.p === p)!;

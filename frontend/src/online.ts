@@ -110,7 +110,7 @@ function quickMenu() {
   if (!requireLogin()) return;
   setState('room');
   show(
-    format==='gift'?'钟城匹配 · 不计排位':navigation.casual ? '休闲匹配 · 不计战绩' : '竞技匹配',
+    navigation.casual ? '休闲匹配 · 不计战绩' : '竞技匹配',
     button('back', icon('cross') + '<span class="sr">关闭</span>', 'close') +
       '<p><strong>' +
       modeTitle(format, size) +
@@ -123,7 +123,7 @@ function quickMenu() {
         : '<p>请在 60 秒内锁定角色。优先匹配同段位，每 ' + rangeStepMs / 1000 + ' 秒扩大一档搜索范围。</p>' +
           (format === 'duel' ? '<p>单挑需要两名真人，双方锁定 5 秒后开战。</p>' :
             '<p>满员并锁定后倒计时 5 秒。等候 ' + fillAfterMs / 1000 + ' 秒仍缺人时，由 AI 补位，一人也能开战。' +
-            (format === 'gift' ? '本模式不计排位。' : 'AI 补位不影响真人计分。') + '</p>')) +
+            'AI 补位不影响真人计分。' + '</p>')) +
       button('match', '开始匹配') +
       button('back', '返回', 'secondary'),
   );
@@ -737,7 +737,7 @@ function buildPicker(r: ClientRoom) {
   const conf = r.config;
   const competitive = competitiveQueue(r.quick, conf);
   show(
-    r.direct ? '好友直连' : r.quick ? (conf.mode==='gift'?'钟城匹配 · 不计排位':conf.casual ? '休闲匹配 · 不计战绩' : '竞技匹配') : '服务器房间',
+    r.direct ? '好友直连' : r.quick ? (conf.casual ? '休闲匹配 · 不计战绩' : '竞技匹配') : '服务器房间',
     button('back', icon('cross') + '<span class="sr">离开房间</span>', 'close') +
       '<div class="roomPanel">' +
       (r.quick

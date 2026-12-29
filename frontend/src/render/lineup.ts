@@ -1,3 +1,4 @@
+import { rankedMode } from '../../../shared/modes';
 import { practiceCityColor } from './city-team';
 import type { Battle } from '../../../shared/battle';
 import type { Config } from '../../../shared/protocol';
@@ -131,8 +132,11 @@ function build(b: Battle, config?: Config, round?: DuelRound) {
     if (!b.caseFile && seat?.points != null && Number.isSafeInteger(seat.points) && seat.points >= 0) {
       const honors = document.createElement('small');
       honors.className = 'lineHonor';
-      honors.innerHTML = crest(seat.points);
-      honors.append(tier(seat.points) + ' · ' + (seat.feat ? feats[f.p][0] : titleOf(level)));
+      if (rankedMode(b.mode)) {
+        honors.innerHTML = crest(seat.points);
+        honors.append(tier(seat.points) + ' · ');
+      }
+      honors.append(seat.feat ? feats[f.p][0] : titleOf(level));
       banner.append(honors);
     }
     groups[side(f.team)].append(banner);

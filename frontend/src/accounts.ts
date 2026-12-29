@@ -10,7 +10,7 @@ import { activityTracker } from './game-activity';
 import { bindAccountFrames, station } from './festival';
 import { portraitRing, tint } from './render/regalia';
 import { plain } from '../../shared/festival';
-import { feats, levelOf, titleOf, milestones } from '../../shared/career';
+import { accountXP, growth, feats, levelOf, titleOf, milestones } from '../../shared/career';
 import { crest, mark } from './render/honors';
 import { renderRank, rankResult } from './render/rank-result';
 import './render/rank-result.css';
@@ -830,12 +830,30 @@ function profiles() {
       if (!u) return;
       const old = localHero(power);
       try {
-        const data = await call(u,'rewards',{power});
-        if (u !== user) return;
+        panel.textContent = '正在同步本局结算…';
+        const request = () => call(u, 'rewards', { power, resultId: uuid });
+        let data = await request();
+        for (const delay of [800, 1600, 3200]) {
+          if (data.receipt) break;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          if (u !== user || !panel.isConnected) return;
+          data = await request();
+        }
+        if (u !== user || !panel.isConnected) return;
+        if (data.receipt?.uuid !== uuid) {
+          panel.textContent = '结算仍在同步，请稍后查看个人战绩。';
+          return;
+        }
+        const { gain, mode } = data.receipt;
+        const { level: accountLevel, progress } = growth(data.experience);
+        const xpLabel = gain ? '账号经验 +' + gain + '　Lv.' + accountLevel + ' · ' + progress + ' / ' + accountXP.step : '';
         cacheHeroes(data.heroes);
         if(data.income)cacheOutfit(u.name,look,data.income.points);
         const last = data.last;
-        if (!panel.isConnected || !last || last.uuid !== uuid) return;
+        if (!last || last.uuid !== uuid) {
+          panel.textContent = [modeNames[mode], xpLabel, '本局不计排位'].filter(Boolean).join('　·　');
+          return;
+        }
         const level = levelOf(localHero(power)?.xp ?? 0);
         const previous = levelOf(old?.xp ?? 0), points = data.current.points;
         const reward = milestones.find(([l]) => l > previous && l <= level);
@@ -843,7 +861,9 @@ function profiles() {
         panel.classList.toggle('promoted', !!(rank.promotion || reward || (last.feat && !old?.feat)));
         panel.innerHTML = crest(points) + '<div><strong></strong><small></small></div>' + mark(power);
         renderRank(panel.querySelector('strong')!, rank);
+        panel.querySelector('strong')!.prepend(modeNames[mode] + '　');
         panel.querySelector('small')!.textContent = [
+          xpLabel,
           (level > previous ? '升级！' : '') + titleOf(level) + ' Lv.' + level + '　熟练度 +' + last.xp,
           reward && '解锁' + reward[2],
           data.income && '+'+data.income.coins+' 金币　+'+data.income.diamonds+' 钻石　✧ '+data.income.points+' 结晶',

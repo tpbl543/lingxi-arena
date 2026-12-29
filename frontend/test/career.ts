@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Run against the local production build and two independent browser contexts.
 import type { Page } from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ async function player(name: string) {
   const p = await browser.newPage({viewport:{width:1360,height:860}});
   p.setDefaultTimeout(13000);
   p.on('pageerror',e => errors.push(e.message));
-  await p.goto(url);
+  await p.goto(url + '?debug=1');
   await closeBulletin(p);
   await click(p,'accounts');
   await p.fill('#gameName',name);
@@ -185,6 +186,11 @@ try {
   assert.equal(await a.locator('.careerBody .standing[data-place]').first().evaluate(el =>
     getComputedStyle(el).animationName), 'standingsArrival');
   await a.click('[data-tab="4"]');
+  assert.equal(await a.locator('.careerBody [data-ladder]').count(), 5);
+  assert.match(await a.innerText('.careerBody .accountGrowth'), /累计 10 经验/);
+  await a.click('.careerBody [data-ladder=city]');
+  assert.match(await a.innerText('#career header'), /迁城之战.*[\s\S]*青铜.*0 分/);
+  await a.click('.careerBody [data-ladder=duel]');
   if (process.env.CAREER_PREVIEW) {
     await a.waitForTimeout(700);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-season.png')});
@@ -204,6 +210,16 @@ try {
   await b.locator('#battleLine .duelSeries .duelHistory',{hasText:'0 ∶ 2'}).waitFor();
   assert.equal(await b.innerText('#battleLine .duelSeries b'), '0 ∶ 0');
   assert.match(await b.innerText('#battleLine .duelSeries small'),/第 1 局/);
+  await a.keyboard.press('Escape');
+  await a.click('#pauseMenu [data-action=settings]');
+  await a.click('#settingsPanel [data-action=advanced]');
+  const download = a.waitForEvent('download');
+  await a.click('#exportDebug');
+  const raw = readFileSync(await (await download).path(), 'utf8');
+  const log: { entries: { traffic?: {ws?: { txBytes:number; rxBytes:number }} }[] } = JSON.parse(raw);
+  assert.ok(log.entries.some(e => e.traffic?.ws?.txBytes));
+  assert.ok(log.entries.some(e => e.traffic?.ws?.rxBytes));
+  assert.doesNotMatch(raw, /小满|白露|admission|ticket|token|https?:|wss?:|test-career/i);
   assert.deepEqual(errors,[]);
   console.log('career, ranked duel, unranked rematch, draft, history and invitation ok');
 } catch (e) {
