@@ -31,6 +31,7 @@ export function modeTitle(mode: Mode, n: number) {
 
 export const navigation = reactive({
   step: 'home' as 'home' | 'servers' | 'manual' | 'modes' | 'ready',
+  otherModesOpen: false,
   multi: true,
   intent: 'quick' as 'host' | 'quick',
   hosting: 'private' as 'private' | 'public' | 'direct',
@@ -47,6 +48,7 @@ export const navigation = reactive({
     return !this.multi ? 'single' : this.casual ? 'casual' : 'competitive';
   },
   select(tab: 'competitive' | 'casual' | 'single' | 'multi') {
+    this.otherModesOpen = false;
     this.multi = tab !== 'single';
     this.casual = tab === 'casual';
     this.intent = tab === 'multi' ? 'host' : 'quick';
@@ -54,6 +56,7 @@ export const navigation = reactive({
     this.step = tab === 'multi' ? 'servers' : 'home';
   },
   host() {
+    this.otherModesOpen = false;
     this.intent = 'host';
     this.rtcOptIn = false;
     this.assisted = false;
@@ -63,7 +66,8 @@ export const navigation = reactive({
   back() {
     if (this.step === 'ready') {
       this.step = this.multi && this.intent === 'host' ? 'modes' : 'home';
-    } else if (this.step === 'manual' || this.step === 'modes') this.select('multi');
+    } else if (this.otherModesOpen) this.otherModesOpen = false;
+    else if (this.step === 'manual' || this.step === 'modes') this.select('multi');
     else this.select('competitive');
   },
 });

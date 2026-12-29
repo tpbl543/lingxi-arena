@@ -264,7 +264,7 @@ async function checkSingleFile(address: string) {
   assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
-  assert.equal(await offline.locator('#formats button:visible').count(), 7);
+  assert.equal(await offline.locator('#formats button:visible').count(), 6);
   assert.ok(await offline.locator('[data-format=city]').isVisible());
   await offline.click('[data-format=solo]');
   await offline.locator('[data-action=quick]:disabled', { hasText:'服务器不可用' }).waitFor();
@@ -445,6 +445,7 @@ async function checkRooms() {
   await click(directory, 'multi');
   await directory.locator('.roomStatus.available').waitFor();
   await click(directory, 'host');
+  await directory.click('#otherModes');
   await directory.click('[data-format=tower]');
   await directory.click('[data-policy=public]');
   await directory.locator('[data-action=create]').waitFor();
@@ -534,10 +535,11 @@ async function checkAccount() {
   assert.equal(await profile.getAttribute('#competitive','aria-pressed'), 'true');
   for (const casual of [true, false]) {
     await profile.locator('.queueTypes button').nth(Number(casual)).click();
-    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 6 : 7);
+    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 4 : 6);
     assert.ok(await profile.locator('[data-format=city]').isVisible());
     assert.equal(await profile.locator('[data-format=gift]').isVisible(),!casual);
-    assert.equal(await profile.locator('[data-format=spy]').isVisible(), casual);
+    assert.ok(await profile.locator('#otherModes').isVisible());
+    assert.equal(await profile.locator('[data-format=spy]').count(), 0);
     assert.equal(await profile.locator('[data-format=duel]').isVisible(), !casual);
   }
   await profile.click('[data-format=solo]');
@@ -638,6 +640,7 @@ async function checkAccount() {
   await optIn.check();
   assert.ok(await optIn.isChecked());
   await click(profile,'previous');
+  await profile.click('#otherModes');
   await profile.click('[data-format=spy]');
   assert.equal(await profile.locator('.setup .autoRoute').count(),0);
   await click(profile, 'quick');
@@ -978,6 +981,7 @@ async function checkGames() {
       await click(page, 'multi');
     }
     await click(a, 'host');
+    if (['bomb','tower','spy'].includes(mode)) await a.click('#otherModes');
     await a.click('[data-format=' + mode + ']');
     if (mode === 'tower' || mode === 'duel') await a.click('[data-policy=public]');
     if (extra) await a.click('[data-level="2"]');

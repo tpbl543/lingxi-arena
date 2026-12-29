@@ -240,6 +240,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   await click('home');
   await click('single');
+  await page.click('#otherModes');
   await page.click('[data-format=tower]');
   await click('start');
   await page.waitForSelector('#store:not([hidden])');

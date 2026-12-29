@@ -37,6 +37,7 @@ async function open(mode: string, host = false) {
   await p.locator('.roomStatus', {hasText: '服务器不可用'}).waitFor();
   if (host) {
     await click(p, 'host');
+    if (['bomb','tower','spy'].includes(mode)) await p.click('#otherModes');
     await p.click('[data-format=' + mode + ']');
     assert.ok(await p.isDisabled('[data-policy=public]'));
     await click(p, 'prepareDirect');

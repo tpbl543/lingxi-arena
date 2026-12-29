@@ -123,6 +123,9 @@
   letter-spacing: .04em;
   transition: transform .2s;
 }
+#formats #backFormats { background: #171936cf; border: 1px solid #bebafa59; }
+#formats #backFormats svg { transform:rotate(180deg); color:var(--lime); }
+#formats #backFormats:is(:hover,:focus-visible) { color:var(--lime); border-color:currentColor; }
 #formats i { font: bold italic .66em Arial; color: var(--lime); }
 #formats .formatName { text-align: left; margin-right: auto; white-space: nowrap; }
 #formats small { display:block; margin-top: .25em; font: 600 clamp(11px,.85vw,15px)/1.1 system-ui; letter-spacing:0; opacity:.76; }

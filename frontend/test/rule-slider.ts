@@ -12,6 +12,7 @@ export async function checkRuleSlider(browser: Browser, url: string) {
   const value = () => rail.getAttribute('aria-valuetext');
   const choose = async (mode: string) => {
     await page.tap('[data-action=previous]');
+    if (mode === 'freight') await page.tap('#backFormats');
     await page.tap('[data-format=' + mode + ']');
   };
   async function swipe(dx: number, dy = 0, cancel = false) {
@@ -36,6 +37,7 @@ export async function checkRuleSlider(browser: Browser, url: string) {
     await page.goto(url);
     await closeBulletin(page);
     await page.tap('[data-action=single]');
+    await page.tap('#otherModes');
     await page.tap('[data-format=tower]');
     assert.equal(await value(), '3v3');
     await swipe(-55);

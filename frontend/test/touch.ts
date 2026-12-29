@@ -102,6 +102,7 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.reload();
     await closeBulletin(page);
     await page.tap('[data-action=single]');
+    await page.tap('#otherModes');
     await page.tap('[data-format=bomb]');
     await page.tap('[data-action=start]');
     await page.locator('#matchIntro h2').waitFor({state:'attached'});

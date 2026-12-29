@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Wardrobe from "./Wardrobe.vue";
-import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
 import { unreadCount } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
 import {phase} from '../../shared/festival';
@@ -15,7 +15,7 @@ import './roster.css';
 import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
 import { allowsQueue } from '../../shared/modes';
-import { menuModes } from './mode-menu';
+import { menuModes, mainModes, secondaryModes } from './mode-menu';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
 const shortcuts = [
   {action:'suggestions', icon:'message', label:'建议反馈'},
@@ -46,6 +46,17 @@ const teams = [3, 5].map((value) => ({ value, text: value + 'v' + value }));
 const totals = [5, 6, 7, 8, 9, 10].map((value) => ({ value, text: value + ' 人' }));
 const sides = factions.map((text, value) => ({ value, text }));
 const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜', city: '双港扩建 · 运塔渡桥' };
+const formats = ref<HTMLElement>();
+const secondary = computed(() => secondaryModes.filter(id => !matching.value || allowsQueue(id, nav.casual)));
+const choices = computed(() => nav.otherModesOpen ? secondary.value :
+  mainModes.filter(id => id === 'otherModes' || !matching.value || allowsQueue(id, nav.casual)));
+function choose(id: keyof typeof menuModes) {
+  prefs.mode = id;
+  nav.step = 'ready';
+}
+watch(() => nav.otherModesOpen, open => {
+  formats.value?.querySelector<HTMLButtonElement>(open ? '[data-format=bomb]' : '#otherModes')?.focus({preventScroll:true});
+}, {flush:'post'});
 </script>
 <template>
   <div id="art" :hidden="nav.step !== 'ready'"><div id="splash"></div></div>
@@ -93,30 +104,33 @@ const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防�
       </div>
       <strong v-if="nav.step === 'modes'">创建房间</strong>
       <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
-      <div v-else id="formats" role="group" aria-label="对战模式">
-        <button
-          v-for="(label, id, i) in menuModes"
-          :key="id"
-          :hidden="nav.multi && nav.intent==='quick' && !allowsQueue(id,nav.casual)"
-          :data-format="id"
-          :class="{ seeking: matching && activity.get(id)?.waiting }"
-          :title="matching ? queueHint(activity.get(id)) : undefined"
-          @click="
-            prefs.mode = id;
-            nav.step = 'ready';
-          "
-        >
-          <i>0{{ i + 1 }}</i>
-          <span class="formatName">{{ id==='gift' && phase(Date.now()) ? '礼物争夺战' : label }}
-            <small>{{ hints[id] }}</small>
-          </span>
-          <span v-if="matching && directory.online" class="matchCount">
-            <span v-if="activity.get(id)?.waiting" class="seekingCount">等人 <b>{{ activity.get(id)?.waiting }}</b></span>
-            <span v-if="activity.get(id)?.playing" class="playingCount">在玩 <b>{{ activity.get(id)?.playing }}</b></span>
-            <span v-if="!activity.has(id)" class="idleCount">暂无玩家</span>
-          </span>
+      <div v-else ref="formats" id="formats" role="group" :aria-label="nav.otherModesOpen ? '其他模式' : '对战模式'">
+        <button v-if="nav.otherModesOpen" id="backFormats" @click="nav.back()">
           <svg><use href="#arrow" /></svg>
+          <span class="formatName">其他模式<small>返回全部模式</small></span>
         </button>
+        <template v-for="(id, i) in choices" :key="id">
+          <button v-if="id === 'otherModes'" id="otherModes" @click="nav.otherModesOpen = true">
+            <i>0{{ i + 1 }}</i>
+            <span class="formatName">其他模式<small>{{ secondary.map(mode => menuModes[mode]).join(' · ') }}</small></span>
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button v-else :data-format="id"
+            :class="{ seeking: matching && activity.get(id)?.waiting }"
+            :title="matching ? queueHint(activity.get(id)) : undefined"
+            @click="choose(id)">
+            <i>0{{ i + 1 }}</i>
+            <span class="formatName">{{ id==='gift' && phase(Date.now()) ? '礼物争夺战' : menuModes[id] }}
+              <small>{{ hints[id] }}</small>
+            </span>
+            <span v-if="matching && directory.online" class="matchCount">
+              <span v-if="activity.get(id)?.waiting" class="seekingCount">等人 <b>{{ activity.get(id)?.waiting }}</b></span>
+              <span v-if="activity.get(id)?.playing" class="playingCount">在玩 <b>{{ activity.get(id)?.playing }}</b></span>
+              <span v-if="!activity.has(id)" class="idleCount">暂无玩家</span>
+            </span>
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </template>
       </div>
     </div>
     <footer class="entryLinks" :hidden="!nav.atHome">

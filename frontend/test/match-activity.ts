@@ -29,6 +29,15 @@ export async function checkMatchActivity(browser: Browser, url: string) {
   try {
     await page.goto(url);
     await closeBulletin(page);
+    const group = page.locator('#otherModes');
+    const modes = () => page.locator('#formats [data-format]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-format')));
+    assert.deepEqual(await modes(), ['city','solo','freight','duel','gift']);
+    await group.press('Enter');
+    assert.deepEqual(await modes(), ['bomb','tower']);
+    await page.keyboard.press('Escape');
+    await group.waitFor();
+    assert.equal(await page.getAttribute('#competitive','aria-pressed'),'true');
+    await group.click();
     const bomb = page.locator('#formats [data-format=bomb]');
     await bomb.locator('.seekingCount').waitFor();
     assert.equal(await bomb.locator('.seekingCount b').innerText(),'3');
@@ -54,12 +63,15 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.match(await page.innerText('.queueHint'),/3v3 2 人等候.*5v5 1 人等候/);
     await page.click('[data-action=previous]');
     await page.click('#casual');
+    await group.click();
+    assert.deepEqual(await modes(), ['bomb','tower','spy']);
     assert.equal(await bomb.locator('.seekingCount b').innerText(),'1');
     assert.equal(await bomb.locator('.playingCount').count(),0);
     await bomb.click();
     assert.match(await page.innerText('.queueHint'),/RTC 1 人等候/);
     await page.click('[data-action=previous]');
     await page.click('#competitive');
+    await group.click();
     assert.ok(feed);
     feed.send(JSON.stringify({type:'directoryDelta',version:2,rooms:[{...base,playing:true}],removed:['ABCDEFBB']}));
     await bomb.locator('.playingCount b',{hasText:'6'}).waitFor();
