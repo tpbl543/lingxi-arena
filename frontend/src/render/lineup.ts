@@ -1,3 +1,4 @@
+import { practiceCityColor } from './city-team';
 import type { Battle } from '../../../shared/battle';
 import type { Config } from '../../../shared/protocol';
 import { players, skinCard, fillCanvas } from '../portraits';
@@ -93,8 +94,10 @@ function build(b: Battle, config?: Config, round?: DuelRound) {
     const costume = b.caseFile ? undefined : outfit(b, f.id);
     const slot = 'P' + (f.id + 1);
     const name = b.caseFile ? slot : seat?.name || costume?.name || (f.human ? slot : 'AI ' + (f.id + 1));
-    const tint = versus ? colors[f.team] : card?.color;
-    const face = portrait(f.p, name, tint, costume?.look);
+    const sideColor = practiceCityColor(b, f);
+    const tint = sideColor ?? (versus ? colors[f.team] : card?.color);
+    const look = sideColor && costume?.look ? { ...costume.look, ink: 0 } : costume?.look;
+    const face = portrait(f.p, name, tint, look);
     const level = b.caseFile ? 1 : stage(b, f);
     trim(face, level, f.p, card?.color || f.color,b.caseFile?0:f.skin??0);
     face.classList.toggle('mine', f === b.me && !spectating);
@@ -104,7 +107,8 @@ function build(b: Battle, config?: Config, round?: DuelRound) {
     faces[f.id] = face;
     bar.append(face);
     if (!opening) continue;
-    const banner = portrait(f.p, name, tint, costume?.look);
+    const banner = portrait(f.p, name, tint, look);
+    if (sideColor) banner.style.color = sideColor;
     if (f === b.me && !spectating) {
       banner.classList.add('mine');
       const marker = document.createElement('b');

@@ -1,3 +1,4 @@
+import { practiceCityColor } from './render/city-team';
 import type { Battle, Fighter } from '../../shared/battle';
 import { cityScore, type CityScore } from '../../shared/city-score';
 import { objectiveRow } from './objective-row';
@@ -29,11 +30,12 @@ export function cityCounts(game: Battle, player: Fighter) {
 export function cityRecap(game: Battle) {
   const score = cityScore(game, game.me);
   const values = cityValues(score, game.me.total);
+  const sideColor = practiceCityColor(game, game.me);
   const teams = game.city!.objectives.map((team, i) =>
     (i ? '红队' : '蓝队') + '　部署 ' + team.deployments + '　俘获 ' + team.captures,
   );
   return `<section class="objectiveRecap cityRecap" aria-label="你的迁城统计">
-    <div><strong>迁城之战 · ${score.team ? '红队' : '蓝队'}个人表现</strong><span>蓝队 ${score.blue} ∶ ${score.red} 红队</span></div>
+    <div><strong${sideColor ? ` style="color:${sideColor}"` : ''}>迁城之战 · ${score.team ? '红队' : '蓝队'}个人表现</strong><span>蓝队 ${score.blue} ∶ ${score.red} 红队</span></div>
     <dl>${cityLabels.map((label, i) => `<div><dt>${label}</dt><dd>${values[i]}</dd></div>`).join('')}</dl>
     <footer>${teams.map(line => '<span>' + line + '</span>').join('')}</footer>
   </section>`;

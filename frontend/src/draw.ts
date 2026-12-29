@@ -1,3 +1,4 @@
+import { practiceCityColor } from './render/city-team';
 import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
@@ -561,8 +562,9 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   }
   const self = f === b.me,
     team = b.teamGame ? TEAM_COLORS[f.team] : f.color;
+  const sideColor = practiceCityColor(b, f);
   const color = f.color,
-    fr = self ? LIME : team;
+    fr = sideColor ?? (self ? LIME : team);
   const hurt = feedback.intensity(unit);
   c.save();
   c.translate(f.x, f.y);
@@ -576,7 +578,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   if (!basic(c)&&!dressed) circle(c, 0, 10, 29, '#070d2688');
   c.restore();
   if (self || f.awake) {
-    glow(c, 0, 0, 47, (f.awake ? LIME : color) + '77');
+    glow(c, 0, 0, 47, (f.awake ? LIME : sideColor ?? color) + '77');
     if(!dressed) circle(c, 0, 0, 26 + Math.cos(t * 6) * 2, null, fr, 2);
   }
   if (f.regenTime) circle(c, 0, 0, 32, null, '#6fff84', 2);
@@ -658,7 +660,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       label(c, buffs.join(' '), f.x, y - 31, 12, WHITE, 'center', 3);
     }
     label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
-    healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266');
+    healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, sideColor ?? (self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266'));
     if (labels && b.mode === 'bomb' && b.bomb.owner === (owner ?? unit).id) {
       // The carrier's visible doubles need the same badge, above the model.
       rect(c, f.x + 38, y - 8, 23, 17, INK);
@@ -1699,7 +1701,7 @@ class View {
       30,
       36,
       m.profile?.ability.length > 5 ? 12 : 16,
-      m.color,
+      practiceCityColor(b, m) ?? m.color,
       'left',
     );
     label(c, b.gifts ? '送回 ' + (m.delivered ?? 0) : b.city ? '目标分 ' + m.objectives : '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
@@ -1998,7 +2000,7 @@ class View {
           f.x * unit,
           f.y * unit,
           f === b.me ? 5 : 3,
-          f === b.me ? LIME : b.teamGame ? TEAM_COLORS[f.team] : '#ff777d',
+          practiceCityColor(b, f) ?? (f === b.me ? LIME : b.teamGame ? TEAM_COLORS[f.team] : '#ff777d'),
           INK,
           1,
         );

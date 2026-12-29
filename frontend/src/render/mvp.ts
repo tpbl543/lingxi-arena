@@ -1,3 +1,4 @@
+import { practiceCityColor } from './city-team';
 import type { Battle, Fighter } from '../../../shared/battle';
 import { giftSummary } from '../gift-score';
 import { citySummary } from '../city-score';
@@ -33,10 +34,13 @@ export function medalCard(match: Battle, player: Fighter, gold: boolean, name: s
 
   const label = document.createElement('span');
   const look = outfit(match, player.id)?.look;
-  tint(label, look);
+  const sideColor = practiceCityColor(match, player);
+  if (sideColor) label.style.color = sideColor;
+  else tint(label, look);
   if (gold && look?.frame === 6) card.classList.add('mythMvp');
   const title = match.teamGame ? (gold ? '胜方' : '败方') : gold ? '冠军' : '银牌';
-  label.textContent = title + ' · ' + name + (self ? ' · 你' : '');
+  const side = sideColor ? (player.team ? '红队 · ' : '蓝队 · ') : '';
+  label.textContent = side + title + ' · ' + name + (self ? ' · 你' : '');
 
   const stats = document.createElement('small');
   stats.textContent = match.gifts ? giftSummary(match, player) :

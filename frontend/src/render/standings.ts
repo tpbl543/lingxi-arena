@@ -1,3 +1,4 @@
+import { practiceCityColor } from './city-team';
 import type { Battle, Fighter } from '../../../shared/battle';
 import { factions } from '../../../shared/freight';
 import { giftRow } from '../gift-score';
@@ -31,8 +32,10 @@ export function showStandings(dialog: HTMLDialogElement, match: Battle, name: (p
   rows.forEach((row, i) => {
     const player = order[i], self = player === match.me;
     const label = row.querySelector('b')!;
-    label.style.color = self ? LIME : match.teamGame ? TEAM_COLORS[player.team] : WHITE;
-    tint(label, outfit(match, player.id)?.look);
+    const sideColor = practiceCityColor(match, player);
+    label.style.color = sideColor ?? (self ? LIME : match.teamGame ? TEAM_COLORS[player.team] : WHITE);
+    if (sideColor) row.style.setProperty('--city-side', sideColor);
+    else tint(label, outfit(match, player.id)?.look);
     const team = match.freight ? factions[player.team] : match.gifts || match.city ? ['蓝', '红'][player.team] : '';
     const place = match.mode === 'solo' && player.rank > 0 ? '#' + player.rank + '　' : '';
     label.textContent = place + (self ? '你 · ' : '') + (team ? team + ' · ' : '') + name(player);

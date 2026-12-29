@@ -233,7 +233,7 @@ html[data-wire] .records .pickRow small {grid-column:1/-1}
 }
 .records .objectiveRow b,.records .objectiveRow span:first-child {text-align:left;overflow-wrap:anywhere;}
 .records .objectiveRow span:last-child {text-align:center;}
-.records .objectiveRow.mine {background:#dbff4610;box-shadow:inset 3px 0 var(--lime);}
+.records .objectiveRow.mine {background:#dbff4610;box-shadow:inset 3px 0 var(--city-side, var(--lime));}
 @media(max-width:600px) {
   .records .scoreRow.objectiveRow {font-size:12px;padding-inline:4px;grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,1fr));}
   .records .objectiveRecap {padding-inline:5px;}
