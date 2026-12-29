@@ -99,7 +99,7 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await inline.getByText('login').tap();
     assert.equal(await page.locator('#humanCheck').count(),0);
     await page.locator('#accountBtn',{hasText:'验证专用玩家'}).waitFor();
-    await page.tap('.newsTools [data-action=suggestions]');
+    await page.getByRole('button', { name:'建议反馈', exact:true }).tap();
     await page.fill('#suggestionTitle','验证反馈');
     await page.fill('#suggestionContent','取消后保留草稿');
     await page.tap('#suggestionForm [type=submit]');
