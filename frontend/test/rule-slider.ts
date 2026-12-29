@@ -10,9 +10,9 @@ export async function checkRuleSlider(browser: Browser, url: string) {
   const rail = page.getByRole('slider');
   const session = await page.context().newCDPSession(page);
   const value = () => rail.getAttribute('aria-valuetext');
-  const choose = async (mode: string) => {
+  const choose = async (mode: string, via?: '#otherModes' | '#backFormats') => {
     await page.tap('[data-action=previous]');
-    if (mode === 'freight') await page.tap('#backFormats');
+    if (via) await page.tap(via);
     await page.tap('[data-format=' + mode + ']');
   };
   async function swipe(dx: number, dy = 0, cancel = false) {
@@ -52,14 +52,14 @@ export async function checkRuleSlider(browser: Browser, url: string) {
     assert.equal(await value(), '5v5');
     await choose('bomb');
     assert.equal(await value(), '5v5');
-    await choose('city');
+    await choose('city', '#backFormats');
     assert.equal(await value(), '5v5');
     await swipe(55);
     assert.equal(await value(), '3v3');
     assert.match(await page.innerText('#modePeople'), /5 AI/);
     await swipe(-55);
     assert.equal(await value(), '5v5');
-    await choose('spy');
+    await choose('spy', '#otherModes');
     await swipe(-50, 0, true);
     await swipe(-9);
     await swipe(0, -48);
@@ -71,7 +71,7 @@ export async function checkRuleSlider(browser: Browser, url: string) {
     await page.keyboard.press('ArrowLeft');
     assert.equal(await value(), '9 人');
     await page.setViewportSize({ width: 844, height: 390 });
-    await choose('freight');
+    await choose('freight', '#backFormats');
     await swipe(-60);
     assert.equal(await value(), '盗贼');
     await swipe(-60);
