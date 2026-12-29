@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localDay, noticeKey, outstanding, ReadingTime, type Alert } from '../src/bulletin-policy';
+import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from '../src/bulletin-policy';
 
 test('urgent notices take precedence, previous revisions and ordinary notices do not block', () => {
   const basic = { title: '公告', body: '欢迎' };
@@ -10,6 +10,15 @@ test('urgent notices take precedence, previous revisions and ordinary notices do
   const four: Alert = { ...one, id: 4, priority: 'T1' };
   const unread = outstanding([four, three, two, one, basic], new Set(['1:1', '3:2']));
   assert.deepEqual(unread.map(noticeKey), ['1:2', '4:2', '2:2']);
+});
+
+test('ordinary notices respect the server revision without entering the priority queue', () => {
+  const notice = { title: '通知', body: '欢迎', id: 14, revision: 2 };
+  const read = new Set(['14:2']);
+  assert.equal(hasRead(notice, read), true);
+  assert.equal(hasRead({ ...notice, revision: 3 }, read), false);
+  assert.equal(hasRead({ title: '通知', body: '离线' }, read), false);
+  assert.deepEqual(outstanding([notice], new Set()), []);
 });
 
 test('reading must exceed five seconds of foreground time, even after hiding, blur and suspended frames', () => {

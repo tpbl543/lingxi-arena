@@ -65,14 +65,14 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
     assert.ok(lit > 1000);
     assert.equal(outside, 0);
   };
-  const lens = async (key: string, radius: number) => {
-    await page.mouse.move(560, 360);
+  const lens = async (key: string, radius: number, cx = 560, cy = 360) => {
+    await page.mouse.move(cx, cy);
     await page.keyboard.down(key);
     assert.equal(
       await page.locator('html').evaluate((el) => el.style.getPropertyValue('--lens-size')),
       radius + 'px',
     );
-    const { inside, outside } = await pixels(page, radius);
+    const { inside, outside } = await pixels(page, radius, cx, cy);
     assert.ok(inside > 1000);
     assert.equal(outside, 0);
     await page.keyboard.up(key);
@@ -107,20 +107,30 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#lobby').evaluate((el) => getComputedStyle(el).opacity), '1');
   assert.equal(await page.locator('#accountBtn').innerText(), '注册 / 登录');
-  await lens('Backquote', 110);
-  const art = page.locator('#skinWall > img');
+  const play = await page.locator('.enterGame').boundingBox();
+  assert.ok(play);
+  await lens('Backquote', 110, play.x + play.width / 2, play.y + play.height / 2);
+  await click('festival');
+  await page.click('[data-tab=skin]');
+  const art = page.locator('.productStage img');
+  await art.evaluate((image: HTMLImageElement) => image.decode());
+  await mono();
   assert.match(await art.evaluate(el => getComputedStyle(el).filter), /inkContours/);
-  await page.mouse.move(827, 280);
+  const bounds = await art.boundingBox();
+  assert.ok(bounds);
+  const shopX = bounds.x + bounds.width / 2, shopY = bounds.y + bounds.height / 2;
+  await page.mouse.move(shopX, shopY);
   await page.keyboard.down('Backquote');
-  await page.waitForFunction(() => !!document.querySelector('#skinWall img')?.getAttribute('style')?.includes('portraitLens'));
-  const underLens = await pixels(page, 110, 827, 280);
+  await page.waitForFunction(() => !!document.querySelector('.productStage img')?.getAttribute('style')?.includes('portraitLens'));
+  const underLens = await pixels(page, 110, shopX, shopY);
   assert.ok(underLens.inside > 2000);
   assert.equal(underLens.outside, 0);
   await page.keyboard.up('Backquote');
   assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
+  await page.keyboard.press('Escape');
   await page.click('#openLooks');
   const print = page.locator('#closet[open] .wardPrint');
-  assert.equal(await page.inputValue('#closet[open] #wardMode'), 'wire');
+  assert.equal(await page.locator('#closet select').count(), 0);
   await print.evaluate((image: HTMLImageElement) => image.decode());
   await mono();
   assert.match(await print.evaluate(el => getComputedStyle(el).filter), /inkContours/);
@@ -135,6 +145,12 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   assert.ok(revealed.inside > 2000);
   assert.equal(revealed.outside, 0);
   await page.keyboard.up('Backquote');
+  await mono();
+  await page.click('#closet [data-move="2"]');
+  await page.locator('.spellStage canvas').waitFor();
+  await mono();
+  await page.click('#closet [data-section=mastery]');
+  await page.locator('.masteryArt .portraitArt').waitFor();
   await mono();
   await page.keyboard.press('Escape');
   await click('settings');
@@ -181,6 +197,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await page.keyboard.down('Backslash');
+  await click('play');
   await click('single');
   await page.click('[data-format=duel]');
   assert.ok(await flag('observe'));
@@ -239,14 +256,26 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('settings');
   await page.keyboard.press('Escape');
   await click('home');
+  await click('play');
   await click('single');
-  await page.click('#otherModes');
   await page.click('[data-format=tower]');
   await click('start');
   await page.waitForSelector('#store:not([hidden])');
   await page.waitForSelector('#store [data-buy] svg path', { state: 'attached' });
-  assert.ok(await page.locator('#refundBuy').isVisible());
-  assert.match(await page.innerText('#refundBuy'), /撤回/);
+  assert.ok(await page.locator('#refundBuy').isHidden());
+  assert.ok(await page.locator('#confirmBuy').isHidden());
+  assert.match(await page.locator('#game').evaluate(el => getComputedStyle(el, '::before').backdropFilter), /blur/);
+  await page.click('[data-buy="2"]');
+  const undo = page.locator('.gearTile:has([data-buy="2"]) #refundBuy:enabled');
+  await undo.waitFor();
+  assert.match(await undo.innerText(), /撤回.*420/s);
+  assert.ok(await undo.evaluate(button => {
+    const box = button.getBoundingClientRect(), tile = button.parentElement!.getBoundingClientRect();
+    return Math.abs(tile.right - box.right) < 6 && Math.abs(tile.top - box.top) < 6;
+  }));
+  await undo.click();
+  await page.locator('#balance', { hasText: '500' }).waitFor();
+  assert.ok(await page.locator('#refundBuy').isHidden());
   assert.equal(await page.locator('#store').evaluate((el) => getComputedStyle(el).opacity), '1');
   await mono();
   await page.keyboard.press('Escape');

@@ -7,7 +7,7 @@ export const pages = {
   activity: '在线人数和模式热度',
   theme: '线稿、观察和黑屏',
   training: '离线教程',
-  slider: '人数和赛制滑条',
+  slider: '人数和阵营点选',
   orientation: '手机横屏与全屏指引',
   touch: '手机摇杆和触控',
   terrain: '地图缓存与画布恢复',

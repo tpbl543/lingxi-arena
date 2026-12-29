@@ -4,6 +4,7 @@ import * as math from './simulation/math.ts';
 
 type Parcel=Point & {value:number;count:number};
 export type Gifts={ground:Parcel[];bags:number[];counts:number[];next:number;wave:number};
+export const giftDuration = 300;
 export const depot=(team:number)=>({x:HALF+(team?1020:-1020),y:HALF});
 const dist=(a:Point,b:Point)=>math.hypot(a.x-b.x,a.y-b.y);
 const nodes=[[0,0],[-430,-345],[430,345],[-430,345],[430,-345],[0,525],[0,-525],[-360,0],[360,0]];
@@ -12,7 +13,7 @@ function spawn(g:Gifts,n:number) {
   if (g.ground.length<25 && !g.ground.some(v=>dist(p,v)<70)) g.ground.push({...p,value:n%9===0?5:1,count:1});
 }
 export function initGifts(b:Battle) {
-  b.timer=300;
+  b.timer=giftDuration;
   const g:Gifts={ground:[],bags:b.fighters.map(()=>0),counts:b.fighters.map(()=>0),next:4,wave:0};
   for(let i=0;i<nodes.length;i++) spawn(g,i);
   b.gifts=g;
@@ -42,7 +43,7 @@ export function giftBot(b:Battle,f:Fighter) {
 }
 export function tickGifts(b:Battle,dt:number) {
   const g=b.gifts!,prev=b.timer;
-  b.timer=Math.max(0,300-b.time);
+  b.timer=Math.max(0,giftDuration-b.time);
   if(prev>30 && b.timer<=30)b.hint('零点狂欢 · 送达双倍得分');
   if(b.time>=g.next) {
     g.next+=b.timer<=30?2:4;

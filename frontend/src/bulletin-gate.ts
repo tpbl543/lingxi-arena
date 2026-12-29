@@ -1,5 +1,7 @@
+import { ref } from 'vue';
+import type { PublishedArticle } from '../../shared/publications';
 import { bulletins, loadPublications, noticeBody } from './bulletins';
-import { localDay, noticeKey, outstanding, ReadingTime, readingMs, type Alert } from './bulletin-policy';
+import { hasRead, localDay, noticeKey, outstanding, ReadingTime, readingMs, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
 import { display } from './render/display';
@@ -19,11 +21,33 @@ type Hooks = {
   refreshMenu(): void;
 };
 
+let reader: Reader | null = null;
+let read = new Set<string>();
+export const publicUnread = ref(0);
+
+export function noticeRead(article: PublishedArticle) {
+  return hasRead(article, read);
+}
+
+function countUnread() {
+  publicUnread.value = reader ? bulletins().filter(a => a.id !== undefined && !noticeRead(a)).length : 0;
+}
+
+// Priority notices always require the foreground timer in the blocking dialog.
+export async function markBasicRead(article: PublishedArticle) {
+  const owner = reader;
+  if (!owner || article.priority || article.id === undefined) throw Error('请重新打开通知');
+  await owner.acknowledge(article.id, article.revision);
+  if (owner.id !== reader?.id) throw Error('账号已变更');
+  read.add(noticeKey(article));
+  countUnread();
+}
+
 let active = false;
 export function alertActive() { return active; }
 
 export function dailyBulletin() {
-  if (active || pending || !bulletins().some(a => !a.priority)) return false;
+  if (active || pending || !bulletins().some(a => !a.priority && !noticeRead(a))) return false;
   const key = 'noticeDay.' + storageScope.profile;
   const today = localDay();
   if (pref(key, '') === today) return false;
@@ -85,9 +109,7 @@ export function installBulletinGate(hooks: Hooks) {
   const article = dialog.querySelector('article')!;
   const hint = dialog.querySelector('span')!;
   const button = dialog.querySelector('button')!;
-  let reader: Reader | null = null;
   let scope = '';
-  let read = new Set<string>();
   let current: Alert | undefined;
   let reading = new ReadingTime();
   let retry = 0, frame = 0;
@@ -178,7 +200,9 @@ export function installBulletinGate(hooks: Hooks) {
   button.onclick = () => {
     if (!current || !reading.ready || !visible()) return;
     read.add(noticeKey(current));
+    countUnread();
     remember();
+    hooks.refreshMenu();
     void reader?.acknowledge(current.id, current.revision).catch(() => {});
     present();
   };
@@ -187,15 +211,24 @@ export function installBulletinGate(hooks: Hooks) {
     let starting = true, deferred = false;
     void restoring.then(() => {
       starting = false;
-      window.addEventListener('card-access', () => void refreshAlerts());
+      window.addEventListener('card-access', () => {
+        if (hooks.reader()?.id !== reader?.id) {
+          publicUnread.value = 0;
+          reader = null;
+          read.clear();
+          scope = '';
+        }
+        void refreshAlerts();
+      });
       if (deferred) void refreshAlerts();
     });
     sync = async () => {
       clearTimeout(retry);
-      hooks.refreshMenu();
-      const alerts = outstanding(bulletins(), new Set());
+      const notices = bulletins();
+      const alerts = outstanding(notices, new Set());
       // T0 can interrupt a game already started while login recovery is still retrying.
       if (starting && alerts[0]?.priority === 'T0') await briefly(restoring, 500);
+      else if (starting) await restoring;
       if (changed) return;
       if (starting && alerts.length) {
         deferred = true;
@@ -208,20 +241,24 @@ export function installBulletinGate(hooks: Hooks) {
         read = new Set(String(pref(scope, '')).split(',').filter(v => /^\d+:\d+$/.test(v)));
       }
       reader = account;
-      if (account && alerts.length) {
+      if (account && notices.some(a => a.id !== undefined)) {
         const remote = await briefly(account.reads(), 1500);
         if (changed || account.id !== hooks.reader()?.id) return;
         if (remote) {
           const known = new Set(remote);
+          for (const id of known) read.add(id);
           for (const alert of alerts) {
             const id = noticeKey(alert);
-            if (known.has(id)) read.add(id);
-            else if (read.has(id)) void account.acknowledge(alert.id, alert.revision).catch(() => {});
+            if (!known.has(id) && read.has(id)) void account.acknowledge(alert.id, alert.revision).catch(() => {});
           }
           remember();
         }
       }
-      if (!changed) present();
+      if (!changed) {
+        countUnread();
+        hooks.refreshMenu();
+        present();
+      }
     };
     return refreshAlerts(false);
   };

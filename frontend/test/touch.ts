@@ -27,6 +27,7 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.tap('[data-action=tutorialPracticeExit]');
     await page.tap('#modal .close');
     assert.equal(await page.locator('#trainingHalo, .trainingHidden').count(), 0);
+    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
     await page.tap('[data-format=solo]');
     const cdp = await page.context().newCDPSession(page);
@@ -101,19 +102,46 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.waitForSelector('[data-input=q].cooling');
     await page.reload();
     await closeBulletin(page);
+    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
-    await page.tap('#otherModes');
     await page.tap('[data-format=bomb]');
     await page.tap('[data-action=start]');
     await page.locator('#matchIntro h2').waitFor({state:'attached'});
+    await page.locator('#store').waitFor();
+    assert.ok(await page.locator('#store').evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.left === 0 && rect.top === 0 && rect.width === innerWidth && rect.height === innerHeight;
+    }));
+    assert.ok(await page.isDisabled('#confirmBuy'));
+    assert.ok(await page.isDisabled('#refundBuy'));
+    assert.match(await page.innerText('#shopActions #refundBuy'), /撤回上次/);
     await page.tap('[data-buy="1"]');
+    assert.equal(await page.innerText('#confirmBuy'), '确认购买');
     assert.match(await page.innerText('#itemPreview'), /受到伤害/);
+    if (process.env.EQUIPMENT_PHONE_PREVIEW) await page.screenshot({path:process.env.EQUIPMENT_PHONE_PREVIEW});
     assert.equal(await page.innerText('#balance'),'850');
     await page.tap('#confirmBuy');
     await page.locator('#balance',{hasText:'300'}).waitFor();
     await page.tap('#refundBuy');
     await page.locator('#balance',{hasText:'850'}).waitFor();
     assert.ok(await page.isDisabled('#refundBuy'));
+    // Queue two purchases within the same one-second undo window. Each tap
+    // should refund only the most recent remaining receipt.
+    await page.evaluate(() => {
+      for (const id of [4, 5]) {
+        document.querySelector<HTMLButtonElement>('[data-buy="' + id + '"]')!.click();
+        document.querySelector<HTMLButtonElement>('#confirmBuy')!.click();
+      }
+    });
+    const undo = page.locator('#shopActions #refundBuy');
+    await undo.filter({ hasText: '+160' }).waitFor();
+    assert.equal(await page.innerText('#balance'), '560');
+    await undo.tap();
+    await undo.filter({ hasText: '+130' }).waitFor();
+    assert.equal(await page.innerText('#balance'), '720');
+    await undo.tap();
+    await page.locator('#balance',{hasText:'850'}).waitFor();
+    assert.ok(await undo.isDisabled());
     await page.tap('#readyButton');
     await page.waitForSelector('#store[hidden]', {state:'attached'});
     await page.tap('#shopToggle');

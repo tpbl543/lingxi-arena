@@ -2,23 +2,31 @@
   --accent: #d6fc71;
   display: flex;
   flex-direction: column;
-  width: min(92vw, 550px);
-  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
   background: linear-gradient(145deg, #202946, #101326 78%);
-  box-shadow: 0 24px 100px #030519bd;
   border-top: 3px solid var(--accent);
   text-align: left;
 }
 #priorityNotice[data-priority=T0] { --accent: #ff9478; }
 #priorityNotice::backdrop { background: #03071b88; }
 #priorityNotice article {
+  flex: 1;
   min-height: 0;
+  font-size: clamp(16px, 1.5vw, 21px);
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: clamp(12px, 3.5svh, 26px) clamp(18px, 5vw, 30px);
+  padding: clamp(12px, 5svh, 72px) max(5vw, (100% - 54rem) / 2);
   overflow-wrap: anywhere;
 }
 #priorityNotice article:focus { outline-offset: -3px; }
@@ -41,7 +49,7 @@
 #priorityNotice p:last-child { margin-bottom: 0; }
 #priorityNotice footer {
   flex: none;
-  padding: 12px clamp(18px, 5vw, 30px);
+  padding: 12px max(5vw, (100% - 36rem) / 2);
   border-top: 1px solid #8294c333;
 }
 #priorityNotice footer span {
@@ -76,4 +84,4 @@
   #priorityNotice button { padding-block: 8px; }
 }
 body.priorityOpen > :not(#priorityNotice) { pointer-events: none; }
-body.priorityOpen #priorityNotice[open] { position: fixed; inset: 0; height: fit-content; margin: auto; z-index: 9999; }
+body.priorityOpen #priorityNotice[open] { position: fixed; inset: 0; margin: auto; z-index: 9999; }

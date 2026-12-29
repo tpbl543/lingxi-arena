@@ -57,8 +57,15 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await page.goto(url);
     await closeBulletin(page);
     await page.click('#lobby [data-action=help]');
-    await page.click('#settingsPanel [data-action=modeHelp]');
-    await page.locator('label[for=guide-city]').click();
+    const guide = page.locator('#settingsPanel.playerHelp');
+    assert.equal(await guide.locator('nav [data-guide]').count(), 10);
+    for (const mode of ['freight', 'tower', 'bomb', 'duel', 'solo', 'gift', 'spy', 'city']) {
+      await guide.locator('[data-guide=' + mode + ']').click();
+      const article = guide.locator('.modeBook article:visible');
+      assert.equal(await article.count(), 1);
+      assert.equal(await article.getAttribute('id'), 'guide-' + mode);
+      assert.ok((await article.locator('h4').count()) >= 3);
+    }
     await picture('mode-help');
     const [manual] = await Promise.all([
       page.waitForEvent('popup'),
@@ -66,15 +73,16 @@ export async function checkCityLobby(browser: Browser, url: string) {
     ]);
     await manual.locator('h1', { hasText: '迁城之战 · 详细规则' }).waitFor();
     await manual.close();
-    assert.ok(await page.locator('#guide-city').isChecked());
+    assert.equal(await guide.locator('[data-guide=city]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await page.locator('#settingsPanel').waitFor({state:'hidden'});
+    await page.click('[data-action=play]');
     await page.click('[data-action=single]');
     await page.click('[data-format=city]');
     assert.match(await page.innerText('#mapPick'),/潮汐双港/);
     assert.equal(await page.getAttribute('#cityRules','href'),'./city-rules.html');
     await page.locator('#pickSkin .pickLabel').waitFor();
-    await page.locator('.ruleSlider button:last-child').click();
+    await page.getByRole('radio', {name:'5v5'}).click();
     assert.match(await page.innerText('#modePeople'),/9 AI/);
     await picture('selection');
     await page.click('[data-action=start]');
@@ -102,6 +110,7 @@ export async function checkCityLobby(browser: Browser, url: string) {
     mobile.setDefaultTimeout(12000);
     await mobile.goto(url);
     await closeBulletin(mobile);
+    await mobile.tap('[data-action=play]');
     await mobile.tap('[data-action=single]');
     await mobile.tap('[data-format=city]');
     await mobile.tap('[data-action=start]');

@@ -45,6 +45,10 @@ export async function startSite(
       : { channel: process.env.CHROME_CHANNEL || 'chrome' });
     return {
       browser, url, adminToken, backend, game,
+      seed(sql: string) {
+        if (!servers[0]) throw new Error('Cannot seed a static preview');
+        servers[0].seed(sql);
+      },
       async alternative() {
         const other = await startLocal({ origin: url, admin: crypto.randomUUID() });
         servers.push(other);

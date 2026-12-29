@@ -1,3 +1,4 @@
+import { refreshCollection } from './loadout';
 import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
@@ -7,7 +8,7 @@ import { cityRecord } from './city-score';
 import { mvpBadge, performanceCharts, recordSummary } from './records';
 import { uploads } from './rtc/uploads';
 import { activityTracker } from './game-activity';
-import { bindAccountFrames, station } from './festival';
+import { bindAccountFrames, type LoadFestival } from './festival';
 import { portraitRing, tint } from './render/regalia';
 import { plain } from '../../shared/festival';
 import { accountXP, growth, feats, levelOf, titleOf, milestones } from '../../shared/career';
@@ -80,8 +81,10 @@ function profiles() {
       const { ok, unreadNotifications } = await res.json();
       if (session !== token || !user) return;
       if (ok) {
-        if (unread === outstanding && Number.isSafeInteger(unreadNotifications) && unreadNotifications !== unread)
+        if (unread === outstanding && Number.isSafeInteger(unreadNotifications) && unreadNotifications !== unread) {
+          if (unreadNotifications > unread && !document.hidden) void refreshCollection();
           notificationCount(unreadNotifications);
+        }
         return tracker.acknowledge(activity);
       }
       if (renewing === token) return;
@@ -216,8 +219,12 @@ function profiles() {
     const btn = $('#accountBtn');
     btn.onclick = null;
     tint(btn,user?look:undefined);
-    btn.textContent = user ? user.name : '注册 / 登录';
-    if (user && look.frame) {
+    btn.textContent = user ? '' : '注册 / 登录';
+    if (user) {
+      const name = document.createElement('span');
+      name.className = 'playerName';
+      name.textContent = user.name;
+      btn.append(name);
       btn.insertAdjacentHTML('afterbegin', portraitRing(look.frame));
       fillCanvas(btn.querySelector('canvas')!, players.find(c => c.p === selected) ?? players[0], true);
     }
@@ -501,7 +508,7 @@ function profiles() {
     more.onclick = loadPlayers;
     await loadPlayers();
   }
-  function loadFestival(current: Account): NonNullable<Parameters<typeof station>[3]> {
+  function loadFestival(current: Account): LoadFestival {
     return async (action, args) => {
       if (user !== current) throw Error('请重新登录');
       const data = await call(current, action, args);
@@ -812,18 +819,14 @@ function profiles() {
     accountName:()=>user?.name,
     async collection(collection?: CollectionCommand):Promise<CollectionPage>{
       if(!user)throw Error('请先登录');
-      return call(user,'collection',{collection});
-    },
-    async mail(action:'mail'|'claimChallenge', data:{id?:number;cursor?:number}){
-      if(!user)throw Error('请先登录');
-      return call(user,action,data);
+      const owner = user;
+      const page = await call(owner,'collection',{collection});
+      if (owner === user && page.unreadNotifications !== undefined) notificationCount(page.unreadNotifications);
+      return page;
     },
     reportGame: tracker.update,
-    station(p:number,play:()=>void,auto=false) {
-      const current=user;
-      setState('help');
-      show('零点列车 · 双旦庆典',close()+'<div id="festival"></div>');
-      void station($('#festival'),current?.name||'旅行者',p,current ? loadFestival(current) : null,play,auto);
+    storefront() {
+      return { name: user?.name ?? '旅行者', load: user ? loadFestival(user) : null };
     },
     async rewards(uuid: string, power: number, panel: HTMLElement) {
       const u = user;
@@ -848,7 +851,10 @@ function profiles() {
         const { level: accountLevel, progress } = growth(data.experience);
         const xpLabel = gain ? '账号经验 +' + gain + '　Lv.' + accountLevel + ' · ' + progress + ' / ' + accountXP.step : '';
         cacheHeroes(data.heroes);
-        if(data.income)cacheOutfit(u.name,look,data.income.points);
+        if (data.income) {
+          cacheOutfit(u.name,look,data.income.points);
+          void refreshCollection();
+        }
         const last = data.last;
         if (!last || last.uuid !== uuid) {
           panel.textContent = [modeNames[mode], xpLabel, '本局不计排位'].filter(Boolean).join('　·　');
@@ -885,8 +891,9 @@ function profiles() {
           return read;
         },
         async acknowledge(id: number, revision: number) {
-          if (current !== user) return;
-          await call(current, 'readNotice', { id, revision });
+          if (current !== user) throw Error('请重新登录');
+          const result = await call(current, 'readNotice', { id, revision });
+          if (current !== user || !result.ok) throw Error('无法标记已读。');
         },
       };
     },

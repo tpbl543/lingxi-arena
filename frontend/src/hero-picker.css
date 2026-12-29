@@ -7,7 +7,7 @@
   scrollbar-color:#637299 transparent;
   padding:2px;
 }
-:is(#career,#festival) .heroPicker button {
+:is(#career,#closet) .heroPicker button {
   position:relative;
   isolation:isolate;
   flex:0 0 78px;
@@ -51,8 +51,8 @@
   color:var(--accent);
   font:bold italic 11px/1 system-ui;
 }
-:is(#career,#festival) .heroPicker button:is(:hover,:focus-visible) {border-color:white}
-:is(#career,#festival) .heroPicker button[aria-pressed=true] {
+:is(#career,#closet) .heroPicker button:is(:hover,:focus-visible) {border-color:white}
+:is(#career,#closet) .heroPicker button[aria-pressed=true] {
   color:var(--lime);
   border-color:var(--lime);
   box-shadow:inset 0 0 0 2px var(--lime);

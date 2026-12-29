@@ -5,8 +5,7 @@ import { cityCounts, cityRecap } from './city-score';
 import { updateCityHud } from './city-hud';
 import { refundable } from '../../shared/shop';
 import { giftScore } from '../../shared/gift-score';
-import {installRewards} from './rewards';
-import {equipped,selectedPower,bindCollection,refreshCollection,openLook,openDaily} from './loadout';
+import {equipped,selectedPower,bindCollection,openLook,storeContext} from './loadout';
 import { giftCounts, giftRecap } from './gift-score';
 import { spectatorFocus } from './render/spectate';
 import { eligiblePlayers } from '../../shared/simulation/pace';
@@ -17,7 +16,7 @@ import {initPads} from './pad-layout';
 import {keyboard, touchDevice} from './control-profile';
 import {keyOrder, allowedBinding} from '../../shared/controls';
 import {touchSettings,bindPads} from './touch-settings';
-import {basics,modeGuide,faq} from './help';
+import { helpView, bindHelp } from './help';
 import { strikeVector, stop } from '../../shared/input';
 import './records.css';
 import { celebrate, revealRows } from './render/victory';
@@ -30,7 +29,7 @@ import { DuelRound, paired } from './duel-series';
 import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindInspect, closeInspect } from './hero-inspect';
-import { bindHandbook, rosterStats } from './handbook';
+import { rosterStats, schoolHint } from './handbook';
 import { loadPublications } from './bulletins';
 import { groupInvite, renderNotifications } from './notifications';
 import { renderFeedback } from './feedback';
@@ -55,8 +54,7 @@ import { hasShop, modeNames } from '../../shared/modes';
 import { bindTouch, toggleScreen } from './mobile';
 import { isHelp, settingsView, bindServerSettings, serverSettings, type SettingsTab } from './settings';
 import { arenas, supportsMap, duel } from '../../shared/maps.ts';
-import { UDON } from '../../shared/doubles.ts';
-import { CHARLOTTE, POWERS, LEVELS, skillNotes, schoolGuide } from '../../shared/powers.ts';
+import { CHARLOTTE, POWERS, LEVELS, skillNotes } from '../../shared/powers.ts';
 import { Battle, type Fighter, shoppingSeconds, offset } from '../../shared/battle.ts';
 import { editor } from './card-editor.ts';
 import { players, fillCanvas, syncCards, skinCard } from './portraits.ts';
@@ -92,13 +90,13 @@ import { setupFreight, refreshFreight, freightSummary, freightStats } from './fr
 import { factions } from '../../shared/freight.ts';
 import { setupCase, finishCase, refreshCase } from './case-ui.ts';
 import {outfit} from './render/mastery';
-import { remaining } from './festival';
+import Storefront from './Storefront.vue';
 import { midnight, closing } from '../../shared/festival';
 import { gameProfiles } from './accounts.ts';
 import { playing } from './game-activity';
 import { presenceSettings, bindPresence, initPresence } from './presence-ui.ts';
 import { navigation, preferences } from './lobby.ts';
-import { watch } from 'vue';
+import { h, render, watch } from 'vue';
 import { readReturn, heldRoom } from './network.ts';
 import type { Point } from '../../shared/battle.ts';
 import type { Config, Input } from '../../shared/protocol.ts';
@@ -123,7 +121,6 @@ type Elements = {
   '#keepCard': HTMLButtonElement;
   '#storySupply': HTMLButtonElement;
   '#readyButton': HTMLButtonElement;
-  '#refundBuy': HTMLButtonElement;
   '#suggestName': HTMLButtonElement;
   '#forgotPass': HTMLButtonElement;
   '#revealPass': HTMLButtonElement;
@@ -145,41 +142,43 @@ let selected = 0,
   difficulty = +pref('level', 1),
   sound = pref('sound', '1') === '1',
   audio: AudioContext | undefined;
-let stopSettings: (() => void) | undefined;
-function disposeSettings() {
-  stopSettings?.();
-  stopSettings = undefined;
+let stopPanel: (() => void) | undefined;
+function disposePanel() {
+  stopPanel?.();
+  stopPanel = undefined;
 }
-function openSettings(tab: SettingsTab = 'settings', initialPower?: number) {
+function openSettings(tab: SettingsTab = 'settings') {
+  if (tab === 'handbook') {
+    openLook.value?.(selected, undefined, match ? 'paused' : 'guide');
+    return;
+  }
   state = match ? 'paused' : 'help';
   let content: string;
   if (tab === 'advanced') content = serverSettings;
-  else if (tab === 'handbook' || tab === 'accountSettings') content = '';
-  else if (tab === 'help') content = basics(keyLabel,keyGroup);
-  else if(tab==='modeHelp')content=modeGuide(keyLabel,match?.mode??format);
-  else if(tab==='faq')content=faq;
+  else if (tab === 'accountSettings') content = '';
+  else if (tab === 'help') content = helpView(keyLabel, keyGroup);
   else if (tab === 'bindings') {
     if (touchDevice) {
       show('摇杆布局',touchSettings());
-      stopSettings=bindPads(()=>openSettings());
+      stopPanel=bindPads(()=>openSettings());
       return;
     }
     content = keySettings;
   } else {
     content = presenceSettings + '<div class="settingRow">游戏音效<button data-action="sound" aria-label="游戏音效"></button></div>' +
-      (match ? '' : button('full', '切换全屏', 'secondary') + button('tutorialPracticeStart', '新手教程')) + themeSettings();
+      (match ? '' : button('full', '切换全屏', 'secondary')) + themeSettings();
   }
   show(isHelp(tab)?'帮助':'设置', settingsView(tab, content));
-  if (tab === 'handbook') bindHandbook($('#settingsPanel section'), moves, initialPower);
+  if (tab === 'help') bindHelp();
   if (tab === 'bindings') {
-    stopSettings = bindKeyboard(saved=>{
+    stopPanel = bindKeyboard(saved=>{
       if(saved) choose(selected,difficulty);
       openSettings();
     });
   }
   if (tab === 'accountSettings')
-    stopSettings = gameProfiles.bindSettings($('#settingsPanel section'), !!match, () => openSettings('accountSettings'));
-  if (tab === 'advanced') stopSettings = bindServerSettings(!!match);
+    stopPanel = gameProfiles.bindSettings($('#settingsPanel section'), !!match, () => openSettings('accountSettings'));
+  if (tab === 'advanced') stopPanel = bindServerSettings(!!match);
   if (tab === 'settings') { showSound(); bindTheme(); bindPresence(); }
 }
 const savedMap = Number(pref('map', -1));
@@ -270,7 +269,9 @@ function playTone(kind: string) {
 }
 function showSound() {
   document.querySelectorAll<HTMLElement>('[data-action=sound]').forEach((b) => {
-    b.innerHTML = b.closest('.settingRow') ? (sound ? '开启' : '关闭') : icon(sound ? 'sound' : 'mute');
+    const symbol = b.querySelector('use');
+    if (symbol) symbol.setAttribute('href', sound ? '#sound' : '#mute');
+    else b.textContent = sound ? '开启' : '关闭';
     b.title = sound ? '关闭音效' : '开启音效';
     b.setAttribute('aria-pressed', String(sound));
   });
@@ -424,7 +425,7 @@ async function copyGroup(btn: HTMLElement) {
   }, 2200);
 }
 function show(title: string, html: string) {
-  disposeSettings();
+  disposePanel();
   clearInput();
   modal.innerHTML = '<h2 id="menuTitle">' + title + '</h2>' + html;
   modal.classList.toggle('wideReader', !!modal.querySelector('.readerPane'));
@@ -445,7 +446,7 @@ function show(title: string, html: string) {
   modal.focus();
 }
 function closeMenu() {
-  disposeSettings();
+  disposePanel();
   if (!modal.hasAttribute('open')) return;
   if (!document.body.classList.contains('menuOpen')) return modal.close();
   document.body.classList.remove('menuOpen');
@@ -465,11 +466,7 @@ function moves(p: number) {
     '<p><strong>' +
     type +
     '</strong>　' +
-    (p === UDON
-      ? '★★★★☆　「你怎么确定，刚才打中的那个是我？」<br>青色◇标记友方分身。留在草丛里，让分身先引开追兵，再瞄准它换位。'
-      : p === CHARLOTTE
-        ? '★★★★☆　万兽亲和 · 普通野怪不会攻击你。击败它们有一半机会驯服 15 秒，最多两只。增益野怪除外。先标记猎物，再放狼王。'
-        : schoolGuide[type as keyof typeof schoolGuide]) +
+    schoolHint(p) +
     '</p>' +
     POWERS[p].skills
       .map(
@@ -647,18 +644,11 @@ function refreshShop() {
   }
   if ($('#store').hidden) return;
   put($('#balance'), String(m.gold));
-  const refund = $('#refundBuy');
-  const last = pendingRefund();
-  refund.hidden = !match.refunds;
-  refund.disabled = !last;
-  put(refund, last ? '撤回（退款） +' + last.price : '撤回（退款）');
-  const hint = last ? '撤回' + equipment[last.item].name + '，退回 ' + last.price : '购买成功后 1 秒内可在商店撤回';
-  if ((refund.dataset.wireTitle ?? refund.title) !== hint) refund.title = hint;
   put(
     $('#rankLine'),
     'Lv.' + m.level + ' · ' + (m.level >= levelCap ? '已满级' : Math.floor(m.xp) + ' / 100 经验'),
   );
-  shop?.refresh();
+  shop?.refresh(pendingRefund());
 }
 function pendingRefund() {
   if (!match || state !== 'battle' || room?.spectator || room?.rejoining || $('#store').hidden) return;
@@ -1043,8 +1033,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const { action = '', power, level } = el.dataset;
   if (action !== 'sound' && action !== 'start') beep('pick');
-  if(el.id==='draftWardrobe'){openLook.value?.(Number(power??selected),undefined,true);return;}
-  if(el.id==='dailySign'){openDaily.value?.();return;}
+  if(el.id==='draftWardrobe'){openLook.value?.(Number(power??selected),undefined,'draft');return;}
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
   if (['accounts', 'accountSettings', 'bindings', 'signIn', 'register', 'advanced', 'quick', 'online', 'presence', 'suggestions'].includes(action)) {
     const before = state;
@@ -1084,7 +1073,7 @@ document.addEventListener('click', async (e) => {
       }
       break;
     case 'moves':
-      openSettings('handbook', selected);
+      openLook.value?.(selected, undefined, 'pick');
       break;
     case 'notice':
       showNotifications();
@@ -1122,8 +1111,12 @@ document.addEventListener('click', async (e) => {
       gameProfiles.logout();
       break;
     case 'festival':
+    case 'festivalTasks':
       await restoring;
-      if(state==='lobby') gameProfiles.station(selected,enterTown);
+      if (state === 'lobby' && !modal.open) openStore(action === 'festivalTasks');
+      break;
+    case 'roleGrowth':
+      openLook.value?.();
       break;
     case 'suggestions':
       suggestionMenu();
@@ -1153,8 +1146,6 @@ document.addEventListener('click', async (e) => {
     case 'accountSettings':
     case 'advanced':
     case 'bindings':
-    case 'modeHelp':
-    case 'faq':
     case 'handbook':
     case 'help':
       openSettings(action);
@@ -1252,7 +1243,7 @@ document.addEventListener('click', async (e) => {
       returnToMode();
       break;
     case 'home':
-      navigation.select('competitive');
+      navigation.step = 'home';
       back();
       break;
     case 'back':
@@ -1279,7 +1270,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #heroInspect[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #heroInspect[open]')) return;
   if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
 });
 modal.addEventListener('close', () => {
@@ -1289,8 +1280,6 @@ modal.addEventListener('cancel', (e) => {
   e.preventDefault();
   if(modal.querySelector('#padEditor[inert],#settingsPanel[inert]')) return;
   if(modal.querySelector('#padEditor'))return openSettings();
-  const gallery = modal.querySelector<HTMLButtonElement>('#galleryBack');
-  if (gallery) return gallery.click();
   if (state === 'paused') {
     if (modal.querySelector('#settingsPanel')) pauseMenu();
     else resume();
@@ -1422,7 +1411,7 @@ function refreshBoard() {
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog.costumeDialog[open], #receiptBook[open], #heroInspect[open]')) return;
+  if (document.querySelector('dialog.costumeDialog[open], #heroInspect[open]')) return;
   const key = gameKey(e);
   if (e.target === $('#chatInput')) {
     if (key === 'escape' && !e.isComposing) {
@@ -1432,7 +1421,7 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (key === 'escape' && (modal.querySelector('#galleryBack') || document.body.classList.contains('menuOpen'))) {
+  if (key === 'escape' && document.body.classList.contains('menuOpen')) {
     e.preventDefault();
     modal.dispatchEvent(new Event('cancel', { cancelable: true }));
     return;
@@ -1633,21 +1622,22 @@ function practiceField() {
 let course: Course | null = null;
 let trial: Mode | null = null;
 let restoring = Promise.resolve(false);
-function enterTown(){
-  back();
-  navigation.select(gameProfiles.loggedIn() && directory.status !== 'offline' ? 'competitive' : 'single');
-  preferences.mode='gift';
-  navigation.step='ready';
+function openStore(tasks = false, celebrate = false) {
+  state = 'help';
+  show(tasks ? '活动与任务' : '商店', button('back', icon('cross') + '<span class="sr">返回主页面</span>', 'close') +
+    '<div id="festival"></div>');
+  const host = $('#festival');
+  render(h(Storefront, { ...storeContext(), power: selected, tasks, celebrate }), host);
+  stopPanel = () => render(null, host);
 }
 let celebrated = false;
 window.setInterval(()=>{
-  const now=Date.now(),el=document.getElementById('festTime');
-  if(el) el.textContent=remaining(now);
+  const now=Date.now();
   if (!celebrated && now>=midnight && now<closing && state==='lobby' && !modal.open && navigation.step==='home') {
     celebrated=true;
     if(pref('midnight2027','')==='seen') return;
     save('midnight2027','seen');
-    gameProfiles.station(selected,enterTown,true);
+    openStore(true, true);
   }
 },1000);
 async function openCourse() {
@@ -1837,15 +1827,15 @@ function frame(now: number) {
   if (match.rank) finish();
 }
 function boot() {
-  bindCollection(()=>gameProfiles.accountName(),command=>gameProfiles.collection(command));
-  installRewards(()=>gameProfiles.accountName(),(action,data)=>gameProfiles.mail(action,data),()=>!!match, (power,tier)=>openLook.value?.(power,tier),()=>void refreshCollection());
+  bindCollection(() => gameProfiles.accountName(), command => gameProfiles.collection(command),
+    () => gameProfiles.storefront());
   window.addEventListener('loadout-change',refreshDraft);
   window.addEventListener('loadout-change',()=>{if(!match)choose(selected,difficulty,true)});
   window.addEventListener("wear-power",event=>choose((event as CustomEvent<number>).detail,difficulty,true));
   const refresh = () => choose(selected, difficulty, true);
   window.addEventListener('card-access', () => {
     refresh();
-    if (!gameProfiles.loggedIn() && modal.open && modal.querySelector('#notificationPane, #feedbackPane')) {
+    if (!gameProfiles.loggedIn() && modal.open && modal.querySelector('#notificationPane, #feedbackPane, #festival')) {
       if (match) resume();
       else back();
     }

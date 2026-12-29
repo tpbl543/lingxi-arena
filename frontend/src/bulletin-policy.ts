@@ -1,9 +1,13 @@
-import type { NoticePriority, PublishedArticle } from '../../shared/publications';
+import type { NoticePriority, NoticeVersion, PublishedArticle } from '../../shared/publications';
 
-export type Alert = Extract<PublishedArticle, { priority: NoticePriority }>;
+export type Alert = PublishedArticle & NoticeVersion & { priority: NoticePriority };
 
-export function noticeKey(a: Alert) {
+export function noticeKey(a: NoticeVersion) {
   return a.id + ':' + a.revision;
+}
+
+export function hasRead(article: PublishedArticle, read: ReadonlySet<string>) {
+  return article.id !== undefined && read.has(noticeKey(article));
 }
 
 export function outstanding(notices: PublishedArticle[], read: ReadonlySet<string>) {

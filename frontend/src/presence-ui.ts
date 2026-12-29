@@ -5,11 +5,11 @@ import { joinPresence } from './presence.ts';
 import { pref, save } from './preferences';
 import { endpoints, configReady } from './config';
 let leavePresence: (() => void) | null = null;
-function renderPresence(count: number | false | null | '13+') {
+function renderPresence(count: number | false | null) {
   const el = $('#presence');
   el.classList.toggle('connected', Number.isInteger(count));
   el.textContent =
-    Number.isInteger(count) || count === '13+' ? count + ' 人在线' : count === null ? '统计中…' : '统计暂不可用';
+    Number.isInteger(count) ? count + ' 人在线' : count === null ? '统计中…' : '暂时离线';
 }
 let subscribed: boolean | undefined;
 let previous: string | undefined;
@@ -25,7 +25,7 @@ function disablePresence() {
   leavePresence = null;
   subscribed = undefined;
   $('#presence').classList.remove('connected');
-  $('#presence').textContent = '在线人数';
+  $('#presence').textContent = '暂时离线';
 }
 let suspended = false;
 let visible = pref('presence', 'online') !== 'hidden';

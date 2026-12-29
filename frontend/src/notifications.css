@@ -1,3 +1,64 @@
+#modal.wideReader.bulletin[open] {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#modal.wideReader.bulletin .close {
+  top: calc(clamp(4px, 1.6dvh, 11px) + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+}
+#modal.wideReader.bulletin #menuTitle::before { content: none; }
+#notificationPane {
+  grid-template-rows: minmax(0,1fr) auto;
+  grid-template-columns: clamp(160px, 29vw, 430px) minmax(0,1fr);
+}
+#notificationPane .readerRail { grid-row: 1 / -1; }
+#notificationPane .readerDetail {
+  min-height: 0;
+  padding-inline: max(clamp(14px, 3vw, 48px), (100% - 56rem) / 2);
+}
+#notificationPane .readerDetail p { font-size: clamp(15px, 1.3vw, 19px); }
+#notificationPane .readerItem { max-width: 100%; }
+#notificationPane .noticeFooter:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: clamp(8px, 1.6dvh, 20px) clamp(12px, 3vw, 48px);
+  border-top: var(--reader-rule);
+  background: #0a112d7a;
+}
+#notificationPane .noticeFooter span:not(:empty) {
+  color: #ffb398;
+  font-size: 14px;
+  margin-right: auto;
+}
+#notificationPane .noticeFooter span:empty { display: none; }
+#notificationPane .noticeFooter button {
+  min-height: 40px;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: .55em clamp(14px, 2.6vw, 52px);
+  font: 800 clamp(15px, 1.2vw, 18px)/1.25 var(--headline);
+}
+#notificationPane .markRead {
+  border-radius: 4px;
+  color: #121830;
+  background: var(--lime);
+}
+#notificationPane .markRead:disabled { color: #cbd4f0; background: #252e4a; opacity: 1; }
+#notificationPane .markRead:disabled::before { content: '✓ '; }
+#notificationPane .markRead.pending:disabled::before { content: none; }
 #notificationPane .readerTools {
   display: flex;
   gap: 3px;
@@ -38,6 +99,9 @@
 .notificationActions button { margin-top: 6px; }
 .privateBody { white-space: pre-wrap; }
 @media (max-width: 510px) {
+  #notificationPane { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+  #notificationPane .noticeFooter:not(:empty) { gap: 5px; padding: 6px; }
+  #notificationPane .noticeFooter button { padding-inline: 11px; font-size: 14px; }
   #notificationPane .readerTools, .notificationBody .groupInvite { flex-direction: column; }
   .notificationBody .groupInvite strong { font-size: 18px; }
 }

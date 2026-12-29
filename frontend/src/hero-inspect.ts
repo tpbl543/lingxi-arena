@@ -29,7 +29,7 @@ export function bindInspect(moves: (p: number) => string, board: (slot: number) 
     popup.className = 'inspectSheet';
     popup.removeAttribute('style');
     popup.setAttribute('aria-label', card.alias + ' · 角色图鉴');
-    showHero(popup, card, moves(power), '返回', closeInspect, true);
+    showHero(popup, card, moves(power), '返回', closeInspect);
     if (!popup.open) popup.showModal();
     popup.scrollTop = 0;
   }

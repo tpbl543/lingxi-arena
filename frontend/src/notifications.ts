@@ -1,6 +1,7 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { NotificationPage, PersonalNotice } from '../../shared/accounts';
 import type { PublishedArticle } from '../../shared/publications';
+import { markBasicRead, noticeRead, publicUnread } from './bulletin-gate';
 import { bulletins, noticeBody } from './bulletins';
 import { reader, readerItem, selectItem } from './reader';
 import './notifications.css';
@@ -11,9 +12,10 @@ type Inbox = {
   readNotification(id: number): Promise<void>;
 };
 
-export const unreadCount = ref(0);
+export const personalUnread = ref(0);
+export const unreadCount = computed(() => personalUnread.value + publicUnread.value);
 window.addEventListener('notification-count', event => {
-  unreadCount.value = (event as CustomEvent<number>).detail;
+  personalUnread.value = (event as CustomEvent<number>).detail;
 });
 
 export function groupInvite(group = bulletins().find(a => a.action === 'group')?.group) {
@@ -37,7 +39,7 @@ function label(article: PublishedArticle) {
   return undefined;
 }
 
-function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn: boolean, startup: boolean) {
+function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn: boolean) {
   const { action, group, body } = article;
   const text = document.createElement('div');
   text.className = 'notificationBody';
@@ -49,7 +51,6 @@ function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn:
   if (action === 'changelog') actions.append(control('查看更新日志', 'changelog'));
   if (action === 'account' && !signedIn)
     actions.append(control('注册账号', 'register'), control('已有账号，登录', 'signIn'));
-  if (startup) actions.append(control('进入游戏', 'back', 'primary'));
   detail.append(text, actions);
 }
 
@@ -58,12 +59,47 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   const all = control('全服', undefined, 'noticeTab');
   const personal = control('个人', undefined, 'noticeTab');
   tools.append(all, personal);
+  const footer = document.createElement('footer');
+  footer.className = 'noticeFooter';
+  root.append(footer);
   const open = () => root.isConnected && !!root.closest('[open]');
   let privateTab = false;
   let selected: PublishedArticle | undefined;
   let request = 0;
   function count() {
-    personal.textContent = unreadCount.value ? '个人 · ' + unreadCount.value : '个人';
+    all.textContent = publicUnread.value ? '全服 · ' + publicUnread.value : '全服';
+    personal.textContent = personalUnread.value ? '个人 · ' + personalUnread.value : '个人';
+  }
+  // Each item owns its button so changing the selection during an in-flight
+  // confirmation cannot accidentally mark the next item or lose a failed retry.
+  function readAction(item: HTMLButtonElement, read: boolean, save?: () => Promise<void>) {
+    const mark = control('', undefined, 'markRead');
+    const error = document.createElement('span');
+    error.setAttribute('role', 'status');
+    function paint() {
+      item.classList.toggle('unread', !read);
+      item.setAttribute('aria-description', read ? '已读' : '未读');
+      mark.classList.toggle('pending', !read);
+      mark.disabled = read || !save;
+      mark.textContent = read ? '已读' : save ? '标为已读' : '返回主页面后确认';
+    }
+    paint();
+    mark.onclick = async () => {
+      if (!save || mark.disabled) return;
+      error.textContent = '';
+      mark.disabled = true;
+      mark.textContent = '同步中…';
+      try {
+        await save();
+        read = true;
+        count();
+      } catch {
+        error.textContent = '未同步，请重试或重新打开通知。';
+      } finally {
+        paint();
+      }
+    };
+    return () => footer.replaceChildren(error, mark);
   }
   function switchTab(target: boolean) {
     request++;
@@ -73,6 +109,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     count();
     list.replaceChildren();
     detail.replaceChildren();
+    footer.replaceChildren();
     detail.scrollTop = 0;
   }
   function globalNotices() {
@@ -84,15 +121,22 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       return;
     }
     const previous = selected && notices.find(a => a.id ? a.id === selected?.id : a.title === selected?.title);
-    const welcome = startup && notices.find(a => !a.priority && a.action === 'group');
-    const initial = previous || welcome || (startup && notices.find(a => !a.priority)) || notices[0];
+    const welcome = startup && notices.find(a => !a.priority && !noticeRead(a) && a.action === 'group');
+    const initial = previous || welcome || notices.find(a => !a.priority && !noticeRead(a)) || notices[0];
     for (const article of notices) {
       const item = readerItem(article.title, label(article) ?? (article === notices[0] ? '最新' : undefined));
       item.dataset.priority = article.priority ?? 'basic';
+      const signedIn = profile.loggedIn();
+      const mark = signedIn && article.id !== undefined
+        ? readAction(item, noticeRead(article), article.priority ? undefined : () => markBasicRead(article))
+        : undefined;
       const select = () => {
         selected = article;
         selectItem(item, detail, article.title);
-        publicContent(detail, article, profile.loggedIn(), startup);
+        publicContent(detail, article, signedIn);
+        footer.replaceChildren();
+        mark?.();
+        if (startup) footer.append(control('进入游戏', 'back', 'primary'));
       };
       item.onclick = select;
       list.append(item);
@@ -107,12 +151,12 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     preview.className = 'noticePreview';
     preview.textContent = note.body;
     item.append(preview);
-    item.classList.toggle('unread', !note.read);
+    const mark = readAction(item, note.read, () => profile.readNotification(note.id));
     const stamp = document.createElement('small');
     stamp.textContent = time;
     item.append(stamp);
     list.append(item);
-    async function select() {
+    function select() {
       selectItem(item, detail, note.title);
       const body = document.createElement('p');
       body.className = 'privateBody';
@@ -124,16 +168,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
         view.onclick = () => feedback(id);
         detail.append(view);
       }
-      if (note.read) return;
-      note.read = true;
-      try {
-        await profile.readNotification(note.id);
-        item.classList.remove('unread');
-        count();
-      } catch {
-        note.read = false;
-        if (body.isConnected) body.after('已读状态未同步，请重新选择这条通知。');
-      }
+      mark();
     }
     item.onclick = select;
     return select;
@@ -152,7 +187,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       const select = page.notifications.map(privateItem);
       if (!cursor) {
         if (!select.length) detail.textContent = '暂无个人通知';
-        else void select[Math.max(0, page.notifications.findIndex(item => !item.read))]();
+        else select[Math.max(0, page.notifications.findIndex(item => !item.read))]();
       }
       if (page.more && page.notifications.length) {
         const more = control('加载更多', undefined, 'readerMore');
@@ -186,8 +221,10 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   all.onclick = globalNotices;
   personal.onclick = personalNotices;
   root.addEventListener('publications', () => {
-    if (open() && !privateTab) globalNotices();
+    if (!open()) return;
+    if (!privateTab) globalNotices();
+    else count();
   });
-  if (!startup && profile.loggedIn() && unreadCount.value) personalNotices();
+  if (!startup && profile.loggedIn() && personalUnread.value) personalNotices();
   else globalNotices();
 }

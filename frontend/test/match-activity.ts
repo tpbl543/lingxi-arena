@@ -16,20 +16,32 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     {...base, code:'ABCDEFBB', size:5, players:1},
     {...base, code:'ABCDEFCC', kind:'custom'},
     {...base, code:'ABCDEFDD', kind:'casual', mode:'solo', rtc:true, players:1},
+    {...base, code:'ABCDEFGG', kind:'casual', players:1},
     {...base, code:'ABCDEFEE', mode:'solo', playing:true, players:6},
     {...base, code:'ABCDEFFF', mode:'tower', size:5, players:4},
   ];
   let feed: WebSocketRoute | undefined;
   await page.routeWebSocket('**/rooms', socket => socket.onMessage(raw => {
     if (typeof raw !== 'string') return socket.send(raw);
-    if (JSON.parse(raw).type !== 'directory') return;
+    const {type} = JSON.parse(raw);
+    if (type === 'presence') return socket.send(JSON.stringify({type:'count',count:23}));
+    if (type !== 'directory') return;
     feed = socket;
     socket.send(JSON.stringify({type:'directory',version:1,rooms}));
   }));
   try {
     await page.goto(url);
     await closeBulletin(page);
-    const group = page.locator('#otherModes');
+    assert.equal(await page.locator('#skinWall, #formats').count(), 0);
+    await page.locator('.frontBar #presence', {hasText: '23 人在线'}).waitFor();
+    assert.equal(await page.locator('.frontBar .entryTools button:visible').count(),4);
+    assert.equal(await page.locator('.frontDock .noticeBell[aria-label=通知]:visible').count(),1);
+    assert.equal(await page.locator('.frontDock button:visible').count(),7);
+    assert.equal(await page.innerText('#openLooks'),'角色成长');
+    assert.equal(await page.innerText('[data-action=festivalTasks]'),'活动与任务');
+    const play = page.getByRole('button', {name:'开始游戏'});
+    await play.click();
+    assert.ok(await page.locator('#presence').isHidden());
     const modes = () => page.locator('#formats [data-format]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-format')));
     assert.deepEqual(await modes(), ['city','freight','tower','bomb','duel']);
     assert.equal(await page.getAttribute('#competitive','aria-pressed'),'true');
@@ -37,28 +49,47 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     await bomb.locator('.seekingCount').waitFor();
     assert.equal(await bomb.locator('.seekingCount b').innerText(),'3');
     assert.equal(await bomb.locator('.playingCount b').innerText(),'4');
-    assert.equal(await page.locator('.entryBar .newsTools button:visible').count(),2);
-    assert.equal(await page.locator('.entryBar .noticeBell[aria-label=通知]:visible').count(),1);
+    assert.equal(await page.locator('#formats .major').count(), 2);
     assert.equal(await page.locator('[data-action=profileHistory]').count(),0);
-    for (const [width,height] of [[1360,820],[844,390],[390,844],[320,620],[568,320],[768,1024]]) {
-      await page.setViewportSize({width,height});
-      await page.waitForTimeout(160);
-      if (process.env.ARENA_PREVIEW) await page.screenshot({path:'/tmp/arena-home-'+width+'.png'});
-      assert.deepEqual(await page.evaluate(() => {
-        const controls = Array.from(document.querySelectorAll<HTMLElement>('.entryBar button,#formats button:not([hidden])'));
-        return controls.flatMap(el => {
-          const r = el.getBoundingClientRect();
-          return r.width && r.x >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1
-            ? [] : [{button: el.dataset.format ?? el.id, left:r.x, right:r.right, width:el.clientWidth, content:el.scrollWidth}];
-        });
-      }), [], 'Controls must fit at '+width);
-    }
-    await page.setViewportSize({width:1360,height:820});
+    assert.match(await bomb.locator('small').innerText(), /先赢 8 局.*净胜 2 局/s);
+    assert.match(await page.innerText('[data-format=city] small'), /先得 6 分获胜/);
+    const checkFit = async () => {
+      for (const [width,height] of [[1360,820],[844,390],[390,844],[320,620],[568,320],[768,1024]]) {
+        await page.setViewportSize({width,height});
+        await page.waitForTimeout(160);
+        if (process.env.ARENA_PREVIEW) await page.screenshot({path:'/tmp/arena-home-'+width+'.png'});
+        assert.deepEqual(await page.evaluate(() => {
+          const controls = Array.from(document.querySelectorAll<HTMLElement>('.entryBar button:not([hidden]),.queueTypes button,#formats button:not([hidden])'));
+          return controls.flatMap(el => {
+            const r = el.getBoundingClientRect();
+            const label = el.querySelector('.formatName')?.getBoundingClientRect();
+            const badge = el.querySelector('.matchCount')?.getBoundingClientRect();
+            const fits = label
+              ? label.x >= r.x && label.right <= r.right && label.top >= (badge?.bottom ?? r.top) && label.bottom <= r.bottom
+              : el.scrollWidth <= el.clientWidth + 1;
+            return r.width && r.x >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && fits
+              ? [] : [{button: el.dataset.format ?? el.id, left:r.x, right:r.right, width:el.clientWidth, content:el.scrollWidth}];
+          });
+        }), [], 'Controls must fit at '+width);
+      }
+      await page.setViewportSize({width:1360,height:820});
+    };
+    await checkFit();
     await bomb.click();
     assert.match(await page.innerText('.queueHint'),/3v3 2 人等候.*5v5 1 人等候/);
     await page.click('[data-action=previous]');
     await page.click('#casual');
-    assert.deepEqual(await modes(), ['solo','gift','spy']);
+    assert.deepEqual(await modes(), ['solo','gift','spy','city','freight','tower','bomb']);
+    assert.equal(await bomb.locator('.seekingCount b').innerText(), '1');
+    assert.equal(await bomb.locator('.playingCount').count(), 0);
+    await checkFit();
+    await page.click('[data-format=spy]');
+    const size = page.getByRole('radiogroup', {name:'卧底模式总人数'});
+    await size.getByText('5 人',{exact:true}).click();
+    assert.match(await page.innerText('.spyTargets'), /真件 5 分胜 · 假件 2 分胜/);
+    await size.getByText('10 人',{exact:true}).click();
+    assert.match(await page.innerText('.spyTargets'), /真件 4 分胜 · 假件 3 分胜/);
+    await page.click('[data-action=previous]');
     const solo = page.locator('#formats [data-format=solo]');
     assert.equal(await solo.locator('.seekingCount b').innerText(),'1');
     assert.equal(await solo.locator('.playingCount').count(),0);
@@ -72,10 +103,14 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.equal(await bomb.locator('.seekingCount').count(),0);
     await page.click('[data-action=single]');
     assert.equal(await page.locator('.matchCount').count(),0);
-    assert.deepEqual(await modes(), ['city','solo','freight','duel','gift']);
-    await group.press('Enter');
-    assert.deepEqual(await modes(), ['bomb','tower','spy']);
+    assert.deepEqual(await modes(), ['city','freight','tower','bomb','duel','solo','gift','spy']);
+    await checkFit();
+    await page.click('[data-action=multi]');
+    assert.ok(await page.locator('.roomBrowser').evaluate(el => el.clientWidth >= innerWidth * .88));
     await page.keyboard.press('Escape');
-    await group.waitFor();
+    await page.locator('#formats').waitFor();
+    await page.keyboard.press('Escape');
+    await play.waitFor();
+    assert.equal(await page.innerText('#presence'),'23 人在线');
   } finally { await page.close(); }
 }

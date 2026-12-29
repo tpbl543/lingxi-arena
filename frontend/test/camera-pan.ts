@@ -20,6 +20,7 @@ export async function checkBattlePan(browser: Browser, url: string) {
     try {
       await page.goto(url);
       await closeBulletin(page);
+      await page.click('[data-action=play]');
       await page.click('[data-action=single]');
       await page.click('[data-format=solo]');
       await page.click('[data-power="0"]');

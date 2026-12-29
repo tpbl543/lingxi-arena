@@ -11,7 +11,7 @@ import { checkMatchActivity } from './match-activity';
 import { checkTheme } from './theme.ts';
 import { closeBulletin } from './bulletin.ts';
 import { checkTraining } from './training.ts';
-import { checkRuleSlider } from './rule-slider.ts';
+import { checkRuleChoices } from './rule-choices.ts';
 import { checkOrientation } from './orientation';
 import { checkTouch } from './touch.ts';
 import { checkTerrain } from './terrain';
@@ -50,7 +50,7 @@ async function open(address: string) {
   await page.goto(address);
   if (!new URL(address).hash) await closeBulletin(page);
   await page.locator('#lobby').waitFor();
-  await page.locator('[data-action=single]').waitFor();
+  await page.locator('[data-action=play]').waitFor();
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
@@ -66,31 +66,48 @@ async function checkStartup() {
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
+  await click(startup, 'settings');
+  assert.equal(await startup.getAttribute('#theme3D','aria-pressed'), 'true');
+  await startup.click('#theme2D');
+  await startup.keyboard.press('Escape');
   await startup.click('#openLooks');
   const closet = startup.locator('#closet[open]');
-  assert.equal(await closet.locator('[aria-label=图鉴角色] option').count(), 25);
+  assert.equal(await closet.locator('[data-character]').count(), 25);
   const tiers = closet.locator('#tierSelect button');
   assert.equal(await tiers.count(), 5);
-  const mode = closet.getByRole('combobox', { name: '对局画面' });
-  assert.equal(await mode.inputValue(), '3d');
-  await mode.selectOption('2d');
-  await closet.locator('[aria-label=图鉴角色]').selectOption(String(CHARLOTTE));
+  assert.equal(await closet.locator('select, details').count(),0);
+  await closet.locator('[data-character="' + CHARLOTTE + '"]').click();
   const print = closet.locator('img.wardPrint');
   for (const tier of grades.keys()) {
     await tiers.nth(tier).click();
     await print.evaluate((img: HTMLImageElement) => img.decode());
     assert.equal(await print.getAttribute('src'), `./looks/a${skinIndex(CHARLOTTE)}-${tier}.jpg`);
     assert.equal(await tiers.nth(tier).getAttribute('aria-pressed'), 'true');
-    assert.equal(await closet.locator('canvas, .wardModel, #poseSelect').count(), 0);
-    assert.equal(await mode.inputValue(), '2d');
+    assert.equal(await closet.locator('.growthStage canvas, .wardModel, #poseSelect').count(), 0);
+    assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '0');
   }
   await closet.locator('article', { hasText: '60,000' }).waitFor();
-  assert.equal(await closet.locator('article button.wearNow').count(), 0);
+  assert.equal(await closet.locator('button.wearNow,.visitShop').count(), 0);
+  await closet.getByText('查看成长条件').click();
+  await closet.locator('[data-preview="100"][aria-pressed=true]').waitFor();
+  await closet.locator('.passArt canvas[data-skin=star]').waitFor();
   await startup.keyboard.press('Escape');
   await startup.locator('#openLooks').waitFor();
   await closet.waitFor({state:'hidden'});
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
+  await startup.click('#openLooks');
+  await closet.locator('[data-character="'+CHARLOTTE+'"][aria-pressed=true]').waitFor();
+  await startup.keyboard.press('Escape');
+  await click(startup,'settings');
+  assert.equal(await startup.getAttribute('#theme2D','aria-pressed'),'true');
+  await startup.click('#themeToggle');
+  assert.equal(await startup.locator('html[data-wire]').count(), 1);
+  await startup.click('#theme3D');
+  assert.equal(await startup.locator('html[data-wire]').count(), 0);
+  assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '1');
+  await startup.keyboard.press('Escape');
+  await click(startup, 'play');
   await click(startup, 'single');
   await startup.click('[data-format=solo]');
   await startup.click(`.portrait[data-power="${CHARLOTTE}"]`);
@@ -98,16 +115,16 @@ async function checkStartup() {
   assert.equal(await pick.count(), grades.length);
   await pick.nth(1).click();
   assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
-  assert.match(await closet.locator('article').innerText(), /金币.*兑换/);
-  assert.equal(await mode.inputValue(), '2d');
-  await mode.selectOption('wire');
-  assert.equal(await startup.locator('html[data-wire]').count(), 1);
-  await mode.selectOption('3d');
-  assert.equal(await startup.locator('html[data-wire]').count(), 0);
-  assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '1');
-  assert.equal(await closet.locator('canvas').count(), 0);
+  assert.equal(await closet.locator('[data-confirm],.wardModel,select').count(),0);
+  await closet.locator('.visitShop').click();
+  assert.equal(await closet.locator('.productInfo h3').innerText(),skinFor(CHARLOTTE,1)!.name);
+  await closet.locator('.storeActions [data-action=accounts]').waitFor();
+  await startup.keyboard.press('Escape');
+  await closet.locator('#tierSelect button[aria-pressed=true]').waitFor();
+  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
   await tiers.first().click();
-  await closet.locator('[aria-label=选择出战属性]').selectOption('2');
+  await closet.locator('[aria-label=选择出战属性] button').nth(2).click();
+  assert.equal(await closet.locator('button.wearNow').innerText(),'保存属性');
   await closet.locator('button.wearNow').click();
   await closet.waitFor({state:'hidden'});
   assert.equal(await startup.locator('#pickSkin .pickLabel small').innerText(), traitText[skinFor(CHARLOTTE,3)!.trait]);
@@ -127,6 +144,7 @@ async function checkOffline() {
   }
   // Decode all 25 published base portraits and verify 25 distinct painted cards.
   const gallery = await open(url);
+  await click(gallery, 'play');
   await click(gallery, 'single');
   await gallery.click('[data-format=solo]');
   await gallery.locator('.portrait[data-power] canvas').first().waitFor();
@@ -263,6 +281,7 @@ async function checkSingleFile(address: string) {
   assert.equal(await first.getAttribute('aria-pressed'), 'false');
   assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
+  await click(offline,'play');
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
   assert.equal(await offline.locator('#formats button:visible').count(), 5);
   assert.ok(await offline.locator('[data-format=city]').isVisible());
@@ -271,7 +290,8 @@ async function checkSingleFile(address: string) {
   await click(offline, 'previous');
   await click(offline, 'multi');
   await offline.locator('.roomBrowser').waitFor();
-  await click(offline, 'competitive');
+  await click(offline, 'previous');
+  await click(offline, 'single');
   await click(offline, 'accounts');
   await click(offline, 'localHistory');
   await offline.waitForSelector('#modal.records[open] #matchHistory');
@@ -298,7 +318,8 @@ async function checkSingleFile(address: string) {
     await portrait.click();
     assert.equal(await offline.textContent('#callSign'), alias);
     assert.equal(await offline.textContent('#signature'), ability);
-    assert.equal(await offline.locator('#detail [role=meter]').count(), 4);
+    assert.equal(await offline.locator('#detail [role=meter]').count(), 5);
+    assert.equal(await offline.locator('#detail [aria-label=攻速]').getAttribute('aria-valuetext'), (1 / POWERS[p].interval).toFixed(2) + ' 次/秒');
     assert.equal(await offline.locator('#detail kbd').count(), 3);
   }
   // 每张版画都有纸白色高光，纯色编号占位图和未加载的空画布均不应通过。
@@ -325,8 +346,8 @@ async function checkSingleFile(address: string) {
   assert.equal(await offline.locator('#callSign').innerText(), '乌冬');
   assert.match(await offline.locator('#detail').innerText(), /千人千面/);
   await offline.click('#detail');
-  assert.equal(await offline.textContent('.heroSheet h3'), '乌冬');
-  assert.equal(await offline.locator('.heroSheet .moveNote').count(), 3);
+  assert.equal(await offline.textContent('.growthName h2'), '乌冬');
+  assert.equal(await offline.locator('.moveLinks button').count(), 3);
   await offline.keyboard.press('Escape');
   await offline.locator('#modal').waitFor({ state: 'hidden' });
   assert.equal(await offline.getAttribute('[data-power="23"]', 'aria-pressed'), 'true');
@@ -362,32 +383,34 @@ async function checkSingleFile(address: string) {
   for (const id of ['full', 'resume', 'settings', 'home']) await offline.waitForSelector('#pauseMenu [data-action='+id+']');
   await click(offline, 'help');
   await click(offline, 'handbook');
-  const cards = offline.locator('.heroGallery button');
+  const cards = offline.locator('#closet [data-character]');
   assert.equal(await cards.count(), 25);
-  assert.ok(await cards.first().evaluate(el => el.clientHeight > el.clientWidth));
+  assert.equal(await offline.locator('#closet .visitShop,#closet .wearNow').count(),0);
+  await offline.click('#closet [aria-expanded=false]');
   for (const { p, alias } of CAST) {
-    await offline.click('[data-hero="' + p + '"]');
-    assert.equal(await offline.textContent('.heroSheet h3'), alias);
-    assert.equal(await offline.locator('.heroSheet .moveNote').count(), 3);
+    await offline.click('#closet [data-character="' + p + '"]');
+    assert.equal(await offline.textContent('.growthName h2'), alias);
+    assert.equal(await offline.locator('.moveLinks button').count(), 3);
     const q = POWERS[p];
-    assert.equal(await offline.textContent('.heroBanner p'), q.playstyle);
-    assert.ok((await offline.innerText('.heroBanner')).includes('普攻每 ' + q.interval + ' 秒一次'));
-    const stats = await offline.locator('.heroSheet [role=meter]').evaluateAll(nodes =>
+    const stats = await offline.locator('.growthStats [role=meter]').evaluateAll(nodes =>
       nodes.map(el => Number(el.getAttribute('aria-valuenow'))));
-    assert.deepEqual(stats, [q.damage, basicReach(p), q.speed, q.health.solo, q.health.duel, q.health.bomb, q.health.tower]);
-    if (p % 2 === 0) await offline.keyboard.press('Escape');
-    else await offline.click('#galleryBack');
-    assert.equal(await offline.locator('.heroGallery button:focus').getAttribute('data-hero'), String(p));
+    assert.deepEqual(stats, [q.health.solo,q.damage, Number((1 / q.interval).toFixed(2)), basicReach(p), q.speed]);
+    assert.deepEqual((await offline.locator('.modeHealth b').allTextContents()).map(Number),
+      [q.health.solo,q.health.duel,q.health.bomb,q.health.tower]);
+    await offline.click('[data-move="0"]');
+    assert.ok((await offline.innerText('.growthNotes')).includes(q.playstyle));
+    await offline.click('[data-section=profile]');
   }
-  await offline.click('#settingsPanel [data-action=help]');
+  await offline.keyboard.press('Escape');
+  await offline.locator('#closet').waitFor({state:'hidden'});
+  await offline.click('#settingsPanel [data-guide=help]');
   await offline.locator('.help-grid').waitFor();
-  await click(offline,'modeHelp');
-  assert.equal(await offline.locator('.modeBook input').count(),8);
-  await offline.locator('label[for=guide-city]').click();
+  assert.equal(await offline.locator('.playerHelp nav [data-guide]').count(),10);
+  await offline.click('[data-guide=city]');
   const cityGuide = offline.locator('.modeBook article:visible');
   assert.match(await cityGuide.innerText(), /潮汐双港.*先得 6 分.*送塔得 2 分.*夺塔得 1 分/s);
   assert.equal(await cityGuide.getByRole('link').count(), 0);
-  await click(offline,'faq');
+  await offline.click('[data-guide=faq]');
   await offline.locator('.playerHelp details').first().click();
   const serverHelp = offline.locator('.playerHelp details', { hasText: '直连游戏服' });
   await serverHelp.locator('summary').click();
@@ -433,6 +456,7 @@ async function checkLinks() {
 
 async function checkRooms() {
   const directory = await open(url);
+  await click(directory, 'play');
   await click(directory, 'single');
   // Lose the server with a public room configured. Reconnecting must preserve private direct play.
   let disconnect!: () => Promise<void>;
@@ -445,7 +469,6 @@ async function checkRooms() {
   await click(directory, 'multi');
   await directory.locator('.roomStatus.available').waitFor();
   await click(directory, 'host');
-  await directory.click('#otherModes');
   await directory.click('[data-format=tower]');
   await directory.click('[data-policy=public]');
   await directory.locator('[data-action=create]').waitFor();
@@ -521,7 +544,7 @@ async function submitSuggestion(profile: Page) {
 async function checkAccount() {
   const profile = await open(url);
   const statusPage = 'https://stats.uptimerobot.com/Fe71FWAEh6';
-  const statusLink = profile.locator('.entryLinks .statusLink');
+  const statusLink = profile.locator('.frontStatus');
   await statusLink.waitFor();
   assert.equal(await statusLink.getAttribute('href'), statusPage);
   assert.equal(await statusLink.getAttribute('target'), '_blank');
@@ -529,16 +552,17 @@ async function checkAccount() {
   assert.equal(await profile.locator('#suggestionForm').count(), 0);
   await profile.locator('#modal [data-action=signIn]').waitFor();
   await click(profile, 'back');
+  await click(profile, 'play');
   await click(profile, 'casual');
   assert.equal(await profile.getAttribute('#casual','aria-pressed'), 'true');
   await click(profile, 'competitive');
   assert.equal(await profile.getAttribute('#competitive','aria-pressed'), 'true');
   for (const casual of [true, false]) {
     await profile.locator('.queueTypes button').nth(Number(casual)).click();
-    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 3 : 5);
-    assert.equal(await profile.locator('[data-format=city]').isVisible(), !casual);
+    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 7 : 5);
+    assert.ok(await profile.locator('[data-format=city]').isVisible());
     assert.equal(await profile.locator('[data-format=gift]').isVisible(),casual);
-    assert.ok(await profile.locator('[data-format=tower]').isVisible() !== casual);
+    assert.ok(await profile.locator('[data-format=tower]').isVisible());
     assert.equal(await profile.locator('[data-format=spy]').count(), Number(casual));
     assert.equal(await profile.locator('[data-format=duel]').isVisible(), !casual);
   }
@@ -583,12 +607,13 @@ async function checkAccount() {
   assert.ok(await profile.locator('#career .pickRow').first().innerText());
   if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-records.png'});
   await profile.click('#career [data-tab="0"]');
-  await profile.locator('.heroPass').waitFor();
+  await profile.locator('.masteryArt').waitFor();
   assert.equal(await profile.locator('#career canvas:visible,#career img:visible').count(),0);
-  assert.ok(await profile.innerText('.heroPass h3'));
-  assert.equal(await profile.locator('#career .heroPicker button span:visible').count(),25);
+  assert.ok(await profile.innerText('.masteryCaption'));
+  assert.equal(await profile.locator('#closet .heroPicker button span:visible').count(),25);
   if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-mastery.png'});
-  await profile.click('#career [data-tab="5"]');
+  await profile.keyboard.press('Escape');
+  await profile.locator('#closet').waitFor({state:'hidden'});
   assert.equal(await profile.locator('.pickRow b').first().textContent(),'75%');
   await profile.locator('#performanceCharts button').nth(2).click();
   assert.equal(await profile.locator('.pickRow b').textContent(),'100%');
@@ -604,6 +629,7 @@ async function checkAccount() {
   await profile.click('#themeToggle');
   await profile.keyboard.press('Escape');
   await submitSuggestion(profile);
+  await click(profile, 'play');
   await click(profile, 'competitive');
   await profile.click('[data-format=tower]');
   await click(profile, 'quick');
@@ -614,6 +640,7 @@ async function checkAccount() {
   await profile.locator('#queueStatus', { hasText: '锁定剩余' }).waitFor();
   for (const [width,height] of [[1366,768],[844,390],[390,844],[360,740]]) {
     await profile.setViewportSize({width, height});
+    assert.deepEqual(await profile.locator('dialog.picker').boundingBox(), {x:0, y:0, width, height});
     const buttons = await profile.locator('.picker .roomFooter button').evaluateAll(nodes => nodes.map(el => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -679,7 +706,7 @@ async function checkAccount() {
       return;
     }
     if (request.url() === other + '/profile' && requests[0] === request.url() &&
-        (body?.action === 'collection' || body?.action === 'mail')) {
+        (body?.action === 'collection' || body?.action === 'noticeReads')) {
       assert.deepEqual(Object.keys(body).sort(), ['action', 'name', 'token']);
       background.push({action: body.action, token: body.token});
       return;
@@ -721,9 +748,9 @@ async function checkAccount() {
   await profile.locator('#recoveryCode').waitFor();
   const {session} = await (await registration).json();
   assert.deepEqual(requests, [other + '/profile']);
-  assert.deepEqual(background.map(r => r.action).sort(), ['collection','mail']);
+  assert.deepEqual(background.map(r => r.action).sort(), ['collection','noticeReads']);
   assert.ok(typeof session === 'string' && session && background.every(r => r.token === session),
-    '收藏和收件箱必须只使用新服务器刚签发的会话');
+    '收藏和通知必须只使用新服务器刚签发的会话');
   await click(profile, 'back');
   await click(profile, 'settings');
   await click(profile, 'advanced');
@@ -758,23 +785,28 @@ async function checkPersonalInbox() {
   player.on('pageerror', e => errors.push(e.message));
   await player.goto(url);
   await closeBulletin(player);
-  await player.locator('.noticeBell b', {hasText:'4'}).waitFor();
+  const badge = (n: number) => player.locator('.noticeBell b[data-personal="' + n + '"]');
+  await badge(7).waitFor();
   await player.tap('.noticeBell');
   const list = player.locator('#notificationPane .readerItem');
   const body = player.locator('.privateBody');
+  const read = player.locator('#notificationPane .markRead');
   await body.waitFor();
-  assert.equal(await list.count(), 4);
-  assert.deepEqual(await list.locator('.noticePreview').allTextContents(), [
-    '组队活动 <b>明天</b> 开始。', '仅本地测试可见。', '已更新地图说明。', '收到 <em>建议</em>，已记录。',
-  ]);
-  assert.equal(await body.textContent(), '组队活动 <b>明天</b> 开始。');
-  assert.equal(await body.locator('b').count(), 0);
-  await player.locator('.noticeBell b', {hasText:'3'}).waitFor();
-  await list.filter({hasText:'个人提醒'}).tap();
-  assert.equal(await body.textContent(), '仅本地测试可见。');
-  await player.locator('.noticeBell b', {hasText:'2'}).waitFor();
-  await list.filter({hasText:'建议回复'}).first().tap();
-  await player.locator('.noticeBell b', {hasText:'1'}).waitFor();
+  assert.equal(await list.count(), 7);
+  assert.equal(await list.filter({ hasText: '奖励到账' }).count(), 3);
+  assert.match(await body.innerText(), /批量赠送.*3 金币.*85 → 88/s);
+  assert.equal(await badge(7).count(),1,'仅选中不应标为已读');
+  for (const [i, title] of ['批量赠送','发放测试','组队活动','活动奖励','仅本地测试','已更新地图说明'].entries()) {
+    await list.filter({hasText:title}).first().tap();
+    if (title === '组队活动') {
+      assert.equal(await body.textContent(), '组队活动 <b>明天</b> 开始。');
+      assert.equal(await body.locator('b').count(), 0);
+    }
+    await read.tap();
+    await badge(6-i).waitFor();
+    await read.filter({hasText:/^已读$/}).waitFor();
+    assert.ok(await read.isDisabled());
+  }
   await player.getByRole('button',{name:'查看原建议'}).tap();
   const feedback = player.locator('#feedbackPane');
   await feedback.locator('#suggestionDetail').waitFor();
@@ -792,11 +824,25 @@ async function checkPersonalInbox() {
   await feedback.locator('.suggestionReply.mine p',{hasText:'手机已确认。'}).waitFor();
   await player.reload();
   await closeBulletin(player);
-  await player.locator('.noticeBell b', {hasText:'1'}).waitFor();
+  await badge(1).waitFor();
   await player.tap('.noticeBell');
   await body.waitFor();
+  await list.filter({hasText:'已记录'}).first().tap();
   assert.match(await body.innerText(), /已记录/);
-  await player.locator('.noticeBell b').waitFor({state:'detached'});
+  await read.tap();
+  await badge(1).waitFor({state:'detached'});
+  await player.locator('.noticeTab', {hasText:'全服'}).tap();
+  await player.locator('#notificationPane .readerItem[data-priority=basic]').first().tap();
+  await read.tap();
+  await read.filter({hasText:/^已读$/}).waitFor();
+  assert.ok(await read.isDisabled());
+  await player.reload();
+  await closeBulletin(player);
+  await player.tap('.noticeBell');
+  await player.locator('.noticeTab',{hasText:'全服'}).tap();
+  await player.locator('#notificationPane .readerItem[data-priority=basic]').first().tap();
+  await read.filter({hasText:/^已读$/}).waitFor();
+  assert.ok(await read.isDisabled());
   await player.close();
 }
 
@@ -821,8 +867,9 @@ async function checkAdmin() {
   await checkPersonalInbox();
   await click(owner,'notice');
   await owner.locator('.noticeTab', { hasText:'个人' }).click();
+  await owner.locator('#notificationPane .readerItem', {hasText:'组队活动'}).click();
   await owner.locator('.privateBody', {hasText:'组队活动'}).waitFor();
-  assert.equal(await owner.locator('#notificationPane .readerItem').count(), 1);
+  assert.equal(await owner.locator('#notificationPane .readerItem').count(), 3);
   await owner.locator('.noticeTab', { hasText:'全服' }).click();
   await owner.locator('#notificationPane h3',{hasText:'本地发布notice'}).waitFor();
   assert.equal(await owner.innerText('.notificationBody p'),'回归测试<em>纯文本</em>');
@@ -835,6 +882,7 @@ async function checkAdmin() {
   assert.equal(await owner.innerText('.releaseLog .readerDetail ol + p'), '下次见');
   await owner.keyboard.press('Escape');
   console.log('admin panel and publication history ok');
+  await click(owner, 'play');
   await click(owner, 'single');
   await owner.click('[data-format=solo]');
   await owner.click('[data-power="0"]');
@@ -860,6 +908,7 @@ async function checkAdmin() {
   await owner.click('#keepCard');
   await owner.locator('#callSign', { hasText: '新乌冬' }).waitFor();
   const guest = await open(url);
+  await click(guest, 'play');
   await click(guest, 'single');
   await guest.click('[data-format=solo]');
   await guest.click('[data-power="23"]');
@@ -870,7 +919,8 @@ async function checkAdmin() {
   await guest.reload();
   assert.equal((await warm).status(),204);
   await closeBulletin(guest);
-  await click(guest,'single');
+  await click(guest, 'play');
+  await click(guest, 'single');
   await guest.click('[data-format=solo]');
   await guest.click('[data-power="23"]');
   await guest.locator('#callSign',{hasText:'新乌冬'}).waitFor();
@@ -977,10 +1027,10 @@ async function checkGames() {
       await click(b, 'closeSettings');
     }
     for (const page of [a,b]) {
+      await click(page, 'play');
       await click(page, 'multi');
     }
     await click(a, 'host');
-    if (['bomb','tower','spy'].includes(mode)) await a.click('#otherModes');
     await a.click('[data-format=' + mode + ']');
     if (mode === 'tower' || mode === 'duel') await a.click('[data-policy=public]');
     if (extra) await a.click('[data-level="2"]');
@@ -1074,6 +1124,7 @@ async function checkGames() {
       await b.keyboard.press('F8');
     }
     if (extra) {
+      await click(extra, 'play');
       await click(extra, 'multi');
       if (mode === 'tower') {
         await extra.click('[data-code="' + code + '"][data-playing=true]');
@@ -1177,7 +1228,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   activity: () => checkMatchActivity(browser, url),
   theme: () => checkTheme(browser, html.href, url),
   training: () => checkTraining(browser, html.href),
-  slider: () => checkRuleSlider(browser, url),
+  slider: () => checkRuleChoices(browser, url),
   orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),
   terrain: () => checkTerrain(browser, url),

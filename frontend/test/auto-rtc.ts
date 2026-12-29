@@ -23,7 +23,7 @@ async function open(address: string, mobile = false) {
   await page.goto(address);
   if (!new URL(address).hash) await closeBulletin(page);
   await page.locator('#lobby').waitFor();
-  await page.locator('[data-action=single]').waitFor();
+  await page.locator('[data-action=play]').waitFor();
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
@@ -38,13 +38,17 @@ async function assisted() {
     await page.click('#accountForm [type=submit]');
     await page.locator('#recoveryCode').waitFor();
     await page.locator('#modal [data-action=back]').last().click();
+    await click(page,'play');
     await click(page,'casual');
     await page.click('[data-format=solo]');
     const consent = page.getByRole('checkbox',{name:'允许创建/加入 RTC 直连房间'});
     assert.equal(await consent.isChecked(),false);
     await consent.check();
     await click(page,'quick');
-
+    assert.ok(await page.locator('#modal:has(.matchSetup)').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.width === innerWidth && box.height === innerHeight;
+    }));
   }));
   for (const page of group) {
     await click(page,'match');
@@ -97,6 +101,8 @@ async function assisted() {
     if (fallback) await b.evaluate(()=>{
       RTCPeerConnection.prototype.setRemoteDescription=async()=>{throw Error('no route');};
     });
+    await click(a,'play');
+    await click(b,'play');
     await click(a,'multi');
     await click(b,'multi');
     await click(a,'host');
@@ -116,6 +122,16 @@ async function assisted() {
     await b.getByLabel('连接方式').selectOption('rtc');
     await b.check('#assistJoin');
     await b.locator('[data-code="'+code+'"]').click();
+    await b.locator('.picker #chatInput').waitFor();
+    assert.equal(await b.locator('.picker #chatInput:focus').count(),0);
+    assert.ok(await b.locator('.picker').evaluate(dialog => {
+      const bounds = dialog.getBoundingClientRect();
+      return bounds.width === innerWidth && bounds.height === innerHeight &&
+        [...dialog.querySelectorAll('#chatInput,[data-action=lockRole]')].every(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.top > 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
+        });
+    }), '手机进房应同时显示选角、聊天输入和锁定操作');
     await a.click('[data-pick="0"]');
     await b.click('[data-pick="23"]');
     await click(a,'lockRole');
@@ -202,6 +218,7 @@ async function quickRematch() {
     await p.click('#accountForm [type=submit]');
     await p.locator('#recoveryCode').waitFor();
     await p.locator('#modal [data-action=back]').last().click();
+    await click(p,'play');
     await click(p,'competitive');
     await p.click('[data-format=duel]');
     await click(p,'quick');

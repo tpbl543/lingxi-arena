@@ -112,11 +112,8 @@ function quickMenu() {
   show(
     navigation.casual ? '休闲匹配 · 不计战绩' : '竞技匹配',
     button('back', icon('cross') + '<span class="sr">关闭</span>', 'close') +
-      '<p><strong>' +
-      modeTitle(format, size) +
-      '</strong>　·　优先选择' +
-      abilityLabel(selected) +
-      '</p>' +
+      '<div class="matchSetup"><figure id="priorityPick"><canvas width="680" height="680"></canvas><figcaption></figcaption></figure>' +
+      '<section><h3>' + modeTitle(format, size) + '</h3>' +
       (wantsQuickRTC() ? '<p>随机加入休闲 RTC 等待房，没有合适的房间时自动创建。</p>' : '') +
       (navigation.casual
         ? '<p>请在 60 秒内锁定角色。全员锁定 5 秒后开战，空位由 AI 补齐。</p>'
@@ -124,9 +121,14 @@ function quickMenu() {
           (format === 'duel' ? '<p>单挑需要两名真人，双方锁定 5 秒后开战。</p>' :
             '<p>满员并锁定后倒计时 5 秒。等候 ' + fillAfterMs / 1000 + ' 秒仍缺人时，由 AI 补位，一人也能开战。' +
             'AI 补位不影响真人计分。' + '</p>')) +
-      button('match', '开始匹配') +
-      button('back', '返回', 'secondary'),
+      '<div class="matchActions">' + button('back', '返回', 'secondary') +
+      button('match', '开始匹配') + '</div></section></div>',
   );
+  const hero = players.find(card => card.p === selected)!;
+  const preview = $('#priorityPick');
+  preview.dataset.inspect = String(selected);
+  preview.querySelector('figcaption')!.textContent = '预选　' + abilityLabel(selected);
+  fillCanvas(preview.querySelector('canvas')!, skinCard(hero, equipped(selected).skin));
 }
 function updateQueue(r: ClientRoom) {
   if (r !== room || r.active || !r.ready || !r.config) return;
@@ -765,9 +767,12 @@ function buildPicker(r: ClientRoom) {
     range.id = 'queueRange';
     $('#menuTitle').append(range);
   }
-  $('.teamList').append($('#chat'));
+  const chat = $('#chat');
+  $('.teamList').append(chat);
   updateChannel();
-  $('#chat').hidden = false;
+  // Reveal the shared chat without focusing its input and opening the phone keyboard.
+  chat.hidden = false;
+  $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
   r.countdown = window.setInterval(() => updateQueue(r), 250);
   for (const card of players) {
     const p = card.p;

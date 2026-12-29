@@ -30,8 +30,7 @@ export function modeTitle(mode: Mode, n: number) {
 }
 
 export const navigation = reactive({
-  step: 'home' as 'home' | 'servers' | 'manual' | 'modes' | 'ready',
-  otherModesOpen: false,
+  step: 'home' as 'home' | 'catalog' | 'servers' | 'manual' | 'modes' | 'ready',
   multi: true,
   intent: 'quick' as 'host' | 'quick',
   hosting: 'private' as 'private' | 'public' | 'direct',
@@ -41,22 +40,20 @@ export const navigation = reactive({
   assisted: false,
   joinRTC: false,
   get atHome(): boolean {
-    return this.step === 'home' || this.step === 'servers';
+    return this.step === 'home';
   },
   get tab(): string {
     if (this.step === 'servers') return 'multi';
     return !this.multi ? 'single' : this.casual ? 'casual' : 'competitive';
   },
   select(tab: 'competitive' | 'casual' | 'single' | 'multi') {
-    this.otherModesOpen = false;
     this.multi = tab !== 'single';
     this.casual = tab === 'casual';
     this.intent = tab === 'multi' ? 'host' : 'quick';
     this.rtcOptIn = this.assisted = this.joinRTC = false;
-    this.step = tab === 'multi' ? 'servers' : 'home';
+    this.step = tab === 'multi' ? 'servers' : 'catalog';
   },
   host() {
-    this.otherModesOpen = false;
     this.intent = 'host';
     this.rtcOptIn = false;
     this.assisted = false;
@@ -65,14 +62,14 @@ export const navigation = reactive({
   },
   back() {
     if (this.step === 'ready') {
-      this.step = this.multi && this.intent === 'host' ? 'modes' : 'home';
-    } else if (this.otherModesOpen) this.otherModesOpen = false;
-    else if (this.step === 'manual' || this.step === 'modes') this.select('multi');
-    else this.select('competitive');
+      this.step = this.multi && this.intent === 'host' ? 'modes' : 'catalog';
+    } else if (this.step === 'manual' || this.step === 'modes') this.select('multi');
+    else if (this.step === 'servers') this.select('competitive');
+    else this.step = 'home';
   },
 });
 watch(
-  () => navigation.multi && navigation.step !== 'home' && !navigation.connected,
+  () => navigation.multi && navigation.step !== 'home' && navigation.step !== 'catalog' && !navigation.connected,
   (open) => {
     directory.browsing = open;
   },

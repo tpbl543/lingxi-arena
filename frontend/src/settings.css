@@ -1,24 +1,70 @@
-dialog[open]:has(#settingsPanel) {
-  width: min(96vw, 980px);
-  height: min(90svh, 600px);
+#modal[open]:has(#settingsPanel) {
+  --page-x: max(clamp(16px, 4vw, 96px), (100vw - 1440px) / 2);
+  --page-left: max(var(--page-x), env(safe-area-inset-left));
+  --page-right: max(var(--page-x), env(safe-area-inset-right));
+  --page-top: max(clamp(8px, 2.6dvh, 36px), env(safe-area-inset-top));
+  --title-height: clamp(40px, 6dvh, 68px);
+  position: fixed;
+  inset: 0;
+  transform: none;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  padding: clamp(14px, 3vw, 32px);
-  background: linear-gradient(120deg, #212647ec, #0b1027df);
+  padding: var(--page-top) var(--page-right) max(12px, env(safe-area-inset-bottom)) var(--page-left);
+  overflow: hidden;
+  color: white;
+  font-size: clamp(16px, 1.22vw, 20px);
+  background: var(--paper, linear-gradient(120deg, #212647fa, #0b1027f5));
+}
+#modal:has(#settingsPanel) #menuTitle {
+  display: flex;
+  align-items: center;
+  min-height: var(--title-height);
+  padding-right: 56px;
+  margin: 0 0 clamp(10px, 2.5dvh, 32px);
+  border-bottom: 1px solid #b6c4ff40;
+  font: 900 clamp(23px, 2.15vw, 36px)/1.3 var(--headline);
+  text-align: left;
+}
+#modal:has(#settingsPanel) > .close {
+  right: var(--page-right);
+  top: calc(var(--page-top) + var(--title-height) / 2 - 20px);
+  width: 40px;
+  height: 40px;
+  font-size: 26px;
+  border: 0;
+  background: transparent;
 }
 #settingsPanel {
   min-height: 0;
+  min-width: 0;
   display: grid;
-  grid-template-columns: clamp(132px, 19vw, 205px) minmax(0, 1fr);
-  gap: clamp(14px, 2.8vw, 34px);
+  grid-template-columns: clamp(146px, 18vw, 240px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 52px);
 }
-#settingsPanel nav {
+#settingsPanel > nav,
+#settingsPanel > section {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8394c588 transparent;
+  padding: 0 6px 12px 0;
+}
+#settingsPanel > nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  overflow: auto;
+  gap: clamp(5px, 1dvh, 10px);
 }
-#settingsPanel nav button,
+#settingsPanel > nav button,
 .settingRow,
 .serverCheck button {
   border: 1px solid #abbcee33;
@@ -27,20 +73,37 @@ dialog[open]:has(#settingsPanel) {
   min-height: 46px;
   font-weight: 700;
 }
-#settingsPanel nav button[aria-pressed='true'] {
+#settingsPanel > nav button {
+  flex: none;
+  min-height: clamp(40px, 6.7dvh, 62px);
+  font-size: clamp(16px, 1.3vw, 22px);
+  color: #dce4ff;
+  border-radius: 3px;
+  padding: 5px 8px;
+}
+#settingsPanel.playerHelp > nav button {
+  justify-content: flex-start;
+  padding-left: clamp(8px, 1.4vw, 22px);
+  gap: .75em;
+}
+#settingsPanel > nav button:is(:focus-visible, :hover) {
+  outline-offset: -3px;
+  background: #b6c3fc24;
+  color: white;
+}
+#settingsPanel > nav button[aria-pressed='true'] {
   color: var(--ink);
   background: var(--lime);
+  border-color: var(--lime);
+  box-shadow: inset 4px 0 #fff;
 }
-#settingsPanel section {
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding: 0 6px 8px 0;
-}
-#settingsPanel section:focus {
+#settingsPanel > section:focus {
   outline: none;
 }
-#settingsPanel section > p:first-child {
+#settingsPanel > section {
+  overflow-wrap: anywhere;
+}
+#settingsPanel > section > p:first-child {
   margin-top: 0;
 }
 .settingRow,
@@ -76,40 +139,6 @@ dialog[open]:has(#settingsPanel) {
 #settingsPanel .bindingGrid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
 }
-@media (max-height: 520px) {
-  dialog[open]:has(#settingsPanel) {
-    padding: 14px 18px;
-    height: 94svh;
-  }
-  #settingsPanel nav button {
-    min-height: 36px;
-  }
-  #settingsPanel .settingRow {
-    min-height: 38px;
-    padding: 7px 14px;
-  }
-  dialog:has(#settingsPanel) .close {
-    top: 9px;
-  }
-}
-@media (max-width: 540px) {
-  #settingsPanel {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  #settingsPanel nav {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-  }
-  #settingsPanel nav button {
-    font-size: 13px;
-    min-height: 40px;
-  }
-  #settingsPanel .help-grid {
-    grid-template-columns: 1fr;
-  }
-}
 .settingRow button {
   width: 64px;
   height: 36px;
@@ -125,24 +154,104 @@ dialog[open]:has(#settingsPanel) {
 #presenceOptions button { width:auto; padding:7px 18px; color:#c1c8e3; border-radius:4px; background:transparent; }
 #presenceOptions [aria-pressed=true] { color:#0c1523; background:var(--lime); }
 #pauseMenu [data-action=help] svg{width:20px;height:20px;vertical-align:middle}
-.playerHelp section{line-height:1.65;text-align:left;color:#d2ddf3}
-.playerHelp :is(h3,h4,summary){color:#fff;line-height:1.45}
-.playerHelp h3{font-size:20px;border-left:4px solid var(--lime);padding-left:12px;margin:12px 0}
-.playerHelp :is(h4,em,strong){color:var(--lime)}
-.playerHelp u{text-decoration-color:#6ce8dc;text-underline-offset:4px}
-.playerHelp h4{margin:18px 0 3px}
-.playerHelp p{margin:4px 0 14px}
-.playerHelp details{border-bottom:1px solid #ffffff25}
-.playerHelp summary{padding:15px 2px;cursor:pointer;font-weight:750}
-.playerHelp details[open] summary{color:var(--lime)}
-.modeBook{display:flex;gap:7px;flex-wrap:wrap}
-.modeBook input{position:absolute;opacity:0;pointer-events:none;width:1px}
-.modeBook label{cursor:pointer;padding:7px 10px;color:white;background:#ffffff12;font-weight:700}
-.modeBook input:checked+label{color:#14172a;background:var(--lime)}
-.modeBook input:focus-visible+label{outline:2px solid white}
-.modeBook article{order:1;width:100%;display:none;padding:12px 0}
-.modeBook input:checked+label+article{display:block}
-.modeBook article a{display:inline-block;padding:10px 0;color:#9deaff;text-underline-offset:4px;font-weight:700}
+#settingsPanel.playerHelp > section {
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.75;
+  text-align: left;
+  color: #d2ddf3;
+}
+.playerHelp :is(h3, h4, summary) { color: white; line-height: 1.45; }
+.playerHelp header { display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap; }
+.playerHelp h3 {
+  margin: 0;
+  padding-left: .58em;
+  border-left: 4px solid var(--lime);
+  font-size: 1.38em;
+}
+.playerHelp :is(h4, em, strong) { color: var(--lime); }
+.playerHelp u { text-decoration-color: #6ce8dc; text-underline-offset: 4px; }
+.playerHelp h4 { margin: 1.25em 0 .18em; font-size: 1.12em; }
+.playerHelp p { font-size: inherit; color: inherit; margin: .25em 0 1em; }
+.playerHelp .guideGoal {
+  background: #b4cbff12;
+  padding: .75em 1em;
+  margin-top: 1em;
+  font-weight: 750;
+  color: white;
+}
+.playerHelp .guideHeroes {
+  margin-left: auto;
+  width: auto;
+  padding: 6px 14px;
+  color: var(--lime);
+  border: 1px solid #d6ff3666;
+  font-weight: 700;
+}
+.playerHelp .guideHeroes:is(:hover, :focus-visible) { background: #d6ff3620; }
+.playerHelp .help-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  font-size: 1em;
+}
+.playerHelp .help-grid > span {
+  background: #abbcee12;
+  padding: .4em .65em;
+  display: flex;
+  gap: .6em;
+  align-items: center;
+}
+.playerHelp .help-grid kbd { margin: 0; white-space: nowrap; }
+.playerHelp kbd { font: 700 .93em/1.5 system-ui, sans-serif; color: white; }
+.playerHelp details { border-bottom: 1px solid #ffffff25; }
+.playerHelp summary { padding: 15px 2px; cursor: pointer; font-weight: 750; }
+.playerHelp details[open] summary { color: var(--lime); }
+.modeBook article a { display: inline-block; padding: 10px 0; color: #9deaff; text-underline-offset: 4px; font-weight: 700; }
+.modeBook table { width: min(100%, 780px); border-collapse: collapse; text-align: center; }
+.modeBook :is(th,td) { padding: .4em .25em; border-bottom: 1px solid #ffffff20; }
+.modeBook th { background: #ffffff14; color: white; }
+#settingsPanel .bindingGrid button { font-size: .96em; min-height: 44px; }
+#settingsPanel .controlBar { flex-wrap: wrap; }
+#settingsPanel .controlBar button { padding: 0 10px; }
+#settingsPanel .controlBar #keyNote { flex-grow: 1; }
+#backendCurrent { overflow-wrap: anywhere; }
+@media (max-height: 520px), (max-width: 770px) {
+  #modal[open]:has(#settingsPanel) {
+    --page-x: 14px;
+    --page-top: max(5px, env(safe-area-inset-top));
+    font-size: 15px;
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  #settingsPanel { grid-template-columns: 132px minmax(0, 1fr); gap: 12px; }
+  #settingsPanel > nav button { font-size: 15px; }
+  #settingsPanel.playerHelp > nav button { padding-left: 6px; gap: 6px; }
+  #settingsPanel.playerHelp > section { font-size: 16px; line-height: 1.62; }
+  #settingsPanel .settingRow { min-height: 40px; padding: 7px 12px; }
+  #settingsPanel .help-grid { margin: 12px 0 18px; gap: 6px; }
+  .playerHelp .help-grid > span { padding: .3em .5em; }
+  .playerHelp .guideHeroes { font-size: 15px; }
+}
+@media (max-width: 540px) {
+  #modal[open]:has(#settingsPanel) { --page-x: 10px; }
+  #settingsPanel:not(.playerHelp) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+  }
+  #settingsPanel:not(.playerHelp) > nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding-right: 0;
+  }
+  #settingsPanel:not(.playerHelp) > nav button { font-size: 14px; padding: 4px 0; }
+  #settingsPanel.playerHelp { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
+  #settingsPanel.playerHelp > nav button { justify-content: center; font-size: 14px; padding: 3px; }
+  #settingsPanel.playerHelp > nav svg { display: none; }
+  #settingsPanel.playerHelp > section { padding-right: 2px; }
+  .playerHelp .guideHeroes { margin: 0; }
+  .playerHelp .guideGoal { padding: .5em; }
+  .modeBook table { font-size: 14px; }
+  .modeBook :is(th,td) { padding: .4em 1px; }
+}
 button:enabled:active {
   scale:.96;
   translate:0 1px;

@@ -36,7 +36,9 @@ test('离线包只包含游戏和必要的字体许可，项目文档留在 docs
   const html = release();
   assert.match(html, /id="font-license"/);
   assert.match(html, /id="settingsPanel"/);
-  assert.match(html, /基础操作与设定/);
+  assert.match(html, /基础操作/);
+  assert.match(html, /界面与设定/);
+  assert.match(html, /data-guide=/);
   assert.match(html, /常见问题/);
   assert.match(html, /键位设置/);
   assert.match(html, /高级设置/);

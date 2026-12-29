@@ -49,8 +49,8 @@ try {
   await a.click('#career [data-tab="0"]');
   await a.click('[data-character="23"]');
   assert.match(await a.innerText('.personalFeat'),/真假难辨/);
-  assert.equal(await a.locator('#career select').count(),0);
-  assert.equal(await a.locator('#career [data-character]').count(),25);
+  assert.equal(await a.locator('#closet select').count(),0);
+  assert.equal(await a.locator('#closet [data-character]').count(),25);
   assert.equal(await a.locator('#modal').evaluate(el=>el.getBoundingClientRect().width===innerWidth && el.getBoundingClientRect().height===innerHeight),true);
   for (const [width,height] of [[844,390],[390,844],[1360,860]]) {
     await a.setViewportSize({width,height});
@@ -62,7 +62,7 @@ try {
       const bar = header.querySelector('[role=progressbar]')!.getBoundingClientRect();
       return bar.width > 80 && bar.bottom <= box.bottom && bar.top >= box.top;
     }), '段位条完整显示在个人战绩页眉');
-    assert.ok(await a.locator('#career').evaluate(el=>{
+    assert.ok(await a.locator('#closet').evaluate(el=>{
       const cards=Array.from(el.querySelectorAll('[data-character]'),b=>b.getBoundingClientRect());
       return el.scrollWidth<=el.clientWidth+1 && cards.every((b,i)=>cards.slice(i+1).every(other=>
         b.right<=other.left+1 || other.right<=b.left+1 || b.bottom<=other.top+1 || other.bottom<=b.top+1));
@@ -74,29 +74,32 @@ try {
     await a.locator('.passArt canvas[data-skin=star]').waitFor();
   }
   await a.click('[data-character="23"]');
-  if (process.env.CAREER_PREVIEW) await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW});
+  if (process.env.CAREER_PREVIEW) await a.locator('#closet').screenshot({path:process.env.CAREER_PREVIEW});
   await a.click('[data-preview="5"]');
   await a.locator('.stars').waitFor();
   await a.click('[data-preview="100"]');
   await a.locator('.passArt.legend .featMark').waitFor();
   if (process.env.CAREER_PREVIEW) {
     await a.waitForTimeout(850);
-    await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-legend.png')});
+    await a.locator('#closet').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-legend.png')});
     await a.setViewportSize({width:390,height:844});
-    await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-phone.png')});
+    await a.locator('#closet').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-phone.png')});
     await a.setViewportSize({width:1360,height:860});
   }
+  await a.keyboard.press('Escape');
   await a.click('[data-tab="2"]');
   await a.click('[data-character="6"]');
   await a.locator('.careerBody .careerHeading strong').waitFor();
   await a.click('[data-tab="0"]');
-  await a.locator('[data-character="6"][aria-pressed=true]').waitFor();
+  await a.locator('#closet [data-character="6"][aria-pressed=true]').waitFor();
+  await a.keyboard.press('Escape');
   await a.click('[data-tab="1"]');
   await a.fill('#career input','白露');
   await a.click('#career form button');
   await a.locator('[data-remove]').waitFor();
   await a.click('#modal .close');
   for (const p of [a,b]) {
+    await click(p,'play');
     await click(p,'competitive');
     await p.click('[data-format=duel]');
     await click(p,'quick');
@@ -106,6 +109,12 @@ try {
   await click(b,'match');
   await a.click('[data-pick="0"]');
   await b.click('[data-pick="1"]');
+  await a.click('#draftWardrobe');
+  assert.equal(await a.locator('#closet .compactCloset .growthName h2').count(),1);
+  assert.equal(await a.locator('#closet .visitShop,#closet .growthList,#closet select').count(),0);
+  await a.locator('#tierSelect button').nth(1).click();
+  await a.locator('.growthAction button:disabled').waitFor();
+  await a.keyboard.press('Escape');
   await round(a,b);
   assert.match(await a.innerText('#earned'),/\+40/);
   const track = a.locator('#earned [role=progressbar]');
@@ -181,6 +190,10 @@ try {
     await p.locator('#career header h3').waitFor();
     await p.removeLocatorHandler(recover);
   }));
+  await a.click('#career [data-tab="0"]');
+  await a.click('#closet [data-character="0"]');
+  assert.match(await a.getAttribute('#closet [role=progressbar]','aria-valuetext') ?? '', /^32 熟练度 · Lv.3$/);
+  await a.keyboard.press('Escape');
   await a.click('[data-tab="2"]');
   await a.locator('.careerBody .standing', { hasText:'小满' }).waitFor();
   assert.equal(await a.locator('.careerBody .standing[data-place]').first().evaluate(el =>

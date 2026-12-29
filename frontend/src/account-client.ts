@@ -12,8 +12,6 @@ export function accountError(error: unknown): Error & { status?: number; tempora
 }
 type Replies = {
   collection: import('../../shared/collection').CollectionPage;
-  mail: import('../../shared/rewards').MailPage;
-  claimChallenge: import('../../shared/rewards').MailPage;
   noticeReads: { read: string[] };
   readNotice: { ok: true };
   festival: import('../../shared/festival.ts').FestivalPage;

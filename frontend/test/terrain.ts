@@ -25,6 +25,7 @@ export async function checkTerrain(browser: Browser, url: string) {
         await page.check('#debugMode');
         await page.click('[data-action=closeSettings]');
       }
+      await page.click('[data-action=play]');
       await page.click('[data-action=single]');
       await page.click('[data-format=' + mode + ']');
       await page.click('[data-power="0"]');

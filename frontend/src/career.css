@@ -1,5 +1,5 @@
 #career {font-size:14px;text-align:left;line-height:1.55}
-#career header,#career .careerHeading,#career .rival,#career form,#career .standing,#career .personalFeat {
+#career header,#career .careerHeading,#career .rival,#career form,#career .standing {
  display:flex;gap:12px;justify-content:space-between;align-items:center
 }
 #career header>div:last-child {text-align:right;color:#f2ffce}
@@ -18,22 +18,7 @@
 #career input {flex:1}
 #career :is(form,.rival,.standing) button {width:auto;flex:none}
 #career small:not(:where(.records *)) {display:block;font-size:13px;color:#bdc8e7}
-#career .heroPass {display:grid;grid-template-columns:38% 1fr;align-items:center;gap:5%;padding-right:7%;margin:12px 0;overflow:hidden;background:linear-gradient(115deg,var(--hero) -50%,#171e37 52%,#11162e);border-radius:10px;border-left:4px solid var(--hero)}
-#career .heroPass h3 {font-size:clamp(24px,3.5vw,40px);margin:4px 0}
-#career .heroPass b,#career .heroPass small:first-child {color:var(--hero)}
-#career .heroPass p {margin:4px 0}
-#career .passArt {position:relative;align-self:stretch;min-height:164px}
-#career .passArt canvas {width:100%;height:100%;object-fit:cover;display:block}
-#career .milestones {display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-#career .milestones>button,#career .personalFeat {background:#ffffff0a;padding:10px;border:1px solid #fff1;border-radius:6px;color:#b1b9d2}
-#career .milestones>button {text-align:center;padding:10px 1px;display:block}
-#career .milestones>button:is(:hover,[aria-pressed=true]) {background:#29374a;color:#f5ffe8;border-color:var(--lime)}
-#career .previewTip {font-size:12px;margin-top:6px}
-#career .stars {position:absolute;inset:0;background:#090d235c;filter:none;z-index:1}
-#career .lit b,#career .rival b {color:#e7ff8a}
-#career .milestones .lit,#career .personalFeat.lit {background:#c1ee3512;border-color:#d6ff3655}
-#career .personalFeat {margin-top:10px;flex-wrap:wrap;gap:4px}
-#career .personalFeat span {color:#f0efff}
+#career .rival b {color:#e7ff8a}
 #career .rival,#career .standing {padding:10px 5px;border-bottom:1px solid #d2e1ff24}
 #career .rival strong {margin-left:10px}
 #career .standing b {flex:1;overflow-wrap:anywhere}
@@ -46,7 +31,7 @@
 :is(.playerFace,.passArt).framed:before {position:absolute;inset:0;z-index:1;pointer-events:none;content:'';box-shadow:inset 0 0 0 2px var(--aura),inset 0 0 17px var(--aura);clip-path:polygon(0 0,37% 0,0 41%,0 100%,62% 100%,100% 59%,100% 100%,0 100%)}
 @media(prefers-reduced-motion:no-preference) {
  #matchIntro .playerFace.debut,.passArt.debut {animation:masterEntry .75s cubic-bezier(.17,.88,.3,1.16)}
- .playerFace.legend small,#career .heroPass:has(.legend) small:first-child {background:linear-gradient(110deg,#ffbf59,#fff5ca,#fff,#ffcd6c);background-size:230%;animation:starSweep 2.2s infinite alternate;color:transparent;background-clip:text;font-weight:900}
+ .playerFace.legend small {background:linear-gradient(110deg,#ffbf59,#fff5ca,#fff,#ffcd6c);background-size:230%;animation:starSweep 2.2s infinite alternate;color:transparent;background-clip:text;font-weight:900}
 }
 @keyframes masterEntry {from {transform:translateY(40%) scale(.61) rotate(var(--tilt));opacity:0} 58% {filter:brightness(1.65);transform:scale(1.07)} to {filter:brightness(1);transform:none;opacity:1}}
 @keyframes starSweep {to {background-position:100%}}
@@ -55,11 +40,7 @@
  #career header {padding:10px;gap:4px}
  #career h3:not(:where(.records *)) {font-size:18px}
  #career nav {gap:3px}
- #career .heroPass {padding-right:4%;grid-template-columns:42% 1fr}
  #career .standing {gap:5px}
- #career .milestones b {display:block;line-height:1.35;margin-bottom:5px}
- #career .milestones b span {display:block}
- #career .milestones small {font-size:11px}
  .entryLinks {flex-wrap:wrap;row-gap:0}
 }
 
@@ -67,17 +48,12 @@
 #career header {overflow:hidden;position:relative;inset:auto;isolation:isolate;justify-content:flex-start;
  background:radial-gradient(circle at 12% 110%,#425170,#161e37 46%),#161d38;padding-block:10px}
 #career header>div:last-child {margin-left:auto}
-#career header:before,.heroPass:after,.duelSeries:after {
+#career header:before,.duelSeries:after {
  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
  background:repeating-linear-gradient(117deg,transparent 0 12px,#c1d9ff0b 12px 14px,transparent 14px 32px),
  radial-gradient(ellipse at 80% 0,#afaae026,transparent 64%)
 }
-#career .heroPass {position:relative;isolation:isolate}
-#career .heroPass>div:not(.passArt)>.featMark {position:absolute;right:0;top:1%;height:98%;width:auto;color:var(--hero);opacity:.11;transform:rotate(-12deg);z-index:-1}
-#career .heroPass small:first-of-type {color:var(--hero);font-weight:900;letter-spacing:.12em}
-#career .personalFeat b {display:flex;align-items:center;gap:10px}
-#career .personalFeat .featMark,#career .standing .featMark {width:29px;padding:4px;border:1px solid currentColor;border-radius:8px}
-#career .personalFeat.lit .featMark {color:var(--hero);filter:drop-shadow(0 0 6px var(--hero))}
+#career .standing .featMark {width:29px;padding:4px;border:1px solid currentColor;border-radius:8px}
 #career .standing .crest {width:42px}
 #career .standing[data-place="1"] {--award:#ffda78}
 #career .standing[data-place="2"] {--award:#cee4ff}
@@ -122,12 +98,10 @@
 #matchIntro .duelSeries,#medal .duelSeries {display:grid;gap:5px 12px;width:min(100%,460px);padding:12px 14px;margin:0 auto 14px}
 #matchIntro .duelSeries {margin:3svh auto 0;flex-direction:row;width:min(80vw,450px)}
 #medal .duelSeries b,#matchIntro .duelSeries b {grid-row:auto;font:italic 900 clamp(25px,3vw,42px)/1 var(--headline)}
-#career .heroPass:has(.legend) small:first-of-type {color:#ffe4a8}
 @media(prefers-reduced-motion:no-preference) {
  #career header .crest,#medal .duelSeries b {animation:crestUp .6s cubic-bezier(.19,.89,.25,1.23)}
  .rankRoad>div {animation:crestUp .45s ease-out backwards}
  .rankRoad>div:nth-child(2n) {animation-delay:.08s}
- #career .heroPass:has(.legend) small:first-of-type {background:linear-gradient(105deg,#ffdc77,#fff,#ffbf4c);background-size:220%;background-clip:text;color:transparent;animation:starSweep 2s infinite alternate}
 }
 @keyframes crestUp {from {opacity:0;transform:translateY(8px) scale(.65);filter:brightness(2.4)}}
 @media(max-width:550px) {
@@ -246,23 +220,10 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
 #career .careerHeading {margin:0 0 12px}
 #career .careerHeading strong {color:white;border-left:4px solid var(--lime);padding-left:10px}
 #career .careerBody {min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#637299 transparent;overscroll-behavior:contain}
-#career .heroPass {margin:0 0 2vh;border-radius:0;grid-template-columns:42% 1fr}
-#career .passArt {height:clamp(210px,36vh,410px);min-height:0}
-#career .passArt canvas {position:absolute;inset:0}
-#career .heroPass h3 {font-size:clamp(28px,3.6vw,60px)}
-#career .heroPass small {font-size:clamp(13px,1.1vw,18px)}
-#career .heroPass .gauge {height:8px;margin:16px 0 8px}
-#career .milestones {gap:7px}
-#career .milestones button {border-radius:0;border-top:3px solid #424c6a;line-height:1.5}
-#career .milestones button.lit {border-top-color:var(--lime)}
-#career .milestones button span {display:block;font:italic 900 clamp(17px,1.5vw,23px) var(--headline)}
-#career .personalFeat {border-radius:0;padding:14px 16px}
-#career .previewTip {font-size:14px}
 #career .careerBody>p {font-size:14px}
 #career>small:empty {display:none}
 @media(max-width:1050px) {
   #career .heroPicker button {font-size:11px}
-  #career .milestones small {font-size:11px}
 }
 @media(max-height:560px) {
   dialog[open]:has(#career) {padding-block:6px}
@@ -276,14 +237,7 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
   #career nav button {padding:4px;min-height:32px}
   #career .heroPicker button {aspect-ratio:1.16}
   #career .heroPicker button i {font-size:9px}
-  #career .passArt {height:clamp(136px,39vh,200px)}
-  #career .heroPass {margin-bottom:6px}
-  #career .heroPass h3 {font-size:22px;margin:0}
-  #career .heroPass .gauge {margin:5px 0}
   #career .careerHeading {margin-bottom:5px}
-  #career .milestones button {padding:3px 1px}
-  #career .milestones button span {font-size:14px;display:inline}
-  #career .previewTip {font-size:12px}
 }
 @media(max-width:720px) and (orientation:portrait), (max-width:580px) {
   dialog:has(#career) #menuTitle {position:static;line-height:38px;text-align:left}
@@ -299,12 +253,6 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
   #career .heroPicker {display:flex;gap:6px;scroll-snap-type:x proximity}
   #career .heroPicker button {flex-basis:clamp(64px,18vw,84px);scroll-snap-align:start}
   #career .careerHeading {margin-bottom:5px}
-  #career .passArt {height:clamp(155px,23vh,235px)}
-  #career .heroPass {margin-bottom:10px}
-  #career .heroPass h3 {font-size:24px}
-  #career .heroPass .gauge {margin:6px 0}
-  #career .milestones {gap:3px}
-  #career .personalFeat {padding:9px}
 }
 
 #career > .records {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-variant-numeric:tabular-nums}
@@ -316,7 +264,6 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
   #career > nav button {min-height:32px;font-size:13px}
 }
 
-#career .heroPass:has(.edged) {box-shadow:inset 0 0 0 2px #ffdc8a,inset 0 0 0 5px #231832,inset 0 0 0 6px var(--hero)}
 .frameArt>i {position:absolute;z-index:1;white-space:nowrap;font-style:normal}
 .frameArt .heroEmote {bottom:7%;left:5%;background:#fff5ce;color:#291931;border:2px solid #241937;border-radius:12px 12px 12px 0;padding:2px 6px;font-weight:900;font-size:clamp(12px,1.6vw,20px)}
 .frameArt .starTrace {top:0;left:32%;color:#fff8ba;text-shadow:0 1px 2px #421b06,0 0 7px #ffad22;font-size:clamp(10px,1.5vw,20px)}
@@ -324,8 +271,8 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
 .playerFace .frameArt>i {font-size:clamp(8px,.85vw,14px)}
 #battleLine .frameArt>i {display:none}
 @media(prefers-reduced-motion:no-preference) {
- #career .heroPass:has(.animatedCard)::before {content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff4c933 50%,transparent 62%);animation:cardShine 4.6s infinite}
- #career .passArt.starEntry {animation:starArrival 1.15s ease-out}
+ .growthStage .passArt.animatedCard::after {content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff4c933 50%,transparent 62%);animation:cardShine 4.6s infinite}
+ .growthStage .passArt.starEntry {animation:starArrival 1.15s ease-out}
 }
 @keyframes cardShine {0%,45% {transform:translateX(-100%)} 100% {transform:translateX(100%)}}
 @keyframes starArrival {from {opacity:0;transform:scale(.72) translateY(-22%);filter:brightness(2)} 52% {transform:scale(1.06);filter:brightness(1.4) drop-shadow(0 0 22px #ffe68b)} to {transform:none;filter:none}}

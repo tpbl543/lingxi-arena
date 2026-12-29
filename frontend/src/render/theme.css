@@ -117,7 +117,7 @@ html[data-wire] body :is(#lobby, #art, #splash, #modal, #closet, dialog[open]) {
 html[data-wire] #lobby .horizon,
 html[data-wire] #lobby::before, html[data-wire] #lobby::after,
 html[data-wire] #lobby h1::before, html[data-wire] #lobby h1::after { display:none; }
-html[data-wire] #skinWall::after, html[data-wire] #splash::after {
+html[data-wire] #splash::after {
   background: linear-gradient(0deg, var(--paper) 0%, transparent 52%, transparent 78%, #161616aa);
 }
 html[data-wire] #lobby h1 { -webkit-text-stroke: 0; }
@@ -126,12 +126,12 @@ html[data-wire] #lobby #formats button:not(:hover,:focus-visible) {
   box-shadow:inset 0 0 0 1px var(--rule);
 }
 html[data-wire] #lobby #formats button.seeking { border-left: 4px solid #eee; }
-html[data-wire] :is(#lobby,dialog) :is(.portraitArt,#skinWall > img,.skinChoices img,.wardPrint) {
+html[data-wire] :is(#lobby,dialog) :is(.portraitArt,.skinChoices img,.wardPrint) {
   filter:var(--portrait-lens, url(#inkContours)) contrast(var(--portrait-contrast, .83));
   animation:none;
   transition: none;
 }
-html[data-wire] :is(.portrait,.skinChoices,.heroGallery,#castPicks) {
+html[data-wire] :is(.portrait,.skinChoices,.growthList,#castPicks) {
   --portrait-contrast:.72;
 }
 html[data-wire] #lobby .portrait[aria-pressed=true],
@@ -139,22 +139,13 @@ html[data-wire] .picker [data-pick][aria-pressed=true] {
   --edge:#fff;
   --accent:#fff;
 }
-html[data-wire] :is(.heroBanner,.heroGallery button,#detail,.wardPrint) {
+html[data-wire] :is(.heroBanner,#detail,.wardPrint) {
   background:#202020;
   box-shadow:none;
 }
 html[data-wire] body #modal:is(.records,:has(#career)) :is(.passArt,.portraitArt,.heroPicker canvas,img,.frameArt,.ringArt) {
   display:none;
 }
-html[data-wire] #modal #career .heroPass {
-  grid-template-columns:1fr;
-  padding:1.25em 1.5em;
-  background:none;
-  border:1px solid var(--rule);
-  box-shadow:none;
-}
-html[data-wire] #modal #career .heroPass::before {content:none}
-html[data-wire] #modal #career .heroPass .featMark {display:none}
 html[data-wire] #modal #career .heroPicker button {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
   background:none; color:white; border:1px solid var(--rule); aspect-ratio:auto; min-height:60px; clip-path:none;

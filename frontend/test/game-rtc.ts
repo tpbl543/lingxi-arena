@@ -84,6 +84,7 @@ async function player(name: string, disableRTC: boolean) {
   await page.click('#accountForm [type=submit]');
   await page.locator('#recoveryCode').waitFor();
   await page.locator('#modal [data-action=back]').last().click();
+  await click(page, 'play');
   await click(page, 'competitive');
   await page.click('[data-format=duel]');
   await click(page, 'quick');

@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import type { Battle, Fighter } from '../../../shared/battle';
 import { levelOf, type Mastery } from '../../../shared/career';
 import type {Look} from '../../../shared/festival';
@@ -13,9 +14,9 @@ const outfits=new WeakMap<Battle,typeof own[]>();
 export function cacheOutfit(name?:string,look?:Look,crystals?:number) { own={name,look,crystals}; }
 export function outfit(b:Battle,i:number) {return outfits.get(b)?.[i]}
 const levels = new WeakMap<Battle, number[]>();
-let owned: Mastery[] = [];
-export function cacheHeroes(rows: Mastery[] = []) { owned = rows; }
-export function localHero(p: number) { return owned.find(row => row.power === p); }
+const owned = shallowRef<Mastery[]>([]);
+export function cacheHeroes(rows: Mastery[] = []) { owned.value = rows; }
+export function localHero(p: number) { return owned.value.find(row => row.power === p); }
 export function dress(b: Battle, config?: Config) {
   outfits.set(b,b.fighters.map(f=>config?.seats[f.id]??(f===b.me?own:{})));
   levels.set(b, b.fighters.map(f => config?.seats[f.id]?.mastery ??
@@ -91,4 +92,20 @@ export function drawStars(c: CanvasRenderingContext2D, p: number, color: string,
     c.fill();
   }
   c.restore();
+}
+
+export function previewStars(canvas: HTMLCanvasElement, power: number, color: string) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const start = performance.now(), reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let frame = 0;
+  function paint(now: number) {
+    if (!canvas.isConnected || !ctx) return;
+    const t = reduced ? .45 : Math.min(1, Math.max(0, (now - start) / 900));
+    ctx.clearRect(0, 0, 240, 240);
+    drawStars(ctx, power, color, 120, 120, t);
+    if (!reduced && t < 1) frame = requestAnimationFrame(paint);
+  }
+  frame = requestAnimationFrame(paint);
+  return () => cancelAnimationFrame(frame);
 }

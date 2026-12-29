@@ -1,27 +1,27 @@
 <script setup lang="ts">
 import Wardrobe from "./Wardrobe.vue";
-import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
-import { unreadCount } from './notifications';
+import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue';
+import { unreadCount, personalUnread } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
-import {phase} from '../../shared/festival';
+import { tasksPending, roleRewards } from './loadout';
 import RoomBrowser from './RoomBrowser.vue';
 import { statusPage } from './config';
 import { directory } from './directory';
+import { undercover } from '../../shared/undercover';
 import { factions } from '../../shared/freight';
 import Horizon from './Horizon.vue';
-import RuleSlider from './RuleSlider.vue';
+import RuleChoices from './RuleChoices.vue';
 import './entry.css';
 import './roster.css';
 import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
-import { casualModes, competitiveModes } from '../../shared/modes';
-import { menuModes, mainModes, secondaryModes } from './mode-menu';
+import ModeSelect from './ModeSelect.vue';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
-const shortcuts = [
-  {action:'suggestions', icon:'message', label:'建议反馈'},
-  {action:'changelog', icon:'release', label:'更新日志'},
-];
-const matching = computed(() => nav.multi && nav.intent === 'quick' && nav.step === 'home');
+const matching = computed(() => nav.multi && nav.step === 'catalog');
+const rooms = computed(() => nav.step === 'servers' || nav.step === 'manual');
+const previous = computed(() => nav.step === 'ready' ? '重选模式' :
+  nav.step === 'modes' || nav.step === 'manual' ? '服务器房间' :
+  nav.step === 'servers' ? '选择模式' : '主页面');
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
 const entry = ref<HTMLElement>();
 const hosted = location.protocol !== 'file:';
@@ -45,100 +45,76 @@ const policies = {private:'私密房间',public:'公开房间',direct:'WebRTC �
 const teams = [3, 5].map((value) => ({ value, text: value + 'v' + value }));
 const totals = [5, 6, 7, 8, 9, 10].map((value) => ({ value, text: value + ' 人' }));
 const sides = factions.map((text, value) => ({ value, text }));
-const hints = { gift:'4v4 · 不计排位', solo: '八人混战', bomb: '攻防拆弹', tower: '摧毁敌塔', spy: '找出卧底', freight: '三方争夺', duel: '一对一决胜', city: '双港扩建 · 运塔渡桥' };
-const formats = ref<HTMLElement>();
-const secondary = secondaryModes;
-const choices = computed(() => matching.value ? (nav.casual ? casualModes : competitiveModes) :
-  nav.otherModesOpen ? secondary : mainModes);
-function choose(id: keyof typeof menuModes) {
-  prefs.mode = id;
-  nav.step = 'ready';
-}
-watch(() => nav.otherModesOpen, open => {
-  formats.value?.querySelector<HTMLButtonElement>(open ? '[data-format=bomb]' : '#otherModes')?.focus({preventScroll:true});
-}, {flush:'post'});
 </script>
 <template>
   <div id="art" :hidden="nav.step !== 'ready'"><div id="splash"></div></div>
-  <header class="entryBar">
+  <header class="entryBar" :class="{ frontBar: nav.atHome, modeBar: !nav.atHome && nav.step !== 'ready' }">
     <div v-if="nav.atHome" class="brand">
       <svg><use href="#mark" /></svg>灵犀宇宙
     </div>
     <button v-else class="previous" data-action="previous" @click="nav.back()">
-      <svg><use href="#arrow" /></svg>{{ nav.step === 'ready' ? '重选模式' : '服务器房间' }}
+      <svg><use href="#arrow" /></svg>{{ previous }}
     </button>
-    <nav v-if="nav.atHome" class="entryTools newsTools" aria-label="社区与动态">
-      <button v-for="s in shortcuts" :key="s.action" :data-action="s.action" :aria-label="s.label"
-        :title="s.label" aria-haspopup="dialog">
-        <svg aria-hidden="true"><use :href="'#'+s.icon" /></svg><span>{{s.label}}</span>
-      </button>
-    </nav>
+    <button :hidden="!nav.atHome" id="presence" data-action="presence" title="在线状态设置">在线人数</button>
     <div class="entryTools">
-
-      <button :disabled="nav.multi && !nav.atHome && directory.status==='offline'" id="accountBtn"  data-action="accounts">注册 / 登录</button>
-      <button v-if="nav.atHome" class="noticeBell" data-action="notice" aria-label="通知" aria-haspopup="dialog"
-        :title="unreadCount ? '个人通知 · ' + unreadCount + ' 条未读' : '通知'">
-        <svg aria-hidden="true"><use href="#bell" /></svg>
-        <b v-if="unreadCount" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
-      </button>
+      <Teleport defer to="#frontProfile" :disabled="!nav.atHome">
+        <button :disabled="nav.multi && !nav.atHome && directory.status==='offline'" id="accountBtn" data-action="accounts">注册 / 登录</button>
+      </Teleport>
       <button data-action="sound" aria-label="音效">
-        <svg><use href="#sound" /></svg>
+        <svg><use href="#sound" /></svg><span v-if="nav.atHome">音效</span>
       </button>
       <button data-action="full" aria-label="全屏">
-        <svg><use href="#full" /></svg>
+        <svg><use href="#full" /></svg><span v-if="nav.atHome">全屏</span>
       </button>
-      <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg></button>
-      <button data-action="settings" aria-label="设置" title="设置">⚙</button>
+      <template v-if="nav.atHome">
+        <button data-action="suggestions" aria-label="建议反馈" aria-haspopup="dialog">
+          <svg><use href="#message" /></svg>建议
+        </button>
+        <button data-action="changelog" aria-label="更新日志" aria-haspopup="dialog">
+          <svg><use href="#release" /></svg>更新
+        </button>
+      </template>
+      <template v-else>
+        <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg></button>
+        <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg></button>
+      </template>
     </div>
   </header>
-  <section ref="entry" class="entry" :hidden="nav.step === 'ready'">
+  <section ref="entry" class="entry" :class="{ landing: nav.atHome, browsing: rooms }" :hidden="nav.step === 'ready'">
     <Horizon />
     <Wardrobe />
-    <div class="modeMenu" :class="{ browsing: nav.step === 'servers' || nav.step === 'manual' }">
-      <h1 v-if="nav.atHome"><span>超能力</span><span>大作战</span></h1>
-      <div class="queueTypes" v-if="nav.atHome" role="group" aria-label="游戏类型">
-        <button id="competitive" data-action="competitive" :aria-pressed="nav.tab === 'competitive'" @click="nav.select('competitive')">竞技</button>
-        <button id="casual" data-action="casual" :aria-pressed="nav.tab === 'casual'" @click="nav.select('casual')">休闲</button>
-        <button data-action="single" :aria-pressed="nav.tab === 'single'" @click="nav.select('single')">练习</button>
-        <button data-action="multi" :aria-pressed="nav.tab === 'multi'" @click="nav.select('multi')">服务器房间</button>
-      </div>
-      <strong v-if="nav.step === 'modes'">创建房间</strong>
-      <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
-      <div v-else ref="formats" id="formats" role="group" :aria-label="nav.otherModesOpen ? '其他模式' : '对战模式'">
-        <button v-if="nav.otherModesOpen" id="backFormats" @click="nav.back()">
-          <svg><use href="#arrow" /></svg>
-          <span class="formatName">其他模式<small>返回全部模式</small></span>
-        </button>
-        <template v-for="(id, i) in choices" :key="id">
-          <button v-if="id === 'otherModes'" id="otherModes" @click="nav.otherModesOpen = true">
-            <i>0{{ i + 1 }}</i>
-            <span class="formatName">其他模式<small>{{ secondary.map(mode => menuModes[mode]).join(' · ') }}</small></span>
-            <svg><use href="#arrow" /></svg>
-          </button>
-          <button v-else :data-format="id"
-            :class="{ seeking: matching && activity.get(id)?.waiting }"
-            :title="matching ? queueHint(activity.get(id)) : undefined"
-            @click="choose(id)">
-            <i>0{{ i + 1 }}</i>
-            <span class="formatName">{{ id==='gift' && phase(Date.now()) ? '礼物争夺战' : menuModes[id] }}
-              <small>{{ hints[id] }}</small>
-            </span>
-            <span v-if="matching && directory.online" class="matchCount">
-              <span v-if="activity.get(id)?.waiting" class="seekingCount">等人 <b>{{ activity.get(id)?.waiting }}</b></span>
-              <span v-if="activity.get(id)?.playing" class="playingCount">在玩 <b>{{ activity.get(id)?.playing }}</b></span>
-              <span v-if="!activity.has(id)" class="idleCount">暂无玩家</span>
-            </span>
-            <svg><use href="#arrow" /></svg>
-          </button>
-        </template>
-      </div>
+    <div v-if="nav.atHome" class="frontPlay">
+      <h1><span>超能力</span><span>大作战</span></h1>
+      <button class="enterGame" data-action="play" @click="nav.select('competitive')">
+        <strong>开始游戏</strong><svg><use href="#arrow" /></svg>
+      </button>
+      <button class="enterShop" data-action="festival" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3"/><path d="m12 12 1 2 2 .7-2 1-1 2-1-2-2-1 2-.7z" fill="currentColor" stroke="none"/></svg>商店
+      </button>
     </div>
-    <footer class="entryLinks" :hidden="!nav.atHome">
-      <button id="dailySign">每日签到</button><button id="rewardInbox">奖励箱</button>
-      <button class="festLink" data-action="festival" aria-haspopup="dialog"><b>✦ 商店</b><small id="festTime">双旦限定</small></button>
-      <button data-action="tutorialPracticeStart">新手教程</button>
-      <a class="statusLink" :href="statusPage" target="_blank" rel="noopener noreferrer">服务状态 ↗</a>
+    <RoomBrowser v-else-if="rooms" />
+    <ModeSelect v-else-if="nav.step !== 'ready'" />
+    <footer class="frontDock" :hidden="!nav.atHome">
+      <div id="frontProfile"></div>
+      <button class="noticeBell" data-action="notice" aria-label="通知" aria-haspopup="dialog">
+        <svg><use href="#bell" /></svg>通知
+        <b v-if="unreadCount" :data-personal="personalUnread" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
+      </button>
+      <button data-action="festivalTasks" aria-haspopup="dialog" :class="{ pending: tasksPending }">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18m-12 5 2 2 4-4"/></svg>活动与任务
+      </button>
+      <button id="openLooks" :class="{ pending: roleRewards.size > 0 }" data-action="roleGrowth" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 7 0 0 1 11-5M19 21v-9m-3 3 3-3 3 3"/></svg>角色成长
+      </button>
+      <button data-action="tutorialPracticeStart">
+        <svg viewBox="0 0 24 24"><path d="M1 9 12 4 23 9 12 14ZM5 11v6q7 5 14 0v-6M22 10v6"/></svg>新手教程
+      </button>
+      <button data-action="help"><svg><use href="#help" /></svg>帮助</button>
+      <button data-action="settings"><svg><use href="#entryGear" /></svg>设置</button>
     </footer>
+    <a v-if="nav.atHome" class="frontStatus" :href="statusPage" target="_blank" rel="noopener noreferrer" aria-label="查看服务状态">
+      <svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-9 2 2h3"/></svg>服务状态
+    </a>
   </section>
   <section class="poster" :hidden="nav.step !== 'ready'">
     <section id="pickSkin"></section>
@@ -149,7 +125,7 @@ watch(() => nav.otherModesOpen, open => {
       <div id="signature"></div>
     </div>
     <button id="detail" data-action="moves" aria-live="polite" aria-haspopup="dialog">
-      <span class="summaryHeading"><span id="skillType"></span><span>角色图鉴 ↗</span></span>
+      <span class="summaryHeading"><span id="skillType"></span><span>角色成长 ↗</span></span>
       <span id="selectedStats"></span>
       <span class="skills"></span>
     </button>
@@ -172,20 +148,23 @@ watch(() => nav.otherModesOpen, open => {
       <span v-else-if="prefs.mode === 'solo' || prefs.mode === 'duel'" id="soloSize">
         {{ prefs.mode === 'duel' ? '1v1 · 一局定胜负' : '8 人' }}
       </span>
-      <RuleSlider
+      <RuleChoices
         v-else-if="prefs.mode === 'spy'"
         v-model="prefs.spy"
         label="卧底模式总人数"
         :options="totals"
       />
-      <RuleSlider
+      <span v-else-if="prefs.mode === 'freight' && nav.multi && nav.intent === 'quick'">匹配后自动分配阵营</span>
+      <RuleChoices
         v-else-if="prefs.mode === 'freight'"
         v-model="prefs.firstSide"
         label="单机或建房阵营"
-        title="单机或建房时选择阵营，匹配自动分配"
         :options="sides"
       />
-      <RuleSlider v-else v-model="prefs.team" label="每队人数" :options="teams" />
+      <RuleChoices v-else v-model="prefs.team" label="每队人数" :options="teams" />
+      <small v-if="prefs.mode === 'spy'" class="spyTargets" aria-live="polite">
+        真件 {{ undercover.rooms[prefs.spy].real }} 分胜 · 假件 {{ undercover.rooms[prefs.spy].fake }} 分胜
+      </small>
       <a v-if="hosted && prefs.mode === 'city'" id="cityRules" href="./city-rules.html" target="_blank" rel="noopener">详细规则 ↗</a>
     </div>
     <div v-if="nav.multi && nav.intent==='quick' && directory.online && activity.get(prefs.mode)?.waiting"
@@ -196,7 +175,6 @@ watch(() => nav.otherModesOpen, open => {
         : 'AI 难度' }}
       <button id="mapPick" data-action="maps" :disabled="prefs.mode === 'city'"
         :title="prefs.mode === 'city' ? '固定地图' : '选择地图'">随机地图</button>
-      <button :disabled="nav.multi && !directory.online" id="presence" data-action="presence" title="本服在线人数设置">在线人数</button>
     </h2>
     <div id="levels" :hidden="nav.multi && nav.intent === 'quick'"></div>
     <div v-if="nav.multi && nav.intent==='host'" class="hostPolicy" role="group" aria-label="房间类型">
@@ -225,8 +203,13 @@ watch(() => nav.otherModesOpen, open => {
 </template>
 
 <style scoped>
-.rules:has(#cityRules) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
-.rules:has(#cityRules) .ruleSlider { width:100%; }
-#cityRules { padding:9px 2px; color:#9deaff; font-size:14px; font-weight:700; text-underline-offset:4px; }
+.setup h2::before {display:none}
+.rules {position:relative}
+.rules:has(#cityRules) .ruleChoices {padding-inline:min(22%,6.5em)}
+.spyTargets {display:block;margin-top:.35em;font-size:clamp(11px,1.05vw,17px);color:#dbe3ff;font-weight:700}
+#cityRules {
+  position:absolute;right:0;top:50%;transform:translateY(-50%);padding:8px 0;
+  color:#9deaff;font-size:min(1em,15px);font-weight:700;text-underline-offset:4px;
+}
 #mapPick:disabled { cursor:default; opacity:1; }
 </style>

@@ -33,10 +33,12 @@ export function heroPicker(root: HTMLElement, initial: number, choose: (power: n
     reveal() {
       root.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest', inline:'nearest'});
     },
-    levels(level: (power:number) => number) {
+    levels(level: (power:number) => number, unclaimed?: ReadonlyMap<number, unknown>) {
       for (const {button, badge, power} of buttons) {
         badge.textContent = 'Lv.' + level(power);
-        button.setAttribute('aria-description', badge.textContent);
+        const reward = unclaimed?.has(power);
+        button.classList.toggle('hasReward', !!reward);
+        button.setAttribute('aria-description', badge.textContent + (reward ? ' · 有待领取奖励' : ''));
       }
     }
   };

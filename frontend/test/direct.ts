@@ -33,11 +33,11 @@ async function open(mode: string, host = false) {
   if (mode === 'solo' && host) await p.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
   await p.goto(url);
   await closeBulletin(p);
+  await click(p, 'play');
   await click(p, 'multi');
   await p.locator('.roomStatus', {hasText: '服务器不可用'}).waitFor();
   if (host) {
     await click(p, 'host');
-    if (['bomb','tower','spy'].includes(mode)) await p.click('#otherModes');
     await p.click('[data-format=' + mode + ']');
     assert.ok(await p.isDisabled('[data-policy=public]'));
     await click(p, 'prepareDirect');
@@ -121,6 +121,14 @@ try {
       b = await open(mode);
     await click(a, 'rtcHost');
     await handshake(a, b);
+    for (const p of [a,b]) {
+      assert.ok(await p.locator('#modal.picker').evaluate(dialog => {
+        const rect = dialog.getBoundingClientRect();
+        return Math.abs(rect.width-innerWidth) < 1 && Math.abs(rect.height-innerHeight) < 1;
+      }), '直连选角应占满屏幕');
+      assert.ok(await p.locator('.picker #chatInput').isVisible());
+      assert.equal(await p.locator('.picker #chatInput:focus').count(), 0);
+    }
     if (mode === 'duel') {
       assert.equal(await b.locator('.seats .seat').count(), 2);
       assert.equal(await b.locator('[data-action=switchTeam]').count(), 0);

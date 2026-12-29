@@ -170,7 +170,7 @@ const inkLayers = [
     'M70 293L231 365 179 320 243 353 177 386ZM277 388L364 290 336 353 419 307 313 410 329 368Z',
   ],
 ];
-function printPortrait(index: number, color: string, legendary = false) {
+export function printPortrait(index: number, color: string, legendary = false) {
   if (!inkLayers[index]) {
     const number = String(index + 1).padStart(2, '0');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">

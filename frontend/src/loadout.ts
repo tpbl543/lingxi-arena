@@ -1,4 +1,7 @@
-import type { CollectionPage, Loadout } from '../../shared/collection';
+import { computed, ref, shallowRef } from 'vue';
+import type { LoadFestival } from './festival';
+import type { CollectionCommand, CollectionPage, Loadout } from '../../shared/collection';
+import { taskIndicators, nextRefresh } from './task-indicators';
 import { skinFor } from '../../shared/skins';
 
 let current: CollectionPage | undefined;
@@ -26,29 +29,33 @@ export function owns(power:number,skin:number) {
     || !!current?.trials.some(r=>r.power===power && r.skin===skin && r.expires>serverTime());
 }
 
-import { ref, shallowRef } from 'vue';
-import type { CollectionCommand } from '../../shared/collection';
 export const selectedPower=ref(0), revision=ref(0), pending=ref(false), errorNotice=ref('');
 export const book=shallowRef<CollectionPage>();
-export const showDaily=ref(false);
-export const openLook=shallowRef<(power:number,tier?:number,room?:boolean)=>void>();
-export const openDaily=shallowRef<()=>void>();
+const indicators = computed(() => taskIndicators(book.value));
+export const tasksPending = computed(() => indicators.value.tasks);
+export const challengesPending = computed(() => indicators.value.challenges);
+export const roleRewards = computed(() => indicators.value.roles);
+export type GrowthOrigin = 'home' | 'pick' | 'draft' | 'guide' | 'paused' | 'mastery';
+export const openLook = shallowRef<(power?: number, tier?: number, origin?: GrowthOrigin) => void>();
+export let storeContext: () => { name: string; load: LoadFestival | null };
 let fetchCollection: (command?:CollectionCommand)=>Promise<CollectionPage>;
 let account:()=>string|undefined;
-let epoch=0;
-export function bindCollection(name:typeof account,send:typeof fetchCollection){
+let epoch=0, refreshTimer=0;
+export function bindCollection(name:typeof account,send:typeof fetchCollection, shop: typeof storeContext){
+  storeContext=shop;
   account=name;fetchCollection=send;
   window.addEventListener('card-access',()=>{
-    ++epoch; pending.value=false; setCollection();book.value=undefined;showDaily.value=false;
+    clearTimeout(refreshTimer);
+    ++epoch; pending.value=false; setCollection();book.value=undefined;
     errorNotice.value='';revision.value++;
-    if(account())void refreshCollection(undefined,true);
+    if(account())void refreshCollection();
   });
   window.addEventListener('online',()=>void refreshCollection());
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden && document.getElementById('game')?.hidden)void refreshCollection();
   });
 }
-export async function refreshCollection(command?:CollectionCommand,auto=false) {
+export async function refreshCollection(command?:CollectionCommand) {
   const name=account?.();
   if(!name || pending.value)return false;
   const token=++epoch;
@@ -57,11 +64,10 @@ export async function refreshCollection(command?:CollectionCommand,auto=false) {
     const page=await fetchCollection(command);
     if(token!==epoch || name!==account())return false;
     setCollection(page);book.value=page;
-    if(auto&&!page.signed){
-      const key='lx.sign.'+location.pathname+name+'.'+Math.floor((page.now+28800000)/86400000);
-      try{showDaily.value=!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{showDaily.value=true}
-    }
-    if(page.signed)showDaily.value=false;
+    clearTimeout(refreshTimer);
+    refreshTimer=window.setTimeout(() => {
+      if (!document.hidden && account() === name) void refreshCollection();
+    }, nextRefresh(page) - page.now + 100);
     revision.value++;
     window.dispatchEvent(new Event('loadout-change'));
     return true;

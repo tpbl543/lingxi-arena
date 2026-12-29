@@ -2,9 +2,9 @@ import { competitiveModes, modeNames, rankedMode, type RankedMode } from '../../
 import { revealRows } from './render/victory';
 import { heroPicker } from './hero-picker';
 import {tint} from './render/regalia';
-import { growth, accountXP, rankPoints, feats, levelOf, milestones, thresholds, tier, tiers, titleOf, type Career } from '../../shared/career';
+import { growth, accountXP, rankPoints, feats, levelOf, tier, tiers, titleOf, type Career } from '../../shared/career';
 import { players } from './portraits';
-import { trim, drawStars } from './render/mastery';
+import { openLook } from './loadout';
 import { crest, mark } from './render/honors';
 import { rankProgress, rankProgressMarkup } from './render/rank-result';
 import './career.css';
@@ -15,7 +15,7 @@ type LoadBoard = (kind: 'leaders' | 'rivals', power: number) =>
   Promise<Pick<Career,'leaders'|'looks'> | Pick<Career,'rivals'|'looks'>>;
 const hero = (p?: number) => players.find(c => c.p === p)?.alias || '暂无';
 const tabs = [
-  [5, '战绩总览'], [0, '角色熟练度'], [1, '好友排行'],
+  [5, '战绩总览'], [0, '角色成长 ↗'], [1, '好友排行'],
   [2, '角色排行'], [3, '宿敌'], [4, '赛季'],
 ] as const;
 const overviewTab = tabs[0][0];
@@ -77,24 +77,6 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       if (request === sequence) message.textContent = e instanceof Error ? e.message : '请稍后重试';
     }
   }
-  function card() {
-    const c = players.find(q => q.p === p)!;
-    const row = page.heroes.find(m => m.power === p);
-    const xp = row?.xp ?? 0, level = levelOf(xp), next = thresholds[level];
-    const [feat,desc] = feats[p];
-    return `<section class="heroPass" style="--hero:${c.color}">
-        <div class="passArt"><canvas width="360" height="360"></canvas></div>
-        <div>${mark(p)}<small>LV. ${level}　·　${titleOf(level)}</small><h3>${escape(c.alias)}</h3>
-        <b>${escape(c.ability)}</b><p>${row?.games ?? 0} 场　${row?.wins ?? 0} 胜</p>
-        ${gauge(next ? xp - thresholds[level-1] : 1, next ? next - thresholds[level-1] : 1)}
-        <small>${next ? xp + ' / ' + next + ' 熟练度' : xp + ' 熟练度 · 已满级'}</small></div>
-      </section>
-      <div class="careerHeading"><strong>熟练度奖励</strong><small>点击等级预览</small></div><div class="milestones">${milestones.map(([n,t,r]) =>
-        `<button data-preview="${n}" class="${level >= n ? 'lit' : ''}"><b><span>Lv.${n}</span> ${t}</b><small>${r}</small></button>`).join('')}</div>
-      <small class="previewTip">星辉需 100 级或旧版已解锁，请在皮肤图鉴中穿戴。</small>
-      <div class="personalFeat ${row?.feat ? 'lit' : ''}" style="--hero:${c.color}"><b>${mark(p)}${row?.feat ? '已达成' : '待达成'}　·　${feat}</b><span>${desc}</span></div>
-      <p>服务器正式对局每场 +10，获胜 +4，MVP +2。单机、直连、休闲和卧底不计入。</p>`;
-  }
   function standing(mode: RankedMode) {
     return page.seasons.find(s => s.season === page.current.season && s.mode === mode) ??
       { season: page.current.season, mode, points: 0, peak: 0, games: 0 };
@@ -128,7 +110,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       <button data-versus="${i}">发起单挑</button></article>`).join('') || '<p>与其他真人完成服务器正式对局，即可在这里查看交手记录。</p>');
     return ladders() + `<div class="rankRoad">${tiers.map((t,i) => '<div class="' + (tier(standing(ladder!).points) === t ? 'current' : '') + '">' +
       crest(i*100) + '<b>' + t + '</b><small>' + (i*100) + ' 分</small></div>').join('')}</div>
-      <p>北京时间每季度开启新赛季。各竞技模式独立计分，开局补 AI 不影响真人，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI 和原房再战不计排位。</p><p>官方竞技每局 +${accountXP.competitive} 经验，官方休闲 +${accountXP.casual}。账号经验只增不减，每 ${accountXP.step} 点升一级，跨赛季保留。练习、自建房和玩家主持的直连不加。</p>
+      <p>北京时间每季度开启新赛季。各竞技模式独立计分，开局补 AI 不影响真人，胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI 和原房再战不计排位。</p><p>官方竞技每局 +${accountXP.competitive} 经验，官方休闲 +${accountXP.casual}。对局失利不扣账号经验，每 ${accountXP.step} 点升一级，跨赛季保留。练习、自建房和玩家主持的直连不加。</p>
       <h3>历季最高段位</h3>` + (page.seasons.filter(s => s.mode === ladder).map(s => `<div class="standing"><b>${s.season}</b>
         <span>${s.games} 场</span><strong>${tier(s.peak)} · ${s.peak} 分</strong></div>`).join('') || '<p>完成第一场排位后会记录赛季最高段位。</p>');
   }
@@ -145,7 +127,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
     deck.hidden = !overview.hidden;
     if (deck.hidden) return;
     const reveal = aside.hidden;
-    aside.hidden = tab !== 0 && tab !== 2;
+    aside.hidden = tab !== 2;
     if (!aside.hidden) {
       picker ??= heroPicker(aside.querySelector('.heroPicker')!, p, chooseHero);
       picker.levels(power => levelOf(page.heroes.find(m => m.power === power)?.xp ?? 0));
@@ -156,18 +138,12 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       void refresh();
       return;
     }
-    content.innerHTML = tab ? board() : card();
+    content.innerHTML = board();
     revealRows(content.querySelectorAll<HTMLElement>('.standing[data-place]'));
     const rows=tab===1?friends():tab===2?page.leaders:tab===3?page.rivals:[];
     content.querySelectorAll<HTMLElement>('.standing b,.rival b').forEach((el,i)=>{
       if (rows[i]) tint(el,page.looks?.[rows[i].name]);
     });
-    if (!tab) {
-      const c = players.find(q => q.p === p)!;
-      const art = content.querySelector<HTMLElement>('.passArt')!;
-      const level = levelOf(page.heroes.find(m => m.power === p)?.xp ?? 0);
-      trim(art,level,p,c.color);
-    }
     const form = content.querySelector('form');
     if (form) form.onsubmit = e => {
       e.preventDefault();
@@ -179,6 +155,7 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
     if (!el) return;
     if (el.dataset.tab != null) {
       const next = Number(el.dataset.tab);
+      if (next === 0) { openLook.value?.(p, undefined, 'mastery'); return; }
       if (next === tab && page) {
         void refresh();
         return;
@@ -197,38 +174,6 @@ export function openCareer(box: HTMLElement, me: string, initial: number, load: 
       ladder = d.ladder;
       render();
       return;
-    }
-    if (d.preview) {
-      const level = Number(d.preview);
-      const c = players.find(q => q.p === p)!;
-      const art = content.querySelector<HTMLElement>('.passArt')!;
-      const tip = content.querySelector<HTMLElement>('.previewTip')!;
-      const actual = levelOf(page.heroes.find(m => m.power === p)?.xp ?? 0);
-      for (const btn of content.querySelectorAll('[data-preview]')) btn.setAttribute('aria-pressed',String(btn === el));
-      tip.textContent = '预览 · ' + titleOf(level) + '　' + (level <= actual ? '已解锁' : '还需 ' +
-        (thresholds[level-1] - (page.heroes.find(m => m.power === p)?.xp ?? 0)) + ' 熟练度');
-      art.querySelector('.stars')?.remove();
-      art.classList.remove('debut','starEntry');
-      void art.offsetWidth;
-      trim(art,level,p,c.color,level >= 90 ? 4 : 0);
-      if (level === 90) tip.textContent += '　仅预览登场，100 级获得永久星辉。';
-      const reward = milestones.find(([n]) => n === level)?.[2];
-      content.querySelector('.heroPass small')!.textContent = '预览　·　' + titleOf(level) + '　' + reward;
-      if (level !== 5) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 240;
-      canvas.className = 'stars';
-      art.append(canvas);
-      const ctx = canvas.getContext('2d')!;
-      const start = performance.now(), reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-      const paint = (now: number) => {
-        if (!canvas.isConnected) return;
-        const t = reduced ? 0.45 : Math.min(1,Math.max(0,(now-start)/900));
-        ctx.clearRect(0,0,240,240);
-        drawStars(ctx,p,c.color,120,120,t);
-        if (!reduced && t < 1) requestAnimationFrame(paint);
-      };
-      requestAnimationFrame(paint);
     }
     if (d.remove != null) void refresh('unfollow',page.friends[+d.remove].name);
     if (d.versus != null) challenge(page.rivals[+d.versus].name);

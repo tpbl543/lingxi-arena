@@ -1,6 +1,10 @@
 // Run the production UI against an isolated local Wrangler database.
 import type { Page } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { shop } from '../../shared/festival';
+import { emptyPrize } from '../../shared/rewards';
+import { grades, skinFor } from '../../shared/skins';
+import { CAST, POWERS, skillNotes } from '../../shared/powers';
 import { startSite } from './site';
 import { closeBulletin } from './bulletin.ts';
 
@@ -25,15 +29,20 @@ async function player(name: string) {
 try {
   const p=await player('星河');
   await click(p,'festival');
-  await p.locator('#festival [role=status]:empty').waitFor({state:'attached'});
-  await p.click('[data-slot=frame][data-item="6"]');
-  await p.locator('.ticket .plume').first().waitFor();
-  if(process.env.FEST_PREVIEW) await p.screenshot({path:process.env.FEST_PREVIEW});
-  await p.click('[data-tab="3"]');
-  assert.equal(await p.locator('[data-slot]').count(),8);
+  const purse = p.locator('.purse > span');
+  await purse.first().waitFor();
+  assert.equal(await p.locator('.productTile[data-index]').count(),shop.length);
   await p.click('[data-index="7"]');
-  await p.click('[data-confirm]');
-  await p.locator('#festival [role=status]',{hasText:'不足'}).waitFor();
+  await p.locator('.productPreview .plume').first().waitFor();
+  await p.locator('[data-confirm]',{hasText:'不足'}).waitFor();
+  assert.equal(await p.locator('[data-confirm]').isDisabled(),true);
+  await p.click('[data-tab=frame]');
+  await p.click('[data-slot=frame][data-item="6"]');
+  await p.locator('.productPreview .plume').first().waitFor();
+  assert.equal(await p.locator('[data-confirm]').count(),0);
+  assert.equal(await p.locator('.productTile[aria-pressed=true]').count(),1);
+  await p.click('[data-item="10"]');
+  assert.match(await p.innerText('.productPreview'), /连续签到 30 天/);
   const wallet = (body?: object) => fetch(site.backend+'/admin/api/players/1/wallet',{
     method:body?'POST':'GET',
     headers: {authorization:'Bearer '+site.adminToken},
@@ -43,35 +52,120 @@ try {
   assert.equal(grant.status,200);
   await click(p,'back');
   await click(p,'festival');
-  await p.locator('.purse',{hasText:'1500 金币'}).waitFor();
-  await p.click('[data-tab="3"]');
+  await p.locator('.purse',{hasText:'1500'}).waitFor();
+  await p.locator('[data-confirm]:enabled').waitFor();
+  if(process.env.FEST_PREVIEW) await p.screenshot({path:process.env.FEST_PREVIEW,animations:'disabled'});
+  const balance = async (coins:number,diamonds:number) => {
+    assert.deepEqual((await purse.allTextContents()).map(Number), [coins,diamonds,0]);
+    const saved = await (await wallet()).json();
+    assert.equal(saved.coins,coins);
+    assert.equal(saved.diamonds,diamonds);
+  };
   // A second submission of a successful purchase must not deduct funds again.
   async function redeem(index:number,coins:number,diamonds:number) {
     const prize=p.locator('[data-index="'+index+'"]');
     await prize.click();
-    const paid=p.waitForResponse(r=>r.url().endsWith('/profile') && r.request().postDataJSON().action==='buy');
+    await balance(coins + shop[index][2], diamonds + shop[index][3]);
+    const paid=p.waitForResponse(r=>r.url().endsWith('/profile') && r.request().postDataJSON()?.action==='buy');
     await p.click('[data-confirm]');
     const response=await paid;
     assert.equal(response.status(),200,await response.text());
-    await prize.locator('small',{hasText:'穿戴'}).waitFor();
-    assert.deepEqual(await p.locator('.purse b').allTextContents(),['◉ '+coins+' 金币','◆ '+diamonds+' 钻石']);
+    await prize.locator('small',{hasText:'已拥有'}).waitFor();
     const replay=await fetch(site.backend+'/profile',{method:'POST',headers:{origin:url},body:response.request().postData()});
     assert.equal(replay.status,400);
     assert.match((await replay.json()).error,/已拥有/);
-    const balance=await (await wallet()).json();
-    assert.equal(balance.coins,coins);
-    assert.equal(balance.diamonds,diamonds);
-    assert.equal(await prize.getAttribute('aria-pressed'),'false');
+    await balance(coins,diamonds);
+    assert.equal(await prize.getAttribute('aria-pressed'),'true');
     await p.click('[data-equip]');
     await prize.locator('small',{hasText:'已穿戴'}).waitFor();
   }
   await redeem(0,1420,100);
   await redeem(5,1420,76);
   await redeem(7,940,36);
-  await p.locator('.ticket .plume').first().waitFor();
-  assert.equal(await p.locator('.ticket strong').getAttribute('data-ink'),'8');
-  assert.equal(await p.innerText('.ticket em'),'破晓领航员');
+  await p.locator('.productPreview .plume').first().waitFor();
+  await p.locator('.productStage .gilt').waitFor();
+  assert.equal(await p.locator('.productStage .ename').getAttribute('data-ink'),'8');
+  assert.equal(await p.innerText('.productStage .gilt'),'破晓领航员');
+  await p.click('[data-tab=skin]');
+  assert.equal(await p.locator('.productTile').count(),CAST.length*3);
+  await p.getByRole('button',{name:grades[1],exact:true}).click();
+  assert.equal(await p.locator('.productTile').count(),CAST.length);
+  const skin = skinFor(0,1)!;
+  await p.locator('.productTile',{hasText:skin.name}).click();
+  assert.equal(await p.locator('[data-confirm]').count(),2);
   await click(p,'back');
+  await click(p,'roleGrowth');
+  const closet = p.locator('#closet[open]');
+  await closet.locator('[data-character="0"]').click();
+  await p.emulateMedia({ reducedMotion:'reduce' });
+  const preview = async (name: string) => {
+    if (process.env.GROWTH_PREVIEW) await p.screenshot({path:process.env.GROWTH_PREVIEW+'/'+name+'.png',animations:'disabled'});
+  };
+  for (const [width,height] of [[320,640],[390,844],[568,320],[760,360],[844,390],[1360,860]]) {
+    await p.setViewportSize({width,height});
+    for (const section of ['skills','mastery','profile']) {
+      await closet.locator('[data-section='+section+']').click();
+      if (section==='mastery') await closet.locator('[data-preview="100"]').click();
+      if (section==='profile') await closet.locator('.wardPrint').evaluate((el: HTMLImageElement)=>el.decode());
+      assert.ok(await closet.evaluate(el => {
+        const rects = Array.from(el.querySelectorAll('.growthPage > *'), item=>item.getBoundingClientRect());
+        const card = el.querySelector('.passArt')?.getBoundingClientRect();
+        const caption = el.querySelector('.masteryCaption')?.getBoundingClientRect();
+        return (!card || !caption || card.bottom <= caption.top+1) &&
+          rects.length === 5 && rects.every((box,i) => box.left>=-1 && box.top>=-1 &&
+            box.bottom<=innerHeight+1 && box.right<=innerWidth+1 && box.height>=32 &&
+            rects.slice(i+1).every(other => box.right<=other.left+1 || other.right<=box.left+1 ||
+              box.bottom<=other.top+1 || other.bottom<=box.top+1));
+      }), '角色成长布局 '+section+' '+width+'×'+height);
+      if (width===760 || width===1360) await preview('growth-'+section+(width===760?'-phone':''));
+    }
+  }
+  await closet.locator('#tierSelect button').nth(1).click();
+  await preview('growth-skin');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await closet.locator('[data-confirm],select,details').count(),0);
+  await closet.locator('.visitShop').click();
+  await closet.locator('.productTile[aria-pressed=true]',{hasText:skin.name}).waitFor();
+  await closet.locator('.storeActions [data-confirm]:enabled').waitFor();
+  await balance(940,36);
+  assert.ok(await p.locator('[data-confirm]').first().isDisabled());
+  await p.locator('[data-confirm]').last().click();
+  await p.locator('[data-equip]').waitFor();
+  await balance(940,36-skin.diamonds);
+  await closet.locator('[aria-label=返回角色成长]').click();
+  assert.ok((await closet.locator('.growthSkin h3').innerText()).includes(skin.name));
+  await closet.locator('.wearNow:enabled').click();
+  await closet.locator('.wearNow:disabled',{hasText:'已穿戴'}).waitFor();
+  await p.keyboard.press('Escape');
+  const signCalls: string[] = [];
+  p.on('request', request => {
+    if (request.url().endsWith('/profile') && request.method() === 'POST')
+      signCalls.push(request.postDataJSON().action);
+  });
+  await click(p,'festivalTasks');
+  await p.click('[data-task=sign]');
+  await p.locator('[data-task=sign]',{hasText:'今日已签到'}).waitFor();
+  assert.ok(await p.locator('[data-task=sign]').isDisabled());
+  assert.equal(await p.locator('.rewardWeek>div').count(),7);
+  assert.equal(await p.locator('[data-view=daily].pending').count(),0);
+  assert.equal(await p.locator('#openLooks.pending').count(),0);
+  assert.equal(await p.locator('.frontDock .pending').count(),await p.locator('[data-view=event].pending').count());
+  await p.click('[data-view=limited]');
+  await p.getByText('当前没有可参加的挑战').waitFor();
+  await p.click('[data-view=daily]');
+  await balance(945,36-skin.diamonds);
+  if (process.env.TASK_PREVIEW) await p.screenshot({path:process.env.TASK_PREVIEW,animations:'disabled'});
+  assert.ok(!signCalls.includes('festival'), '每日签到不应再查庆典和年度数据');
+  await p.click('[data-tab=featured]');
+  await p.locator('[data-index="7"] small', {hasText:'已穿戴'}).waitFor();
+  await balance(945,36-skin.diamonds);
+  await click(p,'back');
+  await click(p,'roleGrowth');
+  assert.equal(await closet.locator('[data-character]').count(),CAST.length);
+  await closet.locator('[data-character="0"]').click();
+  await closet.locator('#tierSelect button').nth(1).click();
+  await closet.locator('.wearNow').waitFor();
+  await p.keyboard.press('Escape');
   await click(p,'settings');
   await click(p,'accountSettings');
   const frames = p.locator('.accountFrames');
@@ -110,32 +204,69 @@ try {
   await p.locator('#accountBtn',{hasText:'星河'}).waitFor();
   await worn.waitFor({state:'attached'});
   await click(p,'festival');
-  await p.locator('.ticket .plume').first().waitFor();
-  assert.equal(await p.locator('.ticket strong').getAttribute('data-ink'),'8');
-  assert.equal(await p.innerText('.ticket em'),'破晓领航员');
-  await p.click('[data-tab="5"]');
-  const selector=p.locator('.festSkills .heroPicker');
-  assert.equal(await selector.locator('button').count(),25);
+  await p.click('[data-index="7"]');
+  await p.locator('.productPreview .plume').first().waitFor();
+  await p.locator('.productStage .gilt').waitFor();
+  assert.equal(await p.locator('.productStage .ename').getAttribute('data-ink'),'8');
+  assert.equal(await p.innerText('.productStage .gilt'),'破晓领航员');
+  await p.click('[data-tab=tasks]');
+  assert.equal(await p.locator('[data-view=skills]').count(),0);
+  await click(p,'back');
+  await click(p,'roleGrowth');
+  await p.emulateMedia({ reducedMotion:'reduce' });
+  await p.click('[data-section=skills]');
+  const selector = closet.locator('.heroPicker');
+  assert.equal(await selector.locator('button').count(),CAST.length);
   const prints=new Set<string>();
-  for(let i=0;i<25;i++) {
-    await selector.locator('[data-character="'+i+'"]').click();
-    const images=await p.locator('.festSkills figure canvas').evaluateAll(nodes=>nodes.map(el=>(el as HTMLCanvasElement).toDataURL()));
-    assert.equal(images.length,3);
-    for(const image of images)prints.add(image);
+  for (const {p:power} of CAST) {
+    await selector.locator('[data-character="'+power+'"]').click();
+    const buttons=closet.locator('[data-skill]');
+    assert.equal(await buttons.count(),3);
+    for (const [i,[name,,cost,cooldown]] of POWERS[power].skills.entries()) {
+      await buttons.nth(i).click();
+      assert.equal(await closet.locator('.growthNotes h2').innerText(),name);
+      const details = await closet.locator('.growthNotes').innerText();
+      assert.ok(details.includes(skillNotes[power][i]) && details.includes(cost+' 体力') && details.includes('冷却 '+cooldown+' 秒'));
+      const image = await closet.locator('.spellStage canvas').evaluate(el => (el as HTMLCanvasElement).toDataURL());
+      prints.add(image);
+    }
   }
   assert.equal(prints.size,75);
+  await p.emulateMedia({reducedMotion:'no-preference'});
   if(process.env.CAST_PREVIEW) await p.screenshot({path:process.env.CAST_PREVIEW});
-  await p.click('[data-tab="4"]');
+  await p.keyboard.press('Escape');
+  await click(p,'festivalTasks');
+  await p.click('[data-view=year]');
   const download=p.waitForEvent('download');
   await p.click('[data-save]');
   assert.match((await download).suggestedFilename(),/2026.png/);
   await p.click('[data-show]');
   await p.click('.trainShow button');
-  await p.setViewportSize({width:390,height:844});
-  await p.click('[data-tab="0"]');
+  await p.click('[data-tab=featured]');
+  for(const [width,height] of [[320,640],[390,844],[568,320],[760,360],[844,390],[1360,860]]) {
+    await p.setViewportSize({width,height});
+    await p.click('[data-tab=skin]');
+    assert.ok(await p.locator('.productCaption .storeMoney').evaluateAll(nodes => nodes.every(n => {
+      const cost = n.getBoundingClientRect(), tile = n.closest('button')!.getBoundingClientRect();
+      return cost.left >= tile.left && cost.right <= tile.right;
+    })), '商品价格需完整显示 ' + width);
+    if (width===760 && process.env.SHOP_PHONE_PREVIEW) await p.screenshot({path:process.env.SHOP_PHONE_PREVIEW,animations:'disabled'});
+    await p.click('[data-tab=frame]');
+    await p.click('[data-index="7"]');
+    assert.ok(await p.evaluate(()=>{
+      const grid = document.querySelector('.productGrid')!.getBoundingClientRect();
+      const preview = document.querySelector('.productPreview')!.getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('.productTile')].map(b=>b.getBoundingClientRect());
+      return grid.height>90 && preview.bottom<=innerHeight && preview.right<=innerWidth &&
+        (grid.right <= preview.left || grid.bottom <= preview.top) &&
+        tiles.every((tile,i)=>Math.abs(tile.width-tile.height)<2 && tiles.slice(i+1).every(
+          next=>next.top>=tile.bottom-1 || next.left>=tile.right-1));
+    }), '商店布局 '+width+'×'+height);
+  }
   assert.equal(await p.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   await click(p,'back');
   await p.setViewportSize({width:1360,height:860});
+  await click(p,'play');
   await click(p,'single');
   await p.click('[data-format=gift]');
   await click(p,'start');
@@ -149,8 +280,82 @@ try {
   await p.keyboard.up('d');
   if(process.env.TOWN_PREVIEW) await p.screenshot({path:process.env.TOWN_PREVIEW});
   assert.equal(await p.locator('#store').isVisible(),false);
+  // Limit the challenge to a fresh account. Until a reservation exists only
+  // the task tab should advertise it, even though the reward is a skin.
+  const tasks = await player('小满');
+  const now = Date.now();
+  const challenge = await fetch(site.backend + '/admin/api/rewards', {
+    method:'POST', headers:{authorization:'Bearer ' + site.adminToken},
+    body:JSON.stringify({action:'publish', confirmSkin:true, request:crypto.randomUUID(), ids:[3], event:{
+      title:'初战告捷', starts:now-1000, ends:now+600000, deadline:now+1200000, mode:'duel',
+      games:1, wins:1, gifts:0, hero:0, stock:1, prize:{...emptyPrize(),power:0,skin:1},
+    }}),
+  });
+  assert.equal(challenge.status,200,await challenge.clone().text());
+  const {id} = await challenge.json();
+  assert.ok(Number.isSafeInteger(id));
+  await tasks.reload();
+  await closeBulletin(tasks);
+  await tasks.locator('[data-action=festivalTasks].pending').click();
+  await tasks.click('[data-view=limited].pending');
+  await tasks.locator('.challenges strong',{hasText:'剩余 1 份'}).waitFor();
+  assert.equal(await tasks.locator('#openLooks.pending,.challenges button').count(),0);
+  site.seed('INSERT INTO reward_progress(event,player,played,won,delivered,reserved) VALUES ('+id+',3,1,1,0,1)');
+  await tasks.reload();
+  await closeBulletin(tasks);
+  await tasks.locator('#openLooks.pending').click();
+  await tasks.locator('#closet [data-character="0"].hasReward[aria-pressed=true]').waitFor();
+  const claim = tasks.locator('#closet .challenges button');
+  await claim.waitFor();
+  for (const [width,height] of [[760,360],[1360,860]]) {
+    await tasks.setViewportSize({width,height});
+    assert.ok(await tasks.locator('.challenges article').evaluate(card => {
+      const details = card.querySelector('div')!.getBoundingClientRect();
+      const title = card.querySelector('h3')!;
+      const button = card.querySelector('button')!.getBoundingClientRect();
+      return card.scrollWidth <= card.clientWidth && title.clientHeight < parseFloat(getComputedStyle(title).fontSize)*2 &&
+        (details.right <= button.left || details.bottom <= button.top);
+    }), '挑战标题和领取按钮必须完整显示 '+width);
+    if (process.env.GROWTH_PREVIEW) await tasks.screenshot({
+      path:process.env.GROWTH_PREVIEW+'/tasks-reward'+(width===760?'-phone':'')+'.png', animations:'disabled',
+    });
+  }
+  await claim.click();
+  await tasks.locator('#openLooks.pending, #closet .hasReward, #closet .challenges').first().waitFor({state:'detached'});
+  await tasks.click('#tierSelect button:nth-child(2)');
+  await tasks.locator('.wearNow').waitFor();
+  await tasks.keyboard.press('Escape');
+  await tasks.click('.noticeBell');
+  await tasks.locator('.privateBody',{hasText:'初战告捷'}).waitFor();
+  await tasks.keyboard.press('Escape');
+  await click(tasks,'festivalTasks');
+  await tasks.click('[data-view=limited]');
+  await tasks.locator('.challenges strong',{hasText:'已领取'}).waitFor();
+  assert.equal(await tasks.locator('[data-view=limited].pending').count(),0);
+  await tasks.close();
+  const phone = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:760,height:360}});
+  phone.on('pageerror',e => errors.push(e.message));
+  await phone.goto(url);
+  await closeBulletin(phone);
+  await phone.tap('#openLooks');
+  await phone.tap('#closet [data-character="6"]');
+  await phone.tap('#tierSelect button:nth-child(3)');
+  await phone.tap('#closet .visitShop');
+  assert.equal(await phone.innerText('#closet .productInfo h3'),skinFor(6,2)!.name);
+  await phone.tap('#closet .close');
+  await phone.tap('#closet [data-section=skills]');
+  await phone.tap('#closet [data-skill="2"]');
+  assert.equal(await phone.innerText('.growthNotes h2'),POWERS[6].skills[2][0]);
+  await phone.tap('.growthClose');
+  await phone.tap('.enterShop');
+  await phone.tap('[data-tab=skin]');
+  await phone.locator('.productTile').nth(1).tap();
+  assert.equal(await phone.innerText('.productInfo h3'),await phone.locator('.productTile').nth(1).locator('b').innerText());
+  await phone.tap('.storeActions [data-action=accounts]');
+  await phone.locator('#gameName').waitFor();
+  await phone.close();
   assert.deepEqual(errors,[]);
-  console.log('装扮兑换、重复扣款保护、账号头像框切换与隔离、刷新恢复、年度卡、动画与移动端检查通过');
+  console.log('装扮和皮肤兑换、签到、角色成长、重复扣款保护、账号头像框切换与隔离、刷新恢复、年度卡、动画与移动端检查通过');
 } catch (e) {
   for (const p of browser.contexts().flatMap(ctx => ctx.pages()))
     console.error((await p.locator('#modal').textContent())?.slice(0,260), errors);

@@ -1,166 +1,283 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue';
-import {artUrl,players} from './portraits';
-import {skinIndex,skinFor,grades,traitText} from '../../shared/skins';
-import {dailyGold,signMilestones,streakBonus,type CollectionCommand} from '../../shared/collection';
-import {book,selectedPower,revision,equipped,refreshCollection,openDaily,openLook,showDaily,owns,pending,errorNotice,selectFreeTrait} from './loadout';
-import {stories} from './skin-stories';
-import {battleMode} from './render/theme';
-import {battleModes} from './render/display';
-import {navigation} from './lobby';
+import { computed, nextTick, ref, shallowRef, watch, watchEffect, type ObjectDirective } from 'vue';
+import { levelOf, starXp, titleOf, thresholds } from '../../shared/career';
+import { POWERS } from '../../shared/powers';
+import { modeNames } from '../../shared/modes';
+import { skinIndex, skinFor, grades, traitText } from '../../shared/skins';
+import type { CollectionCommand } from '../../shared/collection';
+import { book, selectedPower, revision, equipped, refreshCollection, openLook, owns, pending, errorNotice,
+  selectFreeTrait, serverTime, storeContext, roleRewards, type GrowthOrigin } from './loadout';
+import { artUrl, players, printPortrait } from './portraits';
+import { keyLabel } from './key-settings';
+import { heroPicker } from './hero-picker';
+import { rosterStats, health } from './handbook';
+import { preferences } from './lobby';
+import { pref, save } from './preferences';
+import { stories } from './skin-stories';
+import { localHero } from './render/mastery';
+import { skillIcon } from './render/skill-preview';
+import { marks } from './render/honors';
+import ChallengeList from './ChallengeList.vue';
+import GrowthMastery from './GrowthMastery.vue';
+import GrowthSkills from './GrowthSkills.vue';
+import Storefront from './Storefront.vue';
 import './wardrobe.css';
 
-const closet=ref<HTMLDialogElement>(),daily=ref<HTMLDialogElement>();
-const power=ref(0),skin=ref(0),slot=ref(0),inRoom=ref(false),notice=ref('');
-const order=ref('all'),filter=ref(-1);
-const selected=computed(()=>{void revision.value;return equipped(selectedPower.value)});
-const hero=computed(()=>players.find(c=>c.p===power.value)!);
-const story=computed(()=>stories[skinIndex(power.value)]);
-const item=computed(()=>skinFor(power.value,skin.value)!);
-const skill=computed(()=>skinFor(power.value,slot.value+1)!.trait);
-const usable=computed(()=>{void revision.value;return owns(power.value,skin.value)});
-const complete=computed(()=>[1,2,3].every(t=>book.value?.owned.some(r=>r.power===power.value&&r.skin===t)));
-const trial=computed(()=>book.value?.trials.find(t=>t.power===power.value&&t.skin===skin.value));
-const ticket=computed(()=>book.value?.tickets.find(t=>t.skin===skin.value&&(t.power===null||t.power===power.value)));
-const rows=computed(()=>{
+const tabs = { profile: '角色资料', skills: '技能', mastery: '成长' };
+const closet = ref<HTMLDialogElement>(), list = ref<HTMLElement>();
+const active = ref(false), origin = ref<GrowthOrigin>('home'), tab = ref<keyof typeof tabs>('profile');
+const power = ref(0), skin = ref(0), slot = ref(0), move = ref(0);
+const notice = ref(''), star = ref(false), allHealth = ref(false);
+const store = shallowRef<ReturnType<typeof storeContext>>();
+const inRoom = computed(() => origin.value === 'draft');
+const readOnly = computed(() => origin.value === 'paused');
+const selected = computed(() => { void revision.value; return equipped(selectedPower.value); });
+const hero = computed(() => players.find(c => c.p === power.value)!);
+const kit = computed(() => POWERS[power.value]);
+const story = computed(() => stories[skinIndex(power.value)]);
+const item = computed(() => skinFor(power.value, skin.value)!);
+const symbols = {灵能:0, 坚韧:5, 迅捷:4, 守护:10, 强攻:1, 专注:11, 狂战:2, 复苏:12, 猎手:13, 驭兽:24};
+const traits = computed(() => [1,2,3].map(i => skinFor(power.value,i)!.trait));
+const free = computed(() => skin.value === 0 || skin.value === 4);
+const trial = computed(() => {
   void revision.value;
-  const list=players.flatMap(h=>grades.map((label,k)=>({power:h.p,t:k,label,alias:h.alias,...skinFor(h.p,k)!})))
-    .filter(r=>(filter.value<0||r.t===filter.value)&&(order.value!=='owned'||owns(r.power,r.t))&&(order.value!=='missing'||!owns(r.power,r.t)));
-  if(order.value==='low'||order.value==='high')list.sort((a,b)=>(a.diamonds-b.diamonds)*(order.value==='low'?1:-1));
-  return list;
+  return book.value?.trials.find(t => t.power === power.value && t.skin === skin.value && t.expires > serverTime());
 });
-function choose(p:number,t:number){
-  power.value=p;skin.value=t;notice.value='';
-  slot.value=t>=1&&t<=3?t-1:equipped(p).trait??0;
-}
-function next(delta:number){
-  const i=players.indexOf(hero.value);
-  choose(players[(i+delta+players.length)%players.length].p,skin.value);
-}
-openLook.value=(p,t=equipped(p).skin,room=false)=>{
-  if(!skinFor(p,t))return;
-  inRoom.value=room;order.value='all';filter.value=-1;
-  choose(p,t);closet.value!.showModal();
-  void refreshCollection();
+const ticket = computed(() => book.value?.tickets.find(t => t.skin === skin.value && (t.power === null || t.power === power.value)));
+const unlocked = computed(() => {
+  void revision.value;
+  return grades.map((_, i) => owns(power.value,i));
+});
+const usable = computed(() => unlocked.value[skin.value]);
+const outfit = computed(() => { void revision.value; return equipped(power.value); });
+const wearing = computed(() => outfit.value.skin === skin.value && (!free.value || outfit.value.trait === slot.value));
+const complete = computed(() => [1,2,3].every(t => book.value?.owned.some(r => r.power === power.value && r.skin === t)));
+const xp = computed(() => localHero(power.value)?.xp ?? 0);
+const level = computed(() => levelOf(xp.value));
+const progress = computed(() => {
+  const n = level.value, floor = thresholds[n-1], next = thresholds[n];
+  return next ? (xp.value-floor)/(next-floor)*100 : 100;
+});
+const vSkill: ObjectDirective<HTMLCanvasElement, number> = {
+  mounted(canvas, {value}) { skillIcon(canvas, power.value, value); },
 };
-function close(){notice.value=''}
-function login(){closet.value?.close();daily.value?.close();document.getElementById('accountBtn')?.click()}
-async function send(cmd:CollectionCommand){
-  if(pending.value)return;
-  notice.value='';
-  if(cmd.op==='equip'&&!book.value){
-    if(cmd.skin!==0)return;
-    selectFreeTrait(cmd.power,cmd.trait);revision.value++;window.dispatchEvent(new Event('loadout-change'));
-  }else if(!await refreshCollection(cmd))return;
-  if(cmd.op==='equip'){
-    if(!inRoom.value)window.dispatchEvent(new CustomEvent('wear-power',{detail:cmd.power}));
-    closet.value?.close();
-  }else if(cmd.op==='buy'||cmd.op==='trial'||cmd.op==='fragments'){
-    choose(cmd.power,cmd.op==='fragments'?2:cmd.skin);
-    notice.value=cmd.op==='buy'?'已购买，点击穿戴即可出战':'已开始计时，点击穿戴即可出战';
-  }else notice.value=cmd.op==='sign'?'今日奖励已入账':'已补签昨天，连续天数已更新';
+
+// Expiration only needs one wake-up, even if the player leaves the page open.
+watchEffect(cleanup => {
+  if (!active.value || !book.value?.trials.length) return;
+  void revision.value;
+  const now = serverTime();
+  const next = Math.min(...book.value.trials.map(t => t.expires).filter(end => end > now));
+  if (!Number.isFinite(next)) return;
+  const timer = window.setTimeout(() => revision.value++, Math.min(next - now + 1, 2147483647));
+  cleanup(() => window.clearTimeout(timer));
+});
+
+watch(list, (node, _, cleanup) => {
+  if (!node) return;
+  const picker = heroPicker(node, power.value, p => {
+    choose(p);
+    star.value = false;
+    if (origin.value === 'home') save('growthHero', p);
+  });
+  picker.reveal();
+  cleanup(watchEffect(() => {
+    picker.levels(p => levelOf(localHero(p)?.xp ?? 0), roleRewards.value);
+  }));
+}, { flush: 'post' });
+
+function choose(p: number, tier = equipped(p).skin) {
+  power.value = p;
+  skin.value = tier;
+  slot.value = tier >= 1 && tier <= 3 ? tier - 1 : equipped(p).trait ?? 0;
+  notice.value = '';
 }
-function purchase(currency:'coins'|'diamonds'){
- const cost=item.value[currency],balance=book.value![currency];
- if(!cost||balance<cost)return;
- if(confirm('确定购买「'+hero.value.alias+' · '+item.value.name+'」？'+(currency==='coins'?'金币':'钻石')+'余额 '+balance+' → '+(balance-cost)))
-   void send({op:'buy',power:power.value,skin:skin.value,currency});
+function previewSkin(tier: number) {
+  choose(power.value, tier);
+  revealSkin();
 }
-function startTrial(){
- const card=ticket.value;
- if(!card||!confirm('使用体验卡后立即开始计时，持续 '+card.days+' 天。确认使用？'))return;
- void send({op:'trial',power:power.value,skin:skin.value,ticket:card.ticket});
+function revealSkin() {
+  nextTick(() => closet.value?.querySelector('.growthSkin')?.scrollIntoView({block:'nearest'}));
 }
-function spend(){
- if(confirm('使用 5 个灵犀碎片立即开始 3 天体验？'))void send({request:crypto.randomUUID(),op:'fragments',power:power.value});
+function view(key: keyof typeof tabs, index = 0, unlock = false) {
+  move.value = index;
+  star.value = unlock;
+  tab.value = key;
 }
-openDaily.value=()=>{notice.value='';showDaily.value=false;daily.value!.showModal();void refreshCollection()};
-watch(book,(page,old)=>{if(!page&&old){closet.value?.close();daily.value?.close()}});
-const nextDay=computed(()=>dailyGold[(book.value?.streak??0)%7]);
+openLook.value = (p, tier, from = 'home') => {
+  const last = Number(pref('growthHero', selectedPower.value));
+  const pendingRole = from === 'home' ? roleRewards.value.keys().next().value : undefined;
+  const target = p ?? pendingRole ?? (players.some(c => c.p === last) ? last : selectedPower.value);
+  if (!skinFor(target, tier ?? 0)) return;
+  origin.value = from;
+  store.value = undefined;
+  allHealth.value = false;
+  choose(target, tier);
+  view(from === 'mastery' ? 'mastery' : 'profile');
+  active.value = true;
+  closet.value!.showModal();
+  if (tier !== undefined) revealSkin();
+  if (!readOnly.value) void refreshCollection();
+};
+function close() {
+  if (closet.value?.open) return;
+  active.value = false;
+  store.value = undefined;
+}
+function returnToHero() {
+  store.value = undefined;
+  revealSkin();
+  nextTick(() => closet.value?.querySelector<HTMLButtonElement>('.growthClose')?.focus({ preventScroll:true }));
+}
+function cancel(event: Event) {
+  if (store.value) { event.preventDefault(); returnToHero(); }
+}
+function fallback(event: Event, tier: number) {
+  const image = event.target as HTMLImageElement;
+  if (!image.src.startsWith('data:')) image.src = printPortrait(hero.value.index, hero.value.color, tier === 4);
+}
+
+async function send(cmd: Extract<CollectionCommand, { op: 'equip' | 'trial' | 'fragments' }>) {
+  const tier = skin.value, source = origin.value;
+  if (pending.value || readOnly.value) return;
+  notice.value = '';
+  if (cmd.op === 'equip' && !book.value) {
+    if (cmd.skin !== 0 || storeContext().load) return;
+    selectFreeTrait(cmd.power,cmd.trait);
+    revision.value++;
+    window.dispatchEvent(new Event('loadout-change'));
+  } else if (!await refreshCollection(cmd)) return;
+  if (!active.value || source !== origin.value || cmd.power !== power.value || tier !== skin.value) return;
+  if (cmd.op === 'equip') {
+    if (cmd.trait !== slot.value) return;
+    if (origin.value === 'pick') window.dispatchEvent(new CustomEvent('wear-power',{ detail: cmd.power }));
+    if (inRoom.value || origin.value === 'pick') closet.value?.close();
+    else notice.value = '穿戴成功';
+  } else if (cmd.op === 'trial' || cmd.op === 'fragments') {
+    notice.value = '已开始体验，可以穿戴了';
+  }
+}
+function startTrial() {
+  const card = ticket.value;
+  if (!card || !confirm('使用体验卡后立即开始计时，持续 '+card.days+' 天。确认使用？')) return;
+  void send({op:'trial', power:power.value, skin:skin.value, ticket:card.ticket});
+}
+function spend() {
+  if (confirm('使用 5 个灵犀碎片立即开始 3 天体验？'))
+    void send({request:crypto.randomUUID(), op:'fragments', power:power.value});
+}
+watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
 </script>
+
 <template>
- <section v-if="navigation.step==='home'" id="skinWall">
-  <img :src="artUrl(selectedPower,selected.skin)" alt="">
-  <button id="openLooks" @click="openLook?.(selectedPower)">
-   <small>{{grades[selected.skin]}}　/　{{players.find(h=>h.p===selectedPower)?.alias}}</small>
-   <b>{{selected.skin?skinFor(selectedPower,selected.skin)?.name:'角色衣橱'}}</b>
-   <span>皮肤图鉴　↗</span>
-  </button>
-  <aside v-if="showDaily&&book" id="signReminder"><button @click="openDaily?.()">签到领 {{nextDay}} 金币{{book.streak%7===6?' + 1 钻石':''}}</button><button aria-label="关闭签到提醒" @click="showDaily=false">×</button></aside>
- </section>
- <Teleport defer to="#pickSkin">
-  <div class="pickLabel">出战皮肤　·　{{skinFor(selectedPower,selected.skin)?.name}} <small>{{selected.trait!=null?traitText[skinFor(selectedPower,selected.trait+1)!.trait]:'点击选择属性'}}</small></div>
-  <div class="skinChoices"><button v-for="(label,i) in grades" :key="i" :aria-pressed="selected.skin===i" @click="openLook?.(selectedPower,i)">
-   <img :src="artUrl(selectedPower,i)" alt=""><span>{{label}}</span>
-  </button></div>
- </Teleport>
- <Teleport to="body">
- <dialog ref="closet" class="costumeDialog" id="closet" aria-label="角色皮肤图鉴" @close="close">
-  <div class="wardBar"><strong>角色衣橱</strong>
-    <template v-if="!inRoom">
-    <button aria-label="上一位" @click="next(-1)">‹</button>
-    <select aria-label="图鉴角色" :value="power" @change="choose(+($event.target as HTMLSelectElement).value,skin)">
-      <option v-for="h in players" :key="h.p" :value="h.p">{{h.alias}}</option>
-    </select><button aria-label="下一位" @click="next(1)">›</button>
-    </template>
-    <span v-if="book">{{book.coins}} 金币　{{book.diamonds}} 钻石　{{book.fragments}} 碎片</span>
-    <button @click="closet?.close()">返回</button>
-  </div>
-  <div class="wardBody">
-    <img :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name" class="wardPrint" :data-inspect="power" draggable="false">
-    <article><small>{{hero.alias}}　/　{{grades[skin]}} {{complete?'　✦ 签名卡':''}}</small>
-     <h2>{{item.name}}</h2><p>{{story[0]}}</p><p>{{story[1][skin]}}</p><p>{{story[2][skin]}}</p>
-     <p v-if="skin===4">100 级 · 60,000 熟练度独享，旧版资格保留。{{story[3]}}</p>
-     <b>对局金币 +{{item.bonus}}%　·　{{skill}}</b>
-     <select v-if="skin===0||skin===4" v-model.number="slot" aria-label="选择出战属性">
-       <option v-for="n in 3" :key="n" :value="n-1">{{skinFor(power,n)!.trait}} · {{traitText[skinFor(power,n)!.trait]}}</option>
-     </select><p v-else>{{traitText[skill]}}</p>
-     <p v-if="trial">体验至 {{new Date(trial.expires).toLocaleString()}}</p>
-     <button v-if="usable" class="wearNow" :disabled="pending" @click="send({op:'equip',power,skin,trait:slot})">{{inRoom?'本角色穿戴':'穿戴并选择角色'}}</button>
-     <template v-else>
-      <template v-for="currency in (['coins','diamonds'] as const)" :key="currency">
-        <button v-if="item[currency]" :disabled="!book||pending||book[currency]<item[currency]" @click="purchase(currency)">
-          {{item[currency]}} {{currency==='coins'?'金币':'钻石'}}{{book&&book[currency]<item[currency]?' · 差 '+(item[currency]-book[currency]):' 兑换'}}
-        </button>
+  <Teleport defer to="#pickSkin">
+    <div class="pickLabel">出战皮肤　·　{{ skinFor(selectedPower,selected.skin)?.name }}
+      <small>{{ selected.trait!=null ? traitText[skinFor(selectedPower,selected.trait+1)!.trait] : '点击选择属性' }}</small>
+    </div>
+    <div class="skinChoices">
+      <button v-for="(label,i) in grades" :key="i" :aria-pressed="selected.skin===i" @click="openLook?.(selectedPower,i,'pick')">
+        <img :src="artUrl(selectedPower,i)" alt=""><span>{{ label }}</span>
+      </button>
+    </div>
+  </Teleport>
+  <Teleport to="body">
+    <dialog ref="closet" class="costumeDialog" id="closet" :class="{growthView:!store}"
+      :aria-label="store ? '商店' : inRoom ? '角色衣橱' : '角色成长'" @close="close" @cancel="cancel">
+      <template v-if="store">
+        <button class="close" aria-label="返回角色成长" @click="returnToHero">×</button>
+        <div class="growthShop" @click="($event.target as Element).closest('[data-action=accounts]') && closet?.close()">
+          <Storefront v-bind="store" :power="power" :initial-skin="skin" :tasks="false" :celebrate="false"/>
+        </div>
       </template>
-      <button v-if="ticket" :disabled="pending" @click="startTrial">使用 {{ticket.days}} 天体验卡</button>
-      <button v-if="skin===2&&book" :disabled="pending||book.fragments<5" @click="spend">5 碎片体验 3 天</button>
-      <button v-if="!book&&!pending&&!inRoom" @click="login">登录查看收藏</button>
-     </template>
-     <p role="status">{{errorNotice||notice}}</p>
-     <div class="battleStyle">
-      <label for="wardMode">对局画面</label>
-      <select id="wardMode" v-model="battleMode">
-       <option v-for="(label,value) in battleModes" :key="value" :value="value">{{label}}</option>
-      </select>
-     </div>
-    </article>
-  </div>
-  <div class="skinChoices" id="tierSelect">
-    <button v-for="(label,i) in grades" :key="i" :aria-pressed="i===skin" @click="choose(power,i)">
-      <img :src="artUrl(power,i)" alt=""><span>{{label}} · {{skinFor(power,i)?.name}}</span>
-    </button>
-  </div>
-  <details v-if="!inRoom"><summary>全部款式　·　按品质、价格和拥有状态筛选</summary>
-    <select aria-label="筛选品质" v-model.number="filter"><option :value="-1">全部品质</option><option v-for="(label,i) in grades" :key="i" :value="i">{{label}}</option></select>
-    <select aria-label="筛选或排序" v-model="order"><option value="all">全部</option><option value="owned">可穿戴</option><option value="missing">未拥有</option><option value="low">钻石从低到高</option><option value="high">钻石从高到低</option></select>
-    <button v-for="r in rows" :data-inspect="r.power" :key="r.power*5+r.t" @click="choose(r.power,r.t);closet?.scrollTo(0,0)">{{r.alias}} · {{r.name}} {{r.diamonds?r.diamonds+' 钻':''}}</button>
-  </details>
- </dialog>
- <dialog ref="daily" id="dailyDiary" class="costumeDialog" aria-label="每日签到">
-  <div class="wardBar"><strong>每日签到</strong><button @click="daily?.close()">返回</button></div>
-  <template v-if="book">
-   <h2>连续 {{book.streak}} 天　·　对局金币 +{{book.signed?streakBonus(book.streak):0}}%</h2>
-   <div class="week"><b v-for="(n,i) in dailyGold" :key="n" :class="{lit:i<((book.streak-1)%7)+1}">第 {{i+1}} 天<br>{{n}} 金{{i===6?' +1 钻':''}}</b></div>
-   <p>今日对局金币 {{book.dailyCoins}} / 100　·　余额 {{book.coins}} 金币　{{book.diamonds}} 钻石　{{book.fragments}} 碎片</p>
-   <button v-if="book.canMakeup" :disabled="pending" @click="send({op:'makeup'})">补签昨天 · 本月一次</button>
-   <button class="wearNow" :disabled="book.signed||pending" @click="send({op:'sign'})">{{book.signed?'今日已签，明日':'签到领取'}} {{nextDay}} 金币{{book.streak%7===6?' +1 钻石':''}}</button>
-   <p>北京时间零点刷新。每七天重新开始一轮，连续天数保留。每个里程碑只能领取一次。</p>
-   <div v-if="book.milestones.includes(100)" class="souvenir"><img :src="artUrl(0,4)" alt="百日同行纪念头像">百日同行 <b v-if="book.milestones.includes(730)">✦ 两年同行 ✦</b></div>
-   <p v-for="[day,reward] in signMilestones" :key="day">{{book.milestones.includes(day)?'✓':'◇'}} {{day}} 天　{{reward}}</p>
-  </template>
-  <button v-else-if="!pending" @click="login">登录后签到</button>
-  <p role="status">{{errorNotice||notice}}</p>
- </dialog>
- </Teleport>
+      <div v-else-if="active" class="growthPage" :class="{compactCloset:inRoom}" :style="{'--hero':hero.color}">
+        <header class="growthBar">
+          <h1><svg viewBox="0 0 24 24"><path :d="marks[power]"/></svg>{{ inRoom ? '角色衣橱' : '角色成长' }}</h1>
+          <nav v-if="!inRoom" aria-label="角色栏目">
+            <button v-for="(label,key) in tabs" :key="key" :data-section="key" :class="{hasReward:key==='profile' && !readOnly && roleRewards.has(power)}" :aria-pressed="tab===key" @click="view(key)">{{ label }}</button>
+          </nav>
+          <button class="growthClose" aria-label="返回" @click="closet?.close()">×</button>
+        </header>
+        <aside v-if="!inRoom" ref="list" class="heroPicker growthList"></aside>
+        <GrowthSkills v-if="tab==='skills'" :key="'skill'+power" :power="power" :skin="skin" :initial="move"/>
+        <GrowthMastery v-else-if="tab==='mastery'" :key="'level'+power" :power="power" :star="star"/>
+        <template v-else>
+          <section class="growthStage portraitStage">
+            <img :key="power*5+skin" class="wardPrint" :src="artUrl(power,skin)" :alt="hero.alias+' · '+item.name"
+              draggable="false" @error="fallback($event,skin)">
+            <div class="growthName">
+              <span>NO. {{ String(hero.index+1).padStart(2,'0') }}　/　{{ grades[skin] }}</span>
+              <h2>{{ hero.alias }}</h2>
+              <b>{{ hero.ability }}</b>
+            </div>
+            <button v-if="!inRoom" class="growthLevel" @click="view('mastery')">
+              <b>Lv.{{ level }}　{{ titleOf(level) }}</b><span>{{ xp }} 熟练度</span>
+              <span class="growthGauge"><i :style="{width:progress+'%'}"></i></span>
+            </button>
+          </section>
+          <article :key="power" class="growthNotes">
+            <template v-if="!inRoom">
+              <ChallengeList v-if="!readOnly && roleRewards.has(power)" :events="roleRewards.get(power)!" compact/>
+              <div class="growthEyebrow">{{ kit.type }}　/　{{ kit.role }}</div>
+              <p class="bio">{{ story[0] }}</p>
+              <div class="profileHeader">
+                <h3>基础属性</h3>
+                <button :aria-expanded="allHealth" @click="allHealth=!allHealth">{{ modeNames[preferences.mode] }} · 各模式生命 {{ allHealth?'▴':'▾' }}</button>
+              </div>
+              <div class="growthStats" v-html="rosterStats(power,preferences.mode)"></div>
+              <div v-if="allHealth" class="modeHealth">
+                <span v-for="[name,get] in health" :key="name">{{ name }} <b>{{ get(power) }}</b></span>
+              </div>
+              <div class="moveLinks">
+                <button v-for="([name],i) in kit.skills" :key="i" :data-move="i" @click="view('skills',i)">
+                  <canvas width="96" height="96" v-skill="i" aria-hidden="true"></canvas>
+                  <span><kbd>{{ keyLabel('qer'[i]) }}</kbd>{{ name }}</span>
+                </button>
+              </div>
+            </template>
+            <h2 v-else>{{ hero.alias }}</h2>
+            <div class="growthSkin">
+              <h3>{{ item.name }} <small v-if="skin || complete">{{ skin ? grades[skin] : hero.alias }}{{ complete?' · 签名卡':'' }}</small></h3>
+              <p v-if="!inRoom">{{ story[1][skin] }} {{ story[2][skin] }}{{ skin===4 ? ' · '+story[3] : '' }}</p>
+              <p v-if="skin===4 && !usable" class="highlight">Lv.100 · {{ starXp.toLocaleString('en-US') }} 熟练度解锁</p>
+              <p v-if="trial">体验至 {{ new Date(trial.expires).toLocaleString() }}</p>
+              <div v-if="free" class="traitChoices" role="group" aria-label="选择出战属性">
+                <button v-for="(trait,i) in traits" :key="i" :aria-pressed="slot===i" @click="slot=i">
+                  <svg viewBox="0 0 24 24"><path :d="marks[symbols[trait]]"/></svg>{{ trait }}
+                </button>
+              </div>
+              <div class="traitBonus"><b>{{ traits[slot] }} · {{ traitText[traits[slot]] }}</b><span v-if="item.bonus">对局金币 +{{ item.bonus }}%</span></div>
+              <div v-if="!usable && !readOnly && !inRoom" class="trialButtons">
+                <button v-if="ticket" :disabled="pending" @click="startTrial">使用 {{ ticket.days }} 天体验卡</button>
+                <button v-if="skin===2 && book" :disabled="pending || book.fragments<5" @click="spend">5 碎片体验 3 天</button>
+              </div>
+            </div>
+          </article>
+          <div class="growthFoot growthLoadout">
+            <nav class="skinChoices" id="tierSelect" aria-label="角色皮肤">
+              <button v-for="(label,i) in grades" :key="power*5+i" :aria-pressed="i===skin"
+                @click="previewSkin(i)">
+                <img :src="artUrl(power,i)" @error="fallback($event,i)" alt="" draggable="false">
+                <span>{{ label }}<em v-if="i"> · {{ skinFor(power,i)?.name }}</em></span>
+                <b v-if="unlocked[i] && outfit.skin===i" class="wornMark" aria-label="当前穿戴">✓</b>
+                <svg v-else-if="!unlocked[i]" class="tierLock" viewBox="0 0 24 24" aria-label="未解锁">
+                  <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+                </svg>
+              </button>
+            </nav>
+            <div class="growthAction">
+              <span v-if="errorNotice || notice" role="status">{{ errorNotice || notice }}</span>
+              <button v-if="readOnly" @click="closet?.close()">返回帮助</button>
+              <button v-else-if="errorNotice && !book" @click="refreshCollection()">重新同步</button>
+              <button v-else-if="usable" class="wearNow" :disabled="pending || wearing" @click="send({op:'equip',power,skin,trait:slot})">
+                {{ wearing ? '已穿戴' : outfit.skin === skin ? '保存属性' : '穿戴' }}
+              </button>
+              <button v-else-if="inRoom" disabled>尚未解锁</button>
+              <button v-else-if="skin===4" @click="view('mastery',0,true)">查看成长条件</button>
+              <button v-else class="visitShop" @click="store=storeContext()">前往商店 ↗</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </dialog>
+  </Teleport>
 </template>

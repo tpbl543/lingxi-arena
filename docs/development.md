@@ -45,9 +45,11 @@
 | 家庭服开局集合和重连 | `npm run test:unit -- game-server recovery` |
 | 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |
 | 地图底图丢失、暂停时主画布切换与恢复 | `npm run smoke -- terrain` |
-| 手机摇杆和人数滑条 | `npm run smoke -- touch slider` |
+| 手机摇杆、人数和阵营点选 | `npm run smoke -- touch slider` |
 | 手机横屏和全屏引导、跳过与兼容处理 | `npm run smoke -- orientation` |
 | 建议提交、后台多次回复、个人通知与已读同步 | `npm run smoke -- admin` |
+| 签到、限时挑战、角色奖励红点和到账通知 | `npm run test:unit -- task-indicators`，再用 `node --import tsx frontend/test/festival.ts` 联调本地 Wrangler 与发布页 |
+| 历史发放迁移与重复领取保护 | `npm run test:cloud` 含 0036 升级演练，另可用 `node --import tsx worker/test/collection.ts` 检查签到和收藏 |
 | 分级通知、隐身接收、定时插播与阅读确认 | `npm run smoke -- alerts` |
 | 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
 | 直连单挑开战，跳过打到结算再来一局 | `npm run smoke:rtc -- duel --no-rematch` |

@@ -6,21 +6,24 @@ import { current, custom, recommended, selectBackend, statusPage } from './confi
 import { pref, save } from './preferences';
 import './settings.css';
 
-const settings = {settings:'常规',bindings:touchDevice?'摇杆设置':'键位设置',accountSettings:'账号',advanced:'高级设置'};
-const help = {help:'基础操作与设定',modeHelp:'模式说明',handbook:'角色图鉴与技能',faq:'常见问题'};
-export type SettingsTab=keyof typeof settings|keyof typeof help;
-export const isHelp=(tab:SettingsTab)=>Object.hasOwn(help,tab);
+const settings = {
+  settings: '常规', bindings: touchDevice ? '摇杆设置' : '键位设置',
+  accountSettings: '账号', advanced: '高级设置',
+};
+export type SettingsTab = keyof typeof settings | 'help' | 'handbook';
+export const isHelp = (tab: SettingsTab) => tab === 'help' || tab === 'handbook';
+
 export function settingsView(tab: SettingsTab, content: string) {
-  const guide=isHelp(tab);
-  const tabs=guide?help:settings;
-  return `<button class="close" data-action="closeSettings" aria-label="关闭${guide?'帮助':'设置'}">×</button>
-    <div id="settingsPanel" class="${guide?'playerHelp':''}">
-      <nav>${Object.entries(tabs)
-        .map(([id, text]) => `<button data-action="${id}" aria-pressed="${id === tab}">${text}</button>`)
-        .join('')}</nav>
-      <section tabindex="0" aria-label="${{...settings,...help}[tab]}">${content}</section>
-    </div>`;
+  const guide = isHelp(tab);
+  const panel = guide ? content : `
+    <nav aria-label="设置分类">${Object.entries(settings)
+      .map(([id, text]) => `<button data-action="${id}" aria-pressed="${id === tab}">${text}</button>`)
+      .join('')}</nav>
+    <section tabindex="0" aria-label="${settings[tab]}">${content}</section>`;
+  return `<button class="close" data-action="closeSettings" aria-label="关闭${guide ? '帮助' : '设置'}">×</button>
+    <div id="settingsPanel" class="${guide ? 'playerHelp' : ''}">${panel}</div>`;
 }
+
 export const serverSettings = `
   <form id="backendForm">
     <div class="serverCheck"><strong id="backendStatus" role="status"></strong><button type="button" id="checkServer">重新检测</button></div>

@@ -41,6 +41,10 @@
         </symbol>
         <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 10l5 5m0-5-5 5" /></symbol>
         <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+        <symbol id="entryGear" viewBox="0 0 24 24">
+          <path d="M10 2h4l.7 2.6 2.3 1.3 2.6-.6 2 3.5-1.9 2V13l1.9 2-2 3.6L17 18l-2.3 1.3L14 22h-4l-.7-2.7L7 18l-2.6.6-2-3.6 1.9-2v-2.2l-1.9-2 2-3.5 2.6.6 2.3-1.3Z"/>
+          <circle cx="12" cy="12" r="3.5"/>
+        </symbol>
         <symbol id="bell" viewBox="0 0 24 24">
           <path d="M6 9a6 6 0 0 1 12 0c0 4 1 6 2.5 8h-17C5 15 6 13 6 9ZM10 20a2.4 2.4 0 0 0 4 0M12 2v1" />
         </symbol>
@@ -272,16 +276,20 @@
       </details>
       <aside id="store" aria-label="装备商店" hidden>
         <div class="storeTitle"><b>装备商店</b><span><span id="currencyName"></span> <strong id="balance"></strong></span>
-          <button type="button" data-action="refund" id="refundBuy" disabled>撤回（退款）</button>
           <button data-action="chat" class="storeChat" aria-controls="chat">聊天</button>
           <button data-action="shop" aria-label="关闭商店"><svg><use href="#cross"/></svg></button>
         </div>
         <div id="rankLine"></div><div id="shopBody">
           <div id="goods"></div>
           <section id="gearPreview">
-            <div id="itemPreview" aria-live="polite"></div>
-            <button id="confirmBuy" hidden>购买</button>
-            <small id="storeInfo"></small>
+            <div id="shopSummary">
+              <div id="itemPreview" aria-live="polite"></div>
+              <small id="storeInfo"></small>
+            </div>
+            <div id="shopActions">
+              <button id="confirmBuy" disabled>确认购买</button>
+              <button type="button" data-action="refund" id="refundBuy" disabled>撤回上次</button>
+            </div>
           </section>
         </div>
         <button data-action="ready" id="readyButton" hidden>确认开战</button>
