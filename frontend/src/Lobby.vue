@@ -17,6 +17,7 @@ import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
 import ModeSelect from './ModeSelect.vue';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
+const postal = import.meta.env.MODE === 'dispatch';
 const matching = computed(() => nav.multi && nav.step === 'catalog');
 const rooms = computed(() => nav.step === 'servers' || nav.step === 'manual');
 const previous = computed(() => nav.step === 'ready' ? '重选模式' :
@@ -52,6 +53,7 @@ const sides = factions.map((text, value) => ({ value, text }));
     <div v-if="nav.atHome" class="brand">
       <svg><use href="#mark" /></svg>灵犀宇宙
     </div>
+    <button v-else-if="postal" class="previous" data-action="help"><svg><use href="#help" /></svg>试玩说明</button>
     <button v-else class="previous" data-action="previous" @click="nav.back()">
       <svg><use href="#arrow" /></svg>{{ previous }}
     </button>
@@ -118,7 +120,8 @@ const sides = factions.map((text, value) => ({ value, text }));
   </section>
   <section class="poster" :hidden="nav.step !== 'ready'">
     <section id="pickSkin"></section>
-    <h1><span>超能力</span><span>大作战</span></h1>
+    <h1 v-if="postal"><span>死亡</span><span>退件</span></h1>
+    <h1 v-else><span>超能力</span><span>大作战</span></h1>
     <div id="identity">
       <span id="profileIndex"></span>
       <div id="callSign"></div>

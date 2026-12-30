@@ -1,0 +1,133 @@
+#accountBtn,
+#pickSkin,
+#matchIntro,
+#game [data-action='suggestions'],
+#chatToggle {
+  display: none !important;
+}
+.postGuide {
+  max-width: 650px;
+  line-height: 1.6;
+  text-align: left;
+  font-size: 15px;
+  color: #dae5ff;
+}
+.postGuide b,
+.postGuide h3,
+.postGuide strong {
+  color: #dfff57;
+}
+#postal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  color: white;
+}
+#postTools {
+  position: absolute;
+  top: 226px;
+  right: 16px;
+  display: grid;
+  gap: 5px;
+  width: 137px;
+}
+#postal button {
+  pointer-events: auto;
+  min-height: 32px;
+  background: #12213dec;
+  border: 1px solid #7187ac;
+  border-radius: 7px;
+  color: white;
+  padding: 0.45em;
+  font-size: 13px;
+  font-weight: 800;
+  touch-action: none;
+}
+#postal button:hover {
+  background: #365078;
+}
+#postal button:disabled {
+  opacity: 0.64;
+}
+#postal #postDeny {
+  background: #ddff56;
+  color: #121c2d;
+}
+#postalMap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: clamp(8px, 1.8vh, 20px);
+  border: 1px solid #627896;
+  background: #0c1326f7;
+  box-shadow: 0 14px 60px #0008;
+  border-radius: 15px;
+  width: min(72vw, 850px, 130vh);
+  font-size: clamp(11px, 1.7vh, 16px);
+}
+#postalMap header,
+#postalMap footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#postalMap strong {
+  font-size: 1.38em;
+  letter-spacing: 0.1em;
+}
+#postalMap header span,
+#postalMap footer b {
+  color: #dbff46;
+  font-weight: 900;
+}
+#postalMap footer span {
+  color: #ffdb61;
+}
+.postSheets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 1.2vh auto 1.7vh;
+}
+.postSheets b {
+  display: block;
+  margin-bottom: 0.5em;
+  color: #65ebff;
+}
+.postSheets div + div b {
+  color: #c6aeff;
+}
+.postSheets canvas {
+  width: 100%;
+  display: block;
+  position: static;
+  height: auto;
+  border: 1px solid #526989;
+  border-radius: 7px;
+}
+@media (max-height: 560px), (max-width: 920px) {
+  #postTools {
+    width: 106px;
+    top: 45%;
+    right: 6px;
+  }
+  #postal button {
+    min-height: 27px;
+    font-size: 11px;
+  }
+  #postalMap {
+    width: min(78vw, 125vh);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #postalMap {
+    width: 95vw;
+  }
+  .postSheets {
+    grid-template-columns: min(55vw, 30vh);
+    justify-content: center;
+  }
+}

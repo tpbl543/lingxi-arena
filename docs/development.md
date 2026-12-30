@@ -131,3 +131,9 @@
 - `traffic` 按在线状态、目录、战斗与大厅 WebSocket、家庭服 RTC、玩家 RTC 分开计数。收发数为消息数，字节只统计应用消息体，文本按 UTF-8 计算。双链路实际重发的两份消息分别计数。本地模拟、HTTP、TLS、隧道和底层重传不计。日志不含消息正文、服务器 URL、账号、凭据、玩家身份或截图，不自动上传。
 - 启用后，每 200 ms 最多抽样一次主战场或恢复画布，缩小至 20 × 12，仅在超过 98% 的点接近全白或全黑时标记 `blankWhite` 或 `blankBlack`。同一次异常只写一条，恢复时记录持续时间。读取失败会退避。跳过后台和主动黑屏。系统桌面、浏览器合成层、DOM 遮挡及两个样本之间的短闪可能无法检测，需结合长帧、画布恢复和设备信息判断。
 - `npm run smoke -- terrain` 覆盖开关、白屏注入、恢复、导出和隐私检查。联机、直连与角色赛季流程分别用 `npm run smoke`、`npm run smoke:rtc` 和 `node --import tsx frontend/test/career.ts` 验证。
+
+## 死亡退件独立试玩
+
+在仓库根目录运行 `npm run dispatch -w frontend` 生成 `frontend/dist/dispatch.html`。该入口为本地 3v3 或 5v5 练习，不写入 gh-pages。构建时按正式角色清单嵌入原皮 GLB、立绘和动作图集。首次可见时，主线程向正式渲染 Worker 发送压缩模型的 Blob，避免文件页面的跨来源读取限制。建议使用支持 WebGL 2、OffscreenCanvas 和 DecompressionStream 的桌面 Chrome。
+
+运行 `npm run test:unit -- dispatch ballistics bot-combat actors-stage projection depth brush`。生成单文件后，运行 `node --import tsx frontend/test/dispatch-preview.ts`，断网检查 3D 帧、准备地图、商店、假件、线稿、观察和黑屏恢复。

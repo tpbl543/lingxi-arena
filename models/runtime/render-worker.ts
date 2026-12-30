@@ -4,10 +4,16 @@ import { createPlayer } from './clips';
 import { disposeModel } from './dispose';
 import { cameraFocus, cameraHalfHeight, orbit, type RequestFrame, type RenderedFrame } from './stage';
 
+// A file: page and its worker may have different opaque origins. Share the Blob handle once.
+const sources = new Map<string, Blob>();
 async function loadModel(url: string) {
-  const response = await fetch(url);
+  const source = sources.get(url);
+  const response = source ? new Response(source) : await fetch(url);
   if (!response.ok) throw Error('模型暂不可用');
-  const { scene, animations } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+  const bytes = source?.type === 'application/gzip' && response.body
+    ? new Response(response.body.pipeThrough(new DecompressionStream('gzip')))
+    : response;
+  const { scene, animations } = await new GLTFLoader().parseAsync(await bytes.arrayBuffer(), '');
   try {
     const player = createPlayer(scene, animations);
     const world = new Scene();
@@ -55,7 +61,8 @@ const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 const half = cameraHalfHeight;
 const camera = new OrthographicCamera(-half, half, half, -half, 0.01, 25);
 
-self.onmessage = async ({ data: { id, url, pose } }: MessageEvent<RequestFrame>) => {
+self.onmessage = async ({ data: { id, url, pose, source } }: MessageEvent<RequestFrame>) => {
+  if (source) sources.set(url, source);
   let bitmap: ImageBitmap | undefined;
   try {
     const model = await acquire(url);

@@ -241,7 +241,8 @@ type Portrait = (typeof CAST)[number] & {
   cx: number;
   cy: number;
 };
-export const artUrl=(power:number,tier:number)=>'./looks/a'+skinIndex(power)+'-'+tier+'.jpg';
+import { asset } from './dispatch/assets';
+export const artUrl=(power:number,tier:number)=>import.meta.env.MODE==='dispatch'?asset('/looks/a'+skinIndex(power)+'-0.jpg'):'./looks/a'+skinIndex(power)+'-'+tier+'.jpg';
 const players: Portrait[] = CAST.map((data, index) => {
   const url = artUrl(data.p,0);
   const image = new Image();

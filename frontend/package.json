@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "dispatch": "node --import tsx scripts/dispatch.ts"
   },
   "dependencies": {
     "three": "^0.180.0",

@@ -20,6 +20,7 @@ export const preferences = reactive({
   },
 });
 export function modeTitle(mode: Mode, n: number) {
+  if (import.meta.env.MODE === 'dispatch') return n + 'v' + n + ' 死亡退件';
   if (mode === 'duel') return '1v1 单挑';
   if (mode === 'freight') return '亡命快递 · 4/4/2';
   return mode === 'spy'
@@ -68,6 +69,11 @@ export const navigation = reactive({
     else this.step = 'home';
   },
 });
+if (import.meta.env.MODE === 'dispatch') {
+  preferences.mode = 'bomb';
+  navigation.select('single');
+  navigation.step = 'ready';
+}
 watch(
   () => navigation.multi && navigation.step !== 'home' && navigation.step !== 'catalog' && !navigation.connected,
   (open) => {

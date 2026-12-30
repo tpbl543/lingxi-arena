@@ -5,6 +5,9 @@ import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
+import { Dispatch } from '../../shared/dispatch/match';
+import { floor, local, offset as layerSpan } from '../../shared/dispatch/map';
+import { postalFloor, postSites, postMap, postTip, postGoal } from './render/dispatch';
 import { drawPickups, raisedTower, flatTower, raisedPack, raisedBomb, raisedMail } from './render/props';
 import {motion,drawFighter,battleSkin,castAccent} from './render/skins';
 import { BattleSurfaces, pixelRatio, resizeSurface } from './render/surfaces';
@@ -662,7 +665,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     }
     label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
     healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, sideColor ?? (self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266'));
-    if (labels && b.mode === 'bomb' && b.bomb.owner === (owner ?? unit).id) {
+    if (labels && b.mode === 'bomb' && b.carriesObjective((owner ?? unit).id)) {
       // The carrier's visible doubles need the same badge, above the model.
       rect(c, f.x + 38, y - 8, 23, 17, INK);
       rect(c, f.x + 40, y - 6, 19, 13, '#ffcf58');
@@ -1062,7 +1065,8 @@ function teamHud(c: CanvasRenderingContext2D, b: Battle, mid: number, compact: b
   for (const t of [0, 1]) label(c, stat(t), mid + (t ? 1 : -1) * (d - 23), 37, 23, TEAM_COLORS[t]);
   label(c, center, mid, 36, 19, bomb && b.bomb.site >= 0 ? '#ff806c' : WHITE);
   const role = bomb ? (m.team === b.attacking ? '进攻' : '防守') : m.team ? '红方' : '蓝方';
-  const status = bomb
+  const status = b instanceof Dispatch ? (floor(m) ? '地下' : '地上') + ' · ' +
+    (b.bomb.site >= 0 ? b.bomb.label + ' 站引爆中' : '第 ' + b.round + ' 局') : bomb
     ? b.bomb.site >= 0
       ? (b.overtime ? '加赛 · ' : '') + b.bomb.label + ' 点已安放'
       : b.overtime
@@ -1085,6 +1089,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
       Math.ceil(b.pauseRound) +
       ' 秒后换边';
   else if (m.dead) return;
+  else if (b instanceof Dispatch) tip = postTip(b);
   else if (b.mode === 'bomb') {
     const a = b.attacking === m.team,
       q = b.bomb;
@@ -1127,7 +1132,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
     rect(c, w / 2 - 80, top + 16, (160 * m.action) / task.duration, 6, LIME);
   }
   if (m.dead || b.pauseRound) return;
-  const goal = pack || b.guide(m);
+  const goal = b instanceof Dispatch ? postGoal(b) : pack || b.guide(m);
   if (goal && distance(m, goal) > (pack ? 135 : 215)) {
     const a = angle(m, goal),
       p = offset(m, a, 100);
@@ -1380,10 +1385,11 @@ class View {
     const look = this.pan.sample(now, this.reduced.matches);
     const active = !this.guest && !b.me.dead && !countdown && !b.rank && !b.pauseRound && !b.caseFile?.poll;
     const zoom = this.awakening.sample(now, active ? b.me.awake : 0, this.reduced.matches);
-    const view = followSubject(fieldCamera(w, h, this.viewer, tilted, look, zoom), this.viewer, w, h, look);
+    const focus = b instanceof Dispatch ? { x: local(this.viewer), y: this.viewer.y } : this.viewer;
+    const view = followSubject(fieldCamera(w, h, focus, tilted, look, zoom), focus, w, h, look);
     this.s = view.s;
     this.groundY = view.groundY;
-    this.x = view.x;
+    this.x = view.x + (b instanceof Dispatch ? floor(this.viewer) * layerSpan : 0);
     this.y = view.y;
   }
   position(mx: number, my: number) {
@@ -1463,7 +1469,8 @@ class View {
     if (this.groundY !== 1) skewGround(c);
     c.translate(-x, -y);
     const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
-    this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
+    if (b instanceof Dispatch) postalFloor(c, floor(this.viewer));
+    else this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
     if (b.city) harborField(c, b.city, t, this.viewer.team, depth);
     drawWilderness(c, b, t, depth, this.inView);
     if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
@@ -1506,6 +1513,7 @@ class View {
     else if (b.gifts) treasures(c, b, 1, this.inView, depth);
     else if (b.freight) paintFreight(c, b);
     else if (b.city) cityTowerBases(c, b.city, t, this.viewer.team, depth, this.inView);
+    else if (b instanceof Dispatch) postSites(c, b, this.viewer, depth);
     else if (b.teamGame) drawObjectives(c, b, this.viewer);
     else {
       c.beginPath();
@@ -1614,11 +1622,12 @@ class View {
         monoCaption(c, String(Math.ceil(countdown)), w / 2, h / 2 - 99, 22, 36);
       }
       label(c, Math.ceil(countdown), w / 2, h / 2 - 99, 60, LIME, 'center', 7);
-      label(c, arenas[b.map].name, w / 2, h / 2 - 48, 21, WHITE, 'center', 5);
-      if (w > 660) label(c, arenas[b.map].story, w / 2, h / 2 + 54, 15, '#ffdc80', 'center', 4);
+      label(c, b instanceof Dispatch ? '零点邮区' : arenas[b.map].name, w / 2, h / 2 - 48, 21, WHITE, 'center', 5);
+      if (w > 660) label(c, b instanceof Dispatch ? '同号门相通 · 地上投递 · 地下穿行' : arenas[b.map].story, w / 2, h / 2 + 54, 15, '#ffdc80', 'center', 4);
       if (w > 660)
         label(
           c,
+          b instanceof Dispatch ? 'M 双层地图  ·  B 购买装备  ·  F 传送或长按投递' :
           b.city ? (this.touch ? '点击搬塔' : keyLabel('f') + ' 搬塔') + ' · 送塔到对岸部署 · 夺塔回本岸俘获' :
           this.touch ? '左摇杆移动 · 推远冲刺 · 拖动普攻或技能瞄准' :
           b.mode === 'bomb'
@@ -1920,6 +1929,11 @@ class View {
     const unit = n / span;
     const shift = (span - WORLD) * unit / 2;
     c.translate(shift, shift);
+    if (b instanceof Dispatch) {
+      postMap(c, b, this.viewer, floor(this.viewer), n);
+      c.restore();
+      return;
+    }
     if (b.city) harborMini(c, unit, b.city, b.time, this.viewer.team);
     for (let o of b.blocks)
       if (o.hp) {

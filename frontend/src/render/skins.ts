@@ -9,7 +9,8 @@ import {coords,courierFrames} from '../../../models/shared/atlas'
 import type {Battle,Fighter,Point} from '../../../shared/battle'
 import {skinIndex} from '../../../shared/skins'
 import {path, circle, glow, INK} from './brush'
-const urls=coords.map((_,i)=>'./looks/'+i+'.webp')
+import { asset } from '../dispatch/assets';
+const urls=coords.map((_,i)=>import.meta.env.MODE==='dispatch'?asset('/looks/'+i+'.webp'):'./looks/'+i+'.webp')
 const warmFrames = new Map<number, HTMLCanvasElement>()
 function reflection(img:HTMLImageElement,index:number,fx:number,fy:number) {
  let canvas=warmFrames.get(index)

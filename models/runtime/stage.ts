@@ -21,7 +21,7 @@ export const actorFrame = {
 export function orbit(heading: number) {
   return [-distance * Math.cos(heading), cameraFocus + 10 * groundScale, distance * Math.sin(heading)] as const;
 }
-export type RequestFrame = { id: number; url: string; pose: Pose };
+export type RequestFrame = { id: number; url: string; source?: Blob; pose: Pose };
 export type RenderedFrame = { id: number; bitmap?: ImageBitmap };
 type Frame = {
   image?: ImageBitmap;
@@ -36,7 +36,8 @@ type Frame = {
 
 // Keep a single outstanding frame per visible unit. A late frame can never
 // replace a different outfit or push simulation time forward.
-export function createBattleStage(worker: Worker, hashes: readonly string[], tiers: number, base = document.baseURI) {
+export function createBattleStage(worker: Worker, hashes: readonly string[], tiers: number, base = document.baseURI, embedded?: (id: number) => Blob | undefined) {
+  const sent = new Set<number>();
   const frames = new Map<object, Frame>();
   const pending = new Map<number, { frame: Frame; heading: number }>();
   let sequence = 0;
@@ -114,11 +115,13 @@ export function createBattleStage(worker: Worker, hashes: readonly string[], tie
       frame.retryAt <= performance.now() &&
       (frame.missed || pose.time - frame.time >= 1 / 60 - 1e-6 || turn < 0.98 || !frame.image?.width)
     ) {
+      const source = embedded && !sent.has(slot) ? embedded(id) : undefined;
+      if (source) sent.add(slot);
       const url = new URL('./models/a' + id + '-' + tier + '.glb?v=' + hashes[slot], base).href;
       frame.request = ++sequence;
       frame.time = pose.time;
       pending.set(sequence, { frame, heading: pose.heading });
-      worker.postMessage({ id: sequence, url, pose } satisfies RequestFrame);
+      worker.postMessage({ id: sequence, url, pose, ...(source && {source}) } satisfies RequestFrame);
     }
     if (!frame.image?.width) return false;
     c.drawImage(frame.image, actorFrame.x, actorFrame.y, actorFrame.width, actorFrame.height);

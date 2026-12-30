@@ -4,10 +4,12 @@ import type { Plugin } from 'vite';
 import { gameArt } from '../../models/tools/assets';
 
 export function modelAssets(files = gameArt()): Plugin {
+  let embedded = false;
   return {
     name: 'arena-character-art',
     enforce: 'post',
-    config() {
+    config(_, env) {
+      embedded = env.mode === 'dispatch';
       const hashes: string[] = [];
       for (const { source, slot } of files.values()) {
         if (slot === undefined) continue;
@@ -39,6 +41,7 @@ export function modelAssets(files = gameArt()): Plugin {
     generateBundle: {
       order: 'post',
       handler() {
+        if (embedded) return;
         for (const [path, file] of files) {
           const source = readFileSync(file.source);
           if (!source.length) throw Error('空的角色资源 ' + file.source);

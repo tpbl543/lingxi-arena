@@ -3,6 +3,8 @@ import { initDebug, debugging, debugPing, resetDebugFrame } from './debug';
 import { cityScore } from '../../shared/city-score';
 import { cityCounts, cityRecap } from './city-score';
 import { updateCityHud } from './city-hud';
+import { Dispatch, carried } from '../../shared/dispatch/match';
+import { installPost, postInput, updatePost, resetPost, instructions } from './dispatch/panel';
 import { refundable } from '../../shared/shop';
 import { giftScore } from '../../shared/gift-score';
 import {equipped,selectedPower,bindCollection,openLook,storeContext} from './loadout';
@@ -183,7 +185,8 @@ function openSettings(tab: SettingsTab = 'settings') {
 }
 const savedMap = Number(pref('map', -1));
 let chosenMap = Number.isInteger(savedMap) && arenas[savedMap] ? savedMap : -1;
-const mapLabel = () => format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
+const postal = import.meta.env.MODE === 'dispatch';
+const mapLabel = () => postal ? '零点邮区' : format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
 const mapChoices = () => arenas.map((_, id) => id).filter((id) => supportsMap(format, id));
 function resolveMap() {
   if (supportsMap(format, chosenMap)) return chosenMap;
@@ -381,6 +384,7 @@ let queue: string[] = [],
   clock = 0,
   lastTick = 0;
 function clearInput() {
+  if (postal) resetPost();
   renderer?.pan.reset();
   closeInspect();
   resetSpeed();
@@ -620,7 +624,7 @@ function refreshShop() {
     put(readyButton, title + ' · ' + ready + '/' + total + ' 人 · ' + Math.ceil(clock) + 's');
     if (shoppingRound !== match.round) {
       shoppingRound = match.round;
-      if (state === 'battle') showShop(true);
+      if (!postal && state === 'battle') showShop(true);
     }
   } else if (shoppingRound) {
     shoppingRound = 0;
@@ -639,8 +643,8 @@ function refreshShop() {
       const title = equipment[i].name + ' · ' + usage;
       if ((btn.dataset.wireTitle ?? btn.title) !== title) btn.title = title;
     }
-    $('#dropPack').hidden = match.bomb.owner !== m.id || m.dead;
-    put($('#dropPack'), keyLabel('g') + ' 丢包');
+    $('#dropPack').hidden = (match instanceof Dispatch ? !carried(match, m) : match.bomb.owner !== m.id) || m.dead;
+    put($('#dropPack'), keyLabel('g') + (postal ? ' 丢件' : ' 丢包'));
   }
   if ($('#store').hidden) return;
   put($('#balance'), String(m.gold));
@@ -669,7 +673,7 @@ function storySummary(b: Battle) {
 }
 function refreshStory(reset = false) {
   if (!match) return;
-  if (match.caseFile || match.gifts || match.city || match.freight || match.mode === 'duel') return;
+  if (postal || match.caseFile || match.gifts || match.city || match.freight || match.mode === 'duel') return;
   const b = match,
     f = b.me,
     hud = $('#storyHud'),
@@ -748,9 +752,9 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   const opts = config ? { ...config, client: true }
     : trial ? { mode: trial, size: trial === 'duel' ? 2 : trial === 'spy' ? 6 : 3, map: trial === 'freight' ? 8 : 0, firstSide: 0 }
     : practice ? { mode: practice, size: practice==='spy'?6:3, map: practice==='freight'?8:0,firstSide:0,openingCarrier:0 }
-    : { mode: format, size, map: resolveMap(), firstSide: preferences.firstSide, loadout:equipped(selected) };
+    : { mode: format, size, map: postal ? 0 : resolveMap(), firstSide: preferences.firstSide, loadout:postal ? undefined : equipped(selected) };
   const hosted = room?.direct?.host?.game;
-  match = hosted ?? new Battle(
+  match = hosted ?? new (postal ? Dispatch : Battle)(
     config ? config.seats[0]!.p! : practice || trial ? 0 : selected,
     config ? config.level : practice || trial ? 0 : difficulty,
     beep,
@@ -779,7 +783,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   setupShop();
   setupCase();
   setupFreight(match);
-  if (match.gifts || match.city || match.mode === 'duel') $('#storyHud').hidden = true;
+  if (postal || match.gifts || match.city || match.mode === 'duel') $('#storyHud').hidden = true;
   resetMetrics();
   $('#interact').hidden = opts.mode !== 'bomb';
   updateCityHud(match, !!room?.spectator, clock, keyLabel('f'), enqueueCity);
@@ -1032,6 +1036,10 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('button');
   if (!el) return;
   const { action = '', power, level } = el.dataset;
+  if (postal && (action === 'maps' || action === 'help')) {
+    show('死亡退件 · 零点邮区', instructions + button(match ? 'resume' : 'back', '知道了'));
+    return;
+  }
   if (action !== 'sound' && action !== 'start') beep('pick');
   if(el.id==='draftWardrobe'){openLook.value?.(Number(power??selected),undefined,'draft');return;}
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
@@ -1243,7 +1251,7 @@ document.addEventListener('click', async (e) => {
       returnToMode();
       break;
     case 'home':
-      navigation.step = 'home';
+      navigation.step = postal ? 'ready' : 'home';
       back();
       break;
     case 'back':
@@ -1271,7 +1279,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('keydown', (event) => {
   if (document.querySelector('dialog.costumeDialog[open], #heroInspect[open]')) return;
-  if (event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
+  if (!postal && event.key === 'Escape' && !event.repeat && state === 'lobby' && !modal.open) navigation.back();
 });
 modal.addEventListener('close', () => {
   if (!modal.open && modal.classList.contains('wideReader')) modal.replaceChildren();
@@ -1775,7 +1783,7 @@ function frame(now: number) {
     while (dt > 0) {
       const step = Math.min(1 / 60, dt);
       // Local time is controlled by the player. Network simulation owns its spectator policy.
-      match.tick(step, input, {});
+      match.tick(step, postal ? postInput(input) : input, {});
       if (guide) {
         const event = guide.update();
         if (event === 'advance') course?.checkpoint(guide.stage);
@@ -1814,6 +1822,7 @@ function frame(now: number) {
   }
   updateCityHud(match, !!room?.spectator, clock, keyLabel('f'), enqueueCity);
   refreshShop();
+  if (match instanceof Dispatch) updatePost(match, clock);
   refreshStory();
   if (match.caseFile) refreshCase();
   if (match.freight) refreshFreight(match);
@@ -1891,6 +1900,11 @@ function boot() {
   });
   requestAnimationFrame(frame);
   const lobby = $('#lobby');
+  if (postal) {
+    installPost(() => state === 'battle' && $('#store').hidden && !display.black);
+    lobby.setAttribute('aria-busy', 'false');
+    return;
+  }
   lobby.setAttribute('aria-busy', 'true');
   const direct = location.hash.startsWith('#rtc=');
   if (direct) {
