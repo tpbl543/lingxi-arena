@@ -10,6 +10,18 @@ export const teamTactics = [
 ] as const;
 
 // Reuse the battle's visibility and projectile tests. Only visible targets can be called out.
+export function teammateFocus(b: Battle, f: Fighter, v: Fighter, radius: number) {
+  return b.fighters.some((a) => {
+    if (a.team !== f.team || a === f || a.dead) return false;
+    if (!a.human) return a.focus === v.id && distance(a, v) < radius;
+    // Human input has no bot focus ID. Use a recent confirmed hit, never the player's cursor.
+    if (v.owner != null || b.doubles.some((copy) => !copy.dead && copy.owner === v.id)) return false;
+    const hit = v.contributors?.[a.id];
+    return hit != null && b.time - hit <= 1 && distance(a, v) < radius &&
+      b.visible(v, a) && b.targetable(v, a) && b.clearLine(a, v) && b.clearLine(f, v);
+  });
+}
+
 export function focusTarget(b: Battle, f: Fighter, protect: Point, priority: (v: Fighter) => boolean) {
   const tier = objectiveTier(b);
   if (tier < 2 || f.stun || f.windup || f.interact) return;
@@ -20,9 +32,7 @@ export function focusTarget(b: Battle, f: Fighter, protect: Point, priority: (v:
     const d = distance(f, v);
     if (d > reach || !b.clearLine(f, v)) continue;
     const pressure = distance(v, protect) < 250;
-    const marked =
-      tier >= 3 &&
-      b.fighters.some((a) => a.team === f.team && a !== f && !a.dead && a.focus === v.id && distance(a, v) < 460);
+    const marked = tier >= 3 && teammateFocus(b, f, v, 460);
     const score =
       d * 0.3 +
       (v.hp / v.max) * 100 -
