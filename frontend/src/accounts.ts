@@ -728,7 +728,7 @@ function profiles() {
       form.requestSubmit();
     }
   }
-  async function historyPage(u: Account, page?: HistoryPage | null) {
+  function historyPage(u: Account, page?: HistoryPage | null) {
     show('个人战绩', close() + '<div id="career"></div>');
     const overview = document.createElement('section');
     overview.className = 'records';
@@ -736,9 +736,14 @@ function profiles() {
     overview.innerHTML =
       '<div id="cloudStats"></div><p id="syncState" role="status">正在同步…</p>' +
       '<div id="performanceCharts"></div><div class="recordNav"><h3>对局记录</h3>' +
-      button('localHistory','本机战绩','secondary') + button('accounts', '刷新战绩', 'secondary') + '</div>' +
+      button('localHistory','本机战绩','secondary') + '<button class="secondary" id="refreshRecords">刷新战绩</button></div>' +
       '<div id="matchHistory"></div><button class="secondary" id="moreRecords" hidden>查看更多</button>';
-    const initial = page ? Promise.resolve(page) : call(u, 'history');
+    const list = overview.querySelector<HTMLElement>('#matchHistory')!,
+      status = overview.querySelector<HTMLElement>('#syncState')!,
+      more = overview.querySelector<HTMLButtonElement>('#moreRecords')!,
+      refresh = overview.querySelector<HTMLButtonElement>('#refreshRecords')!;
+    let loaded = false;
+    refresh.onclick = () => void loadRecords();
     openCareer($('#career'),u.name,selected,async (power,action,friend) => {
         if (action) await call(u,action,{friend});
         const data = await call(u,'career',{power});
@@ -749,10 +754,10 @@ function profiles() {
         const data = await call(u,kind,{power});
         if (u !== user) throw Error('请重新登录');
         return data;
-      },challengePlayer,overview);
-    const list = $('#matchHistory'),
-      status = $('#syncState'),
-      more = $('#moreRecords');
+      }, challengePlayer, overview, () => {
+        if (!loaded) void loadRecords();
+      });
+    update();
     function render(data: HistoryPage) {
       if (data.heroes && u === user) cacheHeroes(data.heroes);
       if (!list.isConnected || user !== u) return;
@@ -790,24 +795,24 @@ function profiles() {
       }
       if (!list.childElementCount) list.textContent = '还没有账号战绩，完成一场联机对局后可在这里查看。';
       more.hidden = !data.more;
-      more.onclick = async () => {
-        more.disabled = true;
-        try {
-          render(await call(u, 'history', { cursor: data.history[data.history.length - 1].id }));
-        } catch (caught) {
-          const e = accountError(caught);
-          status.textContent = e.message;
-        } finally {
-          more.disabled = false;
-        }
-      };
+      more.onclick = () => void loadRecords(data.history.at(-1)?.id);
     }
-    try {
-      update();
-      render(await initial);
-    } catch (caught) {
-      const e = accountError(caught);
-      status.textContent = e.message;
+
+    async function loadRecords(cursor?: number) {
+      if (refresh.disabled || user !== u) return;
+      refresh.disabled = more.disabled = true;
+      status.textContent = '正在同步…';
+      try {
+        const data = page ?? await call(u, 'history', { cursor });
+        page = undefined;
+        if (!cursor) list.replaceChildren();
+        render(data);
+        loaded = true;
+      } catch (caught) {
+        status.textContent = accountError(caught).message;
+      } finally {
+        refresh.disabled = more.disabled = false;
+      }
     }
   }
   return {

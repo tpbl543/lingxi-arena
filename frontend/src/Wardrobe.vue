@@ -113,7 +113,7 @@ openLook.value = (p, tier, from = 'home') => {
   store.value = undefined;
   allHealth.value = false;
   choose(target, tier);
-  view(from === 'mastery' ? 'mastery' : 'profile');
+  view('profile');
   active.value = true;
   closet.value!.showModal();
   if (tier !== undefined) revealSkin();

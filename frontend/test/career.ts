@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startSite } from './site';
 import { rankProgress, rankProgressMarkup } from '../src/render/rank-result';
 import { closeBulletin } from './bulletin.ts';
+import { competitiveModes, modeNames } from '../../shared/modes';
 
 const site = await startSite();
 const { browser, url } = site;
@@ -45,23 +46,47 @@ async function round(a: Page, b: Page) {
 try {
   const a = await player('小满'), b = await player('白露');
   await click(a,'accounts');
+  const season = a.locator('#career .seasonSummary');
+  const account = a.locator('#career header .accountGrowth');
+  await season.waitFor();
+  assert.doesNotMatch(await a.innerText('#career nav'), /角色成长|宿敌/);
+  assert.match(await account.innerText(), /Lv\.1[\s\S]*还差 100 经验/);
+  assert.equal(await a.locator('#career [data-ladder]').count(), competitiveModes.length);
+  assert.equal(await a.locator('#modal').evaluate(el=>el.getBoundingClientRect().width===innerWidth && el.getBoundingClientRect().height===innerHeight),true);
+  for (const mode of competitiveModes) {
+    await a.click('#career [data-ladder='+mode+']');
+    assert.equal(await season.locator('h3').innerText(), modeNames[mode]);
+    assert.equal(await a.locator('.duelRivals').count(), mode === 'duel' ? 1 : 0);
+  }
+  assert.match(await season.innerText(), /距离白银还差 100 分/);
+  for (const [width,height] of [[844,390],[568,320],[390,844],[320,568],[1360,860]]) {
+    await a.setViewportSize({width,height});
+    const fits = await a.locator('#career').evaluate(root => {
+      const [list, panel, header, xp, bar, current] = [
+        '.ladderPicks', '.seasonSummary', 'header', '.accountGrowth',
+        '.seasonSummary [role=progressbar]', '[data-ladder=duel]',
+      ].map(selector => root.querySelector(selector)!.getBoundingClientRect());
+      return root.scrollWidth <= root.clientWidth + 1 && list.right <= panel.left &&
+        xp.left >= header.left && xp.right <= header.right + 1 && header.bottom <= list.top &&
+        bar.width > 80 && bar.right <= panel.right && bar.bottom <= panel.bottom &&
+        current.top >= list.top - 1 && current.bottom <= list.bottom + 1;
+    });
+    assert.ok(fits, '等级、左侧模式列表和右侧段位条应完整显示 ' + width + '×' + height);
+    if (process.env.CAREER_PREVIEW) await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-empty-'+width+'.png')});
+  }
+  await a.click('#career [data-tab="5"]');
   await a.locator('#cloudStats .winCount').waitFor();
-  await a.click('#career [data-tab="0"]');
+  assert.equal(await season.isVisible(), false);
+  await a.click('#modal .close');
+  await a.click('#openLooks');
+  await a.click('#closet [data-section=mastery]');
   await a.click('[data-character="23"]');
   assert.match(await a.innerText('.personalFeat'),/真假难辨/);
   assert.equal(await a.locator('#closet select').count(),0);
   assert.equal(await a.locator('#closet [data-character]').count(),25);
-  assert.equal(await a.locator('#modal').evaluate(el=>el.getBoundingClientRect().width===innerWidth && el.getBoundingClientRect().height===innerHeight),true);
   for (const [width,height] of [[844,390],[390,844],[1360,860]]) {
     await a.setViewportSize({width,height});
     await a.click('[data-character="24"]');
-    const summary = a.locator('#career header');
-    assert.match(await summary.innerText(), /距离白银还差 100 分/);
-    assert.ok(await summary.evaluate(header => {
-      const box = header.getBoundingClientRect();
-      const bar = header.querySelector('[role=progressbar]')!.getBoundingClientRect();
-      return bar.width > 80 && bar.bottom <= box.bottom && bar.top >= box.top;
-    }), '段位条完整显示在个人战绩页眉');
     assert.ok(await a.locator('#closet').evaluate(el=>{
       const cards=Array.from(el.querySelectorAll('[data-character]'),b=>b.getBoundingClientRect());
       return el.scrollWidth<=el.clientWidth+1 && cards.every((b,i)=>cards.slice(i+1).every(other=>
@@ -87,12 +112,11 @@ try {
     await a.setViewportSize({width:1360,height:860});
   }
   await a.keyboard.press('Escape');
+  await click(a,'accounts');
   await a.click('[data-tab="2"]');
-  await a.click('[data-character="6"]');
+  await a.click('#career [data-character="6"]');
   await a.locator('.careerBody .careerHeading strong').waitFor();
-  await a.click('[data-tab="0"]');
-  await a.locator('#closet [data-character="6"][aria-pressed=true]').waitFor();
-  await a.keyboard.press('Escape');
+  assert.equal(await a.locator('#closet[open]').count(), 0);
   await a.click('[data-tab="1"]');
   await a.fill('#career input','白露');
   await a.click('#career form button');
@@ -187,33 +211,38 @@ try {
     await p.reload();
     await closeBulletin(p);
     await click(p,'accounts');
-    await p.locator('#career header h3').waitFor();
+    await p.locator('#career .seasonSummary').waitFor();
     await p.removeLocatorHandler(recover);
   }));
-  await a.click('#career [data-tab="0"]');
+  await a.click('#modal .close');
+  await a.click('#openLooks');
+  await a.click('#closet [data-section=mastery]');
   await a.click('#closet [data-character="0"]');
   assert.match(await a.getAttribute('#closet [role=progressbar]','aria-valuetext') ?? '', /^32 熟练度 · Lv.3$/);
   await a.keyboard.press('Escape');
+  await click(a,'accounts');
   await a.click('[data-tab="2"]');
+  await a.click('#career [data-character="0"]');
   await a.locator('.careerBody .standing', { hasText:'小满' }).waitFor();
   assert.equal(await a.locator('.careerBody .standing[data-place]').first().evaluate(el =>
     getComputedStyle(el).animationName), 'standingsArrival');
   await a.click('[data-tab="4"]');
-  assert.equal(await a.locator('.careerBody [data-ladder]').count(), 5);
-  assert.match(await a.innerText('.careerBody .accountGrowth'), /累计 10 经验/);
-  await a.click('.careerBody [data-ladder=city]');
-  assert.match(await a.innerText('#career header'), /迁城之战.*[\s\S]*青铜.*0 分/);
-  await a.click('.careerBody [data-ladder=duel]');
+  assert.match(await account.innerText(), /Lv\.1[\s\S]*还差 90 经验/);
+  assert.equal(await account.locator('[role=progressbar]').getAttribute('aria-valuenow'),'10');
+  await a.click('#career [data-ladder=city]');
+  assert.match(await season.innerText(), /迁城之战[\s\S]*青铜[\s\S]*0 分/);
+  assert.equal(await a.locator('.duelRivals').count(), 0);
+  await a.click('#career [data-ladder=duel]');
+  await a.locator('.rival').waitFor();
   if (process.env.CAREER_PREVIEW) {
     await a.waitForTimeout(700);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-season.png')});
   }
-  assert.match(await a.innerText('#career'),/40 分/);
-  await a.click('[data-tab="3"]');
-  assert.match(await a.innerText('.rival'),/2 连胜/);
+  assert.match(await season.innerText(), /40 分[\s\S]*排位场次\s*1 场/);
+  assert.match(await a.innerText('.rival'),/白露[\s\S]*2 胜\s*0 负\s*0 平/);
   await a.click('[data-versus="0"]');
   await a.locator('.invite strong').waitFor();
-  await b.getByRole('button', { name: '战绩总览' }).click();
+  await b.getByRole('button', { name: '赛季战绩' }).click();
   await b.click('[data-accept="0"]');
   await a.locator('.seats .seat').nth(1).waitFor();
   await a.click('[data-pick="6"]');

@@ -204,6 +204,7 @@ async function assisted() {
       await closeBulletin(b);
       await b.locator('#accountBtn',{hasText:'direct1'}).waitFor();
       await click(b,'accounts');
+      await b.getByRole('button', {name:'战绩总览'}).click();
       await b.getByText(/直连记录.*各方名次一致/).waitFor();
       console.log('both direct reports saved');
     }

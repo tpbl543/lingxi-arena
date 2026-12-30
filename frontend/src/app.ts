@@ -129,7 +129,6 @@ type Elements = {
   '#forgotPass': HTMLButtonElement;
   '#revealPass': HTMLButtonElement;
   '#adminMore': HTMLButtonElement;
-  '#moreRecords': HTMLButtonElement;
   '#copyCode': HTMLButtonElement;
   '#backToPlayers': HTMLButtonElement;
   '#caseUse': HTMLButtonElement;

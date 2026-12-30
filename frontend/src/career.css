@@ -1,32 +1,3 @@
-#career {font-size:14px;text-align:left;line-height:1.55}
-#career header,#career .careerHeading,#career .rival,#career form,#career .standing {
- display:flex;gap:12px;justify-content:space-between;align-items:center
-}
-#career header>div:last-child {text-align:right;color:#f2ffce}
-#career header .careerRankSummary {flex:1 0 auto;max-width:52%;font-size:13px;line-height:1.2}
-#career .careerRankSummary .rankProgressLabels {justify-content:flex-end}
-#career .careerRankSummary .rankProgressLabels b,#career .careerRankSummary .rankProgress small {display:none}
-#career header>div:nth-child(2) {min-width:0}
-#career header>div:nth-child(2)>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#career h3:not(:where(.records *)) {margin:0;font:900 23px/1.4 var(--headline)}
-#career header h3 {color:var(--lime)}
-#career .gauge {height:5px;overflow:hidden;margin:9px 0 5px;background:#080d21aa;border-radius:8px}
-#career .gauge i {display:block;background:var(--hero,var(--lime));height:100%}
-#career button:not(:where(.records *)),#career input {background:#303957;border:1px solid #d0dfff24;border-radius:6px;color:white;min-height:38px;font-size:inherit;min-width:0;padding:5px 12px}
-#career button:not(:where(.records *)):is([aria-pressed=true],:hover),#career .rival button,#career form button,#career .duelInvites button {color:#101524;background:var(--lime);font-weight:bold}
-#career .duelInvites button {margin-top:8px}
-#career input {flex:1}
-#career :is(form,.rival,.standing) button {width:auto;flex:none}
-#career small:not(:where(.records *)) {display:block;font-size:13px;color:#bdc8e7}
-#career .rival b {color:#e7ff8a}
-#career .rival,#career .standing {padding:10px 5px;border-bottom:1px solid #d2e1ff24}
-#career .rival strong {margin-left:10px}
-#career .standing b {flex:1;overflow-wrap:anywhere}
-#career .standing i {width:2em;color:#a1abca;text-align:center;font-weight:bold}
-#career .standing:nth-of-type(-n+4) i {color:#ffdb80}
-#career .standing span {color:#b6c6e4}
-#career .standing strong {text-align:right}
-#career .standing button {font-size:12px;padding:4px 9px;min-height:30px}
 #earned:not(:empty) {margin-top:10px;color:#e6ff88;font-weight:800;font-size:14px}
 :is(.playerFace,.passArt).framed:before {position:absolute;inset:0;z-index:1;pointer-events:none;content:'';box-shadow:inset 0 0 0 2px var(--aura),inset 0 0 17px var(--aura);clip-path:polygon(0 0,37% 0,0 41%,0 100%,62% 100%,100% 59%,100% 100%,0 100%)}
 @media(prefers-reduced-motion:no-preference) {
@@ -36,38 +7,15 @@
 @keyframes masterEntry {from {transform:translateY(40%) scale(.61) rotate(var(--tilt));opacity:0} 58% {filter:brightness(1.65);transform:scale(1.07)} to {filter:brightness(1);transform:none;opacity:1}}
 @keyframes starSweep {to {background-position:100%}}
 @media(max-width:550px) {
- #career,#career small:not(:where(.records *)) {font-size:12px}
- #career header {padding:10px;gap:4px}
- #career h3:not(:where(.records *)) {font-size:18px}
- #career nav {gap:3px}
- #career .standing {gap:5px}
  .entryLinks {flex-wrap:wrap;row-gap:0}
 }
 
 .crest {width:52px;flex:none;vertical-align:middle;filter:drop-shadow(0 2px 8px color-mix(in srgb,var(--metal) 34%,transparent))}
-#career header {overflow:hidden;position:relative;inset:auto;isolation:isolate;justify-content:flex-start;
- background:radial-gradient(circle at 12% 110%,#425170,#161e37 46%),#161d38;padding-block:10px}
-#career header>div:last-child {margin-left:auto}
-#career header:before,.duelSeries:after {
+.duelSeries:after {
  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
  background:repeating-linear-gradient(117deg,transparent 0 12px,#c1d9ff0b 12px 14px,transparent 14px 32px),
  radial-gradient(ellipse at 80% 0,#afaae026,transparent 64%)
 }
-#career .standing .featMark {width:29px;padding:4px;border:1px solid currentColor;border-radius:8px}
-#career .standing .crest {width:42px}
-#career .standing[data-place="1"] {--award:#ffda78}
-#career .standing[data-place="2"] {--award:#cee4ff}
-#career .standing[data-place="3"] {--award:#ffad72}
-#career .standing:is([data-place="1"],[data-place="2"],[data-place="3"]) {
- background:linear-gradient(105deg,color-mix(in srgb,var(--award) 15%,transparent),transparent);
- border-left:3px solid var(--award);padding-left:8px;margin-top:6px;border-radius:4px
-}
-#career .standing[data-place] i {font:italic 900 19px var(--headline);color:var(--award,#9299b7);width:1.6em}
-#career .standing[data-place] .featMark {color:var(--award,#babfd6)}
-.rankRoad {display:grid;grid-template-columns:repeat(7,1fr);gap:2px;align-items:center;text-align:center}
-.rankRoad>div {background:#ffffff05;padding:10px 0;border-radius:6px}
-.rankRoad .crest {display:block;width:100%;margin-bottom:6px}
-.rankRoad .current {background:#edff9514;outline:1px solid #ddff56;color:var(--lime)}
 #matchIntro .playerFace .lineHonor {display:flex;align-items:center;justify-content:center;font-size:clamp(9px,.8vw,14px);white-space:normal;color:#f9edce}
 #matchIntro .lineHonor .crest {width:24%}
 #matchIntro:has(.duelSeries) .playerFace {width:min(26vw,22svh,215px);font-size:clamp(13px,1.6vw,24px)}
@@ -99,21 +47,9 @@
 #matchIntro .duelSeries {margin:3svh auto 0;flex-direction:row;width:min(80vw,450px)}
 #medal .duelSeries b,#matchIntro .duelSeries b {grid-row:auto;font:italic 900 clamp(25px,3vw,42px)/1 var(--headline)}
 @media(prefers-reduced-motion:no-preference) {
- #career header .crest,#medal .duelSeries b {animation:crestUp .6s cubic-bezier(.19,.89,.25,1.23)}
- .rankRoad>div {animation:crestUp .45s ease-out backwards}
- .rankRoad>div:nth-child(2n) {animation-delay:.08s}
+ #medal .duelSeries b {animation:crestUp .6s cubic-bezier(.19,.89,.25,1.23)}
 }
 @keyframes crestUp {from {opacity:0;transform:translateY(8px) scale(.65);filter:brightness(2.4)}}
-@media(max-width:550px) {
- #career header {gap:7px;padding:8px}
- #career header>div {min-width:0;overflow-wrap:anywhere}
- #career header .crest {width:49px}
- .rankRoad {grid-template-columns:repeat(4,1fr);gap:5px}
- #career .standing .crest {width:31px}
- #career .standing .featMark {width:22px}
- #career .standing[data-place] i {font-size:15px}
- #career .standing span {white-space:nowrap}
-}
 @media(max-height:500px) {
  #matchIntro:has(.duelSeries) .playerFace {width:18svh}
  #matchIntro .duelSeries {margin-top:1svh;padding:6px}
@@ -149,121 +85,6 @@ svg.featMark {height:auto}
 }
 @keyframes honorFlare {from {transform:translateY(9px);filter:brightness(1.8);box-shadow:0 0 25px #ffd77388}}
 
-/* Keep the roster mounted while switching between a hero and their leaderboard. */
-dialog[open]:has(#career) {
-  --gutter:max(3vw,(100vw - 1460px)/2);
-  position:fixed;
-  inset:0;
-  transform:none;
-  margin:0;
-  width:100%;
-  height:100dvh;
-  max-width:none;
-  max-height:none;
-  border:0;
-  border-radius:0;
-  padding:clamp(12px,3vh,36px) var(--gutter);
-  background:radial-gradient(ellipse at 12% -20%,#364473,transparent 63%),linear-gradient(125deg,#182038,#080c19);
-  overflow:hidden;
-}
-dialog:has(#career) #menuTitle {
-  position:absolute;
-  left:var(--gutter);
-  top:clamp(12px,3vh,36px);
-  margin:0;
-  font:italic 900 clamp(23px,2.6vw,44px)/76px var(--headline);
-}
-dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 20px)}
-#career {
-  display:grid;
-  height:100%;
-  grid-template-rows:auto auto auto minmax(0,1fr) auto;
-  font-size:clamp(14px,1.15vw,18px);
-}
-#career header {
-  width:min(58%,650px);
-  justify-self:end;
-  margin-right:60px;
-  padding:4px 18px;
-  height:76px;
-  border-left:2px solid #96a2d2;
-  gap:15px;
-}
-#career header .crest {width:62px}
-#career header h3 {font-size:21px}
-#career .duelInvites {max-height:18dvh;overflow:auto}
-#career nav {display:flex;margin:clamp(8px,1.8vh,22px) 0;border-bottom:1px solid #ffffff32}
-#career nav button {
-  position:relative;
-  background:none;
-  border:0;
-  border-radius:0;
-  color:#c9d3ef;
-  font-weight:800;
-  padding:10px 0;
-}
-#career nav button:is(:hover,[aria-pressed=true]) {
-  background:linear-gradient(transparent,#cfff4021);
-  color:var(--lime);
-  box-shadow:inset 0 -3px var(--lime);
-}
-.careerDeck {min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
-.careerDeck:has(aside:not([hidden])) {grid-template-columns:37% minmax(0,1fr);gap:3vw}
-.careerDeck aside:not([hidden]) {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-#career .heroPicker {
-  display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
-  grid-auto-rows:max-content;
-  align-content:start;
-  gap:clamp(4px,.55vw,10px);
-}
-#career .careerHeading {margin:0 0 12px}
-#career .careerHeading strong {color:white;border-left:4px solid var(--lime);padding-left:10px}
-#career .careerBody {min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#637299 transparent;overscroll-behavior:contain}
-#career .careerBody>p {font-size:14px}
-#career>small:empty {display:none}
-@media(max-width:1050px) {
-  #career .heroPicker button {font-size:11px}
-}
-@media(max-height:560px) {
-  dialog[open]:has(#career) {padding-block:6px}
-  dialog:has(#career) #menuTitle {top:6px;line-height:46px}
-  dialog:has(#career) .close {top:10px}
-  #career header {height:46px;padding:0 10px}
-  #career header .crest {width:42px}
-  #career header h3 {font-size:15px}
-  #career header small {font-size:11px}
-  #career nav {margin:4px 0 8px}
-  #career nav button {padding:4px;min-height:32px}
-  #career .heroPicker button {aspect-ratio:1.16}
-  #career .heroPicker button i {font-size:9px}
-  #career .careerHeading {margin-bottom:5px}
-}
-@media(max-width:720px) and (orientation:portrait), (max-width:580px) {
-  dialog:has(#career) #menuTitle {position:static;line-height:38px;text-align:left}
-  dialog[open]:has(#career) {display:grid;grid-template-rows:42px minmax(0,1fr);padding-block:10px}
-  dialog:has(#career) .close {top:12px}
-  #career {font-size:13px}
-  #career header {width:100%;height:62px;margin:0;padding:4px 8px;gap:7px}
-  #career header .crest {width:44px}
-  #career header h3 {font-size:16px}
-  #career nav {margin:8px 0}
-  #career nav button {padding:5px 0}
-  .careerDeck:has(aside:not([hidden])) {grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:10px}
-  #career .heroPicker {display:flex;gap:6px;scroll-snap-type:x proximity}
-  #career .heroPicker button {flex-basis:clamp(64px,18vw,84px);scroll-snap-align:start}
-  #career .careerHeading {margin-bottom:5px}
-}
-
-#career > .records {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-variant-numeric:tabular-nums}
-#career > .records .secondary {margin:0;width:auto;padding:8px 14px;font-size:15px}
-#career > nav {gap:4px}
-#career > nav button {flex:1;white-space:nowrap}
-@media(max-width:600px) {
-  #career > nav {display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-  #career > nav button {min-height:32px;font-size:13px}
-}
-
 .frameArt>i {position:absolute;z-index:1;white-space:nowrap;font-style:normal}
 .frameArt .heroEmote {bottom:7%;left:5%;background:#fff5ce;color:#291931;border:2px solid #241937;border-radius:12px 12px 12px 0;padding:2px 6px;font-weight:900;font-size:clamp(12px,1.6vw,20px)}
 .frameArt .starTrace {top:0;left:32%;color:#fff8ba;text-shadow:0 1px 2px #421b06,0 0 7px #ffad22;font-size:clamp(10px,1.5vw,20px)}
@@ -277,28 +98,278 @@ dialog:has(#career) .close {right:var(--gutter);top:calc(clamp(12px,3vh,36px) + 
 @keyframes cardShine {0%,45% {transform:translateX(-100%)} 100% {transform:translateX(100%)}}
 @keyframes starArrival {from {opacity:0;transform:scale(.72) translateY(-22%);filter:brightness(2)} 52% {transform:scale(1.06);filter:brightness(1.4) drop-shadow(0 0 22px #ffe68b)} to {transform:none;filter:none}}
 
-@media(max-height:560px),(max-width:760px) {
-  #career header .careerRankSummary,#career .careerRankSummary .rankProgress {font-size:11px;line-height:1.15}
-  #career .careerRankSummary .rankProgress {margin-top:2px}
-  #career .careerRankSummary .rankProgressTrack {margin:3px 0 0;height:6px}
-  #career header {gap:7px}
-  #career header h3:not(:where(.records *)) {font-size:15px;white-space:nowrap}
+/* Account level is shared across tabs. Keep both the mode list and the
+   selected season independently scrollable below it on a short screen. */
+dialog[open]:has(#career) {
+  --gutter:max(3vw,(100vw - 1400px)/2,env(safe-area-inset-left),env(safe-area-inset-right));
+  --pad:max(clamp(10px,2.8dvh,32px),env(safe-area-inset-top));
+  --head:64px;
+  position:fixed;
+  inset:0;
+  transform:none;
+  margin:0;
+  width:100%;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  padding:var(--pad) var(--gutter) max(var(--pad),env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 12% -20%,#364473,transparent 63%),linear-gradient(125deg,#182038,#080c19);
+  overflow:hidden;
 }
-@media(min-width:581px) and (max-width:760px) {
-  #career header {width:calc(100% - 192px)}
+dialog:has(#career) #menuTitle {
+  position:absolute;
+  left:var(--gutter);
+  top:var(--pad);
+  margin:0;
+  font:italic 900 clamp(23px,2.6vw,44px)/var(--head) var(--headline);
 }
-
+dialog:has(#career) .close {right:var(--gutter);top:calc(var(--pad) + var(--head) / 2 - 18px);width:36px;height:36px}
+#career {
+  --space:clamp(10px,2vw,30px);
+  display:grid;
+  height:100%;
+  grid-template:var(--head) auto auto minmax(0,1fr) auto / minmax(0,1fr);
+  text-align:left;
+  line-height:1.45;
+  font-size:clamp(14px,1.15vw,18px);
+  font-variant-numeric:tabular-nums;
+}
+#career header,#career .careerHeading,#career .rival,#career form,#career .standing,#career .seasonHeading {
+  display:flex;
+  gap:12px;
+  justify-content:space-between;
+  align-items:center;
+}
+#career header {
+  justify-self:end;
+  width:min(65%,715px,100% - 190px);
+  margin-right:54px;
+  padding:0 var(--space);
+  background:linear-gradient(105deg,#607bc02b,#6ffaca0a);
+  border-left:2px solid #96a2d2;
+}
+#career :is(header,.seasonHeading) h3 {
+  min-width:0;
+  margin:0;
+  font:900 clamp(19px,1.65vw,26px)/1.25 var(--headline);
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+}
 #career .accountGrowth {
-  display:flex;align-items:center;gap:14px;font-size:14px;
-  font-variant-numeric:tabular-nums;color:#d4e0ff
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  column-gap:clamp(8px,1vw,20px);
+  row-gap:5px;
+  width:min(66%,420px);
+  min-width:max-content;
+  color:#dce4ff;
+  font-size:clamp(13px,1.1vw,17px);
 }
-#career .accountGrowth .gauge {flex:1;background:#364264;height:7px}
-#career .accountGrowth .gauge i {background:#60e7cd}
-#career .ladderPicks {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 16px}
-#career .ladderPicks button {display:grid;gap:2px;padding:8px 3px;font-size:15px;border-radius:3px}
-#career .ladderPicks span {font-size:13px;opacity:.9}
-@media (max-width:680px) {
-  #career .accountGrowth {font-size:12px;gap:7px}
-  #career .ladderPicks {gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
-  #career .ladderPicks button,#career .ladderPicks span {font-size:12px}
+#career .accountGrowth strong {grid-row:span 2;color:#73f4cb;font:italic 900 1.64em var(--headline)}
+#career .gauge {grid-column:2/-1;height:6px;background:#59638680;border-radius:3px;overflow:hidden}
+#career .gauge i {display:block;height:100%;background:#73f4cb}
+#career .duelInvites {max-height:18dvh;overflow:auto}
+#career .duelInvites button {margin-top:6px}
+#career nav {display:flex;gap:4px;margin:clamp(8px,1.8vh,22px) 0;border-bottom:1px solid #ffffff32}
+#career nav button {
+  flex:1;
+  white-space:nowrap;
+  padding:12px 0;
+  color:#c9d3ef;
+  font-weight:800;
+  font-size:1.08em;
+}
+#career nav button:is(:hover,[aria-pressed=true]) {
+  background:linear-gradient(transparent,#cfff4021);
+  color:var(--lime);
+  box-shadow:inset 0 -3px var(--lime);
+}
+#career > .records,#career .careerBody,#career .ladderPicks {
+  min-width:0;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#637299 transparent;
+}
+#career > .records .secondary {margin:0;width:auto;padding:8px 14px;font-size:15px}
+#career>small[role=status] {grid-row:5;color:#d5e4ff}
+.careerDeck {
+  display:grid;
+  grid-template-columns:clamp(98px,21%,280px) minmax(0,1fr);
+  gap:var(--space);
+  min-height:0;
+}
+#career .ladderPicks {display:flex;flex-direction:column;gap:clamp(4px,1dvh,12px)}
+#career .ladderPicks button {
+  display:grid;
+  justify-items:start;
+  text-align:left;
+  justify-content:stretch;
+  flex:none;
+  gap:3px;
+  padding:clamp(8px,1.65dvh,22px) clamp(10px,1.6vw,24px);
+  border-left:4px solid #94aada54;
+  background:linear-gradient(110deg,#d6ebff0f,#d6ebff03);
+}
+#career .ladderPicks button:focus-visible {outline-offset:-2px}
+#career .ladderPicks button:hover {background-color:#cdd6ff14}
+#career .ladderPicks button[aria-pressed=true] {
+  color:var(--lime);
+  background:linear-gradient(105deg,#cfff4029,#cfff4006);
+  border-color:var(--lime);
+}
+#career .ladderPicks b {font:900 1.28em/1.35 var(--headline);letter-spacing:.035em}
+#career .ladderPicks span {font-size:.92em;color:#c9d4f3}
+#career .seasonSummary {
+  padding:clamp(14px,2.4dvh,32px) var(--space);
+  background:radial-gradient(ellipse at 0 100%,#7597ff2b,transparent 62%),#17213d;
+  border:1px solid #d0dfff26;
+  border-radius:6px;
+}
+#career .seasonHeading {padding-bottom:.85em;border-bottom:1px solid #ffffff24}
+#career .seasonHeading span {color:#c5d3f8;font-weight:bold;white-space:nowrap}
+#career .seasonStats {
+  display:grid;
+  grid-template-columns:1.45fr 1fr .8fr;
+  margin:1.3em 0;
+  color:#c7d4ef;
+}
+#career .seasonStats>div {overflow-wrap:anywhere}
+#career .seasonStats>div+div {border-left:1px solid #ffffff24;padding-left:var(--space)}
+#career .seasonStats b {display:block;font:900 clamp(18px,2vw,32px)/1.5 var(--headline);color:white}
+#career .seasonStats strong {color:#e5ebfc;font-size:1.1em}
+#career .seasonRank {display:flex;gap:clamp(4px,1vw,16px);align-items:center}
+#career .seasonRank b,#career .seasonRank strong {color:var(--lime)}
+#career .seasonRank .crest {width:30%;max-width:112px}
+#career .seasonSummary .rankProgress {font-size:1em}
+#career .seasonSummary .rankProgressLabels {justify-content:flex-end}
+#career .seasonSummary .rankProgressLabels b,#career .seasonSummary .rankProgress small {display:none}
+#career .seasonSummary .rankProgressTrack {height:9px;margin:7px 0 0}
+#career .careerHeading {margin:0 0 .72em}
+#career .careerHeading strong {color:white;border-left:4px solid var(--lime);padding-left:.55em}
+#career .careerBody>:not(:first-child):is(.careerHeading,.duelRivals,details) {margin-top:clamp(16px,3dvh,36px)}
+#career .careerBody :is(small,p),#career .careerHeading small {color:#bdc8e7;font-size:.9em}
+#career .careerBody p {line-height:1.65}
+#career summary {cursor:pointer;color:#d5e4ff;padding-block:8px}
+#career .rankRoad {display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;padding:1px}
+#career .rankRoad>div {background:#ffffff07;padding:10px 0;border-radius:4px}
+#career .rankRoad .crest {display:block;width:74%;max-width:84px;margin:0 auto 6px}
+#career .rankRoad small {display:block}
+#career .rankRoad .current {background:#edff9514;outline:1px solid #ddff56;color:var(--lime)}
+#career .rivalList {max-height:36dvh;overflow:auto;scrollbar-width:thin}
+#career .rival,#career .standing {padding:10px 5px;border-bottom:1px solid #d2e1ff24;overflow-wrap:anywhere}
+#career .rival b {flex:1;color:#e7ff8a}
+#career .rival span {white-space:nowrap}
+#career .careerBody button,#career input,#career .duelInvites button {
+  background:#303957;
+  border:1px solid #d0dfff24;
+  border-radius:5px;
+  color:white;
+  min-height:38px;
+  min-width:0;
+  padding:5px 12px;
+}
+#career .careerBody button {width:auto;flex:none}
+#career input {flex:1}
+#career .careerBody button:hover,#career form button,#career .rival button,#career .duelInvites button {
+  color:#101524;
+  background:var(--lime);
+  font-weight:bold;
+}
+#career .standing b {flex:1}
+#career .standing i {width:2em;color:#a1abca;text-align:center;font-weight:bold}
+#career .standing span {color:#b6c6e4}
+#career .standing strong {text-align:right}
+#career .standing button {font-size:.93em;padding:4px 9px;min-height:32px}
+#career .standing .featMark {width:29px;padding:4px;border:1px solid currentColor;border-radius:8px}
+#career .standing .crest {width:42px}
+#career .standing[data-place="1"] {--award:#ffda78}
+#career .standing[data-place="2"] {--award:#cee4ff}
+#career .standing[data-place="3"] {--award:#ffad72}
+#career .standing:is([data-place="1"],[data-place="2"],[data-place="3"]) {
+  background:linear-gradient(105deg,color-mix(in srgb,var(--award) 15%,transparent),transparent);
+  border-left:3px solid var(--award);padding-left:8px;margin-top:6px;border-radius:4px
+}
+#career .standing[data-place] i {font:italic 900 1.18em var(--headline);color:var(--award,#9299b7);width:1.6em}
+#career .standing[data-place] .featMark {color:var(--award,#babfd6)}
+.careerDeck:has(.careerRoster:not([hidden])) {grid-template-columns:37% minmax(0,1fr)}
+.careerRoster {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+#career .heroPicker {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-auto-rows:max-content;
+  align-content:start;
+  gap:clamp(4px,.55vw,10px);
+}
+html[data-wire] #career :is(header,.seasonSummary,.rankRoad>div,.ladderPicks button) {background:var(--paper);border:1px solid var(--rule)}
+html[data-wire] #career .ladderPicks button[aria-pressed=true] {border-left:4px solid white;background:#333}
+html[data-wire] #career .seasonRank .crest,html[data-wire] #career .rankRoad .crest {display:none}
+@media(prefers-reduced-motion:no-preference) {
+  #career .seasonRank .crest {animation:crestUp .42s ease-out}
+}
+@media(max-width:960px) {
+  #career .heroPicker {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #career .heroPicker button {font-size:11px}
+  #career .standing .crest {width:30px}
+}
+@media(max-height:560px) {
+  dialog[open]:has(#career) {--pad:max(6px,env(safe-area-inset-top));--head:44px}
+  #career nav {margin:4px 0 8px}
+  #career nav button {padding:4px;min-height:32px}
+  #career .heroPicker button {aspect-ratio:1.16}
+  #career .heroPicker button i {font-size:9px}
+  #career .careerHeading {margin-bottom:5px}
+  #career .ladderPicks button {padding-block:7px}
+  #career .seasonSummary {padding-block:9px}
+  #career .seasonHeading {padding-bottom:.35em}
+  #career .seasonStats {margin:.55em 0}
+  #career .seasonRank .crest {max-width:65px}
+  #career .seasonSummary .rankProgressTrack {margin-top:2px;height:6px}
+}
+@media(max-width:760px) {
+  #career {font-size:13px}
+  #career :is(header,.seasonHeading) h3 {font-size:16px}
+  #career header {margin-right:42px;width:calc(100% - 176px);gap:6px;padding-inline:8px}
+  #career .accountGrowth {font-size:12px;column-gap:6px}
+  #career .accountGrowth strong {font-size:1.4em}
+  #career .standing,#career form {gap:5px}
+  #career .ladderPicks button {padding-inline:7px}
+  #career .ladderPicks b {font-size:1.12em}
+  #career .standing .featMark {width:22px}
+  #career .heroPicker {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #career .rankRoad {grid-template-columns:repeat(4,1fr)}
+}
+@media(max-height:480px) {
+  #career .ladderPicks {gap:3px}
+  #career .ladderPicks button {flex:1 0 33px;justify-items:center;padding:2px}
+  #career .ladderPicks span {display:none}
+}
+@media(max-width:520px) {
+  dialog:has(#career) #menuTitle {position:static;line-height:38px;text-align:left}
+  dialog[open]:has(#career) {display:grid;grid-template-rows:42px minmax(0,1fr);--head:48px}
+  dialog:has(#career) .close {top:var(--pad)}
+  #career header {width:100%;margin-right:0}
+  #career nav button {padding:6px 0;font-size:13px}
+  .careerDeck {grid-template-columns:26% minmax(0,1fr)}
+  #career .ladderPicks button {padding-inline:3px;border-left-width:3px}
+  #career .ladderPicks span {font-size:11px}
+  #career .seasonStats {grid-template-columns:1fr 1fr;row-gap:12px}
+  #career .seasonStats>div:nth-child(2) {border-left:0;padding:0}
+  #career .seasonRank {grid-column:span 2}
+  #career .seasonRank .crest {width:32%}
+  #career .seasonStats b {font-size:16px}
+  #career .rankRoad {grid-template-columns:repeat(3,1fr)}
+  #career :is(.standing,form,.rival,.careerHeading) {flex-wrap:wrap;gap:6px}
+  #career :is(form,.rival) button {padding:5px}
+  #career .standing .crest {display:none}
+  #career .standing b {flex-basis:5em}
+  #career .rival b {flex-basis:100%}
+  .careerDeck:has(.careerRoster:not([hidden])) {grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:10px}
+  #career .heroPicker {display:flex;gap:6px;scroll-snap-type:x proximity}
+  #career .heroPicker button {flex-basis:clamp(64px,18vw,84px);scroll-snap-align:start}
 }

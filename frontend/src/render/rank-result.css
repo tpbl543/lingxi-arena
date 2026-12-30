@@ -3,7 +3,6 @@
 #earned .rankProgress,
 #career .rankProgress { min-width:0; margin-top:8px; color:#dbe5ff; font-size:12px; font-weight:600; }
 #earned .rankProgress { flex:1 1 100%; }
-#career .careerRankSummary .rankProgress { margin-top:5px; }
 .rankProgressLabels { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .rankProgressLabels b { color:#f4e6a6; font-size:1.05em; }
 .rankProgressLabels span { color:#b9c8e9; white-space:nowrap; }

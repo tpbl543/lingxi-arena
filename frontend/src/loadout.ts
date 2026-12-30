@@ -35,7 +35,7 @@ const indicators = computed(() => taskIndicators(book.value));
 export const tasksPending = computed(() => indicators.value.tasks);
 export const challengesPending = computed(() => indicators.value.challenges);
 export const roleRewards = computed(() => indicators.value.roles);
-export type GrowthOrigin = 'home' | 'pick' | 'draft' | 'guide' | 'paused' | 'mastery';
+export type GrowthOrigin = 'home' | 'pick' | 'draft' | 'guide' | 'paused';
 export const openLook = shallowRef<(power?: number, tier?: number, origin?: GrowthOrigin) => void>();
 export let storeContext: () => { name: string; load: LoadFestival | null };
 let fetchCollection: (command?:CollectionCommand)=>Promise<CollectionPage>;

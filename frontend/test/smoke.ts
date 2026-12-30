@@ -601,6 +601,13 @@ async function checkAccount() {
   await click(profile, 'settings');
   await profile.click('#themeToggle');
   await profile.keyboard.press('Escape');
+  await profile.click('#accountBtn');
+  await profile.locator('#career .seasonSummary').waitFor();
+  assert.ok(await profile.locator('#career [data-tab="4"][aria-pressed=true]').isVisible());
+  assert.equal(await profile.locator('#career [data-tab="0"],#career [data-tab="3"]').count(),0);
+  assert.match(await profile.innerText('#career header .accountGrowth'), /Lv\.1[\s\S]*还差 100 经验/);
+  assert.doesNotMatch(await profile.innerText('#career'), /角色成长/);
+  if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-season.png'});
   await profile.route('**/profile', async route=>{
     const response=await route.fetch();
     const json=await response.json();
@@ -613,7 +620,7 @@ async function checkAccount() {
       {...row,mode:'gift',power:0,games:2},
     ], history:[{...record,gift},{...record,legacyDelivered:0}]}});
   },{times:1});
-  await profile.click('#accountBtn');
+  await profile.getByRole('button', {name:'战绩总览'}).click();
   await profile.waitForSelector('.pickRing');
   assert.equal(await profile.innerText('#cloudStats .winRing .winCount'),'2 / 4');
   assert.equal(await profile.locator('#cloudStats .mvpBadge').count(),2);
@@ -621,14 +628,6 @@ async function checkAccount() {
   assert.equal(await profile.locator('#career canvas:visible,#career img:visible').count(),0);
   assert.ok(await profile.locator('#career .pickRow').first().innerText());
   if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-records.png'});
-  await profile.click('#career [data-tab="0"]');
-  await profile.locator('.masteryArt').waitFor();
-  assert.equal(await profile.locator('#career canvas:visible,#career img:visible').count(),0);
-  assert.ok(await profile.innerText('.masteryCaption'));
-  assert.equal(await profile.locator('#closet .heroPicker button span:visible').count(),25);
-  if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-mastery.png'});
-  await profile.keyboard.press('Escape');
-  await profile.locator('#closet').waitFor({state:'hidden'});
   assert.equal(await profile.locator('.pickRow b').first().textContent(),'75%');
   await profile.locator('#performanceCharts button').nth(2).click();
   assert.equal(await profile.locator('.pickRow b').textContent(),'100%');
@@ -639,7 +638,18 @@ async function checkAccount() {
   assert.match(ledger,/拾取 6 枚.*送达 12 分/);
   assert.match(ledger,/送回 0 枚.*未记录拾取数/);
   assert.doesNotMatch(ledger,/击败|阵亡|伤害/);
+  await profile.click('#refreshRecords');
+  await profile.locator('#cloudStats .winCount',{hasText:'0 / 0'}).waitFor();
+  assert.equal(await profile.locator('#matchHistory .recordRow').count(),0);
   await profile.click('#modal .close');
+  await profile.click('#openLooks');
+  await profile.click('#closet [data-section=mastery]');
+  await profile.locator('.masteryArt').waitFor();
+  assert.ok(await profile.innerText('.masteryCaption'));
+  assert.equal(await profile.locator('#closet .heroPicker button span:visible').count(),25);
+  if (process.env.WIRE_PREVIEW) await profile.screenshot({path:process.env.WIRE_PREVIEW+'/ink-mastery.png'});
+  await profile.keyboard.press('Escape');
+  await profile.locator('#closet').waitFor({state:'hidden'});
   await click(profile, 'settings');
   await profile.click('#themeToggle');
   await profile.keyboard.press('Escape');
@@ -949,6 +959,7 @@ async function checkAdmin() {
   await guest.evaluate(() => window.dispatchEvent(new Event('online')));
   await guest.locator('#signature', { hasText: /^分身$/ }).waitFor();
   await click(owner, 'accounts');
+  await owner.getByRole('button', {name:'战绩总览'}).click();
   await owner.locator('#cloudStats').waitFor();
   assert.equal(await owner.locator('#changePass,#managePlayers,#newCode,[data-action=logout]').count(), 0);
   await owner.click('#modal .close');
