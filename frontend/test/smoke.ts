@@ -23,7 +23,7 @@ import { checkPanel } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
 import { CAST, CHARLOTTE, POWERS } from '../../shared/powers.ts';
 import { grades, skinFor, skinIndex, traitText } from '../../shared/skins.ts';
-// Runs against the actual gh-pages build on a separate HTTP origin.
+// Runs against the actual Pages build on a separate HTTP origin.
 import type { BrowserContext, Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { startSite, html } from './site';

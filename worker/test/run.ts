@@ -4,6 +4,7 @@ import { testFleet } from './fleet';
 import { testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
 import { serveLook } from '../../frontend/test/looks';
+import { siteEntry } from '../../frontend/scripts/site';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -29,7 +30,7 @@ const web = createServer((req, res) => {
   res.end(
     req.url === '/config.json'
       ? JSON.stringify({ backend: endpoint })
-      : readFileSync(new URL('../../gh-pages/index.html', import.meta.url)),
+      : readFileSync(siteEntry),
   );
 });
 const origin = 'http://127.0.0.1:' + (await listen(web));

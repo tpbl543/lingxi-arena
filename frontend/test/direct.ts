@@ -1,6 +1,7 @@
 import { parseSignal } from '../src/rtc/signaling';
 import { closeBulletin } from './bulletin.ts';
 import { installMovement } from './movement';
+import { siteEntry } from '../scripts/site';
 import { chromium, type Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 
@@ -14,7 +15,7 @@ const browser = await chromium.launch(
 );
 const errors: string[] = [];
 const { TEST_TURN_URL, TEST_TURN_USER, TEST_TURN_PASSWORD } = process.env;
-const url = new URL('../../gh-pages/index.html', import.meta.url).href;
+const url = siteEntry.href;
 const click = (p: Page, id: string) =>
   p
     .locator('[data-action=' + id + ']:visible')

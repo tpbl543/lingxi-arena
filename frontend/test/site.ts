@@ -1,4 +1,5 @@
 import { serveLook } from './looks';
+import { siteEntry as html } from '../scripts/site';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -6,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright-core';
 import { startLocal } from '../../worker/test/local';
 
-export const html = new URL('../../gh-pages/index.html', import.meta.url);
+export { html };
 
 // Serve the release artifact separately from both Wrangler and the game server.
 // Every test gets fresh D1, DO and outbox databases, including server switches.

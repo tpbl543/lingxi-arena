@@ -1,5 +1,7 @@
 import { offlinePublications } from './scripts/offline-publications';
 import { modelAssets } from './scripts/model-assets';
+import { siteDir } from './scripts/site';
+import { fileURLToPath } from 'node:url';
 import { backendOrigin } from './src/backend-address';
 import { routes } from '../shared/routes.ts';
 import { defineConfig } from 'vite';
@@ -24,7 +26,7 @@ export default defineConfig({
     'import.meta.env.ARENA_CREDENTIAL_ORIGIN': JSON.stringify(credentialOrigin),
   },
   // Three includes GLSL template lines with trailing spaces. Normalize those
-  // lines in the embedded worker to keep checked-in builds whitespace clean.
+  // lines in the embedded worker for a stable single-file export.
   worker: {plugins: () => [{
     name: 'tidy-glsl',
     transform(code, id) {
@@ -48,7 +50,7 @@ export default defineConfig({
       },
     },
   ],
-  build: { outDir: '../gh-pages', emptyOutDir: false, target: 'es2022' },
+  build: { outDir: fileURLToPath(siteDir), emptyOutDir: true, target: 'es2022' },
   server: {
     port: 5173,
     strictPort: true,

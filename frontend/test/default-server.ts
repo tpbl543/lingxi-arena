@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Browser } from 'playwright-core';
 import { closeBulletin } from './bulletin';
+import { siteEntry } from '../scripts/site';
 
 // Exercise the unmodified Pages artifact. Intercept every connection, including
 // WebSockets, so a regression cannot send a request to a real deployment.
@@ -15,7 +16,7 @@ export async function checkDefaultServer(browser: Browser) {
   const url = 'https://pages.test/lingxi-arena/';
   const other = 'https://custom.test';
   const legacyKey = 'lx.backend./lingxi-arena/';
-  const html = readFileSync(new URL('../../gh-pages/index.html', import.meta.url));
+  const html = readFileSync(siteEntry);
   const targets: string[] = [];
   const restores: string[] = [];
   let configs = 0;

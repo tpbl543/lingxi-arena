@@ -6,7 +6,17 @@ import { fileURLToPath } from 'node:url';
 import { CAST } from '../../shared/powers.ts';
 import { grades } from '../../shared/skins.ts';
 import { gameArt } from '../../models/tools/assets.ts';
+import { siteDir, siteEntry } from '../scripts/site.ts';
 import ts from 'typescript';
+
+// A clean checkout has no built site. If there is already a release candidate,
+// compare it to the in-memory build without overwriting it.
+const { build } = await import('vite');
+const result = await build({
+  root: fileURLToPath(new URL('../', import.meta.url)),
+  logLevel: 'silent',
+  build: { write: !fs.existsSync(siteEntry) },
+});
 
 // markdown-it uses a .md property. Ignore only parsed JS member names, so paths
 // in strings, HTML, attributes and comments still go through the same check.
@@ -54,24 +64,18 @@ test('全站角色资料不读取浏览器里的旧自定义头像', () => {
 });
 
 function release() {
-  return fs.readFileSync(new URL('../../gh-pages/index.html', import.meta.url), 'utf8');
+  return fs.readFileSync(siteEntry, 'utf8');
 }
 test('Vite 单文件包含完整入口和离线资源', () => {
   const html = release();
   assert.ok(html.includes('id="bootStatus"'));
   assert.ok(!html.includes('/src/main.ts'));
-  assert.ok(!html.includes('href="./gh-pages/"'));
+  assert.doesNotMatch(html, /href="\.\/dist\//);
   assert.doesNotMatch(html, /<script\b[^>]*\bsrc=|<link\b[^>]*rel=["']stylesheet|url\(display\.ttf\)/i);
   assert.match(html, /data:font\/ttf;base64,/);
 });
 
-test('gh-pages 与当前 Vite 构建和默认运行时配置一致', async () => {
-  const { build } = await import('vite');
-  const result = await build({
-    root: fileURLToPath(new URL('../', import.meta.url)),
-    logLevel: 'silent',
-    build: { write: false },
-  });
+test('Pages 静态目录与当前构建一致，排除预览、私有文件和旧资源', () => {
   assert.ok('output' in result);
   const page = result.output.find((asset) => asset.fileName === 'index.html');
   assert.ok(page && page.type === 'asset' && page.source === release(), '请运行 npm run build 更新发布页');
@@ -83,19 +87,19 @@ test('gh-pages 与当前 Vite 构建和默认运行时配置一致', async () =>
     const asset = published.get(path);
     assert.ok(asset?.type === 'asset' && typeof asset.source !== 'string', path);
     assert.ok(fs.readFileSync(source).equals(asset.source), source);
-    assert.ok(fs.readFileSync(new URL('../../gh-pages' + path, import.meta.url)).equals(asset.source), path);
+    assert.ok(fs.readFileSync(new URL(path.slice(1), siteDir)).equals(asset.source), path);
     if (slot !== undefined) hashes[slot] = createHash('sha256').update(asset.source).digest('hex').slice(0, 16);
   }
   assert.equal(hashes.length, CAST.length * grades.length);
   for (const hash of hashes) assert.ok(hash && page.source.includes(hash), '模型版本应随内容更新');
-  for (const dir of ['/looks/', '/models/']) {
-    for (const name of fs.readdirSync(new URL('../../gh-pages' + dir, import.meta.url))) {
-      assert.ok(art.has(dir + name), '发布目录包含模型制作文件或未登记资源 ' + name);
+  const copies = ['config.json', 'city-rules.html'];
+  assert.deepEqual(fs.readdirSync(siteDir).sort(), ['index.html', 'looks', 'models', ...copies].sort());
+  for (const dir of ['looks/', 'models/']) {
+    for (const name of fs.readdirSync(new URL(dir, siteDir))) {
+      assert.ok(art.has('/' + dir + name), '发布目录包含模型制作文件或未登记资源 ' + name);
     }
   }
-
-  assert.deepEqual(
-    fs.readFileSync(new URL('../../gh-pages/config.json', import.meta.url)),
-    fs.readFileSync(new URL('../public/config.json', import.meta.url)),
-  );
+  for (const name of copies) {
+    assert.deepEqual(fs.readFileSync(new URL(name, siteDir)), fs.readFileSync(new URL('../public/' + name, import.meta.url)));
+  }
 });

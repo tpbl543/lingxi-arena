@@ -3,9 +3,6 @@ name: Pages Deploy
 on:
   push:
     branches: [main]
-    paths:
-      - 'gh-pages/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,27 +16,46 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Verify the static site
-        run: |
-          test -s gh-pages/index.html
-          test -s gh-pages/config.json
-      - uses: actions/upload-pages-artifact@v5
+      - run: npm run test:unit -- frontend/build
+      - id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: ./gh-pages
+          path: frontend/dist/site
+
+      # Use the same static files, with the service binding only on Cloudflare.
+      - run: npm run build:pages -w worker
+      - name: Deploy to Cloudflare Pages
+        if: github.repository == 'tpbl543/lingxi-arena'
+        working-directory: worker/pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::warning::Cloudflare Pages skipped. Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Actions secrets."
+            echo "Cloudflare Pages skipped. See docs/deployment.md for manual deployment." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ../../node_modules/.bin/wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
 
   deploy:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.fork || github.event.repository.has_pages
+    # A failed Cloudflare upload must not discard the verified GitHub artifact.
+    if: >-
+      !cancelled() && needs.build.outputs.artifact != '' &&
+      (github.event_name == 'workflow_dispatch' || !github.event.repository.fork || github.event.repository.has_pages)
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { gameArt } from '../../models/tools/assets';
 
-const site = new URL('../../gh-pages/', import.meta.url);
+const site = new URL('../../frontend/dist/site/', import.meta.url);
 const out = new URL('../dist/pages/', import.meta.url);
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
