@@ -972,6 +972,24 @@ async function checkAdmin() {
   console.log('registration and restore ok');
 }
 
+// A receipt lasts one second. Read the confirmed balance and activate the visible
+// refund button in the same frame, before a slow 3D frame can expire the receipt.
+async function checkArmorRefund(page: Page) {
+  const receipt = await page.waitForFunction(() => {
+    const balance = document.querySelector<HTMLElement>('#balance');
+    const button = document.querySelector<HTMLButtonElement>('#refundBuy');
+    if (!balance?.getClientRects().length || balance.innerText !== '300' || !button || button.disabled) return;
+    const { x, y, width, height } = button.getBoundingClientRect();
+    if (!width || !height || !button.contains(document.elementFromPoint(x + width / 2, y + height / 2))) return;
+    const label = button.innerText;
+    button.click();
+    return label;
+  });
+  assert.match((await receipt.jsonValue()) ?? '', /550/);
+  await page.locator('#balance', { hasText: '850' }).waitFor();
+  assert.ok(await page.isDisabled('#refundBuy'));
+}
+
 async function checkGames() {
   for (const mode of games) {
     console.time(mode);
@@ -1086,11 +1104,7 @@ async function checkGames() {
       assert.match(await a.innerText('#itemPreview'),/受到伤害/);
       assert.equal(await a.innerText('#balance'),'850');
       await a.click('[data-buy="1"]');
-      await a.locator('#balance',{hasText:'300'}).waitFor();
-      assert.match(await a.innerText('#refundBuy'), /550/);
-      await a.click('#refundBuy');
-      await a.locator('#balance',{hasText:'850'}).waitFor();
-      assert.ok(await a.isDisabled('#refundBuy'));
+      await checkArmorRefund(a);
     }
     if (mode === 'dispatch') {
       await b.locator('#postalMap').waitFor();
@@ -1209,9 +1223,7 @@ async function checkGames() {
     if (mode === 'bomb') {
       await b.keyboard.press('b');
       await b.click('[data-buy="1"]');
-      await b.locator('#balance',{hasText:'300'}).waitFor();
-      await b.click('#refundBuy');
-      await b.locator('#balance',{hasText:'850'}).waitFor();
+      await checkArmorRefund(b);
       await b.keyboard.press('b');
     }
     await b.keyboard.press(mode === 'solo' ? 'e' : 'q');
