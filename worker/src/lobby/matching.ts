@@ -1,3 +1,4 @@
+import { openSlot, towerConflict } from '../../../shared/tower-draft';
 import { tierIndex } from '../../../shared/career';
 import { rangeStepMs } from '../../../shared/matchmaking';
 import { competitiveQueue, lockMs, startMs } from '../../../shared/protocol';
@@ -29,11 +30,18 @@ function transfer(source: Draft, target: Draft, m: Member, now: number) {
   const pick = source.config.seats[m.slot]!;
   target.deadline = 0;
   removeMember(source, m);
-  m.slot = target.config.seats.indexOf(null);
+  m.slot = openSlot(target.config, pick.p);
+  const incompatible = towerConflict(target.config, m.slot, pick.p);
   const conflict =
     pick.p === null ? undefined : target.members.find((p) => target.config.seats[p.slot]?.p === pick.p);
   target.members.push(m);
   target.config.seats[m.slot] = pick;
+  if (incompatible) {
+    target.config.seats[m.slot] = { p: null, name: m.player.name, look: m.player.look };
+    m.lockUntil = now + lockMs;
+    m.reselect = true;
+    return;
+  }
   if (!conflict) return;
   const other = target.config.seats[conflict.slot]!;
   // A locked pick beats a preview. Equal states favor the earlier queue entry.
@@ -88,7 +96,8 @@ export function matchWaiting(drafts: Iterable<Draft>, now: number) {
               continue;
             }
             const pick = source.config.seats[member.slot]!.p;
-            const duplicate = pick !== null && target.config.seats.some((s) => s?.p === pick);
+            const duplicate = pick !== null && (target.config.seats.some((s) => s?.p === pick) ||
+              towerConflict(target.config, openSlot(target.config, pick), pick));
             if (
               !best ||
               gap < best.gap ||

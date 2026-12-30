@@ -3,7 +3,7 @@ import { competitiveLevel, fillAfterMs, searchRadius } from '../../shared/matchm
 import { LEVELS } from '../../shared/powers';
 import { plain } from '../../shared/festival';
 import { accepts, matchWaiting } from '../src/lobby/matching';
-import { addMember, countdown, draft, pickRoom, removeMember } from '../src/lobby/draft';
+import { addMember, countdown, draft, pickRoom, removeMember, swap } from '../src/lobby/draft';
 
 export function testMatching() {
   const options = { mode: 'tower', size: 3, map: 0, level: 3 } as const;
@@ -22,12 +22,26 @@ export function testMatching() {
     countdown(r, now);
     return r;
   };
+  {
+    const r = draft('ARCHER', options, false, false);
+    addMember(r, player(21), false, 13);
+    addMember(r, player(22), false, 0);
+    const archer = addMember(r, player(23), false, 22);
+    assert.equal(archer.slot, 3);
+    assert.equal(swap(r, archer), false);
+    assert.equal(archer.slot, 3);
+    const group = begin(24, 0, 13);
+    addMember(group, player(25), false, 1, 0);
+    const second = begin(26, 0, 22, 10);
+    matchWaiting([group, second], 20);
+    assert.equal(group.config.seats[3]?.p, 22);
+  }
   assert.deepEqual([0, 4999, 5000, 9999, 10000, 30000, 60000].map(searchRadius), [0, 0, 1, 1, 2, 6, 6]);
   assert.deepEqual(
     [0, 100, 200, 300, 400, 500, 600, 9999].map((p) => LEVELS[competitiveLevel([p])].name),
     ['入门', '新手', '新手', '普通', '普通', '普通', '困难', '困难'],
   );
-  for (const mode of ['city', 'dispatch'] as const) {
+  for (const mode of ['tower', 'city', 'dispatch'] as const) {
     assert.deepEqual(
       [0, 100, 200, 300, 400, 500, 600, 9999].map(p => LEVELS[competitiveLevel([p], mode)].name),
       ['入门', '新手', '普通', '普通', '困难', '困难', '极限', '极限'],
@@ -79,7 +93,7 @@ export function testMatching() {
   assert.equal(c.config.level, 1);
   c.members[1].awayUntil = 55500;
   countdown(c, 30011);
-  assert.equal(c.config.level, 2);
+  assert.equal(c.config.level, 3);
   delete c.members[1].awayUntil;
   removeMember(c, c.members[0]);
   countdown(c, 30012);

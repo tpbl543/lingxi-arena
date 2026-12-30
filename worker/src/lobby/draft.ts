@@ -1,3 +1,4 @@
+import { openSlot, towerConflict } from '../../../shared/tower-draft';
 import { withSelection } from '../../../shared/traits';
 import { canSwapTeam } from '../../../shared/modes';
 import { competitiveLevel, fillAfterMs } from '../../../shared/matchmaking';
@@ -86,14 +87,14 @@ export function pickRoom(rooms: Iterable<Draft>, options: Options, assisted: boo
 }
 
 export function addMember(r: Draft, player: CloudPlayer, rtc: boolean, p?: number, now = Date.now()) {
-  const slot = r.config.seats.indexOf(null);
+  const slot = openSlot(r.config, p);
   if (slot < 0 || r.negotiating) throw Error('房间已满或已开局');
   const member = { player, slot, rtc, ticket: crypto.randomUUID(), queuedAt: now, lockUntil: now + lockMs };
   r.members.push(member);
   r.config.seats[slot] = {
     name: player.name,
     look: player.look,
-    p: p === undefined || r.config.seats.some((s) => s?.p === p) ? null : p,
+    p: p === undefined || towerConflict(r.config, slot, p) || r.config.seats.some((s) => s?.p === p) ? null : p,
   };
   r.deadline = 0;
   return member;
@@ -108,7 +109,16 @@ function move(r: Draft, m: Member, slot: number) {
 export function removeMember(r: Draft, member: Member) {
   r.members = r.members.filter((m) => m !== member);
   r.config.seats[member.slot] = null;
-  if (member.slot === 0 && r.members.length) move(r, r.members.find((m) => !m.awayUntil) ?? r.members[0], 0);
+  if (member.slot === 0 && r.members.length) {
+    const next = r.members.find(m => !m.awayUntil && !towerConflict(r.config, 0, r.config.seats[m.slot]?.p))
+      ?? r.members.find(m => !m.awayUntil) ?? r.members[0];
+    if (towerConflict(r.config, 0, r.config.seats[next.slot]?.p)) {
+      r.config.seats[next.slot] = { p: null, name: next.player.name, look: next.player.look };
+      next.lockUntil = Date.now() + lockMs;
+      next.reselect = true;
+    }
+    move(r, next, 0);
+  }
   r.deadline = 0;
 }
 
@@ -123,6 +133,7 @@ export function swap(r: Draft, member: Member) {
     }
   } else if (canSwapTeam(mode)) {
     const slot = seats.findIndex((s, i) => !s && i % 2 !== member.slot % 2);
+    if (slot >= 0 && towerConflict(r.config, slot, seats[member.slot]?.p)) return false;
     if (slot >= 0) move(r, member, slot);
   }
 }

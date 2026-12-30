@@ -1,3 +1,4 @@
+import { openSlot, shooterWarning, towerConflict } from './tower-draft.ts';
 import { plain } from './festival.ts';
 import { canSwapTeam, hasShop } from './modes.ts';
 import { validSelection, withSelection } from './traits.ts';
@@ -124,9 +125,9 @@ export class ArenaRoom {
     if (mode === 'freight') this.config.firstSide = quick ? randomInt(3) : (o.firstSide ?? 0);
   }
   join(ws: RoomLink, p?: number, name?: string, look?: import('./festival').Look) {
-    const slot = this.config.seats.indexOf(null);
+    const slot = openSlot(this.config, p);
     if (slot < 0 || this.started) throw Error('房间已满或已开局');
-    const seat = this.assign(ws, slot, p != null && !this.taken(p) ? p : null);
+    const seat = this.assign(ws, slot, p != null && !this.taken(p) && !towerConflict(this.config, slot, p) ? p : null);
     if (name) this.config.seats[slot]!.name = name;
     this.deadline = 0;
     if (look) this.config.seats[slot]!.look=look;
@@ -266,7 +267,13 @@ export class ArenaRoom {
     if (s.slot === 0 && this.members.size) {
       // Promote a connected player before publishing a new roster.
       const other = [...this.members.values()].find((x) => x.ws) ?? this.members.values().next().value!;
-      this.move(other, 0);
+      const next = [...this.members.values()].find(x => x.ws && !towerConflict(this.config, 0, this.config.seats[x.slot]?.p)) ?? other;
+      if (towerConflict(this.config, 0, this.config.seats[next.slot]?.p)) {
+        this.config.seats[next.slot]!.p = null;
+        delete this.config.seats[next.slot]!.locked;
+        next.lockUntil = performance.now() + lockMs;
+      }
+      this.move(next, 0);
     }
     this.roster();
   }
@@ -321,6 +328,7 @@ export class ArenaRoom {
       return;
     }
     if (m.type === 'pick' && power(m.p)) {
+      if (towerConflict(this.config, s.slot, m.p)) return send(s.ws, { type: 'taken', message: shooterWarning });
       if (this.taken(m.p)) return send(s.ws, { type: 'taken', message: '该能力已被选择，请另选一个。' });
       this.config.seats[s.slot]!.p = m.p;
       this.roster();
@@ -339,6 +347,7 @@ export class ArenaRoom {
     }
     if (m.type === 'swap' && !this.quick && s.slot !== 0 && canSwapTeam(this.config.mode)) {
       const dest = this.config.seats.findIndex((v, i) => !v && i % 2 !== s.slot % 2);
+      if (dest >= 0 && towerConflict(this.config, dest, draft.p)) return send(s.ws, { type: 'taken', message: shooterWarning });
       if (dest >= 0) {
         this.move(s, dest);
         this.roster();

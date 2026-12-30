@@ -1,3 +1,4 @@
+import { shooterWarning, towerConflict } from '../../../shared/tower-draft';
 import { tierIndex } from '../../../shared/career';
 import { accepts, matchWaiting } from './matching';
 import { withSelection } from '../../../shared/traits';
@@ -628,6 +629,7 @@ export class Lobby {
         const pick = r.config.seats[sender.slot]!;
         if (pick.locked || now >= sender.lockUntil) return;
         if (cmd.type === 'pick' && power(cmd.p)) {
+          if (towerConflict(r.config, sender.slot, cmd.p)) return send(ws, { type: 'taken', message: shooterWarning });
           if (r.config.seats.some((s) => s?.p === cmd.p))
             return send(ws, { type: 'taken', message: '该能力已被选择，请另选一个。' });
           delete sender.reselect;
@@ -637,8 +639,9 @@ export class Lobby {
           sender.player.loadouts = await loadouts(this.env.DB, sender.player.id);
           pick.look = withSelection(sender.player.look, sender.player.loadouts[pick.p], Date.now());
           pick.locked = true;
-        } else if (cmd.type === 'swap') swap(r, sender);
-        else return;
+        } else if (cmd.type === 'swap') {
+          if (swap(r, sender) === false) return send(ws, { type: 'taken', message: shooterWarning });
+        } else return;
         this.roster(r, false);
       } catch {
         reject(ws, '请求无效，请稍后重试。');

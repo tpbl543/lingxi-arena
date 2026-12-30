@@ -1,3 +1,4 @@
+import { shooterWarning, towerConflict } from '../../shared/tower-draft';
 import { equipped } from './loadout';
 import { skinFor, traitText } from '../../shared/skins';
 import { selectedTrait } from '../../shared/traits';
@@ -865,9 +866,11 @@ function showSeats() {
   }
   for (const btn of modal.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
     const owner = conf.seats.findIndex((s) => s?.p === Number(btn.dataset.pick));
-    btn.disabled = !!conf.seats[r.slot]?.locked || (owner >= 0 && owner !== r.slot);
+    const conflict = towerConflict(conf, r.slot, Number(btn.dataset.pick));
+    btn.title = conflict ? shooterWarning : '';
+    btn.disabled = conflict || !!conf.seats[r.slot]?.locked || (owner >= 0 && owner !== r.slot);
     btn.setAttribute('aria-pressed', String(owner === r.slot));
-    btn.querySelector('small')!.textContent = owner < 0 ? '' : owner === r.slot ? '你' : 'P' + (owner + 1);
+    btn.querySelector('small')!.textContent = owner < 0 ? (conflict ? '同队互斥' : '') : owner === r.slot ? '你' : 'P' + (owner + 1);
   }
   const short = competitiveQueue(r.quick, conf) && count < conf.seats.length && !r.deadline;
   $('#roomCount').textContent = count + ' / ' + conf.seats.length + ' 真人 · ' +
@@ -888,7 +891,7 @@ function showSeats() {
   const lock = $('[data-action=lockRole]');
   lock.disabled = mine === null || locked;
   lock.textContent = locked ? '✓ 已锁定' : '锁定角色';
-  $('#netStatus').textContent = r.search?.reselect ? '匹配后角色重复，请重新选角。' : mine === null ? '请先选择可用角色。' : locked ? '' : '锁定前可更换角色。';
+  $('#netStatus').textContent = r.search?.reselect ? '匹配后角色冲突，请重新选角。' : mine === null ? '请先选择可用角色。' : locked ? '' : '锁定前可更换角色。';
   updateQueue(r);
   if (conf.opponent && count < 2) $('#netStatus').textContent = '等待 ' + conf.opponent + ' 在「个人战绩」中应战。';
   const swap = $('[data-action=switchTeam]');

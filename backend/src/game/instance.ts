@@ -1,3 +1,4 @@
+import { towerConflict } from '../../../shared/tower-draft';
 import { validSelection, withSelection } from '../../../shared/traits';
 import { competitiveLevel } from '../../../shared/matchmaking';
 import { levelOf } from '../../../shared/career';
@@ -61,7 +62,8 @@ export function validatePass(pass: GamePass) {
         typeof m.ticket === 'string' &&
         m.ticket &&
         Number.isInteger(m.slot) &&
-        power(config.seats[m.slot]?.p ?? -1),
+        power(config.seats[m.slot]?.p ?? -1) &&
+        !towerConflict(config, m.slot, config.seats[m.slot]?.p),
     )
   );
 }

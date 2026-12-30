@@ -1,3 +1,4 @@
+import { towerDraft, towerShooter } from './tower-draft.ts';
 import { roundMode } from './modes.ts';
 import { arenaLeft } from './world.ts';
 import { shopOrder, type Receipts } from './shop.ts';
@@ -406,19 +407,21 @@ class Battle extends combat.tacticalRules({
       arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
     if (!this.teamGame) this.loadMap();
     this.castList = cast;
+    const picks = this.mode === 'tower' ? towerDraft(power, config.seats, capacity(this), this.rng.next('bot') < 0.5) : null;
     const reserved = new Set([power, ...(config.seats || []).map((s) => s?.p)]);
     const defaults = cast ? cast.map((entry) => entry.p) : POWERS.slice(0, 18).map((_, i) => i);
-    const roles = defaults.filter((i) => !reserved.has(i));
+    const available = (i: number) => !reserved.has(i) && (!picks || !towerShooter(i));
+    const roles = defaults.filter(available);
     // 联机 5v5 可能超过固定角色数量，补位时从未被选择的其他能力中抽取。
-    const extras = POWERS.map((_, i) => i).filter((i) => !reserved.has(i) && !roles.includes(i));
+    const extras = POWERS.map((_, i) => i).filter((i) => available(i) && !roles.includes(i));
     this.fighters = Array.from(
       { length: capacity(this) },
       (_, i) => {
         const pos = this.mode === 'duel' ? duel.spawns[i] : this.teamGame || this.mode === 'spy' ? CENTER : spawns[i];
         const choice = config.seats?.[i];
-        let ability = i ? choice?.p : power;
+        let ability = picks ? picks[i] : i ? choice?.p : power;
         if (ability == null) {
-          const pool = roles.length ? roles : this.online ? extras : [...defaults];
+          const pool = roles.length ? roles : this.online || picks ? extras : [...defaults];
           ability = pool.splice(Math.floor(this.rng.next() * pool.length), 1)[0];
         }
         const p = fighter(this.rng, i, ability, pos, this.mode);
