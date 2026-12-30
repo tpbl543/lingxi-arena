@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { defaultKeyboard, defaultTouch, keyOrder, storedControls, validControls } from '../controls';
+
+test('默认鼠标三键各司其职，方向、停止、J 和右箭头不预绑定', () => {
+  const config = defaultKeyboard();
+  const { keys } = config;
+  assert.ok(validControls(config));
+  assert.deepEqual(keys.move, ['mouse2']);
+  assert.deepEqual(keys.j, ['mouse0']);
+  assert.deepEqual(keys.pan, ['mouse1']);
+  assert.deepEqual(keys.arrowright, ['period']);
+  assert.deepEqual(keys.lens, ['backquote']);
+  assert.deepEqual(keys.blackout, ['f8']);
+  assert.deepEqual(keyOrder.slice(-2), ['lens', 'blackout']);
+  for (const action of ['stop', ...'wasd']) assert.deepEqual(keys[action], []);
+  for (const binding of ['j', 'arrowright', ...'wasd']) assert.ok(!Object.values(keys).flat().includes(binding));
+  assert.ok(Object.values(keys).every((bindings) => bindings.length <= 1));
+});
+
+test('每个动作可留空、换键或追加，多绑定顺序在保存后保留', () => {
+  const config = defaultKeyboard();
+  config.keys.move = ['k', 'arrowright', 'mouse2'];
+  config.keys.j.push('j');
+  config.keys.c = [];
+  config.keys.lens = ['backslash', 'f4'];
+  config.keys.w = ['w', 'arrowup'];
+  config.keys[1].push('numpad1');
+  assert.ok(validControls(config));
+  assert.deepEqual(storedControls(JSON.parse(JSON.stringify(config))), config);
+  assert.deepEqual(defaultKeyboard().keys.j, ['mouse0']);
+  assert.deepEqual(storedControls(defaultTouch()), defaultTouch());
+});
+
+test('拒绝重复绑定、越界值、伪造动作及不支持的设备', () => {
+  const config = defaultKeyboard();
+  for (const changes of [
+    { w: ['w', 'w'] }, { q: ['mouse0'] }, { pan: ['k'] }, { pan: [], blackout: ['mouse1'] },
+    { j: [], lens: ['mouse0'] }, { a: 'a' }, { g: [null] }, { e: [1] }, { r: [['mouse1']] },
+    { d: [''] }, { b: ['mouse3'] }, { q: ['escape'] }, { x: ['onload=bad'] }, { bogus: ['z'] },
+  ]) {
+    const value = { ...config, keys: { ...config.keys, ...changes } };
+    assert.equal(validControls(value), false);
+    assert.equal(storedControls(value), undefined);
+  }
+  delete config.keys.j;
+  config.keys.injected = [];
+  assert.equal(validControls(config), false);
+});
+
+function legacy() {
+  const actions = [...'wasdj', 'shift', ' ', ...'qertfgb123c', 'arrowright'];
+  return { device: 'keyboard', keys: Object.fromEntries(actions.map((k) => [k, k])), lens: 'Backquote' };
+}
+test('仅在读取时升级旧配置，旧默认值升级为新默认，保留玩家显式设置', () => {
+  const old = legacy();
+  assert.equal(validControls(old), false);
+  assert.deepEqual(storedControls(old), defaultKeyboard());
+  Object.assign(old.keys, { j: 'k', w: 'arrowup', q: 'm', arrowright: 'h' });
+  old.lens = 'F4';
+  const migrated = storedControls(old);
+  assert.ok(migrated?.device === 'keyboard');
+  assert.ok(validControls(migrated));
+  assert.deepEqual(migrated.keys.j, ['mouse0', 'k']);
+  assert.deepEqual(migrated.keys.w, ['arrowup']);
+  assert.deepEqual(migrated.keys.q, ['m']);
+  assert.deepEqual(migrated.keys.m, []);
+  assert.deepEqual(migrated.keys.arrowright, ['h']);
+  assert.deepEqual(migrated.keys.h, []);
+  assert.deepEqual(migrated.keys.lens, ['f4']);
+  old.keys.e = 'k';
+  assert.equal(storedControls(old), undefined);
+  assert.equal(storedControls({ ...legacy(), lens: 'F8' }), undefined);
+});

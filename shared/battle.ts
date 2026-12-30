@@ -1,7 +1,7 @@
 import { canFinish, defend, guardOrder, kite, screened, withdraw } from './tower-bot.ts';
 import { towerDraft, towerShooter } from './tower-draft.ts';
 import { roundMode } from './modes.ts';
-import { arenaLeft } from './world.ts';
+import { arenaLeft, walkRadius } from './world.ts';
 import { shopOrder, type Receipts } from './shop.ts';
 import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
 import { resetPace, stepsFor, type Holds } from './simulation/pace.ts';
@@ -1445,14 +1445,14 @@ class Battle extends combat.tacticalRules({
     this.reward(f, 200);
     this.hint(f.name + ' 送达了' + arenas[this.map].parcel);
   }
-  free(f: Point) {
+  free(f: Point, radius = walkRadius) {
     // 从障碍内部沿最短轴推出，保留贴墙滑行。
     for (const b of this.blocks) {
-      if (!touchRect(f, b, 17)) continue;
+      if (!touchRect(f, b, radius)) continue;
       let dx = f.x - b.x,
         dy = f.y - b.y,
-        px = b.w / 2 + 17 - Math.abs(dx),
-        py = b.h / 2 + 17 - Math.abs(dy);
+        px = b.w / 2 + radius - Math.abs(dx),
+        py = b.h / 2 + radius - Math.abs(dy);
       if (px < py) f.x += Math.sign(dx || 1) * px;
       else f.y += Math.sign(dy || 1) * py;
     }

@@ -4,6 +4,7 @@ import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt } fr
 import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
+import { boundAction, physicalKey } from './key-settings';
 import { display } from './render/display';
 import './bulletin-gate.css';
 
@@ -143,7 +144,7 @@ export function installBulletinGate(hooks: Hooks) {
   document.addEventListener('visibilitychange', pause);
   window.addEventListener('keydown', e => {
     if (!active) return;
-    if (e.code === 'F8' && display.wire) return pause();
+    if (display.wire && boundAction(physicalKey(e)) === 'blackout') return pause();
     e.stopImmediatePropagation();
     if (e.key === 'Escape' || display.black || !(e.target instanceof Node && dialog.contains(e.target))) e.preventDefault();
   }, true);

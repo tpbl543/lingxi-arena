@@ -6,6 +6,7 @@ import { batchID } from '../../shared/lockstep/batch';
 import { Receiver } from '../../shared/lockstep/receiver';
 import { isProbe } from '../../shared/protocol';
 import { closeBulletin } from './bulletin';
+import { bindMovement } from './movement';
 import { startSite } from './site';
 
 declare global {
@@ -84,6 +85,7 @@ async function player(name: string, disableRTC: boolean) {
   await page.click('#accountForm [type=submit]');
   await page.locator('#recoveryCode').waitFor();
   await page.locator('#modal [data-action=back]').last().click();
+  if (!disableRTC) await bindMovement(page, 'ad');
   await click(page, 'play');
   await click(page, 'competitive');
   await page.click('[data-format=duel]');

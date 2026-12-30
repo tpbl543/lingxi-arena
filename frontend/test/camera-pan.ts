@@ -58,15 +58,15 @@ export async function checkBattlePan(browser: Browser, url: string) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start, x: start.x + dx }] });
       } else {
         await page.mouse.move(460, 238);
-        await page.mouse.down({ button: 'right' });
+        await page.mouse.down({ button: 'middle' });
         await page.mouse.move(460 + dx, 238, { steps: 3 });
       }
       await page.waitForFunction((target) => Math.abs(window.fieldCenter! - target) < 3, before - dx);
       if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      else await page.mouse.up({ button: 'right' });
+      else await page.mouse.up({ button: 'middle' });
       await page.waitForFunction((target) => Math.abs(window.fieldCenter! - target) < 3, before);
       assert.deepEqual(errors, []);
-      console.log(touch ? '手机空白区域拖动和中断回中通过' : '鼠标右键拖动和松开回中通过');
+      console.log(touch ? '手机空白区域拖动和中断回中通过' : '鼠标中键拖动和松开回中通过');
     } finally {
       await page.close();
     }

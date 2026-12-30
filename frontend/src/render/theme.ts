@@ -1,5 +1,6 @@
 import { computed } from 'vue';
-import { keyboard as keyProfile, touchDevice } from '../control-profile';
+import { boundAction, physicalKey, isRecording, keyLabel } from '../key-settings';
+import { touchDevice } from '../control-profile';
 import { pref, save } from '../preferences';
 import { portraitLens } from './portrait-lens';
 import { battleModes, currentMode, display, type BattleMode } from './display';
@@ -37,9 +38,9 @@ function positionLens() {
   root.style.setProperty('--lens-size', radius + 'px');
 }
 // A binding changed while previewing applies to the next press.
-let heldCode: string | undefined;
+const lensKeys = new Set<string>();
 function observe(on: boolean) {
-  heldCode = on ? keyProfile.lens : undefined;
+  if (!on) lensKeys.clear();
   if (display.observing === on) return;
   display.observing = on;
   if (on) {
@@ -60,7 +61,19 @@ function block(e: Event) {
 }
 function keyboard(e: KeyboardEvent) {
   const down = e.type === 'keydown';
-  if (e.code === 'F8') {
+  if (down && isRecording() && !display.black) return;
+  const binding = physicalKey(e);
+  const action = boundAction(binding);
+  const source = e.code || binding;
+  if (!down && lensKeys.delete(source)) {
+    block(e);
+    if (!toggleLens && !lensKeys.size) observe(false);
+    return;
+  }
+  if (!display.black && down && (e.ctrlKey || e.altKey || e.metaKey || e.isComposing ||
+      (e.target instanceof Element && e.target.closest('textarea, input:not([type=range]), [contenteditable=true]') &&
+       !(action === 'blackout' && /^f[0-9]+$/.test(binding))))) return;
+  if (action === 'blackout') {
     block(e);
     if (!down || e.repeat) return;
     observe(false);
@@ -69,18 +82,14 @@ function keyboard(e: KeyboardEvent) {
     blackout(display.black);
     if (!display.black) repaintField();
   } else if (display.black) block(e);
-  else if (
-    down &&
-    e.target instanceof Element &&
-    e.target.closest('textarea, input:not([type=range]), [contenteditable=true]')
-  )
-    return;
-  else if (
-    e.code === (heldCode ?? keyProfile.lens) &&
-    (!down || (!e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing))
-  ) {
+  else if (action === 'lens') {
     block(e);
-    if (!e.repeat && (down || !toggleLens)) observe(toggleLens ? !display.observing : down);
+    if (!down || e.repeat) return;
+    if (toggleLens) observe(!display.observing);
+    else {
+      lensKeys.add(source);
+      observe(true);
+    }
   }
 }
 function guard(e: Event) {
@@ -203,7 +212,7 @@ export function themeSettings() {
         <button type="button" id="themeToggle">${battleModes.wire}</button>
       </div>
     </div>
-    <small id="panHint">${desktop ? '按住鼠标右键拖动' : '在战场空白处滑动'}可移动视野，松开回到角色。瞄准对手脚下的圆环。</small>
+    <small id="panHint">${desktop ? '按住' + keyLabel('pan') + '拖动' : '在战场空白处滑动'}可移动视野，松开回到角色。瞄准对手脚下的圆环。</small>
     <div class="settingRow" id="wireToneRow" data-wire-option>线稿配色<button type="button" id="wireTone" aria-label="浅色线稿"></button></div>
     ${lens}
   </div>`;

@@ -72,11 +72,11 @@ export class Training {
       ['小地图', '右上角能看到自己、队友和已发现的敌人。留意队友位置，再决定往哪走。'],
       [
         '移动',
-        touch ? '拖动左摇杆，向上、左、下、右各移动一次。' : '依次向上、左、下、右移动，试试下面四个键。',
+        (touch ? '轻点地面或拖动左摇杆' : '用' + k('move') + '点地面') + '，向上、左、下、右各移动一次。',
       ],
       [
         '普通攻击',
-        touch ? '拖动普攻键向任意方向开火。点按或长按可自动攻击射程内的目标。' : '移动鼠标瞄准，再按住左键或 ' + k('j') + ' 攻击。',
+        touch ? '拖动普攻键向任意方向开火。点按或长按可自动攻击射程内的目标。' : '移动鼠标瞄准，再按住 ' + k('j') + ' 攻击。',
       ],
       [
         '瞄准与施放',
@@ -124,7 +124,7 @@ export class Training {
     const done = this.complete && step >= Lesson.Move;
     this.panel.innerHTML = `<header><b>${step + 1} / ${chapterSteps.basics}</b><strong>${title}</strong><button data-action="tutorialPracticeExit" aria-label="返回教程章节">×</button></header>
     <p>${done ? '已完成，可以继续了。' : task}</p>
-    <footer><button data-action="courseSkip">跳过本章</button>${progress.map((id) => `<span class="${this.moved.has(id) ? 'done' : ''}">${touch ? labels[id] : k(id)}</span>`).join('')}
+    <footer><button data-action="courseSkip">跳过本章</button>${progress.map((id) => `<span class="${this.moved.has(id) ? 'done' : ''}">${touch || step === Lesson.Move ? labels[id] : k(id)}</span>`).join('')}
     ${step === Lesson.Board && !done ? '<button data-action="tutorialPracticeScore">查看战绩</button>' : ''}
     <button data-action="tutorialPracticeNext" ${this.complete ? '' : 'disabled'}>${step === Lesson.Board ? '完成本章' : '下一步 →'}</button></footer>`;
   }

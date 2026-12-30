@@ -43,8 +43,7 @@
   color: #bed5ee;
   font-size: 12px;
 }
-#padEditor .padBar button,
-.controlBar button {
+#padEditor .padBar button {
   width: auto;
   flex: none;
   white-space: nowrap;
@@ -57,8 +56,7 @@
   color: white;
   margin: 0;
 }
-#padEditor #savePads,
-.controlBar #saveKeys {
+#padEditor #savePads {
   clip-path: none;
   color: #172206;
   background: var(--lime);
@@ -119,21 +117,6 @@
 }
 #padScale output {
   width: 4ch;
-}
-.controlBar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  position: sticky;
-  top: 0;
-  background: #161c37;
-  padding-block: 6px;
-  z-index: 1;
-  justify-content: flex-end;
-}
-.controlBar #keyNote {
-  margin: 0 auto 0 0;
-  font-size: 13px;
 }
 @media (max-width: 620px) {
   .padBar {

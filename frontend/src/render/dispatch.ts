@@ -185,7 +185,9 @@ export function postMap(c: Brush, b: Dispatch, m: Fighter, l: number, n: number)
     if (big) tag(c, a, d + (d < n * 0.7 ? 2.1 : -2.1) * r, r, name, color, true);
   }
 }
-export function postTip(b: Dispatch) {
+export function postTip(b: Dispatch, key?: (action: string) => string) {
+  const use = key ? key('f') : '互动';
+  const refuse = key ? key('h') : '拒收';
   const m = b.me,
     p = b.post,
     q = b.bomb,
@@ -194,18 +196,18 @@ export function postTip(b: Dispatch) {
     task = b.bombAction(m);
   if (task)
     return task.name === '投递'
-      ? '站定长按 F 投递 · ' + (task.duration - m.action).toFixed(1) + ' 秒'
+      ? '站定长按 ' + use + ' 投递 · ' + (task.duration - m.action).toFixed(1) + ' 秒'
       : m.action
         ? task.name + ' · ' + (task.duration - m.action).toFixed(1) + ' 秒'
         : p.seconds
-          ? '长按 H 拒收 2 秒 或 F 拆除 ' + (m.gear[13] ? 2 : R.defuse) + ' 秒'
-          : '最后结算 · 长按 F 拆除';
-  if (b.available(m, true).length) return '按 F ' + (q.transit && q.team === m.team ? '接管退件' : '拾取快递');
+          ? '长按 ' + refuse + ' ' + R.refuse + ' 秒拒收，或 ' + use + ' 拆除 ' + (m.gear[13] ? 2 : R.defuse) + ' 秒'
+          : '最后结算 · 长按 ' + use + ' 拆除';
+  if (b.available(m, true).length) return '按 ' + use + ' ' + (q.transit && q.team === m.team ? '接管退件' : '拾取快递');
   const i = b.door(m);
   if (i >= 0)
     return s.gateAt > b.time
       ? '传送冷却 ' + (s.gateAt - b.time).toFixed(1) + ' 秒'
-      : 'F 穿过 ' + (i + 1) + ' 号门 · 前往' + (floor(m) ? '地上' : '地下');
+      : use + ' 穿过 ' + (i + 1) + ' 号门 · 前往' + (floor(m) ? '地上' : '地下');
   if (q.site >= 0)
     return (q.team === m.team ? '守住 ' : '赶往 ') + q.label + ' 站 · 回合剩余 ' + Math.ceil(p.seconds) + ' 秒';
   if (h)
@@ -213,11 +215,11 @@ export function postTip(b: Dispatch) {
       (h.real ? '真件' : '假件') +
       '在手 · ' +
       (floor(m) ? '找门返回地上' : '前往敌站 ' + (m.team ? 'A / B / C' : 'D / E / F')) +
-      ' · G 丢下'
+      (key ? ' · ' + key('g') + ' 丢下' : ' · 点丢件放下')
     );
   if (q.team !== m.team) return '追踪黄色信号 · 敌件不显示真假和楼层';
   return q.transit
-    ? '护送退件 · 靠近按 F 接管'
+    ? '护送退件 · 靠近按 ' + use + ' 接管'
     : q.owner === null
       ? '靠近金色快递自动拾取'
       : '掩护持件人 · ' + b.fighters[q.owner].name;

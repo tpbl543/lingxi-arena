@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startSite } from './site';
 import { rankProgress, rankProgressMarkup } from '../src/render/rank-result';
 import { closeBulletin } from './bulletin.ts';
+import { bindMovement } from './movement';
 import { competitiveModes, modeNames } from '../../shared/modes';
 
 const site = await startSite();
@@ -122,6 +123,7 @@ try {
   await a.click('#career form button');
   await a.locator('[data-remove]').waitFor();
   await a.click('#modal .close');
+  await bindMovement(a, 'dj');
   for (const p of [a,b]) {
     await click(p,'play');
     await click(p,'competitive');

@@ -33,11 +33,11 @@ export async function testProfile(endpoint: string, origin: string) {
   const routine = { name: player.name, action: 'history', token: second.session };
   assert.equal((await call(routine)).playerId, 2);
   const keyboard = defaultKeyboard();
-  keyboard.keys.j='k';
+  keyboard.keys.j.push('k');
   const touch = {device:'touch',layout:{move:{size:119,x:1800,y:7000}}};
   for(const controls of [touch,keyboard])
     assert.deepEqual(await call({...routine,action:'controls',controls}),{ok:true});
-  for(const controls of [{device:'touch',layout:{q:{size:90,x:-1,y:2}}},{...keyboard,keys:{...keyboard.keys,j:'w'}}])
+  for(const controls of [{device:'touch',layout:{q:{size:90,x:-1,y:2}}},{...keyboard,keys:{...keyboard.keys,j:['mouse0','q']}}])
     await call({...routine,action:'controls',controls},400);
   await call({ ...routine, name: manager.name }, 401);
   await call({ ...routine, action: 'recovery' }, 400);
@@ -55,6 +55,7 @@ export async function testProfile(endpoint: string, origin: string) {
   await call({ ...player, action: 'reset', code: issue.code }, 401);
   const history = await call({ ...player, action: 'history', login: true });
   assert.ok(history.session);
+  assert.equal(history.multiBindings,true);
   assert.deepEqual(history.controls?.sort((a,b)=>a.device.localeCompare(b.device)),[keyboard,touch]);
   assert.deepEqual(await call({ action: 'pulse', token: history.session, leave: true }), { ok: true });
   assert.deepEqual(await call({ action: 'pulse', token: history.session }), { ok: false });

@@ -4,7 +4,7 @@ import { cityScore } from '../../shared/city-score';
 import { cityCounts, cityRecap } from './city-score';
 import { updateCityHud } from './city-hud';
 import { Dispatch, carried } from '../../shared/dispatch/match';
-import { installPost, postInput, updatePost, resetPost, instructions } from './dispatch/panel';
+import { installPost, postKey, postInput, updatePost, resetPost, instructions } from './dispatch/panel';
 import { refundable } from '../../shared/shop';
 import { giftScore } from '../../shared/gift-score';
 import {equipped,selectedPower,bindCollection,openLook,storeContext} from './loadout';
@@ -13,10 +13,10 @@ import { spectatorFocus } from './render/spectate';
 import { eligiblePlayers } from '../../shared/simulation/pace';
 import { updateSpectator } from './render/spectator-hud';
 import { readSpeed, resetSpeed } from './fast-forward';
-import {keyLabel,keyGroup,physicalKey,keySettings,bindKeyboard} from './key-settings';
+import {keyLabel,keyGroup,physicalKey,keySettings,bindKeyboard,boundAction} from './key-settings';
 import {initPads} from './pad-layout';
-import {keyboard, touchDevice} from './control-profile';
-import {keyOrder, allowedBinding} from '../../shared/controls';
+import {touchDevice} from './control-profile';
+import { ClickMove } from './click-move';
 import {touchSettings,bindPads} from './touch-settings';
 import { helpView, bindHelp } from './help';
 import { strikeVector, stop } from '../../shared/input';
@@ -380,27 +380,31 @@ choose(selected, difficulty);
 showSound();
 
 const held = new Set<string>();
+const sources = new Map<string, string>();
+const clickMove = new ClickMove();
 let attackSight = new AttackSight();
 let casts: Input['casts'] = {},
   previewKey = '';
 let queue: string[] = [],
   mouse: Point | null = null,
-  shooting = false,
   clickPending = false,
   clock = 0,
   lastTick = 0;
 function clearInput() {
   resetPost();
-  renderer?.pan.reset();
+  cancelFieldGesture();
+  clickMove.clear();
+  if (renderer) renderer.destination = undefined;
   closeInspect();
   resetSpeed();
   $('#liveBoard').hidden = true;
   held.clear();
+  sources.clear();
   attackSight = new AttackSight();
   previewKey = '';
   casts = {};
   queue = [];
-  clickPending = shooting = false;
+  clickPending = false;
   touch.reset();
 }
 const button = (action: string, txt: string, css = 'primary') =>
@@ -1051,7 +1055,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const { action = '', power, level } = el.dataset;
   if ((format==='dispatch' && action==='maps') || (postal && action==='help')) {
-    show('死亡退件 · 零点邮区', instructions + button(match ? 'resume' : 'back', '知道了'));
+    show('死亡退件 · 零点邮区', instructions() + button(match ? 'resume' : 'back', '知道了'));
     return;
   }
   if (action !== 'sound' && action !== 'start') beep('pick');
@@ -1368,13 +1372,47 @@ function releaseSkill(key: string) {
   previewKey = '';
   touch.resetCast();
 }
-const gameKey = (e: KeyboardEvent) => {
-  // Period and Shift+Period share a physical key, including when Shift is released first.
-  if (e.code === 'Period' || e.key === '>' || e.key === '.') return 'arrowright';
-  const k = physicalKey(e);
-  if (state !== 'battle' || !allowedBinding(k)) return k;
-  return keyOrder.find((a) => keyboard.keys[a] === k) || '';
-};
+// Mouse and keyboard share the same logical actions. A second binding for
+// an already held action neither repeats the press nor ends it on first release.
+function pressBinding(key: string, source: string) {
+  if (!key || !match || state !== 'battle' || room?.spectator || room?.rejoining ||
+      alertActive() || display.black || !canPractice(key) || sources.has(source)) return;
+  if (key === 'b') {
+    if (hasShop(match.mode)) showShop($('#store').hidden);
+    return;
+  }
+  if (key === 'move') {
+    if (mouse && $('#store').hidden) clickMove.set(match, renderer.position(mouse.x, mouse.y));
+    return;
+  }
+  if (key === 'stop') return clickMove.clear();
+  if (key === 'pan' || key === 'lens' || key === 'blackout') return;
+  sources.set(source, key);
+  if (held.has(key)) return;
+  held.add(key);
+  if (match instanceof Dispatch) postKey(key, true);
+  if (['w', 'a', 's', 'd'].includes(key)) clickMove.clear();
+  if (key === 'j') clickPending = true;
+  if (utilityKeys.includes(key) && match.freight) {
+    if (!clock) queue.push(key);
+  } else if (utilityKeys.includes(key)) {
+    if (prepareThrow(key)) previewKey = key;
+  } else if (!clock) {
+    if (['q', 'e', 'r'].includes(key)) {
+      if (!match.me.dead && !match.pauseRound) previewKey = key;
+    } else if (['t', ' ', 'g'].includes(key)) queue.push(key);
+    else if (key === 'f' && match.city && !match.me.dead) queue.push('cityUse');
+  }
+}
+function releaseBinding(source: string) {
+  const key = sources.get(source);
+  if (!key) return;
+  sources.delete(source);
+  for (const other of sources.values()) if (other === key) return;
+  held.delete(key);
+  if (match instanceof Dispatch) postKey(key, false);
+  releaseSkill(key);
+}
 function refreshBoard() {
   if (!match) return;
   const b = match,
@@ -1434,7 +1472,7 @@ function refreshBoard() {
 }
 window.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog.costumeDialog[open], #heroInspect[open]')) return;
-  const key = gameKey(e);
+  const key = e.key.toLowerCase();
   if (e.target === $('#chatInput')) {
     if (key === 'escape' && !e.isComposing) {
       e.preventDefault();
@@ -1496,35 +1534,16 @@ window.addEventListener('keydown', (e) => {
     } else pause();
     return;
   }
-  if (room?.spectator || !canPractice(key)) return;
-  if (!keyOrder.includes(key) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (key === 'b') {
-    e.preventDefault();
-    if (!e.repeat && match && hasShop(match.mode)) {
-      showShop($('#store').hidden);
-    }
-    return;
-  }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
+      (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+  const action = boundAction(physicalKey(e));
+  if (!action || action === 'lens' || action === 'blackout') return;
   e.preventDefault();
-  if (key === 'arrowright' && e.repeat) return;
-  held.add(key);
-  if (utilityKeys.includes(key) && match?.freight) {
-    if (!e.repeat && !clock) queue.push(key);
-  } else if (utilityKeys.includes(key)) {
-    if (!e.repeat && prepareThrow(key)) previewKey = key;
-  } else if (!clock && !e.repeat) {
-    if (['q', 'e', 'r'].includes(key)) {
-      if (match && !match.me.dead && !match.pauseRound) previewKey = key;
-    } else if (['t', ' ', 'g'].includes(key)) queue.push(key);
-    else if (key === 'f' && match?.city && !match.me.dead) queue.push('cityUse');
-  }
+  if (!e.repeat) pressBinding(action, e.code || e.key);
 });
 window.addEventListener('keyup', (e) => {
   if (e.key === 'Tab') $('#liveBoard').hidden = true;
-  if (e.target === $('#chatInput')) return;
-  const key = gameKey(e);
-  held.delete(key);
-  releaseSkill(key);
+  releaseBinding(e.code || e.key);
 });
 function lostFocus(){
   if(alertActive())return;
@@ -1539,33 +1558,48 @@ document.addEventListener('visibilitychange', () => {
     lostFocus();
   } // Reliable ordered playback detects gaps and requests recovery when necessary.
 });
-bindCameraPan(canvas, () =>
-  state === 'battle' && match && use3D() && !display.black && !alertActive() && !match.me.dead &&
-    !room?.spectator && !match.pauseRound && !match.rank && !tutorialPractice
-    ? renderer.pan : undefined,
-);
+function fieldActive() {
+  return state === 'battle' && match && !display.black && !alertActive() && !match.me.dead &&
+    !room?.spectator && !room?.rejoining && !match.pauseRound && !match.rank && $('#store').hidden;
+}
+const cancelFieldGesture = bindCameraPan(canvas, {
+  camera: () => fieldActive() && use3D() && !tutorialPractice ? renderer.pan : undefined,
+  isPan: button => boundAction('mouse' + button) === 'pan',
+  startPan: () => { mouse = null; },
+  tapPoint: (x, y) => fieldActive() && canPractice('move') ? renderer.position(x, y) : undefined,
+  walk: point => {
+    if (!fieldActive() || !match || !canPractice('move')) return;
+    mouse = null;
+    clickMove.set(match, point);
+  },
+});
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch' && !renderer?.pan.dragging) mouse = { x: e.clientX, y: e.clientY };
 });
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button === 2 && renderer?.pan.dragging) mouse = null;
   if (e.button === 0 && state === 'battle' && match?.teamGame && match.me.dead && !room?.spectator) {
     renderer.viewer = spectatorFocus(match, renderer.viewer, true);
-    return;
   }
-  if (room?.spectator || e.pointerType === 'touch' || e.button !== 0) return;
+});
+// Pointer events only fire down/up for the first/last mouse button. Use
+// individual mouse events so firing and retargeting work in either order.
+canvas.addEventListener('mousedown', (e) => {
+  if (!fieldActive() || e.defaultPrevented) return;
+  const source = 'mouse' + e.button;
+  const action = boundAction(source);
+  if (!action) return;
+  e.preventDefault();
   mouse = { x: e.clientX, y: e.clientY };
-  clickPending = shooting = true;
+  pressBinding(action, source);
 });
-window.addEventListener('mouseup', (e) => {
-  if (e.button === 0) shooting = false;
-});
-window.addEventListener('pointerup', (e) => {
-  if (e.pointerType !== 'touch' && e.button === 0) shooting = false;
+window.addEventListener('mouseup', e => releaseBinding('mouse' + e.button));
+canvas.addEventListener('pointercancel', e => {
+  if (e.pointerType === 'mouse') clearInput();
 });
 initPads();
 const enqueueCity = (key: string) => queue.push(key);
 const touch = bindTouch({
+  steer: () => clickMove.clear(),
   activate: () => { mouse = null; },
   playing: () => !!match && state === 'battle',
   blocked: () => !!(match?.me.dead || match?.pauseRound || room?.spectator),
@@ -1752,7 +1786,8 @@ function frame(now: number) {
   if (gesture.angle != null && renderer.groundY !== 1)
     gesture.angle = groundDirection(Math.cos(gesture.angle), Math.sin(gesture.angle), renderer.groundY);
   const synchronized = !room || !!room.direct?.host || room.motionAt != null;
-  const shot = resolveAttack(match, gesture, mouse && !touch.aim ? aim : null, shooting || clickPending || held.has('j'), synchronized);
+  const shooting = held.has('j');
+  const shot = resolveAttack(match, gesture, mouse && !touch.aim ? aim : null, shooting || clickPending, synchronized);
   const single = shot.tap || (clickPending && !shooting);
   clickPending = false;
   const firing = canPractice('attack') && shot.fire;
@@ -1760,11 +1795,13 @@ function frame(now: number) {
     queue.push('strike');
     casts.strike = strikeVector(shot.angle);
   }
-  const stick = stickVector(
+  const manual = stickVector(
     +held.has('d') - +held.has('a') + touch.move.x,
     +held.has('s') - +held.has('w') + touch.move.y,
     renderer.groundY,
   );
+  if (manual.x || manual.y || room?.rejoining) clickMove.clear();
+  const stick = clickMove.target ? clickMove.direction(match, now) : manual;
   const input: Input = {
     mx: stick.x,
     my: stick.y,
@@ -1844,6 +1881,8 @@ function frame(now: number) {
   const sight = !room?.spectator && !match.me.dead && canPractice('attack') && synchronized
     ? attackSight.update(now, match.me.attack, shot.angle, shot.manual, gesture.held || held.has('c'))
     : undefined;
+  renderer.destination = match.me.dead ? undefined : clickMove.target;
+  renderer.firing = firing;
   renderer.draw(match, aim, clock, !match.me.dead && previewKey ? 'qer123'.indexOf(previewKey) : -1, sight);
   updateSpectator(match, renderer.viewer, !!room?.spectator, enabled, players, keyLabel('arrowright'));
   tutorialPractice?.spotlight(renderer, match);

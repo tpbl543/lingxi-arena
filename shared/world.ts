@@ -1,5 +1,6 @@
 // All arena layouts and the shared movement bounds use this edge length.
 export const worldSize = 3888;
+export const walkRadius = 17;
 
 // Layered arenas reserve an empty arena-width gap between floors.
 export const lowerOrigin = 2 * worldSize;

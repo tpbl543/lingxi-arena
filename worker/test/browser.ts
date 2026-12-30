@@ -160,7 +160,7 @@ async function checkControls(browser: Browser, origin: string, desktop: Page) {
     await page.click('#settingsPanel [data-action=bindings]');
   };
   await openControls(desktop);
-  await desktop.click('[data-bind="4"]');
+  await desktop.click('[data-add="j"]');
   await desktop.keyboard.press('k');
   await desktop.click('#saveKeys');
   await desktop.locator('#settingsPanel [data-action=settings][aria-pressed=true]').waitFor();
@@ -195,5 +195,21 @@ async function checkControls(browser: Browser, origin: string, desktop: Page) {
   await desktop.reload();
   await closeBulletin(desktop);
   await openControls(desktop);
-  assert.equal(await desktop.innerText('[data-bind="4"] kbd'),'K');
+  const attackKeys = desktop.locator('[data-bind="j"] kbd');
+  assert.deepEqual(await attackKeys.allTextContents(), ['鼠标左键', 'K']);
+  await desktop.click('[data-add="stop"]');
+  await desktop.keyboard.press('k');
+  await desktop.click('[data-reassign]');
+  assert.deepEqual(await attackKeys.allTextContents(), ['鼠标左键']);
+  assert.equal(await desktop.innerText('[data-bind="stop"] kbd'), 'K');
+  await desktop.click('[data-unbind="stop"]');
+  await desktop.click('[data-add="stop"]');
+  await desktop.click('[data-action-key="move"] b', { button: 'right' });
+  assert.match(await desktop.innerText('#keyNote'), /鼠标右键/);
+  await desktop.keyboard.press('Escape');
+  assert.equal(await desktop.locator('[data-bind="stop"]').count(), 0);
+  await desktop.click('#resetKeys');
+  await desktop.click('#discardKeys');
+  await desktop.click('#settingsPanel [data-action=bindings]');
+  assert.deepEqual(await attackKeys.allTextContents(), ['鼠标左键', 'K']);
 }

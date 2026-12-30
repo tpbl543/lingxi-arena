@@ -1,3 +1,5 @@
+import { bindMovement } from './movement';
+import { checkPointMovement, checkSharedBindings } from './point-movement';
 import { checkTurnstile } from './turnstile';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -369,10 +371,12 @@ async function checkSingleFile(address: string) {
   await click(offline, 'start');
   await offline.locator('#game').waitFor();
   await offline.waitForSelector('body > #game #field');
-  await offline.keyboard.down('ArrowRight');
+  await offline.keyboard.press('ArrowRight');
+  assert.equal(await offline.locator('#timeMist').isVisible(), false);
+  await offline.keyboard.down('Period');
   await offline.waitForSelector('#timeMist');
   await offline.waitForFunction(()=>document.getElementById('timeMist')?.textContent==='» 3×');
-  await offline.keyboard.up('ArrowRight');
+  await offline.keyboard.up('Period');
   await offline.waitForSelector('#timeMist',{state:'hidden'});
   await offline.keyboard.down('Shift');
   await offline.keyboard.down('Period');
@@ -784,6 +788,7 @@ async function checkAccount() {
   await closeBulletin(profile);
   await profile.locator('#accountBtn', { hasText: '本地测试' }).waitFor();
   assert.equal(requests.at(-1), backend + '/profile');
+  await bindMovement(profile, 'd');
   await click(profile, 'tutorialPracticeStart');
   await profile.locator('#courseTree [role=status]',{hasText:'账号进度已同步'}).waitFor();
   await click(profile,'courseSkip');
@@ -1232,7 +1237,7 @@ async function checkGames() {
     }
     await a.close();
     const start = frames;
-    await b.keyboard.down('d');
+    await b.mouse.click(790, 340, {button:'right'});
     if (mode === 'freight') {
       assert.match(await b.locator('#freightPanel').innerText(), /盗贼/);
       await b.locator('#frAct').waitFor();
@@ -1245,7 +1250,6 @@ async function checkGames() {
     assert.equal(latest.people[0][latest.people[0][0]===null?2:fighterFields.indexOf('human')], false);
     assert.equal(latest.people[1][fighterFields.indexOf('human')], true);
     assert.ok(await b.locator('#game').isVisible());
-    await b.keyboard.up('d');
     if (mode === 'bomb') {
       await b.keyboard.press('b');
       await b.click('[data-buy="1"]');
@@ -1272,7 +1276,11 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   startup: checkStartup,
   activity: () => checkMatchActivity(browser, url),
   theme: () => checkTheme(browser, html.href, url),
-  training: () => checkTraining(browser, html.href),
+  training: async () => {
+    await checkTraining(browser, html.href);
+    await checkPointMovement(browser, html.href);
+    await checkSharedBindings(browser, html.href);
+  },
   slider: () => checkRuleChoices(browser, url),
   orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),

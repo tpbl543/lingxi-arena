@@ -1,6 +1,7 @@
 import { debugEvent, debugFrame, debugging } from './debug';
 import { practiceCityColor } from './render/city-team';
 import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
+import { drawDestination } from './render/destination';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
@@ -1090,7 +1091,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
       Math.ceil(b.pauseRound) +
       ' 秒后换边';
   else if (m.dead) return;
-  else if (b instanceof Dispatch) tip = postTip(b);
+  else if (b instanceof Dispatch) tip = postTip(b, this.touch ? undefined : keyLabel);
   else if (roundMode(b.mode)) {
     const a = b.attacking === m.team,
       q = b.bomb;
@@ -1338,6 +1339,8 @@ class View {
   private readonly motion = new HitMotion();
   private readonly awakening = new Awakening();
   readonly pan = new CameraPan();
+  destination?: Point;
+  firing = false;
   groundY = 1;
 
   private actors: Fighter[] = [];
@@ -1533,6 +1536,7 @@ class View {
       if (life > 0) spell(c, e, clamp(1 - life / e.d, 0, 1));
     }
     drawUtility(c, b);
+    if (this.destination && !b.me.dead) drawDestination(c, this.destination, now);
     if (sight && preview < 0) drawSight(c,b,sight,s);
     // Only the already visible actors may influence foreground occlusion.
     const visible = depth ? this.actors.filter(f => !f.beast && this.inView(f.x, f.y, 200)) : [];
@@ -1547,7 +1551,12 @@ class View {
     const labels: (() => void)[] = [];
     for (const f of this.actors) {
       if (depth) paintThrough(f.y);
-      const heading = f===b.me ? (preview>=0 && aim ? angle(f,aim) : sight?.angle ?? (aim ? angle(f,aim) : undefined)) : undefined;
+      // A passive sight can track the cursor while the character runs
+      // toward a different point. A cast or volley still owns its animation.
+      const walking = !this.firing && preview < 0 && Math.hypot(f.vx, f.vy) > 1;
+      const heading = f !== b.me ? undefined
+        : walking ? Math.atan2(f.vy, f.vx)
+        : preview >= 0 && aim ? angle(f, aim) : sight?.angle ?? (aim ? angle(f, aim) : undefined);
       const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
       const occluded = depth && onscreen && !f.beast &&
         layers.some(layer => layer.covered.includes(f));
@@ -1628,9 +1637,10 @@ class View {
       if (w > 660)
         label(
           c,
-          b instanceof Dispatch ? 'M 双层地图  ·  B 购买装备  ·  F 传送或长按投递' :
+          b instanceof Dispatch ? (this.touch ? '打开双层地图 · 互动传送或长按投递' :
+            keyLabel('m') + ' 双层地图  ·  ' + keyLabel('b') + ' 购买装备  ·  ' + keyLabel('f') + ' 传送或长按投递') :
           b.city ? (this.touch ? '点击搬塔' : keyLabel('f') + ' 搬塔') + ' · 送塔到对岸部署 · 夺塔回本岸俘获' :
-          this.touch ? '左摇杆移动 · 推远冲刺 · 拖动普攻或技能瞄准' :
+          this.touch ? '点地或摇杆移动 · 推远冲刺 · 拖动普攻或技能瞄准' :
           roundMode(b.mode)
             ? keyLabel('b') +
                 ' 购买装备  ·  ' +
@@ -1645,7 +1655,7 @@ class View {
                 ? '长按 ' + keyLabel('f') + ' 互动 · ' + keyGroup('12') + ' 阵营技能 · 按箭头行动'
               : b.caseFile
                 ? '金色取件 · 中央验货 · 青色签收　长按 ' + keyLabel('f') + ' 互动'
-                : '生存到最后  ·  ' + keyGroup('wasd') + ' 移动   鼠标左键攻击   ' + keyGroup('qer') + ' 技能',
+                : '生存到最后  ·  ' + keyLabel('move') + ' 移动   ' + keyLabel('j') + ' 攻击   ' + keyGroup('qer') + ' 技能',
           w / 2,
           h / 2 + 90,
           17,

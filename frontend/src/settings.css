@@ -136,9 +136,6 @@
 #settingsPanel .help-grid {
   gap: 10px;
 }
-#settingsPanel .bindingGrid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-}
 .settingRow button {
   width: 64px;
   height: 36px;
@@ -208,10 +205,6 @@
 .modeBook table { width: min(100%, 780px); border-collapse: collapse; text-align: center; }
 .modeBook :is(th,td) { padding: .4em .25em; border-bottom: 1px solid #ffffff20; }
 .modeBook th { background: #ffffff14; color: white; }
-#settingsPanel .bindingGrid button { font-size: .96em; min-height: 44px; }
-#settingsPanel .controlBar { flex-wrap: wrap; }
-#settingsPanel .controlBar button { padding: 0 10px; }
-#settingsPanel .controlBar #keyNote { flex-grow: 1; }
 #backendCurrent { overflow-wrap: anywhere; }
 @media (max-height: 520px), (max-width: 770px) {
   #modal[open]:has(#settingsPanel) {

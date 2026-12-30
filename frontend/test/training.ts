@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright-core';
 import { closeBulletin } from './bulletin.ts';
+import { installMovement } from './movement';
 
 export async function checkTraining(browser: Browser, url: string) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -15,6 +16,7 @@ export async function checkTraining(browser: Browser, url: string) {
     await page.keyboard.up(key);
   };
   try {
+    await installMovement(page);
     await page.goto(url);
     await closeBulletin(page);
     await page.click('[data-action=tutorialPracticeStart]');

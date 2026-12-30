@@ -228,6 +228,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     trust: session && verified
       ? await receipt(env.TURNSTILE_TRUST_KEY!, request.headers.get('origin')!, body, time) : undefined,
     roomCode: session ? await roomCode(env, id) : undefined,
+    multiBindings: session ? true : undefined,
     controls: session ? await loadControls(db, id) : undefined,
     name: player.name,
     playerId: id,

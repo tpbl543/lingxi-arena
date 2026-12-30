@@ -1780,13 +1780,6 @@ dialog.picker h2 {
 #belt #dropPack {
   color: #ffda74;
 }
-.keyOptions,
-.bindingGrid button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
 #store #readyButton, #gearHud #readyButton {
   display: block;
   position: sticky;
@@ -1810,38 +1803,6 @@ dialog.picker h2 {
   opacity: 1;
   filter: none;
 }
-.bindingGrid button {
-  position: relative;
-  border-radius: 7px;
-  border: 1px solid #485574;
-  background: #242b46;
-  padding: 10px;
-  text-align: left;
-}
-.bindingGrid button:hover,
-.bindingGrid button[aria-pressed='true'] {
-  color: var(--lime);
-  border-color: var(--lime);
-}
-.bindingGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.bindingGrid button {
-  font-size: 14px;
-  padding: 6px 10px;
-}
-.bindingGrid kbd {
-  min-width: 30px;
-  text-align: center;
-}
-.keyOptions button {
-  margin-top: 0;
-}
-#keyNote {
-  color: var(--lime);
-}
 @media (max-width: 700px) {
   #gearHud {
     left: 10px;
@@ -1854,13 +1815,6 @@ dialog.picker h2 {
   #belt button {
     padding: 5px;
     font-size: 11px;
-  }
-  .bindingGrid button {
-    padding: 6px;
-    font-size: 12px;
-  }
-  .bindingGrid {
-    gap: 4px;
   }
 }
 @media (max-height: 510px) and (min-width: 690px) {

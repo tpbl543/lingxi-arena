@@ -83,6 +83,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('settings');
   await checkSelection(page, 'theme3D');
   assert.ok(await page.isVisible('#panHint'));
+  assert.match(await page.innerText('#panHint'), /鼠标中键/);
   assert.ok(await page.isHidden('#themeRadius'));
   const backgrounds = await page.locator('#battleModes button').evaluateAll(
     buttons => buttons.map(button => getComputedStyle(button).backgroundColor),
@@ -173,11 +174,28 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.up('Backquote');
   await page.keyboard.down('Backquote');
   await page.click('#settingsPanel [data-action=bindings]');
-  await page.click('#themeKey');
-  assert.ok(await flag('observe'));
+  const rows = page.locator('.bindingRow');
+  assert.deepEqual((await rows.evaluateAll(nodes => nodes.slice(-2).map(n => n.getAttribute('data-action-key')))), ['lens', 'blackout']);
+  await page.click('[data-bind="lens"][data-index="0"]');
   await page.keyboard.up('Backquote');
-  assert.ok(!(await flag('observe')));
+  assert.ok(!(await flag('observe')), '录入新键时也要响应原观察键松开');
+  await page.keyboard.press('Backslash');
+  await page.click('[data-add="lens"]');
+  await page.keyboard.press('k');
+  await page.click('[data-add="blackout"]');
+  await page.keyboard.press('F4');
+  assert.ok(!(await flag('black')));
   await page.click('#saveKeys');
+  await page.keyboard.down('k');
+  await page.keyboard.down('Backslash');
+  await page.keyboard.up('k');
+  assert.ok(await flag('observe'));
+  await page.keyboard.up('Backslash');
+  assert.ok(!(await flag('observe')));
+  await page.keyboard.press('F4');
+  assert.ok(await flag('black'));
+  await page.keyboard.press('F4');
+  assert.ok(!(await flag('black')));
   await page.press('#themeRadius', 'End');
   await page.reload();
   await page.waitForSelector('#wireUI', { state: 'attached' });

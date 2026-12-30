@@ -264,7 +264,7 @@ export class Scenario {
       i = this.stage,
       f = b.me;
     const use = touch ? '长按互动' : '长按 ' + key('f');
-    const shoot = touch ? '拖动普攻瞄准' : '鼠标瞄准，按住左键或 ' + key('j');
+    const shoot = touch ? '拖动普攻瞄准' : '鼠标瞄准，按住 ' + key('j');
     switch (b.mode) {
       case 'dispatch': return {title:'零点邮区',task:'带件进入敌站，站定投递',point:CENTER};
       case 'city': return {title:'潮汐双港',task:'搬塔过桥，守住部署圈',point:CENTER};

@@ -8,6 +8,7 @@ export function bindTouch(actions: {
   city: () => boolean;
   blocked: () => boolean;
   activate: () => void;
+  steer: () => void;
   prepare: (key: string) => boolean;
   release: (key: string) => void;
   cancel: () => void;
@@ -47,6 +48,7 @@ export function bindTouch(actions: {
   stick.onpointerdown = (e) => {
     if (walking !== null || !actions.playing() || actions.blocked() || e.button !== 0) return;
     e.preventDefault();
+    actions.steer();
     walking = e.pointerId;
     stick.setPointerCapture(walking);
     steer(e);

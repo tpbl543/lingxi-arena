@@ -2,7 +2,7 @@ import { refreshCollection } from './loadout';
 import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
-import { loadControls } from './control-profile';
+import { loadControls, touchDevice } from './control-profile';
 import { giftRecord } from './gift-score';
 import { cityRecord } from './city-score';
 import { mvpBadge, performanceCharts, recordSummary } from './records';
@@ -136,9 +136,11 @@ function profiles() {
     user = u;
     notificationSession(page.unreadNotifications);
     tracker.newSession();
+    const localKeys = !page.multiBindings && !touchDevice
+      ? 'lx.controls.keyboard.' + storageScope.profile + '/' + (playerId ?? u.name.toLowerCase()) : undefined;
     loadControls(page.controls, async controls => {
       if (user !== u || !(await call(u,'controls',{controls})).ok) throw Error('配置保存失败，请重试。');
-    });
+    }, localKeys);
     look=page.look??plain();
     cacheOutfit(u.name,look,page.crystals);
     cacheHeroes(page.heroes);

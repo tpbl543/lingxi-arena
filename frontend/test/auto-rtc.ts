@@ -1,3 +1,4 @@
+import { bindMovement } from './movement';
 import { isProbe } from '../../shared/protocol.ts';
 import { closeBulletin } from './bulletin';
 import type { Page } from 'playwright-core';
@@ -101,6 +102,7 @@ async function assisted() {
       await page.locator('#modal [data-action=back]').last().click();
     }
 
+    await bindMovement(a, 'dj');
     if (fallback) await b.evaluate(()=>{
       RTCPeerConnection.prototype.setRemoteDescription=async()=>{throw Error('no route');};
     });
@@ -222,6 +224,7 @@ async function quickRematch() {
     await p.click('#accountForm [type=submit]');
     await p.locator('#recoveryCode').waitFor();
     await p.locator('#modal [data-action=back]').last().click();
+    if (p === a) await bindMovement(a, 'dj');
     await click(p,'play');
     await click(p,'competitive');
     await p.click('[data-format=duel]');

@@ -275,9 +275,8 @@ try {
   assert.equal(await p.locator('#matchIntro .mine .ename').getAttribute('data-ink'),'8');
   assert.equal(await p.locator('#matchIntro .mine .gilt').textContent(),'破晓领航员');
   await p.waitForTimeout(3700);
-  await p.keyboard.down('d');
+  await p.mouse.click(1040, 430, { button: 'right' });
   await p.waitForTimeout(3400);
-  await p.keyboard.up('d');
   if(process.env.TOWN_PREVIEW) await p.screenshot({path:process.env.TOWN_PREVIEW});
   assert.equal(await p.locator('#store').isVisible(),false);
   // Limit the challenge to a fresh account. Until a reservation exists only

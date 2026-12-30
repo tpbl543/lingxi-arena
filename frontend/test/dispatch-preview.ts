@@ -1,7 +1,10 @@
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+  args: ['--enable-unsafe-swiftshader'],
+});
 try {
   const p = await browser.newPage({ viewport: { width: 1360, height: 780 }, offline: true });
   const errors: string[] = [];
@@ -45,9 +48,8 @@ try {
   });
   await p.keyboard.press('v');
   await p.getByText('假件已用').waitFor();
-  await p.keyboard.down('d');
+  await p.mouse.click(920, 390, { button: 'right' });
   await p.waitForTimeout(700);
-  await p.keyboard.up('d');
   await p.keyboard.press('g');
   await shot('play');
   await p.keyboard.press('m');

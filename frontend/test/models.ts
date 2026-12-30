@@ -132,9 +132,8 @@ try {
       assert.ok(await page.evaluate(() => window.groundRatio > 0 && window.groundRatio < 1));
       assert.ok(models.some((url) => /\/models\/a5-0\.glb\?v=[0-9a-f]{16}$/.test(url)));
       const frames = await page.evaluate(() => window.renderedActors);
-      await page.keyboard.down('d');
+      await page.mouse.click(780, 395, { button: 'right' });
       await page.waitForFunction((n) => window.renderedActors >= n + 2, frames);
-      await page.keyboard.up('d');
       console.log('对局已收到立体角色画面，加载模型数', models.length);
       const first = await page.evaluate(() => {
         window.dropOneModelFrame = true;

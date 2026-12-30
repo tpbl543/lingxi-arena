@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { validControls, type Controls } from '../../../shared/controls';
+import { storedControls, validControls, type Controls } from '../../../shared/controls';
 import { fail, json } from './auth';
 import { many, query } from './sql';
 
@@ -24,8 +24,8 @@ export async function loadControls(db: D1Database, player: number) {
   );
   const controls: Controls[] = [];
   for (const row of rows) {
-    const profile: unknown = JSON.parse(row.settings);
-    if (validControls(profile) && profile.device === row.device) controls.push(profile);
+    const profile = storedControls(JSON.parse(row.settings));
+    if (profile?.device === row.device) controls.push(profile);
   }
   return controls;
 }

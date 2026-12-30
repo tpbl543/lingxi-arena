@@ -1,5 +1,6 @@
 import { parseSignal } from '../src/rtc/signaling';
 import { closeBulletin } from './bulletin.ts';
+import { installMovement } from './movement';
 import { chromium, type Page } from 'playwright-core';
 import assert from 'node:assert/strict';
 
@@ -31,6 +32,7 @@ async function open(mode: string, host = false) {
     if (req.url().startsWith('http')) errors.push('external HTTP');
   });
   if (mode === 'solo' && host) await p.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
+  await installMovement(p, host ? 'j' : 'd');
   await p.goto(url);
   await closeBulletin(p);
   await click(p, 'play');

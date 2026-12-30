@@ -26,7 +26,7 @@ export function updateSpectator(b: Battle, viewer: Fighter, guest: boolean, enab
   if (!guest && (b.mode === 'tower' || b.freight || b.gifts || b.city)) tips.push(Math.ceil(me.respawn) + ' 秒后复活');
   if (!guest && b.teamGame && !viewer.dead &&
       b.fighters.some(f => !f.hidden && !f.dead && f !== viewer && f.team === me.team)) tips.push('点击画面切换队友');
-  if (enabled && !guest) tips.push(touchDevice ? '长按快进' : '按住 > 或 ' + key + ' 快进');
+  if (enabled && !guest) tips.push(touchDevice ? '长按快进' : '按住 ' + key + ' 快进');
   if (players && b.speedVotes) tips.push(b.speedVotes + '/' + players + ' 人加速');
   if (!tips.length) tips.push(guest ? '只读视角' : players ? '观战中' : '等待其他选手');
   const detail = tips.join('　·　');
