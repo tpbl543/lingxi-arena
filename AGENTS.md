@@ -74,7 +74,8 @@
 
 1. 按改动范围选测试。纯文档改动检查差异和链接即可。代码改动运行 `npm run check` 或已包含类型检查的 `npm run build`，避免重复。为新功能和缺陷补回归测试。
 2. 日常开发和合并优先跑相关单测与浏览器分组。用 `npm run test:unit -- gift spectate` 按文件名前缀选单测，用 `npm run smoke -- touch` 或 `npm run smoke -- gift` 选页面或常驻服玩法，好友直连用 `npm run smoke:rtc -- gift`。支持多个组，用 `--list` 查组名，详见 [测试分组](docs/development.md#测试分组)。浏览器读取发布页，修改前端或它使用的共享代码后先构建前端。只改测试脚本可复用现有发布页。失败时单独复测失败组，保留原断言和超时，避免同时启动多套浏览器争用资源。
-3. 发布前运行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。跨模式公共逻辑、协议或无法界定影响范围时，扩大到所影响路径的全套测试。同步协议或性能改动运行 `npm run bench`。平衡改动运行相应模式的模拟，例如 `npm run balance -- solo 240 1`。
+3. 仅发布前端时，运行类型检查、`npm run build -w frontend`、相关单测与对应浏览器分组，按涉及的入口、设备和主题验收。改动触及好友直连入口时补相应的 `smoke:rtc` 分组。无需运行全量后端测试、全部赛制或完整 `test:cloud`，仅调整跨端测试中的页面操作也按此处理。Pages 自动构建和双站线上核验照常执行。
+   涉及后端、共享协议或跨端逻辑时补相关后端和联调测试。跨模式公共逻辑、协议或无法界定影响范围时，发布前运行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。同步协议或性能改动运行 `npm run bench`。平衡改动运行相应模式的模拟，例如 `npm run balance -- solo 240 1`。
 4. 只修改源文件。Vite 每次清空并重建 `frontend/dist/site/`，Cloudflare Pages 打包到 `worker/dist/pages/`，游戏服构建到 `backend/dist/`。禁止手改或提交生成物，不再创建根目录的静态站副本。公开配置改 `frontend/public/`，角色资源改 `models/` 中的源文件。
 5. 交付前核对变更清单和测试结果，说明未验证的范围，保留与本次任务无关的工作区改动。
 
