@@ -1165,6 +1165,9 @@ async function checkGames() {
     await a.locator('.seats .seat').nth(1).waitFor();
     assert.equal(await a.locator('.seats .seat').count(), 2);
     assert.equal(await a.locator('.seat canvas').count(), 2);
+    await b.locator('.seats .seat').nth(1).waitFor();
+    assert.match(await b.innerText('.seat:not(.current) small'), /房主/);
+    assert.match(await b.innerText('.seat.current small'), /你/);
     if (mode === 'duel') {
       assert.equal(await b.locator('[data-action=switchTeam]').count(), 0);
       assert.equal(await a.locator('.seats .seat').count(), 2);

@@ -29,7 +29,7 @@ async function open(address: string, mobile = false) {
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
-async function assisted() {
+async function assisted(draftsOnly: boolean) {
   // Two clients should find each other even when the backend is idle and AI seats remain.
   const group = await Promise.all([open(url+'?debug=1'), open(url+'?debug=1')]);
   await Promise.all(group.map(async (page,i) => {
@@ -57,6 +57,7 @@ async function assisted() {
   }
   await Promise.all(group.map(async page => {
     await page.locator('.seats .seat').nth(1).waitFor();
+    assert.doesNotMatch(await page.innerText('.seats'), /房主/);
     if (page===group[1]) await page.locator('[data-pick]:enabled').last().click();
     await click(page,'lockRole');
     await page.locator('.seat.current[data-slot=ready]').waitFor();
@@ -65,6 +66,7 @@ async function assisted() {
     await page.waitForSelector('#game');
     await page.click('#debugButton');
     await page.locator('#netDebug',{hasText:'服务器辅助直连'}).waitFor();
+    assert.doesNotMatch(await page.innerText('#netDebug'), /房主/);
   }));
   await Promise.all(group.map(p => p.close()));
   console.log('casual assisted RTC with AI ok');
@@ -125,6 +127,8 @@ async function assisted() {
     await b.check('#assistJoin');
     await b.locator('[data-code="'+code+'"]').click();
     await b.locator('.picker #chatInput').waitFor();
+    await b.locator('.seats .seat').nth(1).waitFor();
+    assert.doesNotMatch(await b.innerText('.seats'), /房主/);
     assert.equal(await b.locator('.picker #chatInput:focus').count(),0);
     assert.ok(await b.locator('.picker').evaluate(dialog => {
       const bounds = dialog.getBoundingClientRect();
@@ -134,6 +138,11 @@ async function assisted() {
           return rect.top > 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
         });
     }), '手机进房应同时显示选角、聊天输入和锁定操作');
+    if (draftsOnly) {
+      await Promise.all([a.close(), b.close()]);
+      console.log('assisted room draft ok');
+      return;
+    }
     await a.click('[data-pick="0"]');
     await b.click('[data-pick="23"]');
     await click(a,'lockRole');
@@ -211,7 +220,7 @@ async function assisted() {
     await b.close();
   }
 }
-async function quickRematch() {
+async function quickRematch(draftsOnly: boolean) {
   const players = await Promise.all([open(url), open(url)]);
   const [a,b] = players;
   await Promise.all(players.map(async (p,i) => {
@@ -235,10 +244,18 @@ async function quickRematch() {
   assert(await waiting.isVisible());
   await click(b,'match');
   await b.click('[data-pick="1"]');
+  await b.locator('.seats .seat').nth(1).waitFor();
+  assert.doesNotMatch(await b.innerText('.seats'), /房主/);
+  assert.match(await b.innerText('.seat.current small'), /你/);
   await click(b,'lockRole');
   await a.locator('#queueStatus',{hasText:'秒后自动开战'}).waitFor();
   await b.click('.picker .roomFooter [data-action=back]');
   await waiting.waitFor();
+  if (draftsOnly) {
+    await Promise.all(players.map(p => p.close()));
+    console.log('competitive room draft ok');
+    return;
+  }
   await click(b,'quick');
   await click(b,'match');
   await b.click('[data-pick="1"]');
@@ -263,9 +280,10 @@ async function quickRematch() {
 }
 try {
   const part = process.argv[2];
-  if (part && part !== '--quick' && part !== '--assisted') throw Error('请选择 --quick 或 --assisted');
-  if (part !== '--quick') await assisted();
-  if (part !== '--assisted') await quickRematch();
+  if (part && !['--quick','--assisted','--drafts'].includes(part)) throw Error('请选择 --quick、--assisted 或 --drafts');
+  if (part !== '--quick') await assisted(part === '--drafts');
+  if (part !== '--assisted') await quickRematch(part === '--drafts');
+  assert.deepEqual(errors,[]);
 } finally {
   await site.stop();
 }

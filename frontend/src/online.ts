@@ -809,7 +809,7 @@ function showSeats() {
     (requiresFullRoster(r.quick, conf) ? ' · 仅限真人' : ' · AI ' + LEVELS[conf.level].name) +
     ' · ' + arenas[conf.map].name;
   if (!r.quick)
-    $('#roomRoute').textContent = r.direct ? '请保持页面在前台，房主离开将结束对局。' : conf.assisted ? '使用服务器辅助 RTC 直连' : '服务器直连';
+    $('#roomRoute').textContent = r.direct ? '请保持页面在前台，发起直连的一方退出会结束对局。' : conf.assisted ? '使用服务器辅助 RTC 直连' : '服务器直连';
   const count = conf.seats.filter((s) => s && !s.away).length;
   const waiting = conf.seats.filter((s) => s && !s.away && !s.locked).length;
   const mine = conf.seats[r.slot]!.p;
@@ -819,6 +819,7 @@ function showSeats() {
     'P' +
     (i + 1);
   const seats = $('.seats');
+  const showHost = !r.quick && !r.direct && !conf.assisted && !conf.opponent;
   seats.replaceChildren();
   conf.seats.forEach((s,i) => {
     if (!s) return;
@@ -828,7 +829,8 @@ function showSeats() {
     face.classList.toggle('current',i===r.slot);
     face.dataset.slot = s.away ? 'away' : s.locked ? 'ready' : s.p===null ? 'picking' : 'preview';
     const tag = document.createElement('small');
-    tag.textContent = [i===r.slot ? '你' : i===0 ? '房主' : '',s.away ? '离线' : s.p===null ? '选人中' : players.find(c=>c.p===s.p)?.alias].filter(Boolean).join(' · ');
+    const role = i === r.slot ? '你' : showHost && i === 0 ? '房主' : '';
+    tag.textContent = [role, s.away ? '离线' : s.p === null ? '选人中' : players.find(c=>c.p===s.p)?.alias].filter(Boolean).join(' · ');
     face.append(tag);
     if (s.locked) {
       const check = document.createElement('b');

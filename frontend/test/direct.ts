@@ -124,6 +124,10 @@ try {
     await click(a, 'rtcHost');
     await handshake(a, b);
     for (const p of [a,b]) {
+      await p.locator('.seats .seat').nth(1).waitFor();
+      assert.doesNotMatch(await p.innerText('.picker'), /房主/);
+      assert.match(await p.innerText('.seat.current small'), /你/);
+      assert.equal(await p.innerText('#draftWardrobe'), '属性');
       assert.ok(await p.locator('#modal.picker').evaluate(dialog => {
         const rect = dialog.getBoundingClientRect();
         return Math.abs(rect.width-innerWidth) < 1 && Math.abs(rect.height-innerHeight) < 1;

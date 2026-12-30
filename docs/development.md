@@ -52,6 +52,7 @@
 | 历史发放迁移与重复领取保护 | `npm run test:cloud` 含 0036 升级演练，另可用 `node --import tsx worker/test/collection.ts` 检查签到和收藏 |
 | 分级通知、隐身接收、定时插播与阅读确认 | `npm run smoke -- alerts` |
 | 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
+| 匹配和服务器辅助直连的选角、席位标记与取消倒计时 | `node --import tsx frontend/test/auto-rtc.ts --drafts`，跳过整局单挑和再战 |
 | 直连单挑开战，跳过打到结算再来一局 | `npm run smoke:rtc -- duel --no-rematch` |
 | 验证直连再来一局 | `npm run smoke:rtc -- duel` |
 

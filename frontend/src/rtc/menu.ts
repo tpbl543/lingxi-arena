@@ -2,8 +2,8 @@ import { bindIceSettings, iceSettings } from './ice-settings';
 import type { DirectSession } from './session';
 import './menu.css';
 
-export const directHelp = (hosting: boolean) => `<p>房主为每位好友单独发邀请。好友粘贴邀请，生成回执发给房主。</p>
-<p>仅与信任的好友连接。直连可能向对方透露网络地址，房主离开将结束对局。双方请保持页面在前台。登录后直连战绩自动同步，不计正式统计。</p>
+export const directHelp = (hosting: boolean) => `<p>${hosting ? '请给每位好友单独发送邀请，收到回执后粘贴确认。' : '粘贴好友的邀请，生成回执后发回给对方。'}</p>
+<p>仅与信任的好友连接。直连可能向对方透露网络地址，发起直连的一方退出会结束对局。双方请保持页面在前台。登录后直连战绩自动同步，不计正式统计。</p>
 ${iceSettings}
 ${hosting ? '' : '<textarea class="rtcText" id="rtcOffer" placeholder="粘贴好友的邀请链接或文本" aria-label="好友邀请"></textarea>'}`;
 export function settings(offer: string) {
@@ -16,7 +16,7 @@ export function exchange(session: DirectSession, offer?: string) {
   const dialog = document.createElement('dialog');
   dialog.id = 'exchange';
   dialog.innerHTML = `<h2>${host ? '邀请好友' : '发送回执'}</h2>
-  <p>${host ? '把下方邀请私发给一名好友，再粘贴对方的回执。5 分钟内有效。' : '把回执私发给房主，保持此页面打开，等待房主确认。'}</p>
+  <p>${host ? '把下方邀请私发给一名好友，再粘贴对方的回执。5 分钟内有效。' : '把回执私发给邀请你的好友，保持此页面打开，等待对方确认。'}</p>
   ${host?.game ? '<label>恢复席位 <select id="rtcSlot"></select></label>' : ''}
   <textarea class="rtcText" aria-label="连接文本" id="rtcOut" readonly></textarea>
   <button id="rtcCopy" disabled>复制${host ? '邀请' : '回执'}</button>
@@ -51,7 +51,7 @@ export function exchange(session: DirectSession, offer?: string) {
     if (!dialog.isConnected) return;
     status.textContent = '等待连接…';
     wait = window.setTimeout(() => {
-      status.textContent = '仍未连通，请确认房主已接受回执。可返回检测节点、配置 TURN 中继或改用服务器房间。';
+      status.textContent = '仍未连通，请确认对方已接受回执。可返回检测节点、配置 TURN 中继或改用服务器房间。';
     }, 20000);
   }
   dialog.oncancel = (e) => {
@@ -88,7 +88,7 @@ export function exchange(session: DirectSession, offer?: string) {
       out.value = raw;
       copy.disabled = false;
       if (accept) accept.disabled = false;
-      status.textContent = host ? '每份邀请只能用一次。' : '等待房主确认…';
+      status.textContent = host ? '每份邀请只能用一次。' : '等待对方确认…';
       if (!host) connecting();
     } catch (e) {
       if (id === attempt)

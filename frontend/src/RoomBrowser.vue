@@ -25,7 +25,7 @@ const filtered = computed(() => directory.rooms.filter(r =>
         <button data-action="online" :disabled="!directory.online">
           邀请码<small>输入 8 位房间码或粘贴链接</small>
         </button>
-        <button data-action="direct">WebRTC 好友直连<small>粘贴房主邀请，生成回执</small></button>
+        <button data-action="direct">WebRTC 好友直连<small>粘贴好友邀请，生成回执</small></button>
       </div>
     </template>
     <template v-else>

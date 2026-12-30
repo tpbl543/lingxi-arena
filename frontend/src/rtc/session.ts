@@ -52,7 +52,7 @@ export class DirectSession {
     this.automatic=true;
     if (!plan.slot) this.create(plan.config);
     if (plan.slot) this.timer=window.setTimeout(()=>{
-      if (!this.closed) this.events.error('房主未能开战，请重新进入房间。');
+      if (!this.closed) this.events.error('直连对局未能开始，请重新进入房间。');
     },10000);
     for (const [slot,{peer,channel,early}] of links) {
       this.peers.add(peer);
@@ -108,7 +108,7 @@ export class DirectSession {
       this.pending = undefined;
       if (!this.closed) this.progress('未能建立直连，请重新邀请或切换网络。');
     }
-    if (!this.host && !this.closed) this.events.error('与房主的直连已中断，请联系房主重新邀请。');
+    if (!this.host && !this.closed) this.events.error(this.automatic ? '直连已中断，请重新进入房间。' : '直连已中断，请让好友重新发送邀请。');
   }
   cancelPending() {
     if (this.pending) this.drop(this.pending.peer);
@@ -263,8 +263,7 @@ export class DirectSession {
     return this.host ? 0 : this.latency;
   }
   debug() {
-    if (this.automatic) return this.host ? 'WebRTC · 服务器辅助直连 · 房主' : 'WebRTC · 服务器辅助直连';
-    return this.host ? '好友直连 · 房主' : '好友直连';
+    return this.automatic ? 'WebRTC · 服务器辅助直连' : '好友直连';
   }
   close() {
     this.closed = true;
