@@ -1657,7 +1657,11 @@ class Battle extends combat.tacticalRules({
     v.respawn = this.city ? cityRules.respawn : this.gifts ? 5 : this.freight ? parcelRules.revive : 6;
     v.action = 0;
     v.rank = this.fighters.filter((o) => !o.dead).length + 1;
-    this.effect('elimination', v, v.color, 95, 0.5, { subject: v.id, attacker: f?.id });
+    this.effect('elimination', v, v.color, 95, 0.5, {
+      subject: v.id, attacker: f?.id,
+      // Only the finishing blow counts, including delayed shots, zones and copied casts.
+      msg: f && skill != null && skill % 3 === 2 ? skill : undefined,
+    });
     if (f) onDefeat(this, f, v, skill);
     v.returnAt = undefined;
     this.ring(v, v.color, 100);

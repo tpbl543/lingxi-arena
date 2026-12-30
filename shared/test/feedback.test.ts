@@ -192,3 +192,32 @@ test('乱斗单机、联机和 AI 均按强攻、生存顺序自动进化，满�
     });
   }
 });
+
+test('大招终结只随本人可见的击败特效出现，持续伤害也按致命一击判断', () => {
+  const b = setup(), f = b.me, victim = b.fighters[1];
+  victim.hp = 1;
+  b.step(step, { keys: ['r'], casts: { r: { x: victim.x, y: victim.y } } });
+  for (let n = 0; n < 90 && !victim.dead; n++) b.step(step);
+  assert.ok(victim.dead && f.casting == null);
+  const finish = (id: number) => visibleFrame(b, 0, id).fx.find(e => e.type === 'elimination');
+  const mine = finish(f.id);
+  assert.ok(mine?.personal && mine.msg === 5);
+  assert.ok(!('attacker' in mine) && !('subject' in mine));
+  assert.equal(finish(2)?.msg, undefined);
+  assert.equal(finish(victim.id)?.msg, undefined);
+  f.x = 3200;
+  assert.equal(finish(f.id), undefined);
+  assert.equal(restore(checkpoint(b)).fx.length, 0);
+});
+
+test('普通攻击和小技能不会借用刚释放的大招，复制大招保留实际技能编号', () => {
+  for (const skill of [undefined, 3, 4, 68]) {
+    const b = setup();
+    b.me.ultTime = b.time;
+    if (skill === 68) b.me.p = 7;
+    b.hit(b.fighters[1], b.me, 1000, 0, b.me, false, skill);
+    const event = b.fx.find(e => e.type === 'elimination');
+    assert.ok(event);
+    assert.equal(event.msg, skill === 68 ? 68 : undefined);
+  }
+});
