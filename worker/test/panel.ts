@@ -297,7 +297,8 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await tested.check();
     await adjust.click();
     await page.locator('#rankRows', { hasText: '暂无手动调整记录' }).waitFor();
-    assert.equal(await page.locator('#rankMetrics button').count(), 6);
+    assert.equal(await page.locator('#rankMetrics button').count(), 7);
+    assert.match(await page.innerText('[data-metric=dispatch]'), /死亡退件/);
     assert.equal(await page.getAttribute('[data-metric=experience]', 'aria-pressed'), 'true');
     await page.fill('#rating [name=delta]', '+120');
     await page.fill('#rating [name=reason]', '补发经验');

@@ -128,7 +128,7 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await post.keyboard.press('F8');
     await post.locator('#postal').waitFor();
     assert.equal(await post.locator('html[data-black], html[data-observe]').count(), 0);
-    assert.deepEqual(errors, []);
+    assert.deepEqual([...errors], []);
   } finally { await post.close(); }
   const mobile=await browser.newPage({viewport:{width:844,height:390},hasTouch:true});
   try {
