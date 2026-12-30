@@ -195,7 +195,8 @@ try {
   await p.locator('.accountIdentity strong',{hasText:'游客'}).waitFor();
   assert.equal(await p.locator('#pickSkin button').count(),1);
   assert.equal(await p.locator('#openLooks,[data-action=festival]').count(),0);
-  assert.deepEqual(await p.locator('.frontDock button').allInnerTexts(),['本机战绩']);
+  assert.deepEqual(await p.locator('.frontDock button').evaluateAll(nodes => nodes.map(el => el.getAttribute('data-action'))),
+      ['localHistory','notice','tutorialPracticeStart','help','settings']);
   assert.equal(await frames.count(),0);
   assert.equal(await worn.count(),0);
   await p.click('#settingsSignup');

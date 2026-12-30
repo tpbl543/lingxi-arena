@@ -75,7 +75,6 @@ const sides = factions.map((text, value) => ({ value, text }));
         <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg></button>
         <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg></button>
       </template>
-      <div id="guestTools" :hidden="!front || signedIn"></div>
     </div>
   </header>
   <section ref="entry" class="entry" :class="{ landing: front }" :hidden="nav.step === 'ready'">
@@ -87,25 +86,21 @@ const sides = factions.map((text, value) => ({ value, text }));
       <button v-if="!signedIn" data-action="localHistory" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24"><path d="M4 4v5h5M4 9a9 9 0 1 1-.3 5M12 7v5l3 2"/></svg>本机战绩
       </button>
-      <Teleport to="#guestTools" :disabled="signedIn">
-        <button class="noticeBell" data-action="notice" aria-label="通知" aria-haspopup="dialog">
-          <svg><use href="#bell" /></svg><span>通知</span>
-          <b v-if="unreadCount" :data-personal="personalUnread" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
-        </button>
-      </Teleport>
+      <button class="noticeBell" data-action="notice" aria-label="通知" aria-haspopup="dialog">
+        <svg><use href="#bell" /></svg><span>通知</span>
+        <b v-if="unreadCount" :data-personal="personalUnread" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
+      </button>
       <button v-if="signedIn" data-action="festival" aria-haspopup="dialog" :class="{ pending: tasksPending }">
         <svg viewBox="0 0 24 24"><path d="M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3"/><path d="m12 12 1 2 2 .7-2 1-1 2-1-2-2-1 2-.7z" fill="currentColor" stroke="none"/></svg>商店
       </button>
       <button v-if="signedIn" id="openLooks" :class="{ pending: roleRewards.size > 0 }" data-action="roleGrowth" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 7 0 0 1 11-5M19 21v-9m-3 3 3-3 3 3"/></svg>角色成长
       </button>
-      <Teleport to="#guestTools" :disabled="signedIn">
-        <button data-action="tutorialPracticeStart" aria-label="新手教程" title="新手教程">
-          <svg viewBox="0 0 24 24"><path d="M1 9 12 4 23 9 12 14ZM5 11v6q7 5 14 0v-6M22 10v6"/></svg><span>新手教程</span>
-        </button>
-        <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg><span>帮助</span></button>
-        <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg><span>设置</span></button>
-      </Teleport>
+      <button data-action="tutorialPracticeStart" aria-label="新手教程" title="新手教程">
+        <svg viewBox="0 0 24 24"><path d="M1 9 12 4 23 9 12 14ZM5 11v6q7 5 14 0v-6M22 10v6"/></svg><span>新手教程</span>
+      </button>
+      <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg><span>帮助</span></button>
+      <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg><span>设置</span></button>
     </footer>
     <a v-if="front" class="frontStatus" :href="statusPage" target="_blank" rel="noopener noreferrer" aria-label="查看服务状态">
       <svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-9 2 2h3"/></svg>服务状态

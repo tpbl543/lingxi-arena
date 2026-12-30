@@ -40,7 +40,6 @@
 }
 #lobby .frontBar .entryTools button:is(:hover,:focus-visible) {color:var(--lime)}
 .frontBar .entryTools svg {width:1.32em;height:1.32em}
-#guestTools {display:contents}
 #lobby .guestBar .entryTools {gap:clamp(10px,1.6vw,36px)}
 #lobby .guestBar #accountBtn {
   order:1;max-width:12em;padding:0 1.08em;font-weight:800;
@@ -48,7 +47,6 @@
   clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
 }
 #lobby .guestBar #accountBtn:is(:hover,:focus-visible) {color:var(--ink);background:#edff97}
-.guestBar .noticeBell {position:relative}
 .entry {
   --side:max(4.1vw,env(safe-area-inset-left),env(safe-area-inset-right));
   --dock:clamp(65px,11svh,138px);
@@ -105,9 +103,7 @@
   min-width:1.45em;padding:.1em .3em;font:bold .69em/1.25 system-ui;
 }
 .frontDock .pending:after {content:'';min-width:0;padding:.36em;top:.12em}
-.frontDock.guestDock {display:flex;font-size:clamp(13px,1.14vw,22px)}
-.guestDock button {color:#d2d7f4}
-.guestDock button svg {color:var(--lime)}
+.guestDock [data-action=localHistory] svg {color:var(--lime)}
 .frontStatus {
   position:absolute;bottom:calc(var(--dock) + 1.75svh + env(safe-area-inset-bottom));right:var(--side);
   display:flex;align-items:center;gap:.42em;text-decoration:none;color:#afb4d1;font-size:clamp(11px,.9vw,20px);
@@ -117,11 +113,6 @@
 .queueHint {color:var(--lime);font-size:13px;font-weight:700;line-height:1.4}
 #lobby:has(.landing) #returnGame {top:max(12px,3.7svh,env(safe-area-inset-top));left:4.1vw;right:auto;bottom:auto;font-size:14px;padding:8px 14px}
 #lobby:has(#returnGame:not([hidden])) .frontBar .brand {visibility:hidden}
-@media (max-width:1100px) {
-  .guestBar .entryTools button span {display:none}
-  #lobby .guestBar .entryTools button:not(#accountBtn) {width:clamp(28px,3.65vw,40px)}
-  #lobby .guestBar .entryTools {gap:1vw}
-}
 @media (max-width: 840px), (max-height:540px) {
   #lobby .entryBar {top:max(9px,env(safe-area-inset-top))}
   .entryTools {gap:5px}
@@ -142,11 +133,11 @@
   #lobby .frontBar .brand svg {width:36px;height:30px}
   #lobby .frontBar .entryTools {gap:4vw}
   .entry .horizon {height:74svh;left:50%;transform:translateX(-31.25%)}
-  .frontDock {display:grid;grid-template-columns:1.25fr 1.15fr 1.15fr .78fr .78fr;grid-template-rows:1fr 1fr;gap:0 2vw;font-size:clamp(11px,3.1vw,18px)}
+  .frontDock:not(.guestDock) {display:grid;grid-template-columns:1.25fr 1.15fr 1.15fr .78fr .78fr;grid-template-rows:1fr 1fr;gap:0 2vw;font-size:clamp(11px,3.1vw,18px)}
   #frontProfile {grid-column:span 4;max-width:55vw}
   #frontProfile #accountBtn {font-size:1.14em}
   #frontProfile .medallion {width:min(4.75em,var(--dock) / 2 - 2px)}
-  .frontDock .noticeBell {margin:0;justify-self:center}
+  .frontDock:not(.guestDock) .noticeBell {margin:0;justify-self:center}
   .noticeBell b {top:0}
   .frontStatus {bottom:calc(var(--dock) + 1svh + env(safe-area-inset-bottom))}
 }
@@ -154,13 +145,14 @@
   #lobby .frontBar.guestBar .brand {font-size:0;gap:0}
   #lobby .guestBar .brand svg {width:32px;height:30px}
   #lobby .guestBar #presence {margin-left:1vw}
-  #lobby .guestBar .entryTools {gap:.65vw}
+  #lobby .guestBar .entryTools {gap:2.2vw}
+  #lobby .guestBar .entryTools button {gap:.25em}
   .frontDock {gap:2.25vw}
   .frontDock button {gap:.24em}
   .frontDock .noticeBell::before {left:-1.1vw}
   .frontDock .pending:after {right:-.6em}
 }
-@media (max-width:540px) {
+@media (max-width:540px) and (orientation:portrait) {
   #lobby .entryBar.guestBar {
     display:grid;grid-template-columns:repeat(8,1fr);row-gap:3px;align-items:center;
   }
@@ -169,8 +161,13 @@
   #lobby .guestBar .brand svg {width:1.45em}
   #lobby .guestBar #presence {grid-area:1/4/2/6;margin:0;gap:.24em}
   #lobby .guestBar #accountBtn {grid-area:1/6/2/-1;justify-self:end;max-width:100%;height:32px}
-  #lobby .guestBar .entryTools button:not(#accountBtn) {width:100%;height:32px}
-  .guestBar .noticeBell b {right:0}
+  #lobby .guestBar .entryTools button:not(#accountBtn) {grid-column:span 2;width:100%;height:32px;font-size:12px;gap:.25em}
+  .frontDock.guestDock {display:flex;justify-content:space-between;gap:0}
+  .guestDock button {flex-direction:column;gap:.2em;min-width:40px;font-size:clamp(11px,3vw,14px)}
+  .guestDock .noticeBell {margin-right:0}
+  .guestDock .noticeBell::before {display:none}
+  .guestDock .noticeBell b {right:-.65em}
+  .entry:has(.guestDock) {--dock:clamp(50px,8svh,68px)}
   .entry:has(.guestDock) {padding-top:max(86px,calc(env(safe-area-inset-top) + 75px))}
 }
 @media (max-width:360px) and (orientation:portrait) {
@@ -180,8 +177,8 @@
   #lobby .frontBar .entryTools {gap:2vw}
   #lobby .frontBar .entryTools button {gap:.25em}
   #lobby .frontBar .entryTools svg {width:1.1em;height:1.1em}
-  #lobby .frontBar .entryTools :is([data-action=sound],[data-action=full]) {width:28px}
-  #lobby .frontBar .entryTools :is([data-action=sound],[data-action=full]) span {display:none}
+  #lobby .frontBar:not(.guestBar) .entryTools :is([data-action=sound],[data-action=full]) {width:28px}
+  #lobby .frontBar:not(.guestBar) .entryTools :is([data-action=sound],[data-action=full]) span {display:none}
 }
 @media (max-height:350px) and (orientation:landscape) {
   .frontDock {font-size:11.5px}

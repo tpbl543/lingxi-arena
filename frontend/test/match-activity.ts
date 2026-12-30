@@ -35,8 +35,9 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.equal(await page.locator('#skinWall, [data-action=play], .entryBar [data-action=previous]').count(),0);
     await page.locator('.frontBar #presence', {hasText: '23 人在线'}).waitFor();
     assert.ok(await page.locator('.frontBar #accountBtn').isVisible());
-    assert.ok(await page.locator('.frontBar .noticeBell').isVisible());
-    assert.deepEqual(await page.locator('.frontDock button').allInnerTexts(),['本机战绩']);
+    assert.ok(await page.locator('.frontDock .noticeBell').isVisible());
+    assert.deepEqual(await page.locator('.frontDock button').evaluateAll(nodes => nodes.map(el => el.getAttribute('data-action'))),
+      ['localHistory','notice','tutorialPracticeStart','help','settings']);
     assert.equal(await page.locator('#openLooks, [data-action=festival]').count(),0);
     const modes = () => page.locator('#formats [data-format]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-format')));
     assert.deepEqual(await modes(), ['dispatch','city','freight','tower','bomb','duel']);
@@ -56,7 +57,7 @@ export async function checkMatchActivity(browser: Browser, url: string) {
         await page.waitForTimeout(160);
         if (process.env.ARENA_PREVIEW) await page.screenshot({path:'/tmp/arena-home-'+await page.locator('.queueTypes [aria-pressed=true]').getAttribute('id')+'-'+width+'.png'});
         assert.deepEqual(await page.evaluate(() => {
-          const controls = Array.from(document.querySelectorAll<HTMLElement>('.entryBar button:not([hidden]),.queueTypes button,#formats button:not([hidden])'));
+          const controls = Array.from(document.querySelectorAll<HTMLElement>('.entryBar button:not([hidden]),.frontDock button,.queueTypes button,#formats button:not([hidden])'));
           return controls.flatMap(el => {
             const r = el.getBoundingClientRect();
             const label = el.querySelector('.formatName')?.getBoundingClientRect();
