@@ -1017,6 +1017,9 @@ class Battle extends combat.tacticalRules({
     }
     return this.clearLine(v, p, 15) ? p : v;
   }
+  carriesObjective(id: number) {
+    return this.bomb?.owner === id;
+  }
   chooseFoe(f: Fighter) {
     const candidates = this.targets(f);
     if (this.strategy === 0) return closest(f, candidates);
@@ -1024,7 +1027,7 @@ class Battle extends combat.tacticalRules({
       score = Infinity;
     for (const v of candidates) {
       const d = distance(f, v);
-      const threat = (v.windup ? 140 : 0) + (v.action ? 280 : 0) + (this.bomb?.owner === (v.owner ?? v.id) ? 90 : 0);
+      const threat = (v.windup ? 140 : 0) + (v.action ? 280 : 0) + (this.carriesObjective(v.owner ?? v.id) ? 90 : 0);
       const focus =
         this.teamGame &&
         d < 480 &&

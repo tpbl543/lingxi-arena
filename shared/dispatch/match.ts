@@ -147,25 +147,36 @@ export class Dispatch extends Battle {
     f.route = { ...pos(next), goal: pos(goal), until: this.time + 0.3 };
     return next;
   }
+  override carriesObjective(id: number) {
+    return this.post.parcels.some((p) => p.owner === id);
+  }
   override teamAI(f: Fighter) {
     runCourier(this, f);
   }
-  override fire(f: Fighter, a: number) {
+  private endProtection(f: Fighter) {
     const s = this.post?.players[f.id];
     if (s?.protectedUntil > this.time) {
       f.ghost = 0;
       s.protectedUntil = 0;
     }
+  }
+  override fire(f: Fighter, a: number) {
+    this.endProtection(f);
     return super.fire(f, a);
+  }
+  override cast(f: Fighter, i: number, aim: Entity, released: number | null = null) {
+    this.endProtection(f);
+    return super.cast(f, i, aim, released);
+  }
+  override throwItem(f: Fighter, i: number, aim: Point) {
+    this.endProtection(f);
+    return super.throwItem(f, i, aim);
   }
   override control(f: Fighter, input: DispatchInput, dt = 1 / 60) {
     const s = this.post.players[f.id];
     s.refuse = !!input.refuse;
     s.manual = !!input.use || (!!input.interact && !f.interact);
     s.skip = !!input.keys?.some((k) => 'qert123 '.includes(k));
-    if (s.skip && s.protectedUntil > this.time) {
-      s.protectedUntil = f.ghost = 0;
-    }
     super.control(f, { ...input, interact: !!(input.interact || input.refuse) }, dt);
     if (input.fake) this.fake(f);
     if (input.pass && !this.pauseRound && !f.dead && !f.stun && !f.windup) {

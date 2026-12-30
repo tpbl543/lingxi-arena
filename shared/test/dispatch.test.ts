@@ -91,6 +91,8 @@ test('跨层隔离、门冷却、原路回送和非站点落件', () => {
   b.cross(f, 0);
   assert.equal(floor(f), 1);
   assert.ok(f.ghost);
+  b.fire(f, 0);
+  assert.equal(f.ghost, 0);
   b.cross(f, 0);
   assert.equal(floor(f), 1);
   assert.equal(b.visible(b.fighters[1], f), false);
