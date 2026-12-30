@@ -896,7 +896,9 @@ function profiles() {
           reward && '解锁' + reward[2],
           data.income && '+'+data.income.coins+' 金币　+'+data.income.diamonds+' 钻石　✧ '+data.income.points+' 结晶',
           data.income?.details && earningBreakdown(data.income.details),
-          !data.income && '本局未达到有效对局奖励条件',
+          !data.income && (mode === 'duel'
+            ? '单挑战绩已记录，未获对局奖励。短局需双方以真人身份完赛，且本人造成伤害。'
+            : '本局未达到有效对局奖励条件'),
           last.feat && !old?.feat ? '解锁成就 · ' + feats[power][0] : '',
         ].filter(Boolean).join('　·　');
       } catch { panel.textContent = '结算同步暂不可用，可稍后在「个人战绩」查看。'; }
