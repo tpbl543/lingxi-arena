@@ -17,6 +17,7 @@ import {keyLabel,keyGroup,physicalKey,keySettings,bindKeyboard,boundAction} from
 import {initPads} from './pad-layout';
 import {touchDevice} from './control-profile';
 import { ClickMove } from './click-move';
+import { keyboardMove } from './keyboard-move';
 import {touchSettings,bindPads} from './touch-settings';
 import { helpView, bindHelp } from './help';
 import { strikeVector, stop } from '../../shared/input';
@@ -59,7 +60,7 @@ import { bindTouch, toggleScreen } from './mobile';
 import { isHelp, settingsView, bindServerSettings, serverSettings, type SettingsTab } from './settings';
 import { arenas, supportsMap, duel } from '../../shared/maps.ts';
 import { CHARLOTTE, POWERS, LEVELS, skillNotes } from '../../shared/powers.ts';
-import { Battle, type Fighter, shoppingSeconds, offset } from '../../shared/battle.ts';
+import { Battle, type Fighter, shoppingSeconds, offset, angle } from '../../shared/battle.ts';
 import { editor } from './card-editor.ts';
 import { players, fillCanvas, syncCards, skinCard } from './portraits.ts';
 import { headline } from './render/feedback';
@@ -1801,11 +1802,12 @@ function frame(now: number) {
     queue.push('strike');
     casts.strike = strikeVector(shot.angle);
   }
-  const manual = stickVector(
-    +held.has('d') - +held.has('a') + touch.move.x,
-    +held.has('s') - +held.has('w') + touch.move.y,
-    renderer.groundY,
-  );
+  const dx = +held.has('d') - +held.has('a');
+  const dy = +held.has('s') - +held.has('w');
+  const manual = touch.move.x || touch.move.y
+    ? stickVector(touch.move.x, touch.move.y, renderer.groundY)
+    : keyboardMove(dx, dy, renderer.groundY, firing && (dx || dy)
+      ? shot.angle ?? angle(match.me, match.autoAim(match.me)) : undefined);
   if (manual.x || manual.y || room?.rejoining) clickMove.clear();
   else if (clickMove.pressed) {
     if (mouse && fieldActive()) clickMove.follow(match, renderer.position(mouse.x, mouse.y), mouse, now);
