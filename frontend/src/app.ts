@@ -222,7 +222,7 @@ watch(
 function showStats() {
   const note=document.getElementById('tacticsNote')
   if(note) {
-    const tips=format==='city'?teamTactics[0]:format==='dispatch'?teamTactics[1]:null
+    const tips=format==='city'?teamTactics[0]:format==='dispatch'?teamTactics[1]:format==='tower'?teamTactics[2]:null
     note.textContent=tips?tips[difficulty===4?0:difficulty+1]:''
   }
   $('#selectedStats').innerHTML = rosterStats(selected, format);

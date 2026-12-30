@@ -6,6 +6,7 @@ export const objectiveTier = (b: Battle) => (b.level === 4 ? 0 : b.level + 1);
 export const teamTactics = [
   ['沿路搬塔', '接力搬塔', '分路护送、回防', '变桥拦截、集火夺塔', '预判桥口、按比分抢点'],
   ['直送近站', '掩护持件人', '分工拆件、假件诱敌', '跨层包抄、掩护拒收', '临场换站、预判截件'],
+  ['守塔、残血回撤', '分路守塔、远程压塔', '掩护撤离、闪避集火', '分路增援、集火拆塔者', '预判兵线、极限射程压制'],
 ] as const;
 
 // Reuse the battle's visibility and projectile tests. Only visible targets can be called out.

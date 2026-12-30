@@ -309,8 +309,8 @@ test('临时掉线更新集合人数，不重置到齐期限，过期或全员�
   }
 });
 
-test('迁城与退件按实际到场段位启用极限补位，其他竞技仍用原梯度', () => {
-  for (const [mode, map, expected] of [['city', 10, 3], ['dispatch', 11, 3], ['tower', 0, 2]] as const) {
+test('推塔、迁城与退件按实际到场段位启用极限补位，其他竞技仍用原梯度', () => {
+  for (const [mode, map, expected] of [['city', 10, 3], ['dispatch', 11, 3], ['tower', 0, 3], ['bomb', 0, 2]] as const) {
     const plan = launch(1, { ...rankedOptions, mode, map });
     plan.quick = true;
     const player = plan.members[0].player;
@@ -333,12 +333,12 @@ test('竞技以集合到场者的段位中位数开局，超时玩家退场后�
   const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} };
   for (const { player } of plan.members.slice(1)) r.enter({...link},{ type:'start', code, player, launch:plan });
   assert(r.advance(performance.now()+assemblyMs));
-  assert.equal(r.game?.level,2);
+  assert.equal(r.game?.level,3);
   assert(r.rated);
   assert(!r.game!.fighters[0].human);
   const {player,ticket} = plan.members[0];
   r.enter(link,{ type:'resume', code, player, ticket });
-  assert.equal(r.game?.level,2);
+  assert.equal(r.game?.level,3);
 });
 
 test('同局有人掉线后重连、有人接管 AI，只有全程自己打的开局真人计分', () => {

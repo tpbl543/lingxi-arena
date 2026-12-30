@@ -23,7 +23,13 @@ export function openSlot(config: Draft, p?: number | null) {
 }
 
 // 先看齐所有真人席位，再预留两名射手。其余补位不再从射手中抽取。
-export function towerDraft(power: number, seats: Config['seats'] | undefined, size: number, flip: boolean) {
+export function towerDraft(
+  power: number,
+  seats: Config['seats'] | undefined,
+  size: number,
+  flip: boolean,
+  pool?: readonly number[],
+) {
   const picks = Array.from({ length: size }, (_, i) => (i ? seats?.[i]?.p : power));
   const first = picks.findIndex(towerShooter);
   const side = first < 0 ? Number(flip) : (first % 2) ^ Number(picks[first] === summer);
@@ -31,7 +37,7 @@ export function towerDraft(power: number, seats: Config['seats'] | undefined, si
     [side, ranger],
     [1 - side, summer],
   ]) {
-    if (picks.includes(p)) continue;
+    if (picks.includes(p) || (pool && !pool.includes(p))) continue;
     const slot = picks.findIndex((v, i) => v == null && i % 2 === parity);
     if (slot >= 0) picks[slot] = p;
   }

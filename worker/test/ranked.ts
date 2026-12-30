@@ -67,7 +67,7 @@ export async function testRanked(factory = createGameServer) {
     const locked = await link.next('roster');
     assert.equal(locked.remaining, -1);
     assert.equal(first.search?.tier, id === 1 ? 0 : id === 2 ? 1 : 5);
-    assert.equal(first.config.level, id === 1 ? 4 : id === 2 ? 0 : 1);
+    assert.equal(first.config.level, id === 1 ? 4 : id === 2 ? 0 : 2);
     return { link, first };
   }
   try {
@@ -108,7 +108,7 @@ export async function testRanked(factory = createGameServer) {
     client.send({ type: 'enter', ticket: transfer.ticket });
     const begin = await client.next('begin');
     assert.equal(begin.config.seats.filter(Boolean).length, 1);
-    assert.equal(begin.config.level, 1);
+    assert.equal(begin.config.level, 2);
     if (factory === createGameServer) assert(begin.quick);
     else assert.equal(begin.config.queuedMatch, begin.config.resultId);
     for (let i = 0; i < 50; i++) {

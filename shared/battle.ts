@@ -1,3 +1,4 @@
+import { canFinish, defend, guardOrder, kite, screened, withdraw } from './tower-bot.ts';
 import { towerDraft, towerShooter } from './tower-draft.ts';
 import { roundMode } from './modes.ts';
 import { arenaLeft } from './world.ts';
@@ -127,7 +128,8 @@ const towerBounty = {
   assist: { gold: 150, xp: 50, window: 12 },
 };
 const coreGuard = { base: 25, step: 10, max: 55, window: 2 };
-const towerRange = 362;
+export const towerRange = 362;
+export const minionRange = 144;
 const minionRules = { first: 30, interval: 45, speed: 105 };
 const towerPack = { cooldown: 30, fraction: 0.25, radius: 42 };
 const shoppingSeconds = 10;
@@ -407,9 +409,11 @@ class Battle extends combat.tacticalRules({
       arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
     if (!this.teamGame) this.loadMap();
     this.castList = cast;
-    const picks = this.mode === 'tower' ? towerDraft(power, config.seats, capacity(this), this.rng.next('bot') < 0.5) : null;
     const reserved = new Set([power, ...(config.seats || []).map((s) => s?.p)]);
     const defaults = cast ? cast.map((entry) => entry.p) : POWERS.slice(0, 18).map((_, i) => i);
+    const picks = this.mode === 'tower'
+      ? towerDraft(power, config.seats, capacity(this), this.rng.next('bot') < 0.5, cast ? defaults : undefined)
+      : null;
     const available = (i: number) => !reserved.has(i) && (!picks || !towerShooter(i));
     const roles = defaults.filter(available);
     // 联机 5v5 可能超过固定角色数量，补位时从未被选择的其他能力中抽取。
@@ -922,7 +926,7 @@ class Battle extends combat.tacticalRules({
       if (u.core && u.guard > coreGuard.base) this.refreshGuard(u as Tower);
       if (u.pack) this.tickPack(u as Tower, dt);
       u.reload -= dt;
-      const range = u.minion ? 144 : towerRange;
+      const range = u.minion ? minionRange : towerRange;
       const target =
         closest(
           u,
@@ -1158,42 +1162,14 @@ class Battle extends combat.tacticalRules({
     if (role === 2 && this.strategy > 0 && f.x < 1450 && !carrier.action) return { x: 1630, y: HALF };
     return { x: Math.min(site.x + 110, carrier.x + 174), y: carrier.y + flank * 124 };
   }
-  towerGoal(f: Fighter, foe: Fighter | null) {
+  towerGoal(f: Fighter, foe: Fighter | null, alarm: ReturnType<typeof guardOrder> | null = guardOrder(this, f)) {
+    if (alarm) return defend(this, f, alarm);
     const sign = f.team ? -1 : 1;
-    const home = this.core(f.team);
-    if (f.hp < f.max * (this.strategy >= 2 ? 0.25 : 0.17) && distance(f, home) < 1100) f.retreat = true;
-    if (f.hp > 0.82 * f.max) f.retreat = false;
-    if (f.hp < f.max * 0.5) {
-      const pack = this.nearbyPack(f, 460);
-      if (pack) return pack;
-    }
-    if (f.retreat) return home;
-    // 敌方突入核心时立刻放弃刷野，直到威胁解除。
-    if (
-      this.strategy &&
-      !this.locked(home) &&
-      this.enemies(f).some((v) => distance(v, home) < 490 && this.visible(v, f))
-    ) {
-      f.farm = null;
-      return home;
-    }
     if (this.time >= f.nextRotate) {
       f.nextRotate = this.time + 3 + this.rng.next('bot') * 2;
       const lane = [1, 0, 2, 0, 2][Math.floor(f.id / 2)];
       f.botLane = lane;
-      const urgent = this.towers.find(
-        (u) =>
-          u.team === f.team &&
-          u.hp &&
-          (this.enemies(f).some((v) => distance(v, u) < 385 && this.visible(v, f)) ||
-            this.minions.some((v) => v.team !== f.team && distance(v, u) < 240 && u.hp < u.max * 0.65)) &&
-          distance(f, u) < 1150,
-      );
-      if (this.strategy > 0 && urgent && (urgent.core || this.strategy === 3 || f.id < 4)) {
-        f.farm = null;
-        if (urgent.core) return home;
-        f.botLane = urgent.lane;
-      } else if (this.strategy > 0 && this.time >= siegeTime) {
+      if (this.strategy > 0 && this.time >= siegeTime) {
         // 后期跟队从剩余塔血量最少的一路突破，打通后沿该路进攻核心。
         const remaining = lanes.map((lane) => this.towers.reduce(
           (hp, tower) => hp + (tower.team !== f.team && tower.lane === lane ? tower.hp : 0), 0,
@@ -1209,7 +1185,6 @@ class Battle extends combat.tacticalRules({
         720,
       );
       if (
-        !urgent &&
         !foe &&
         farm &&
         this.time < 205 &&
@@ -1230,35 +1205,25 @@ class Battle extends combat.tacticalRules({
       .filter((m) => m.team === f.team && m.hp && m.lane === lane)
       .sort((a, b) => sign * (b.x - a.x))[0];
     const reach = basicRange(f.p);
-    const covered = escort && distance(escort, target) < towerRange,
-      melee = [4, 5, 10, 15, 20, 21].includes(f.p);
-    const rush = target.core && (this.time >= siegeTime || target.hp < 130);
-    if (
-      !rush &&
-      !covered &&
-      !foe &&
-      !this.locked(target) &&
-      distance(f, target) <= reach &&
-      this.clearLine(f, target)
-    )
+    const covered = screened(this, target), ranged = reach > towerRange;
+    const rush = canFinish(f, target);
+    const stand = reach - (ranged ? 48 - 5 * this.strategy : 38);
+    const canPush = covered || rush || ranged;
+    const d = distance(f, target);
+    const unit = closest(f, this.minions.filter(m => m.team !== f.team && m.hp && this.clearLine(f, m)), reach);
+    const exposed = foe && distance(f, foe) < Math.min(250, reach) && this.clearLine(f, foe);
+    if (canPush && d <= reach && !this.locked(target) && this.clearLine(f, target) && (!exposed || rush)) {
       this.botAttack(f, target);
-    const stand = melee ? Math.min(125, reach - 20) : reach - 45;
-    let x = target.x - sign * (covered || rush || reach > towerRange ? stand : 392);
-    if (reach < towerRange && !rush && escort && sign * (x - escort.x) > 0) x = escort.x - sign * (melee ? 12 : 75);
-    const unit = closest(
-      f,
-      this.minions.filter((m) => m.team !== f.team && m.hp),
-      reach,
-    );
-    if ((rush || covered) && distance(f, target) <= reach) {
-      this.botAttack(f, target);
-      if (f.p === 20 && distance(f, target) < 175 && f.energy >= 40 && !f.fury) this.cast(f, 2, target);
-    } else if (unit && (!foe || distance(f, foe) > 330)) this.botAttack(f, unit);
-    if (foe && distance(foe, target) > 390 && melee && distance(f, foe) < 275)
-      return offset(foe, angle(foe, f), 72);
-    if (!covered && !rush && distance(f, target) < 355 && this.strategy > 0)
-      return offset(target, angle(target, f), 425);
-    if (target.core && (rush || covered)) return offset(target, angle(target, f), stand);
+      if (f.p === 20 && d < 175 && f.energy >= 40 && !f.fury) this.cast(f, 2, target);
+    } else if (unit && !exposed) this.botAttack(f, unit);
+    if (ranged && d <= reach && this.clearLine(f, target)) return offset(target, angle(target, f), stand);
+    if (foe && reach < 245 && distance(foe, target) > towerRange + reach && distance(f, foe) < 275)
+      return offset(foe, angle(foe, f), stand);
+    if (!canPush && d < towerRange + 38) return offset(target, angle(target, f), towerRange + 77);
+    if (target.core && canPush) return offset(target, angle(target, f), stand);
+    let x = target.x - sign * (canPush ? stand : towerRange + 60);
+    if (!canPush && escort && sign * (x - escort.x) > 0 && sign * (escort.x - f.x) > 0)
+      x = escort.x - sign * 40;
     const next = f.x + clamp(x - f.x, -215, 215);
     return { x: next, y: laneHeight(this.map, lane, next) };
   }
@@ -1281,7 +1246,8 @@ class Battle extends combat.tacticalRules({
         ? focus
         : closest(f, this.targets(f), Math.max(475, basicRange(f.p)));
     const bomb = roundMode(this.mode);
-    let goal = bomb ? this.bombGoal(f, foe) : this.towerGoal(f, foe);
+    const alarm = bomb ? null : guardOrder(this, f) ?? null;
+    let goal = bomb ? this.bombGoal(f, foe) : this.towerGoal(f, foe, alarm);
     const task = this.bombAction(f);
     const carrier = bomb && this.fighters[this.bomb.owner];
     if (
@@ -1313,13 +1279,17 @@ class Battle extends combat.tacticalRules({
       return;
     }
     if (!goal) return;
-    const emergency =
+    const emergency = !!alarm ||
       bomb &&
       (this.timer < 11 ||
         this.bomb.owner === f.id ||
         this.bomb.site >= 0 ||
         (this.bomb.owner == null && f.team === this.attacking));
-    if (!emergency && this.strategy > 0) {
+    if (!bomb) {
+      const hazard = this.fields.find(z => z.f.team !== f.team && distance(z, f) < z.r + 15);
+      if (hazard) goal = offset(hazard, angle(hazard, f), hazard.r + 75);
+      else if (foe && (!alarm || distance(f, alarm.tower) < 380)) goal = kite(this, f, foe, goal);
+    } else if (!emergency && this.strategy > 0) {
       const fire = this.fields.find((z) => z.f.team !== f.team && distance(z, f) < z.r + 15);
       if (fire) goal = offset(fire, angle(fire, f), fire.r + 75);
       else if (foe && distance(f, foe) < 330 && f.hp < f.max * 0.38) {
@@ -1361,7 +1331,7 @@ class Battle extends combat.tacticalRules({
           this.dodge(f, dir);
       }
     }
-    if (!emergency || this.timer > 14) goal = this.evade(f, goal) || goal;
+    if (!bomb || !emergency || this.timer > 14) goal = this.evade(f, goal) || goal;
     const dist = distance(f, goal);
     f.sprint = (emergency || !foe || f.retreat) && dist > 300 && f.energy > (emergency ? 30 : 66);
     if (dist < 32) {
@@ -2906,7 +2876,7 @@ class Battle extends combat.tacticalRules({
       if (f.human) this.control(f, f.id ? remote[f.id] || {} : input, dt);
       else if (this.freight) freightBot(this, f, dt);
       else if (this.caseFile) covert.bot(this, f);
-      else {
+      else if (this.mode !== 'tower' || !withdraw(this, f)) {
         this.decide(f, dt);
         if (this.city) {
           const target = cityBot(this, f, dt);
