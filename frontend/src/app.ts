@@ -23,7 +23,8 @@ import { helpView, bindHelp } from './help';
 import { strikeVector, stop } from '../../shared/input';
 import './records.css';
 import Settlement from './Settlement.vue';
-import { celebrate, revealRows } from './render/victory';
+import { playEnding } from './render/ending';
+import { revealRows } from './render/victory';
 import { medalCard } from './render/mvp';
 import { showStandings } from './render/standings';
 import { AttackSight, resolveAttack } from './attack';
@@ -767,7 +768,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   window.scrollTo(0, 0);
   if (!renderer) renderer = new View(canvas, () => {
     // Live battles repaint in frame(). A paused local game has no active drawing loop.
-    if (match && !$('#game').hidden && state !== 'battle' && !(state === 'paused' && match.online))
+    if (match && !match.rank && !$('#game').hidden && state !== 'battle' && !(state === 'paused' && match.online))
       renderer.draw(match, aimPoint(), clock);
   });
   const opts = config ? { ...config, client: true }
@@ -934,7 +935,12 @@ function finish() {
       render(h(Settlement, { load, note }), panel);
       stopPanel = () => render(null, panel);
     }
-    if (won && !draw) celebrate(modal, finished);
+    const disposeRewards = stopPanel;
+    const stopEnding = playEnding(modal, renderer, finished, won && !draw);
+    stopPanel = () => {
+      stopEnding?.();
+      disposeRewards?.();
+    };
   };
   if (match.caseFile) {
     finishCase(won, resultActions());
@@ -1294,6 +1300,10 @@ modal.addEventListener('close', () => {
 });
 modal.addEventListener('cancel', (e) => {
   e.preventDefault();
+  const skip = modal.querySelector<HTMLButtonElement>('.skipCut');
+  if (skip) return skip.click();
+  const rising = modal.querySelector('.victorySeal');
+  if (rising) return rising.classList.remove('victorySeal');
   if(modal.querySelector('#padEditor[inert],#settingsPanel[inert]')) return;
   if(modal.querySelector('#padEditor'))return openSettings();
   if (state === 'paused') {
@@ -1881,13 +1891,13 @@ function frame(now: number) {
   const sight = !room?.spectator && !match.me.dead && canPractice('attack') && synchronized
     ? attackSight.update(now, match.me.attack, shot.angle, shot.manual, gesture.held || held.has('c'))
     : undefined;
+  if (match.rank) return finish();
   renderer.destination = match.me.dead ? undefined : clickMove.target;
   renderer.firing = firing;
   renderer.draw(match, aim, clock, !match.me.dead && previewKey ? 'qer123'.indexOf(previewKey) : -1, sight);
   updateSpectator(match, renderer.viewer, !!room?.spectator, enabled, players, keyLabel('arrowright'));
   tutorialPractice?.spotlight(renderer, match);
   guidePanel?.draw(match, renderer, guide, clock);
-  if (match.rank) finish();
 }
 function boot() {
   bindCollection(() => gameProfiles.accountName(), command => gameProfiles.collection(command),
@@ -1940,7 +1950,7 @@ function boot() {
   $('#bootStatus')?.remove();
   $('#lobby').hidden = false;
   installTheme(() => {
-    if (match && !$('#game').hidden) {
+    if (match && !match.rank && !$('#game').hidden) {
       renderer.draw(match, aimPoint(), clock, previewKey ? 'qer123'.indexOf(previewKey) : -1);
     }
   }, (hidden) => {

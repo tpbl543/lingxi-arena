@@ -25,9 +25,11 @@
 
 | 修改目标 | 入口 | 相关文件 |
 | --- | --- | --- |
-| 主页面和玩法选择 | `frontend/src/main.ts`、`Lobby.vue`、`ModeSelect.vue`、`lobby.ts` | `app.ts` 管理输入、菜单、商店、音效、动画循环和结算 |
+| 主页面和玩法选择 | `frontend/src/main.ts`、`Lobby.vue`、`ModeSelect.vue`、`RoomBrowser.vue`、`lobby.ts` | `app.ts` 管理输入、菜单、商店、音效、动画循环和结算 |
 | 移动端操作 | `frontend/src/mobile.ts`、`mobile.css` | 按触点编号独立追踪摇杆、普攻、技能及互动，接入现有对战输入协议 |
 | 战场显示 | `frontend/src/draw.ts` | `portraits.ts` 管理头像，`case-ui.ts` 显示卧底行动与会议 |
+| 终局慢镜头 | `frontend/src/render/finale.ts`、`render/ending.ts` | `View` 在可见性过滤后采样，普通和线稿画面共用同一时刻的位置和动作。仅在整场胜负已定后回放，跳过或切后台不影响战绩提交 |
+| 结算与余额 | `frontend/src/Settlement.vue`、`settlement.ts` | `accounts.ts` 校验对局回执，`render/credit-flight.ts` 负责飞入动画。金币与钻石取本局入账，碎片和结晶仅展示同步时的余额差，不能把余额作为对局奖励 |
 | 能力、AI、地图 | `shared/battle.ts`、`shared/tactics.ts` | `powers.ts`、`maps.ts`、`undercover.ts`、`freight.ts` |
 | 匹配和实时对战 | `worker/src/lobby/`、`backend/src/game/` | 大厅负责入席和移交。家庭服负责开战后同步与复算，客户端由 `frontend/src/online.ts` 和 `network.ts` 管理 |
 | 好友直连 | `frontend/src/rtc/` | `signaling.ts` 生成邀请，`session.ts` 管理连接，`shared/room.ts` 复用选人和战局 |

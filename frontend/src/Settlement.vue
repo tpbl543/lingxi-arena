@@ -4,7 +4,8 @@ import { accountXP } from '../../shared/career';
 import { modeNames } from '../../shared/modes';
 import { book } from './loadout';
 import StoreMoney from './StoreMoney.vue';
-import { progressOf, walletAt, type Settlement } from './settlement';
+import { flyCredits } from './render/credit-flight';
+import { credits, progressOf, walletAt, type Settlement } from './settlement';
 import { renderRank } from './render/rank-result';
 import './render/rank-result.css';
 import './settlement.css';
@@ -15,6 +16,7 @@ const account = computed(() => data.value && progressOf(data.value));
 const shown = ref(0);
 const wallet = computed(() => data.value ? walletAt(data.value, shown.value) : book.value);
 const panel = ref<HTMLElement>();
+const purse = ref<HTMLElement>();
 const heading = ref<HTMLElement>();
 const pending = ref(!!props.load);
 let observer: IntersectionObserver | undefined;
@@ -31,24 +33,25 @@ onMounted(async () => {
   if (!panel.value) return;
   const rank = account.value?.rank;
   if (rank && heading.value) renderRank(heading.value, rank);
-  const income = result.income;
-  if (!income || !(income.coins || income.diamonds) || matchMedia('(prefers-reduced-motion:reduce)').matches ||
+  const gains = credits(result);
+  if (!purse.value || !Object.values(gains).some(Boolean) || matchMedia('(prefers-reduced-motion:reduce)').matches ||
       !('IntersectionObserver' in window)) {
     shown.value = 1;
     return;
   }
   // The receipt can beat the victory animation. Start counting only on reveal.
   observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
+    if (!purse.value || !entries.some(entry => entry.isIntersecting)) return;
     observer?.disconnect();
-    const start = performance.now();
+    flyCredits(purse.value, gains);
+    const start = performance.now() + 580;
     function count(now: number) {
-      shown.value = Math.min(1, Math.max(0, now - start) / 880);
+      shown.value = Math.min(1, Math.max(0, now - start) / 470);
       if (shown.value < 1) frame = requestAnimationFrame(count);
     }
     frame = requestAnimationFrame(count);
   });
-  observer.observe(panel.value);
+  observer.observe(purse.value);
 });
 onUnmounted(() => {
   observer?.disconnect();
@@ -58,8 +61,13 @@ onUnmounted(() => {
 
 <template>
   <div ref="panel" class="settlement">
-    <StoreMoney v-if="wallet" class="resultMoney" wallet :coins="wallet.coins" :diamonds="wallet.diamonds"
-      :fragments="wallet.fragments" :crystals="wallet.crystals" :gains="data?.income" />
+    <Teleport to="#menuTitle">
+      <span v-if="wallet" ref="purse" class="resultWallet" aria-label="账户余额">
+        <StoreMoney class="resultMoney" wallet :coins="wallet.coins" :diamonds="wallet.diamonds"
+          :fragments="wallet.fragments" :crystals="wallet.crystals" />
+        <span class="creditFlight" aria-hidden="true"></span>
+      </span>
+    </Teleport>
     <div v-if="account && data" class="resultGrowth">
       <div class="resultXp rankProgress" :data-promotion="account.xp.leveled">
         <strong>账号经验 <b>Lv.{{ account.xp.level }}</b>

@@ -35,6 +35,18 @@ async function round(a: Page, b: Page) {
   await a.waitForTimeout(2150);
   await a.keyboard.up('d');
   await a.keyboard.down('j');
+  await Promise.all([a, b].map(async p => {
+    const word = p.locator('.finalCut.struck strong');
+    await word.waitFor({timeout:32000});
+    assert.equal(await word.textContent(), p === a ? 'KO' : '被 KO');
+    assert.ok(await p.locator('.resultActions').isHidden());
+    assert.ok(await p.locator('.skipCut').evaluate(el => el.getBoundingClientRect().width < innerWidth / 3));
+    if (process.env.CAREER_PREVIEW) {
+      await p.waitForTimeout(235);
+      await p.screenshot({path:process.env.CAREER_PREVIEW.replace('.png', p === a ? '-ko.png' : '-knocked-out.png')});
+    }
+    if (p === b) await p.keyboard.press('Escape');
+  }));
   await a.locator('.resultActions').waitFor({timeout:32000});
   await a.keyboard.up('j');
   await b.locator('.resultActions').waitFor();
@@ -141,10 +153,17 @@ try {
   await a.locator('.growthAction button:disabled').waitFor();
   await a.keyboard.press('Escape');
   await round(a,b);
+  const bundle = a.locator('#menuTitle .creditBundle b').first();
+  await bundle.waitFor();
+  assert.match(await bundle.innerText(), /^\+\d+$/);
   assert.match(await a.innerText('#earned'),/\+40/);
-  assert.deepEqual(await a.locator('#earned [data-currency]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-currency'))),
+  assert.deepEqual(await a.locator('#menuTitle [data-currency]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-currency'))),
     ['coins', 'diamonds', 'fragments', 'crystals']);
-  assert.equal(await a.locator('#earned [data-currency=crystals] em').count(), 0);
+  assert.equal(await a.locator('#earned .resultWallet').count(), 0);
+  assert.ok(await a.locator('#menuTitle .resultWallet').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return box.left > innerWidth / 2 && box.right <= innerWidth && box.top < innerHeight * .2;
+  }));
   assert.match(await a.innerText('#earned .resultXp'), /账号经验.*\+10/s);
   const track = a.locator('#earned .resultRank [role=progressbar]');
   assert.equal(await track.getAttribute('aria-valuenow'), '40');
@@ -160,9 +179,20 @@ try {
   assert.equal(await a.innerText('#medal .duelSeries b'),'1 ∶ 0');
   assert.equal(await b.innerText('#medal .duelSeries b'),'0 ∶ 1');
   if (process.env.CAREER_PREVIEW) {
-    await a.waitForTimeout(970);
+    await a.screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-credit.png')});
+    await a.waitForTimeout(1000);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-duel.png')});
+    for (const [width,height] of [[844,390],[320,660],[1360,860]]) {
+      await a.setViewportSize({width,height});
+      assert.ok(await a.locator('#menuTitle').evaluate(title => {
+        const money = title.querySelector('.resultWallet')!.getBoundingClientRect();
+        return money.left >= 0 && money.right <= innerWidth && title.scrollWidth <= title.clientWidth + 1;
+      }));
+      await a.screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-result-'+width+'.png')});
+    }
   }
+  await bundle.waitFor({state:'detached'});
+  assert.ok(Number(await a.innerText('#menuTitle [data-currency=coins]>span')) > 0);
   // Sample the real promotion animation on the results panel, without
   // requiring three more matches or changing a player's score.
   const [full, reset, final] = await a.locator('#earned').evaluate((panel, html) => {

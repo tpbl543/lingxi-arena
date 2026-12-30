@@ -3,7 +3,7 @@ import type { Battle } from '../../../shared/battle';
 import { finishingPower, latestFinish } from './finisher';
 
 // Leave the heading in normal flow so rotation and resizes keep its final position.
-export function celebrate(dialog: HTMLDialogElement, battle?: Battle) {
+export function celebrate(dialog: HTMLDialogElement, battle?: Battle, immediate = false) {
   const title = dialog.querySelector('#menuTitle');
   if (!title || title.classList.contains('winnerTitle')) return;
   title.classList.add('winnerTitle');
@@ -11,7 +11,6 @@ export function celebrate(dialog: HTMLDialogElement, battle?: Battle) {
   word.className = 'victoryWord';
   word.textContent = 'Victory';
   word.setAttribute('aria-hidden', 'true');
-  // A decisive hit goes straight to results, before the field can animate it.
   if (battle) {
     const event = latestFinish(battle, e => e.life > 0);
     const power = event && finishingPower(event, battle.me.id);
@@ -25,7 +24,7 @@ export function celebrate(dialog: HTMLDialogElement, battle?: Battle) {
   }
   title.before(word);
   dialog.scrollTop = 0;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (immediate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   word.classList.add('victorySeal');
   const reveal = () => word.classList.remove('victorySeal');
   const rise = word.getAnimations()[0];

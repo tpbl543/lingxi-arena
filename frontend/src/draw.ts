@@ -4,6 +4,7 @@ import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { drawDestination } from './render/destination';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
+import { FinalMoments, paintImpact, type Cut } from './render/finale';
 import { Finisher, finishingPower, finishRibbon, latestFinish, rupture } from './render/finisher';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
@@ -552,16 +553,16 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
   c.restore();
 }
 function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, feedback: HealthFeedback,
-  reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[], occluded = false) {
+  reduced: boolean, onscreen: boolean, previewAngle?: number, labels?: (() => void)[], occluded = false, poseSample?: ReturnType<typeof motion>) {
   const unit = f;
   const mask = labels && onscreen ? grassMask(b.brush, unit) : undefined;
-  const hunted = marked(b, f.id, b.me.team);
+  const hunted = !poseSample && marked(b, f.id, b.me.team);
   if (hunted) prey(c, f);
   if (f.beast) {
     const master = b.fighters[f.owner];
     return companion(c, f, f.team === b.me.team, t, b.visible(master, b.me) ? master : undefined, mask);
   }
-  if (f.windup?.heading != null) chargeLane(c, f, f.windup.heading, f.color);
+  if (!poseSample && f.windup?.heading != null) chargeLane(c, f, f.windup.heading, f.color);
   const owner = f.owner == null ? null : b.fighters[f.owner];
   const ally = owner && (owner.team === b.me.team || (b.caseFile && undercover.brief(b, b.me.id)?.partners?.includes(owner.id)));
   const mark = owner && (ally || b.me.scan || hunted);
@@ -569,7 +570,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     // Cosmetic auras also appear on the copies, without providing any buffs.
     f = { ...f, awake: owner.awake, ghost: owner.ghost, red: owner.red, blue: owner.blue };
   }
-  const self = f === b.me,
+  const self = f.id === b.me.id,
     team = b.teamGame ? TEAM_COLORS[f.team] : f.color;
   const sideColor = practiceCityColor(b, f);
   const color = f.color,
@@ -577,12 +578,14 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   const hurt = feedback.intensity(unit);
   c.save();
   c.translate(f.x, f.y);
-  casting(c, f, reduced);
-  aura(c, f, t);
+  if (!poseSample) {
+    casting(c, f, reduced);
+    aura(c, f, t);
+  }
   c.save();
   c.scale(1, 0.45);
   const {id,tier}=battleSkin(b,unit);
-  const step=motion(b,unit,previewAngle);
+  const step = poseSample ?? motion(b, unit, previewAngle);
   const dressed = !!labels && id >= 0;
   if (!basic(c)&&!dressed) circle(c, 0, 10, 29, '#070d2688');
   c.restore();
@@ -628,6 +631,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   }
   impact(c, Math.max(hurt, f.flash ? 0.7 : 0));
   c.restore();
+  if (poseSample) return;
   if (f.windup) circle(c, f.x, f.y, 48, null, '#ffcf59', 4);
   // 卧底的站点动作仅是外观提示，真假角色共用，不显示其他人的真实进度。
   const pose = b.caseFile && !moving && !f.stun && !f.windup && stationPose(b, f);
@@ -683,6 +687,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
   };
   if (labels) labels.push(nameplate);
   else nameplate();
+  return step;
 }
 function area(c: CanvasRenderingContext2D, z: Entity, t: number) {
   const color = z.color;
@@ -824,7 +829,7 @@ function timeText(n: number) {
   return [Math.floor(n / 60), Math.floor(n % 60)].map((k) => String(k).padStart(2, '0')).join(':');
 }
 const campColor = (u: Entity) => (u.buff === 'blue' ? '#5edcfe' : u.buff === 'red' ? '#ff795a' : '#ffd66c');
-function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number, depth: boolean, inView: View['inView']) {
+function drawGrass(c: CanvasRenderingContext2D, b: Battle, depth: boolean, inView: View['inView']) {
   if (depth) raisedGrass(c, b.brush, inView);
   else for (const g of b.brush) {
     if (basic(c)) { stipple(c, g.x, g.y, g.r, false); continue; }
@@ -844,6 +849,8 @@ function drawWilderness(c: CanvasRenderingContext2D, b: Battle, t: number, depth
     }
     c.restore();
   }
+}
+function drawCamps(c: CanvasRenderingContext2D, b: Battle, t: number) {
   for (const u of b.camps) {
     if (basic(c)) {
       circle(c, u.x, u.y, 36, null, WHITE);
@@ -1347,6 +1354,7 @@ class View {
   private readonly motion = new HitMotion();
   private readonly awakening = new Awakening();
   private readonly finisher = new Finisher();
+  private readonly moments = new FinalMoments();
   readonly pan = new CameraPan();
   destination?: Point;
   firing = false;
@@ -1373,6 +1381,7 @@ class View {
     document.documentElement.classList.toggle('touchScreen', this.touch);
   }
   release() {
+    this.moments.clear();
     this.pan.reset();
     this.awakening.reset();
     clearModels();
@@ -1383,7 +1392,12 @@ class View {
     else this.lens = undefined;
     if (this.backdrop) this.backdrop.canvas.width = 0;
   }
-  private camera(b: Battle, now: number, countdown: number) {
+  ending(b: Battle) {
+    if (!display.black && !this.reduced.matches && !document.hidden && !this.guest)
+      return this.moments.finish(b, performance.now());
+    this.moments.clear();
+  }
+  private camera(b: Battle, now: number, countdown: number, cut?: Cut) {
     const rect = this.canvas.getBoundingClientRect(),
       w = (this.w = Math.max(1, rect.width)),
       h = (this.h = Math.max(1, rect.height)),
@@ -1393,6 +1407,16 @@ class View {
     resizeSurface(this.c.canvas, Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
     this.dpr = dpr;
     const tilted = use3D();
+    if (cut) {
+      this.viewer = cut.viewer;
+      const focus = b instanceof Dispatch ? { x: local(cut.focus), y: cut.focus.y } : cut.focus;
+      const view = fieldCamera(w, h, focus, tilted, { x: 0, y: 0 }, cut.zoom);
+      this.s = view.s;
+      this.groundY = view.groundY;
+      this.x = view.x + (b instanceof Dispatch ? floor(cut.focus) * layerSpan : 0);
+      this.y = view.y;
+      return;
+    }
     this.viewer = spectatorFocus(b, this.viewer);
     if (!tilted || b.me.dead || this.guest || b.pauseRound || b.rank) this.pan.reset();
     const look = this.pan.sample(now, this.reduced.matches);
@@ -1409,13 +1433,13 @@ class View {
     const rect = this.canvas.getBoundingClientRect();
     return groundPosition(this, mx - rect.left - this.w / 2, my - rect.top - this.h / 2);
   }
-  draw(b: Battle, aim: Point | null, countdown: number, preview = -1, sight?: Sight) {
+  draw(b: Battle, aim: Point | null, countdown: number, preview = -1, sight?: Sight, cut?: Cut) {
     if (display.black) return;
     const field = this.surfaces.target(this.canvas, this.primary);
     if (!field) { debugEvent('noSurface'); return; }
     this.c = field;
     const now = performance.now();
-    this.camera(b, now, countdown);
+    this.camera(b, now, countdown, cut);
     this.health.begin(now);
     const enabled = !this.reduced.matches && !countdown && !b.rank && !b.pauseRound &&
       !b.me.dead && !b.caseFile?.poll;
@@ -1426,11 +1450,14 @@ class View {
     if (hold) return;
     const finish = this.guest || countdown ? undefined : latestFinish(b, e => this.visibleEffect(e, b));
     this.finisher.sample(b, now, finish);
-    this.actors = b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
+    this.actors = cut?.actors ?? b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
     if (use3D()) this.actors.sort((a, b) => a.y - b.y);
-    for(const f of this.actors) this.health.track(f);
+    if (!cut) for (const f of this.actors) this.health.track(f);
     configure(field, display.wire ? wire : standard);
-    this.paint(b, aim, countdown, preview, dx, dy, now, sight);
+    const capture = !cut && !this.guest && !this.reduced.matches && !countdown && !b.pauseRound && !b.rank &&
+      !b.caseFile && (b.mode === 'duel' || b.mode === 'solo' || b.mode === 'tower' || roundMode(b.mode));
+    const record = capture ? this.moments.record(b, this, now, this.inView) : undefined;
+    this.paint(b, aim, countdown, preview, dx, dy, now, sight, cut, record);
     if (debugging) debugFrame(now, b.mode, field.canvas, display.wire, use3D());
     if (!display.observing || this.lens === null) return;
     if (!this.lens) {
@@ -1455,7 +1482,7 @@ class View {
     // Both passes have the exact same camera, shake and interpolation time.
     this.c = this.lens;
     try {
-      this.paint(b, aim, countdown, preview, dx, dy, now, sight);
+      this.paint(b, aim, countdown, preview, dx, dy, now, sight, cut);
     } finally {
       this.c = field;
     }
@@ -1473,8 +1500,9 @@ class View {
     const f = e.subject < 0 ? b.combatants().find(v => v.id === e.subject) : b.fighters[e.subject];
     return !!f && b.visible(f, this.viewer);
   }
-  private paint(b: Battle, aim: Point | null, countdown: number, preview: number, dx: number, dy: number, now: number, sight?: Sight) {
-    const { c, w, h, s, dpr, x, y } = this, t = b.time;
+  private paint(b: Battle, aim: Point | null, countdown: number, preview: number, dx: number, dy: number, now: number,
+    sight?: Sight, cut?: Cut, record?: ReturnType<FinalMoments['record']>) {
+    const { c, w, h, s, dpr, x, y } = this, t = cut?.time ?? b.time;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.lineJoin = 'round';
     rect(c, 0, 0, w, h, INK);
@@ -1484,13 +1512,14 @@ class View {
     if (this.groundY !== 1) skewGround(c);
     c.translate(-x, -y);
     const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
-    if (b instanceof Dispatch) postalFloor(c, floor(this.viewer));
+    if (b instanceof Dispatch) postalFloor(c, floor(cut?.focus ?? this.viewer));
     else this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
     if (b.city) harborField(c, b.city, t, this.viewer.team, depth);
-    drawWilderness(c, b, t, depth, this.inView);
+    drawGrass(c, b, depth, this.inView);
+    if (!cut) drawCamps(c, b, t);
     if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
     const q = b.delivery;
-    if (!q.done) {
+    if (!cut && !q.done) {
       const stop = b.stations[q.to];
       for (const p of [stop, q]) {
         const target = p === stop;
@@ -1508,7 +1537,7 @@ class View {
         }
       }
     }
-    if (b.storyEnabled !== false && !b.me.dead && !(b.me.story.done & 1)) {
+    if (!cut && b.storyEnabled !== false && !b.me.dead && !(b.me.story.done & 1)) {
       for (const p of b.stations) {
         path(c, [p.x, p.y - 24, p.x + 24, p.y, p.x, p.y + 24, p.x - 24, p.y], '#183b4caa', '#76eaff', 3);
         label(c, '剧情联络站', p.x, p.y + 39, 15, '#a3f9ff', 'center', 4);
@@ -1524,31 +1553,43 @@ class View {
       c.restore();
       return;
     }
-    if (b.caseFile) paintCase(c, b);
-    else if (b.gifts) treasures(c, b, 1, this.inView, depth);
-    else if (b.freight) paintFreight(c, b);
-    else if (b.city) cityTowerBases(c, b.city, t, this.viewer.team, depth, this.inView);
-    else if (b instanceof Dispatch) postSites(c, b, this.viewer, depth);
-    else if (b.teamGame) drawObjectives(c, b, this.viewer);
-    else {
-      c.beginPath();
-      c.rect(0, 0, WORLD, WORLD);
-      c.arc(HALF, HALF, b.radius, 0, TAU);
-      c.fillStyle = basic(c) ? '#ffffff12' : '#c6195a4d';
-      c.fill('evenodd');
-      circle(c, HALF, HALF, b.radius, null, '#ff7194', 5);
+    if (cut) {
+      // Only the fixed, public objective is needed beneath the recorded actors.
+      if (cut.target.blast && cut.impact < 0) {
+        if (b.mode === 'tower') {
+          const core = b.towers.find(u => u.core && u.hp <= 0);
+          if (core && depth) raisedTower(c, core, TEAM_COLORS[core.team], t);
+          else circle(c, cut.target.x, cut.target.y, 32, INK, WHITE, 4);
+        } else if (depth) raisedBomb(c, cut.target.x, cut.target.y, true, t);
+        else circle(c, cut.target.x, cut.target.y, 20, INK, '#ff856a', 4);
+      }
+    } else {
+      if (b.caseFile) paintCase(c, b);
+      else if (b.gifts) treasures(c, b, 1, this.inView, depth);
+      else if (b.freight) paintFreight(c, b);
+      else if (b.city) cityTowerBases(c, b.city, t, this.viewer.team, depth, this.inView);
+      else if (b instanceof Dispatch) postSites(c, b, this.viewer, depth);
+      else if (b.teamGame) drawObjectives(c, b, this.viewer);
+      else {
+        c.beginPath();
+        c.rect(0, 0, WORLD, WORLD);
+        c.arc(HALF, HALF, b.radius, 0, TAU);
+        c.fillStyle = basic(c) ? '#ffffff12' : '#c6195a4d';
+        c.fill('evenodd');
+        circle(c, HALF, HALF, b.radius, null, '#ff7194', 5);
+      }
+      drawPickups(c, b.items, t, this.inView, depth);
+      for (let z of b.fields) area(c, z, t);
+      // 招式铺在地面和角色之间，命中与文字最后绘制。
+      for (const e of b.fx) {
+        if (e.type !== 'spell' || !this.visibleEffect(e, b)) continue;
+        const life = lifeLeft(e, now);
+        if (life > 0) spell(c, e, clamp(1 - life / e.d, 0, 1));
+      }
+      drawUtility(c, b);
+      if (this.destination && !b.me.dead) drawDestination(c, this.destination, now);
+      if (sight && preview < 0) drawSight(c,b,sight,s);
     }
-    drawPickups(c, b.items, t, this.inView, depth);
-    for (let z of b.fields) area(c, z, t);
-    // 招式铺在地面和角色之间，命中与文字最后绘制。
-    for (const e of b.fx) {
-      if (e.type !== 'spell' || !this.visibleEffect(e, b)) continue;
-      const life = lifeLeft(e, now);
-      if (life > 0) spell(c, e, clamp(1 - life / e.d, 0, 1));
-    }
-    drawUtility(c, b);
-    if (this.destination && !b.me.dead) drawDestination(c, this.destination, now);
-    if (sight && preview < 0) drawSight(c,b,sight,s);
     // Only the already visible actors may influence foreground occlusion.
     const visible = depth ? this.actors.filter(f => !f.beast && this.inView(f.x, f.y, 200)) : [];
     const layers = wallLayers(walls, visible);
@@ -1571,7 +1612,9 @@ class View {
       const onscreen = this.inView(f.x, f.y, depth ? 200 : 120);
       const occluded = depth && onscreen && !f.beast &&
         layers.some(layer => layer.covered.includes(f));
-      actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading, depth ? labels : undefined, occluded);
+      const step = actor(c, f, t, b, this.health, this.reduced.matches, onscreen, heading,
+        depth ? labels : undefined, occluded, cut?.poses.get(f.id));
+      if (record && step && onscreen && this.inView(f.x, f.y, 20)) record(f, step);
     }
     if (depth) finishModelFrame();
     paintThrough(Infinity);
@@ -1579,7 +1622,12 @@ class View {
     for (const paintLabel of labels) paintLabel();
     if ((this.guest || b.me.dead) && !b.rank && !b.pauseRound && this.actors.includes(this.viewer))
       markViewer(c, this.viewer);
-    for (const q of b.shots) comet(c, q, depth);
+    for (const q of cut?.shots ?? b.shots) comet(c, q, depth);
+    if (cut) {
+      paintImpact(c, cut, depth);
+      c.restore();
+      return;
+    }
     for (const e of b.fx) if (e.type !== 'spell' && this.visibleEffect(e, b)) {
       if (e.type === 'elimination' && (e.personal || e.attacker === b.me.id) && !this.reduced.matches)
         finishStars(c,b,e.x,e.y,clamp(1-lifeLeft(e,now)/e.d,0,1));

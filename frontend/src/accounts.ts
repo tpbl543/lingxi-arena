@@ -852,6 +852,7 @@ function profiles() {
       const u = user;
       if (!u) return;
       const old = localHero(power);
+      const previous = book.value;
       try {
         const request = () => call(u, 'rewards', { power, resultId: uuid });
         let data = await request();
@@ -868,13 +869,13 @@ function profiles() {
         const income = last ? data.income : undefined;
         // The match receipt contains earnings, not the balances after credit.
         // Do not add them again to a collection already refreshed by a notification.
-        let balance = book.value;
+        let balance = previous;
         if (income) {
           cacheOutfit(u.name, look, income.points);
           balance = await refreshCollection() ? book.value : undefined;
         }
         if (u !== user || !panel.isConnected) return;
-        return { ...data, receipt: data.receipt, last, income, balance, old };
+        return { ...data, receipt: data.receipt, last, income, balance, previous, old };
       } catch { return; }
     },
     uploadDirect(row: import('../../shared/direct-score').DirectScore) { queue?.add(row); },

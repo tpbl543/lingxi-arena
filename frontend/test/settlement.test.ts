@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { progressOf, walletAt, type Settlement } from '../src/settlement';
+import { credits, progressOf, walletAt, type Settlement } from '../src/settlement';
 
 const match: Settlement = {
   balance: { coins: 417, diamonds: 12, fragments: 9, crystals: 700 },
@@ -14,6 +14,10 @@ test('结算从到账余额倒推本局入账数，不把结晶或碎片总数�
   assert.deepEqual(walletAt(match, 0), { coins:400, diamonds:10, fragments:9, crystals:700 });
   assert.deepEqual(walletAt(match, 1), match.balance);
   assert.equal(walletAt(match, .5).coins, 415);
+  const synced = { ...match, previous: {coins:417, diamonds:12, fragments:8, crystals:660} };
+  assert.deepEqual(credits(synced), { coins:17, diamonds:2, fragments:1, crystals:40 });
+  assert.equal(walletAt(synced, 0).crystals, 660);
+  assert.equal(walletAt(synced, 1).crystals, 700);
   const pending = walletAt({ ...match, balance: undefined }, 1);
   assert.equal(pending.coins, undefined);
   assert.equal(pending.crystals, 680);

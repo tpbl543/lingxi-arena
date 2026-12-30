@@ -1,16 +1,16 @@
 <script setup lang="ts">
-defineProps<{ coins?: number; diamonds?: number; fragments?: number; crystals?: number; wallet?: boolean; either?: boolean; gains?: { coins: number; diamonds: number } }>();
+defineProps<{ coins?: number; diamonds?: number; fragments?: number; crystals?: number; wallet?: boolean; either?: boolean }>();
 </script>
 <template>
   <span class="storeMoney">
     <span v-if="coins || wallet" data-currency="coins" title="金币" :aria-label="(coins ?? '待同步')+' 金币'">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f39923" stroke="#ffe09a" stroke-width="2"/><path fill="#fff0a2" d="m13 4-7 10h5l-1 6 8-11h-6z"/></svg>
-      <small v-if="wallet">金币</small><span>{{ coins ?? '—' }}</span><em v-if="gains?.coins">+{{ gains.coins }}</em>
+      <small v-if="wallet">金币</small><span>{{ coins ?? '—' }}</span>
     </span>
     <template v-if="coins && diamonds && !wallet">{{ either ? '或' : '+' }}</template>
     <span v-if="diamonds || wallet" data-currency="diamonds" title="钻石" :aria-label="(diamonds ?? '待同步')+' 钻石'">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#43bbff" d="M1 9 6 3h12l5 6-11 13Z"/><path fill="#9af3ff" d="m1 9 5-6h12l5 6zM7 9h10l-5 13z"/><path fill="white" d="m7 9 5-6 5 6Z"/></svg>
-      <small v-if="wallet">钻石</small><span>{{ diamonds ?? '—' }}</span><em v-if="gains?.diamonds">+{{ gains.diamonds }}</em>
+      <small v-if="wallet">钻石</small><span>{{ diamonds ?? '—' }}</span>
     </span>
     <span v-if="fragments || wallet" data-currency="fragments" title="灵犀碎片" :aria-label="(fragments ?? '待同步')+' 灵犀碎片'">
       <svg viewBox="0 0 24 24" aria-hidden="true">
