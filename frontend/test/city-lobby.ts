@@ -104,6 +104,32 @@ export async function checkCityLobby(browser: Browser, url: string) {
     assert.equal(await page.locator('html[data-black]').count(),0);
     assert.deepEqual([...errors], []);
   } finally { await page.close(); }
+  const post = await browser.newPage({ viewport: { width: 1360, height: 820 } });
+  try {
+    post.on('pageerror', e => errors.push(e.message));
+    post.setDefaultTimeout(12000);
+    await post.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
+    await post.goto(url);
+    await closeBulletin(post);
+    await post.click('[data-action=play]');
+    await post.click('[data-action=single]');
+    assert.equal(await post.locator('#formats [data-format]').first().getAttribute('data-format'), 'dispatch');
+    await post.click('[data-format=dispatch]');
+    assert.match(await post.innerText('#mapPick'), /零点邮区/);
+    await post.click('[data-action=start]');
+    await post.locator('html[data-wire] #postalMap').waitFor();
+    assert.equal(await post.locator('#postalMap canvas').count(), 2);
+    await post.keyboard.press('m');
+    await post.keyboard.down('Backquote');
+    await post.locator('html[data-observe]').waitFor({ state: 'attached' });
+    await post.keyboard.up('Backquote');
+    await post.keyboard.press('F8');
+    await post.locator('html[data-black]').waitFor({ state: 'attached' });
+    await post.keyboard.press('F8');
+    await post.locator('#postal').waitFor();
+    assert.equal(await post.locator('html[data-black], html[data-observe]').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await post.close(); }
   const mobile=await browser.newPage({viewport:{width:844,height:390},hasTouch:true});
   try {
     mobile.on('pageerror',e=>errors.push(e.message));
