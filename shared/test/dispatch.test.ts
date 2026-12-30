@@ -294,3 +294,20 @@ test('拆除只接手真件，双方可以连续拆除、反投，最终只由�
   assert.equal(b.roundWinner, 0);
   assert.deepEqual(b.score, [1, 0]);
 });
+
+test('第 60 秒拆除后仍能争夺 25 秒，到 85 秒才按超时判胜', () => {
+  const b = game();
+  deliver(b);
+  b.post.seconds = 25 + rules.defuse;
+  const f = b.fighters[1];
+  Object.assign(f, pos(offices[3]), { interact: true });
+  for (let i = 0; i < rules.defuse * 60; i++) b.tickBomb(1 / 60);
+  assert.equal(b.bomb.owner, f.id);
+  assert.ok(Math.abs(b.timer - 25) < 1e-6);
+  f.interact = false;
+  for (let i = 1; i < 25 * 60; i++) b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, undefined);
+  assert.ok(!b.pauseRound);
+  b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, 1);
+});
