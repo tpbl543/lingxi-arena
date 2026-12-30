@@ -97,7 +97,9 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     const suggestion = page.locator('#suggestionRows tr', { hasText: '改进大厅' });
     await suggestion.waitFor();
     assert.match(await suggestion.innerText(), /本地测试.*玩法建议/s);
-    assert.match(await suggestion.innerText(), /希望能直接查看地图。\n保留 <b>原文<\/b>.*主页面/s);
+    const originalText = '希望能直接查看地图。\n保留 <b>原文</b>';
+    assert.equal(await suggestion.locator('.suggestionPreview span').textContent(), originalText);
+    assert.match(await suggestion.innerText(), /主页面/);
     assert.equal(await suggestion.locator('b').count(), 0);
     const composer = page.locator('#notificationComposer');
     const recipients = composer.locator('#notificationRecipients li');
@@ -108,7 +110,12 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.match(await reply.innerText(), /玩家补充/);
     await page.uncheck('#awaitingFollowUp');
     await page.locator('#awaitingFollowUp:enabled').waitFor();
-    await reply.click();
+    const detail = page.locator('#suggestionDetail');
+    await suggestion.locator('.suggestionPreview').click();
+    assert.equal(await detail.locator('.suggestionBody').innerText(), originalText);
+    assert.equal(await detail.locator('b').count(), 0);
+    await detail.getByRole('button', { name: '查看对话并回复' }).click();
+    assert.equal(await composer.locator('#replyHistory li:first-child div').innerText(), originalText);
     assert.match(await composer.locator('#replyHistory').innerText(), /手机地图 <em>补充<\/em>/);
     assert.match(await recipients.innerText(), /本地测试 #\d+/);
     assert.ok(await composer.locator('[name=title]').isHidden());
@@ -129,14 +136,35 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.equal(await composer.locator('#replyHistory em, #replyHistory b').count(), 0);
     await page.keyboard.press('Escape');
     await page.click('#newSuggestion');
-    await page.fill('#suggestionEditor input','后台录入');
-    await page.fill('#suggestionEditor textarea','建议优化玩法说明');
+    const longTitle = '后台录入' + '标题'.repeat(28);
+    const longContent = '建议优化玩法说明\n' + 'A'.repeat(840) + '\n补充'.repeat(32) + '\n结尾';
+    await page.fill('#suggestionEditor input',longTitle);
+    await page.fill('#suggestionEditor textarea',longContent);
     await page.selectOption('#suggestionEditor [name=status]', 'planned');
     await page.click('#suggestionEditor button');
     const note = page.locator('#suggestionRows tr', { hasText: '后台录入' });
     await note.waitFor();
     assert.match(await note.innerText(), /管理员.*管理台/s);
-    assert.equal(await note.locator('button').count(), 0);
+    assert.equal(await note.getByRole('button', {name:/回复建议/}).count(), 0);
+    const heights = await page.locator('#suggestionRows tr').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+    assert.equal(heights.length, 2);
+    assert.ok(heights.every(h => Math.abs(h - 48) <= 1), '长短建议应保持相同的紧凑行高');
+    const preview = note.locator('.suggestionPreview');
+    assert.ok(await preview.evaluate(button => Array.from(button.children).every(el => {
+      const style = getComputedStyle(el);
+      return style.textOverflow === 'ellipsis' && style.whiteSpace === 'nowrap' &&
+        style.overflow === 'hidden' && el.scrollWidth > el.clientWidth;
+    })), '超长标题与正文各自单行省略');
+    assert.ok(await page.locator('#suggestions .scroll').evaluate(el => el.scrollWidth <= el.clientWidth));
+    if (process.env.ADMIN_PREVIEW) await page.screenshot({animations:'disabled',path:process.env.ADMIN_PREVIEW + '/suggestions.png'});
+    await preview.click();
+    if (process.env.ADMIN_PREVIEW) await page.screenshot({animations:'disabled',path:process.env.ADMIN_PREVIEW + '/suggestion-detail.png'});
+    assert.equal(await detail.locator('h2').innerText(), longTitle);
+    assert.equal(await detail.locator('.suggestionBody').innerText(), longContent);
+    assert.ok(await detail.locator('.primary').isHidden());
+    assert.ok(await detail.locator('.suggestionBody').evaluate(el =>
+      el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press('Escape');
     await page.click('#suggestionFilter [value=planned]');
     await suggestion.waitFor({state:'detached'});
     await page.click('#suggestionFilter [value=new]');

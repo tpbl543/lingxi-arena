@@ -248,12 +248,23 @@ button:disabled {
   max-height: calc(100vh - 230px);
   margin-top: 4px;
 }
+#suggestions table {
+  table-layout: fixed;
+  min-width: 962px;
+}
 #suggestions th {
   position: sticky;
   top: 0;
+  z-index: 1;
 }
+#suggestions th:nth-child(1) { width:64px; }
+#suggestions th:nth-child(2) { width:160px; }
+#suggestions th:nth-child(3) { width:124px; }
+#suggestions th:nth-child(4) { width:78px; }
+#suggestions th:nth-child(6) { width:118px; }
+#suggestions th:nth-child(7) { width:110px; }
+#suggestions th:nth-child(8) { width:128px; }
 #suggestions th, #suggestionRows td:not([colspan]) { padding-inline:8px; }
-#suggestionRows td:is(:nth-child(3), :nth-child(6)) { min-width:126px; white-space:normal; overflow-wrap:anywhere; }
 #suggestionRows button { margin:0; color:#303abf; }
 #suggestions select {
   font: inherit;
@@ -287,21 +298,37 @@ button:disabled {
 }
 #suggestionRows option { background: white; color: #18223a; }
 #suggestionRows td:not([colspan]) {
-  vertical-align: top;
-  padding-block: 12px;
+  height: 48px;
+  padding-block: 4px;
+  vertical-align: middle;
 }
-#suggestionRows td:nth-child(5) {
-  width: 100%;
-  min-width: 260px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-}
-#suggestionRows strong {
+#suggestionRows .suggestionPreview {
   display: block;
-  margin-bottom: 4px;
-  color: #363eb4;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  line-height: 19px;
 }
+#suggestionRows td:not([colspan]):nth-child(-n+6),
+#suggestionRows .suggestionPreview > * {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#suggestionRows .suggestionPreview > * {
+  display: block;
+  height: 19px;
+}
+#suggestionRows .suggestionPreview span { color:#535f77; font-weight:400; }
+#suggestionRows .suggestionPreview:hover strong { text-decoration:underline; }
+#suggestionRows td:last-child button { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#suggestionDetail { width:min(650px,92vw); max-height:90dvh; overflow-wrap:anywhere; }
+#suggestionDetail h2 { font-size:18px; margin:0 auto 0 0; white-space:pre-wrap; }
+#suggestionDetail .bar button { flex:none; }
+#suggestionDetail .suggestionBody { white-space:pre-wrap; font-size:14px; max-height:55vh; overflow:auto; }
+#suggestionDetail .primary { margin-top:16px; }
 #players td,
 #players th {
   padding: 4px 10px;

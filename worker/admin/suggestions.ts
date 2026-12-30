@@ -21,6 +21,9 @@ export function suggestionPanel(
   const more = panel.querySelector<HTMLButtonElement>('#moreSuggestions')!;
   const message = panel.querySelector<HTMLElement>('#suggestionStatus')!;
   const list = panel.querySelector<HTMLTableSectionElement>('#suggestionRows')!;
+  const detail = document.querySelector<HTMLDialogElement>('#suggestionDetail')!;
+  const respond = detail.querySelector<HTMLButtonElement>('.primary')!;
+  detail.onclose = () => { respond.onclick = null; };
   let before = 0;
   for (const [value, label] of Object.entries(suggestionStatuses)) {
     const button = document.createElement('button');
@@ -88,18 +91,44 @@ export function suggestionPanel(
 
   function render(item: Item) {
     const row = list.insertRow();
-    for (const text of ['#' + item.id, stamp(item.created), item.player === null ? item.name : item.name + ' #' + item.player, item.category])
-      row.insertCell().textContent = text;
+    const author = item.player === null ? item.name : item.name + ' #' + item.player;
+    const meta = ['#' + item.id, stamp(item.created), author, item.category];
+    for (const text of meta) {
+      const cell = row.insertCell();
+      cell.textContent = cell.title = text;
+    }
+    const preview = document.createElement('button');
+    preview.className = 'suggestionPreview';
+    preview.setAttribute('aria-haspopup', 'dialog');
+    preview.setAttribute('aria-label', '查看建议 #' + item.id + ' 全文，' + item.title);
     const title = document.createElement('strong');
     title.textContent = item.title;
-    row.insertCell().append(title, item.content);
-    row.insertCell().textContent = item.context;
+    const excerpt = document.createElement('span');
+    excerpt.textContent = item.content;
+    preview.append(title, excerpt);
+    row.insertCell().append(preview);
+    const context = row.insertCell();
+    context.textContent = context.title = item.context;
     const select = document.createElement('select');
     select.setAttribute('aria-label', '建议 #' + item.id + ' 的处理状态');
     addStatuses(select);
     select.dataset.status = select.value = item.status;
     row.insertCell().append(select);
     const replies = row.insertCell();
+    preview.onclick = () => {
+      detail.querySelector('h2')!.textContent = item.title;
+      detail.querySelector('p')!.textContent = [...meta, item.context, suggestionStatuses[item.status]].join(' · ');
+      const body = detail.querySelector<HTMLElement>('.suggestionBody')!;
+      body.textContent = item.content;
+      const reply = replies.querySelector('button');
+      respond.hidden = !reply;
+      respond.onclick = () => {
+        detail.close();
+        reply?.click();
+      };
+      detail.showModal();
+      body.scrollTop = 0;
+    };
     if (item.player === null) replies.textContent = '—';
     else {
       const button = document.createElement('button');
