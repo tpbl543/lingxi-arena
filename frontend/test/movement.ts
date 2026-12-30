@@ -1,11 +1,12 @@
 import type { Page } from 'playwright-core';
 import { defaultKeyboard } from '../../shared/controls';
 
-// Tests of frame-precise key presses opt in to keyboard movement. Keep mouse attack.
+// Add only the shortcuts missing from a fresh keyboard profile.
 export async function bindMovement(page: Page, keys = 'wasdj') {
   await page.click('.frontDock [data-action=settings]');
   await page.click('#settingsPanel [data-action=bindings]');
   for (const key of keys) {
+    if (defaultKeyboard().keys[key].includes(key)) continue;
     await page.click('[data-add="' + key + '"]');
     await page.keyboard.press(key);
   }
@@ -18,7 +19,7 @@ export async function bindMovement(page: Page, keys = 'wasdj') {
 // Guest fixtures without account sync can set the same bindings before navigation.
 export async function installMovement(page: Page, keys = 'wasdj') {
   const config = defaultKeyboard();
-  for (const key of keys) config.keys[key].push(key);
+  for (const key of keys) if (!config.keys[key].includes(key)) config.keys[key].push(key);
   await page.addInitScript((value) => {
     if (!localStorage.getItem('lx.controls.keyboard'))
       localStorage.setItem('lx.controls.keyboard', JSON.stringify(value));

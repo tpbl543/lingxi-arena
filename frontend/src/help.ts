@@ -1,3 +1,4 @@
+import { pointMovement } from './key-settings';
 import { duel } from '../../shared/maps';
 import { allModes, modeNames } from '../../shared/modes';
 import { bombRules as bomb, coreGuard, minionRules, towerPack } from '../../shared/battle';
@@ -16,7 +17,7 @@ function basics(keyLabel: (key: string) => string, keyGroup: (keys: string) => s
     '<header><h3>基础操作</h3><button class="guideHeroes" data-action="handbook">角色成长与技能 ↗</button></header>' +
     '<div class="help-grid">' +
     [
-      [keyLabel('move'), '点地移动'],
+      pointMovement() ? [keyLabel('move'), '点地或按住转向'] : [keyGroup('wasd'), '方向移动'],
       [keyLabel('j'), '持续普攻'],
       [keyLabel('c'), '按住查看普攻范围'],
       [keyGroup('qer'), '松开施放'],
@@ -35,7 +36,7 @@ function basics(keyLabel: (key: string) => string, keyGroup: (keys: string) => s
     '</div>' +
     `<h3>选择玩法</h3><p>竞技有死亡退件、迁城之战、亡命快递、推塔、爆破、单挑，优先匹配当前玩法的同段位玩家，每 5 秒往上、往下各扩一档。<strong>单挑只匹配真人</strong>，其他竞技模式等候 30 秒仍缺人时可由 AI 补位。满员或可补位时，全员锁定后倒计时 5 秒。AI 难度随等候房内真人的段位中位数调整，死亡退件、迁城之战和推塔最高为极限，其他竞技补位最高为困难。「休闲」开放死亡退件和单挑以外的七种玩法，允许 AI 补位，不计排位。官方休闲对局可获得少量账号经验。「练习」可离线对战 AI，建房和好友直连在「服务器房间」。</p>
 <p><strong>与 AI 集火</strong>　在死亡退件、迁城之战、推塔、爆破和金币争夺战中，普通及以上难度的 AI 队友更倾向于跟打你刚命中的敌人。尽量让队友也能看见目标，避开墙壁遮挡。</p>
-<h3>瞄准与释放</h3><p>用 <kbd>${keyLabel('move')}</kbd> 点地移动，再点别处改变目的地，点脚下停步。移动时仍可用鼠标独立瞄准，按住 <kbd>${keyLabel('j')}</kbd> 连射。按住技能键查看范围，<strong>松开施放</strong>，按 Esc 取消。普攻穿过光标继续飞行，沿射程线判断墙壁与射程。</p>
+<h3>瞄准与释放</h3><p>${pointMovement() ? `用 <kbd>${keyLabel('move')}</kbd> 单击定点，按住跟随指针转向，长按后松开停步。` : `用 <kbd>${keyGroup('wasd')}</kbd> 移动。`}移动时仍可用鼠标独立瞄准，按住 <kbd>${keyLabel('j')}</kbd> 连射。按住技能键查看范围，<strong>松开施放</strong>，按 Esc 取消。普攻穿过光标继续飞行，沿射程线判断墙壁与射程。</p>
 <p><strong>手机</strong>　轻点地面移动，拖动左摇杆随时接管，向外推到底冲刺。右手点按普攻自动选敌，长按连射，拖动指定方向。技能拖动瞄准，滑到取消区放弃。</p>
 <p><strong>对局画面</strong>　在「设置 → 对局画面」选择固定俯视、2D 原版或黑白线稿。2D 原版显示圆形头像和朝向箭头。固定俯视下，电脑按住${keyLabel('pan')}拖动，手机在战场空白处滑动，松开后镜头回到角色。瞄准对方脚下的圆环，头发、武器和衣摆不计入命中范围。</p>
 <h3>装备商店</h3><p>死亡退件、爆破、推塔和亡命快递开战后仍可按 <kbd>${keyLabel('b')}</kbd> 或点余额购买。买错时，电脑点装备右上角的「撤回」，手机点购买按钮旁的「撤回上次」。<strong>每件装备从购买成功起计时，满 1 秒就不能撤回。</strong>实战中打开商店不会暂停比赛。</p>
@@ -51,7 +52,7 @@ function basics(keyLabel: (key: string) => string, keyGroup: (keys: string) => s
 <h3>观战与快进</h3><p>阵亡后看蓝色标框和下方姓名，点击画面可切换存活队友。乱斗会打到最后一人。</p>
 <p>按住 <strong>${keyLabel('arrowright')}</strong>，手机长按「快进」。按得越久越快，松开撤回自己的加速。练习局可自由快进。联机仅在乱斗、爆破和卧底的所有真人正式出局后开放。倒地待救、可复活的对局和仅旁观的访客都不能加速。</p>
 <p>每位参战真人贡献相同份额。两人对局中，一人按住先到 1.5 倍，两人同时按住先到 2 倍，最高 5 倍。</p>
-<p>在「设置 → 键位设置」中为同一动作添加多个键，或恢复默认。电脑端四向移动默认留空。线稿模式按住 <kbd>${keyLabel('lens')}</kbd> 查看局部原画，启用持续观察后再按一次收起。<kbd>${keyLabel('blackout')}</kbd> 切换黑屏静音。隐身会隐藏在线状态。</p>
+<p>电脑默认用 WASD 移动。在「设置 → 操作」里可切换实验性指针移动、修改键位或恢复默认，点保存生效。线稿模式按住 <kbd>${keyLabel('lens')}</kbd> 查看局部原画，启用持续观察后再按一次收起。<kbd>${keyLabel('blackout')}</kbd> 切换黑屏静音。隐身会隐藏在线状态。</p>
 <p><em>第一次玩？</em> 从主页面进入「新手教程」，跟着提示练习各赛制。</p>`
   );
 }
@@ -201,7 +202,7 @@ const faq = [
   ],
   [
     '怎样调整按键和摇杆？',
-    '打开设置，电脑在「键位设置」中点按键进行替换，点 + 添加，点 × 移除。手机在「摇杆设置」中拖动按钮，点选后用滑条调整大小。保存后生效，舍弃会撤销本次修改。保存位置见设置页提示，电脑和手机分开保存。',
+    '打开设置，电脑在「操作」中点按键进行替换，点 + 添加，点 × 移除。手机在「摇杆设置」中拖动按钮，点选后用滑条调整大小。保存后生效，舍弃会撤销本次修改。保存位置见设置页提示，电脑和手机分开保存。',
   ],
   [
     '直连游戏服会影响竞技战绩吗？',

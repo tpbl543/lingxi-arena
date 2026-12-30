@@ -17,6 +17,16 @@ export async function checkPointMovement(browser: Browser, url: string) {
     try {
       await page.goto(url);
       await closeBulletin(page);
+      if (!touch) {
+        await page.click('.frontDock [data-action=settings]');
+        await page.click('#settingsPanel [data-action=bindings]');
+        assert.ok(await page.isChecked('[name=movement][value=wasd]'));
+        await page.check('[name=movement][value=pointer]');
+        await page.click('#saveKeys');
+        await page.locator('#saveKeys').waitFor({ state: 'detached' });
+        await page.reload();
+        await closeBulletin(page);
+      }
       await page.click('[data-action=tutorialPracticeStart]');
       await page.click('[data-chapter=basics]');
       const next = page.locator('#tutorialCoach [data-action=tutorialPracticeNext]');
@@ -38,18 +48,15 @@ export async function checkPointMovement(browser: Browser, url: string) {
         await field.tap({ position: start });
         await moved.first().waitFor();
       } else {
-        for (const key of 'wasd') {
-          await page.keyboard.down(key);
-          await frames(page);
-          await page.keyboard.up(key);
+        // A single right-button press must steer through all four actual displacements.
+        await page.mouse.move(390, 360);
+        await page.mouse.down({ button: 'right' });
+        await moved.first().waitFor();
+        for (const [i, [x, y]] of [[50, 360], [210, 190], [210, 560]].entries()) {
+          await page.mouse.move(x, y);
+          await moved.nth(i + 1).waitFor();
         }
-        assert.equal(await moved.count(), 0, '默认空置 WASD');
-        // The training spawn is near the left edge, with the camera clamped.
-        const targets = [[390, 360], [90, 360], [210, 260], [210, 460]];
-        for (const [i, [x, y]] of targets.entries()) {
-          await field.click({ button: 'right', position: { x, y } });
-          await moved.nth(i).waitFor();
-        }
+        await page.mouse.up({ button: 'right' });
         await next.click();
         await page.locator('#game[data-lesson=Attack]').waitFor();
         await page.mouse.move(600, 360);
@@ -122,13 +129,23 @@ export async function checkSharedBindings(browser: Browser, url: string) {
     await settings();
     const keys = page.locator('[data-bind="arrowright"] kbd');
     assert.deepEqual(await keys.allTextContents(), ['>', 'K']);
+    await page.check('[name=movement][value=pointer]');
+    await save();
+    await settings();
+    assert.ok(await page.isChecked('[name=movement][value=pointer]'));
+    await page.check('[name=movement][value=wasd]');
+    await save();
+    await settings();
+    assert.ok(await page.isChecked('[name=movement][value=wasd]'));
+    assert.deepEqual(await keys.allTextContents(), ['>', 'K']);
     await page.click('#resetKeys');
     await save();
     await page.reload();
     await closeBulletin(page);
     await settings();
     assert.deepEqual(await keys.allTextContents(), ['>']);
-    for (const action of 'wasd') assert.equal(await page.locator('[data-bind="' + action + '"]').count(), 0);
+    assert.ok(await page.isChecked('[name=movement][value=wasd]'));
+    for (const action of 'wasd') assert.equal(await page.innerText('[data-bind="' + action + '"] kbd'), action.toUpperCase());
   } finally {
     await page.close();
   }

@@ -7,6 +7,7 @@ type Box = Point & { w: number; h: number };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const idle = { x: 0, y: 0 };
 const arrived = 6;
+const holdMs = 180;
 const step = 36, side = worldSize / step;
 const neighbors = [1, -1, side, -side, side + 1, side - 1, 1 - side, -1 - side];
 
@@ -74,6 +75,7 @@ const nearestLane = (mode: number, p: Point) =>
 const carrying = (b: Battle) => !!b.city && !!carryingCity(b, b.me);
 
 export class ClickMove {
+  private press?: { at: number; screen: Point; dragging: boolean; seat: number; round: number; left: number };
   private goal?: Point;
   private corner?: Point;
   private deck?: { lane: number; offset: number };
@@ -86,11 +88,52 @@ export class ClickMove {
   }
 
   clear() {
+    this.press = undefined;
+    this.resetGoal();
+  }
+
+  private resetGoal() {
     this.goal = this.corner = this.deck = this.progress = undefined;
+  }
+
+  begin(b: Battle, point: Point, screen: Point, now: number) {
+    this.set(b, point);
+    if (this.goal) this.press = {
+      at: now, screen: { ...screen }, dragging: false, seat: b.me.id, round: b.round, left: arenaLeft(b.me.x),
+    };
+  }
+
+  get pressed() {
+    return !!this.press;
+  }
+
+  // Reproject even when the mouse is still, since the camera follows the player.
+  follow(b: Battle, point: Point, screen: Point, now: number) {
+    const press = this.press;
+    if (!press) return;
+    if (b.me.dead || b.rank || b.pauseRound || b.caseFile?.poll || b.me.id !== press.seat ||
+        b.round !== press.round || arenaLeft(b.me.x) !== press.left) return this.clear();
+    if (distance(screen, press.screen) > 4) press.dragging = true;
+    if (!press.dragging && now - press.at < holdMs) return;
+    if (this.goal && distance(point, this.goal) < 2) return;
+    const corner = this.corner, previous = this.goal;
+    this.update(b, point);
+    // Keep a useful detour across small camera movements. A turn must discard it immediately.
+    if (corner && previous && this.goal && distance(previous, this.goal) < 12) this.corner = corner;
+  }
+
+  release(now: number) {
+    if (this.press && (this.press.dragging || now - this.press.at >= holdMs)) this.resetGoal();
+    this.press = undefined;
   }
 
   set(b: Battle, point: Point) {
     this.clear();
+    this.update(b, point);
+  }
+
+  private update(b: Battle, point: Point) {
+    this.resetGoal();
     if (b.me.dead || b.rank || b.pauseRound || b.caseFile?.poll || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
     const left = arenaLeft(b.me.x);
     const p = { x: clamp(point.x, left, left + worldSize), y: clamp(point.y, 0, worldSize) };
@@ -122,7 +165,7 @@ export class ClickMove {
     const f = b.me, goal = this.goal;
     if (!goal) return idle;
     const stop = () => {
-      this.clear();
+      this.resetGoal();
       return idle;
     };
     if (f.dead || b.rank || b.pauseRound || b.caseFile?.poll || f.id !== this.seat ||

@@ -55,6 +55,7 @@ import { undercover } from '../../shared/undercover.ts';
 import { paintPortrait, players, skinCard } from './portraits.ts';
 import { finishStars } from './render/mastery';
 import { windupSeconds, equipment } from '../../shared/tactics.ts';
+import { movementLabel } from './key-settings';
 import { keyLabel, $, keyGroup } from './app.ts';
 import { POWERS, LEVELS } from '../../shared/powers.ts';
 import { paintFreight, freightHud } from './freight-ui.ts';
@@ -1661,7 +1662,7 @@ class View {
                 ? '长按 ' + keyLabel('f') + ' 互动 · ' + keyGroup('12') + ' 阵营技能 · 按箭头行动'
               : b.caseFile
                 ? '金色取件 · 中央验货 · 青色签收　长按 ' + keyLabel('f') + ' 互动'
-                : '生存到最后  ·  ' + keyLabel('move') + ' 移动   ' + keyLabel('j') + ' 攻击   ' + keyGroup('qer') + ' 技能',
+                : '生存到最后  ·  ' + movementLabel() + ' 移动   ' + keyLabel('j') + ' 攻击   ' + keyGroup('qer') + ' 技能',
           w / 2,
           h / 2 + 90,
           17,

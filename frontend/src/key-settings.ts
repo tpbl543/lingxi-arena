@@ -64,7 +64,12 @@ export const keyGroup = (keys: string) => Array.from(keys, keyLabel).join(' ');
 function owner(profile: KeyboardControls, binding: string) {
   return keyOrder.find((k) => profile.keys[k].includes(binding)) ?? '';
 }
-export const boundAction = (binding: string) => owner(keyboard, binding);
+export const pointMovement = () => keyboard.movement === 'pointer';
+export const movementLabel = () => pointMovement() ? keyLabel('move') : keyGroup('wasd');
+export function boundAction(binding: string) {
+  const action = owner(keyboard, binding);
+  return action === 'move' && !pointMovement() ? '' : action;
+}
 
 export function physicalKey(e: KeyboardEvent) {
   if (/^Key[A-Z]$/.test(e.code)) return e.code[3].toLowerCase();
@@ -83,7 +88,14 @@ export const keySettings = `<div class="controlBar">
   <button data-reassign hidden>确认换绑</button><button data-cancel hidden>取消</button>
   <button id="resetKeys">恢复默认</button><button id="discardKeys">舍弃</button>
   <button id="saveKeys">保存</button>
-</div><div class="bindingGrid"></div>`;
+</div>
+<fieldset class="movementMode">
+  <legend>移动方式</legend>
+  <label><input type="radio" name="movement" value="wasd">键盘移动 <small>默认</small></label>
+  <label><input type="radio" name="movement" value="pointer">指针移动 <small>实验性</small></label>
+  <p id="movementHint"></p>
+</fieldset>
+<div class="bindingGrid" aria-label="键位设置"></div>`;
 
 type Recording = { action: string; index: number; conflict?: { other: string; binding: string } };
 let recording: Recording | undefined;
@@ -97,8 +109,25 @@ export function bindKeyboard(exit: (saved: boolean) => void) {
   let draft = structuredClone(keyboard);
   let dirty = false;
 
+  const modes = panel.querySelectorAll<HTMLInputElement>('input[name=movement]');
+  for (const input of modes) input.onchange = () => {
+    draft.movement = input.value === 'pointer' ? 'pointer' : 'wasd';
+    dirty = true;
+    render();
+  };
+
   function render(message = dirty ? '更改尚未保存' : editor.target + ' · 点击按键修改，点击 + 添加') {
     $('#keyNote').textContent = message;
+    for (const input of modes) {
+      input.checked = input.value === draft.movement;
+      input.disabled = !!recording;
+    }
+    const keyName = (action: string) => draft.keys[action][0] ? label(draft.keys[action][0]) : '未绑定';
+    $('#movementHint').textContent = draft.movement === 'pointer'
+      ? draft.keys.move.length
+        ? keyName('move') + '单击定点，按住跟随指针转向，长按后松开停步。方向键可随时接管。'
+        : '请先为「移动到指针位置」绑定按键。'
+      : Array.from('wasd', keyName).join(' / ') + ' 控制上、左、下、右。关闭指针移动，保留已设键位。';
     $('[data-reassign]').hidden = !recording?.conflict;
     $('[data-cancel]').hidden = !recording;
     $('#saveKeys').hidden = $('#resetKeys').hidden = $('#discardKeys').hidden = !!recording;

@@ -162,3 +162,41 @@ test('普通和线稿使用同一空心落点、同一地面坐标', () => {
     assert.ok(path.length >= 10);
   }
 });
+
+test('短按保留目的地，长按连续转向，松开即停，经过脚下仍可继续转向', () => {
+  const b = field(), move = new ClickMove();
+  const right = { x: 800, y: 500 }, down = { x: 500, y: 800 };
+  move.begin(b, right, right, 0);
+  move.release(60);
+  assert.deepEqual(move.direction(b, 80), { x: 1, y: 0 });
+  move.begin(b, right, right, 100);
+  move.follow(b, down, down, 120);
+  assert.deepEqual(move.direction(b, 120), { x: 0, y: 1 });
+  move.follow(b, b.me, b.me, 150);
+  assert.deepEqual(move.direction(b, 150), { x: 0, y: 0 });
+  move.follow(b, right, right, 200);
+  assert.deepEqual(move.direction(b, 200), { x: 1, y: 0 });
+  move.release(205);
+  assert.equal(move.target, undefined);
+  move.begin(b, right, right, 250);
+  move.follow(b, down, right, 500);
+  assert.deepEqual(move.direction(b, 500), { x: 0, y: 1 });
+  move.release(501);
+  assert.equal(move.pressed, false);
+  assert.equal(move.target, undefined);
+});
+
+test('手动接管、换层和回合切换终止长按，旧指针不会续走', () => {
+  for (const cancel of ['clear', 'floor', 'round', 'dead']) {
+    const b = field(), move = new ClickMove();
+    const p = { x: 800, y: 500 };
+    move.begin(b, p, p, 0);
+    if (cancel === 'clear') move.clear();
+    if (cancel === 'floor') b.me.x += lowerOrigin;
+    if (cancel === 'round') b.round = 2;
+    if (cancel === 'dead') b.me.dead = true;
+    move.follow(b, p, p, 250);
+    assert.equal(move.pressed, false);
+    assert.equal(move.target, undefined);
+  }
+});

@@ -33,6 +33,35 @@
   background: var(--lime);
   color: var(--ink);
 }
+.movementMode {
+  display: flex;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 14px 0 0;
+  border: 0;
+  padding: 0;
+}
+.movementMode legend {
+  color: var(--lime);
+  font-size: .94em;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.movementMode label {
+  display: flex;
+  flex: 1 1 13em;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: #9caff40b;
+  border: 1px solid #aac3ff42;
+  border-radius: 8px;
+  padding: 12px;
+}
+.movementMode label:has(:checked) { border-color: var(--lime); background: #baff7410; }
+.movementMode input { width: 16px; height: 16px; margin: 0; accent-color: var(--lime); }
+.movementMode small { color: var(--lime); margin-left: auto; }
+#movementHint { flex-basis: 100%; font-size: .87em; line-height: 1.5; margin: 0; color: #c8d4ef; }
 .bindingGrid h3 {
   color: var(--lime);
   font-size: .94em;

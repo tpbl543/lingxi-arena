@@ -1,3 +1,4 @@
+import { pointMovement } from './key-settings';
 import { chapterSteps } from '../../shared/training';
 import type { Input } from '../../shared/protocol';
 import type { View } from './draw';
@@ -72,7 +73,7 @@ export class Training {
       ['小地图', '右上角能看到自己、队友和已发现的敌人。留意队友位置，再决定往哪走。'],
       [
         '移动',
-        (touch ? '轻点地面或拖动左摇杆' : '用' + k('move') + '点地面') + '，向上、左、下、右各移动一次。',
+        (touch ? '轻点地面或拖动左摇杆' : pointMovement() ? '单击' + k('move') + '定点，按住转向' : '按 ' + Array.from('wasd', k).join(' ')) + '，向上、左、下、右各移动一次。',
       ],
       [
         '普通攻击',

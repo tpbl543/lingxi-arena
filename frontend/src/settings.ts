@@ -7,7 +7,7 @@ import { pref, save } from './preferences';
 import './settings.css';
 
 const settings = {
-  settings: '常规', bindings: touchDevice ? '摇杆设置' : '键位设置',
+  settings: '常规', bindings: touchDevice ? '摇杆设置' : '操作',
   accountSettings: '账号', advanced: '高级设置',
 };
 export type SettingsTab = keyof typeof settings | 'help' | 'handbook';

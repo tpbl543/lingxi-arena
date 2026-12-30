@@ -3,7 +3,7 @@ import type { Input } from '../../../shared/input';
 import type { Point } from '../../../shared/battle';
 import { floor, offices, rules, offset } from '../../../shared/dispatch/map';
 import { touchDevice } from '../control-profile';
-import { keyLabel, keyGroup } from '../key-settings';
+import { keyLabel, keyGroup, movementLabel, pointMovement } from '../key-settings';
 import { postMap } from '../render/dispatch';
 import { display } from '../render/display';
 import { configure, standard, wire } from '../render/brush';
@@ -15,7 +15,7 @@ function shortcut(action: string, label: string) {
 export function instructions() {
   const movement = touchDevice
     ? '左摇杆移动，推到底冲刺。右手点按普攻，拖动瞄准。技能拖动后松开施放。'
-    : `<b>${keyLabel('move')}</b> 指定移动目标，<b>${keyLabel('j')}</b> 普攻，按住 <b>${keyLabel('pan')}</b> 拖动视野。<b>${keyGroup('qer')}</b> 放技能，<b>${keyLabel('shift')}</b> 冲刺，<b>${keyLabel(' ')}</b> 闪避。`;
+    : `<b>${movementLabel()}</b> ${pointMovement() ? '单击定点，按住转向' : '移动'}，<b>${keyLabel('j')}</b> 普攻，按住 <b>${keyLabel('pan')}</b> 拖动视野。<b>${keyGroup('qer')}</b> 放技能，<b>${keyLabel('shift')}</b> 冲刺，<b>${keyLabel(' ')}</b> 闪避。`;
   return `<div class="postGuide">
 <p><strong>15 局抢 8，每局换边。</strong> 开场只有一份真件，随机刷在进攻方一座站里。两队都能抢。把真件送进敌站，守住 ${rules.fuse} 秒让它爆炸就赢。85 秒内未投递，初始防守方赢。</p>
 <h3>先看路线，再动手</h3>

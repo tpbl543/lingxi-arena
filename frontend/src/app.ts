@@ -382,6 +382,7 @@ showSound();
 const held = new Set<string>();
 const sources = new Map<string, string>();
 const clickMove = new ClickMove();
+window.addEventListener('controls-changed', () => clickMove.clear());
 let attackSight = new AttackSight();
 let casts: Input['casts'] = {},
   previewKey = '';
@@ -1382,7 +1383,11 @@ function pressBinding(key: string, source: string) {
     return;
   }
   if (key === 'move') {
-    if (mouse && $('#store').hidden) clickMove.set(match, renderer.position(mouse.x, mouse.y));
+    if (mouse && fieldActive()) {
+      sources.set(source, key);
+      if (!clickMove.pressed)
+        clickMove.begin(match, renderer.position(mouse.x, mouse.y), mouse, performance.now());
+    }
     return;
   }
   if (key === 'stop') return clickMove.clear();
@@ -1409,6 +1414,7 @@ function releaseBinding(source: string) {
   if (!key) return;
   sources.delete(source);
   for (const other of sources.values()) if (other === key) return;
+  if (key === 'move') return clickMove.release(performance.now());
   held.delete(key);
   if (match instanceof Dispatch) postKey(key, false);
   releaseSkill(key);
@@ -1565,7 +1571,7 @@ function fieldActive() {
 const cancelFieldGesture = bindCameraPan(canvas, {
   camera: () => fieldActive() && use3D() && !tutorialPractice ? renderer.pan : undefined,
   isPan: button => boundAction('mouse' + button) === 'pan',
-  startPan: () => { mouse = null; },
+  startPan: () => { mouse = null; if (clickMove.pressed) clickMove.clear(); },
   tapPoint: (x, y) => fieldActive() && canPractice('move') ? renderer.position(x, y) : undefined,
   walk: point => {
     if (!fieldActive() || !match || !canPractice('move')) return;
@@ -1801,6 +1807,10 @@ function frame(now: number) {
     renderer.groundY,
   );
   if (manual.x || manual.y || room?.rejoining) clickMove.clear();
+  else if (clickMove.pressed) {
+    if (mouse && fieldActive()) clickMove.follow(match, renderer.position(mouse.x, mouse.y), mouse, now);
+    else clickMove.clear();
+  }
   const stick = clickMove.target ? clickMove.direction(match, now) : manual;
   const input: Input = {
     mx: stick.x,
