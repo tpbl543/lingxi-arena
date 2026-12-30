@@ -1,7 +1,9 @@
 import './victory.css';
+import type { Battle } from '../../../shared/battle';
+import { finishingPower, latestFinish } from './finisher';
 
 // Leave the heading in normal flow so rotation and resizes keep its final position.
-export function celebrate(dialog: HTMLDialogElement) {
+export function celebrate(dialog: HTMLDialogElement, battle?: Battle) {
   const title = dialog.querySelector('#menuTitle');
   if (!title || title.classList.contains('winnerTitle')) return;
   title.classList.add('winnerTitle');
@@ -9,6 +11,18 @@ export function celebrate(dialog: HTMLDialogElement) {
   word.className = 'victoryWord';
   word.textContent = 'Victory';
   word.setAttribute('aria-hidden', 'true');
+  // A decisive hit goes straight to results, before the field can animate it.
+  if (battle) {
+    const event = latestFinish(battle, e => e.life > 0);
+    const power = event && finishingPower(event, battle.me.id);
+    if (power) {
+      const badge = document.createElement('span');
+      badge.className = 'victoryFinisher';
+      badge.textContent = '大招终结 · ' + power.skills[2][0];
+      badge.style.setProperty('--skill-color', power.color);
+      word.append(badge);
+    }
+  }
   title.before(word);
   dialog.scrollTop = 0;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

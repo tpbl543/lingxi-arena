@@ -4,6 +4,7 @@ import { clearModels, finishModelFrame, use3D } from './render/actors/stage';
 import { drawDestination } from './render/destination';
 import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
+import { Finisher, finishingPower, finishRibbon, latestFinish, rupture } from './render/finisher';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
 import { roundMode } from '../../shared/modes';
@@ -1345,6 +1346,7 @@ class View {
   private lens?: CanvasRenderingContext2D | null;
   private readonly motion = new HitMotion();
   private readonly awakening = new Awakening();
+  private readonly finisher = new Finisher();
   readonly pan = new CameraPan();
   destination?: Point;
   firing = false;
@@ -1422,6 +1424,8 @@ class View {
     const surface = [field.canvas.width, field.canvas.height, field === this.primary, display.wire, display.observing, this.groundY, b.round, this.surfaces.revision].join('/');
     const { hold, dx, dy } = this.motion.sample(b, now, surface, enabled, hit);
     if (hold) return;
+    const finish = this.guest || countdown ? undefined : latestFinish(b, e => this.visibleEffect(e, b));
+    this.finisher.sample(b, now, finish);
     this.actors = b.combatants().filter(f => !f.dead && b.visible(f, this.viewer));
     if (use3D()) this.actors.sort((a, b) => a.y - b.y);
     for(const f of this.actors) this.health.track(f);
@@ -1583,6 +1587,11 @@ class View {
         solstice(c,e,clamp(1-lifeLeft(e,now)/e.d,0,1),outfit(b,e.attacker??(e.personal?b.me.id:-1))?.crystals);
       const caster = e.type === 'sigil' && !basic(c) && !this.reduced.matches
         ? this.actors.find(f => f.id === e.subject) : undefined;
+      const finisher = !this.guest && !b.caseFile && !this.reduced.matches && finishingPower(e, b.me.id);
+      if (finisher) {
+        rupture(c, e, 1 - lifeLeft(e, now) / e.d, finisher.color);
+        continue;
+      }
       effect(c, e, now, depth, caster && battleSkin(b, caster));
     }
     if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
@@ -1630,7 +1639,12 @@ class View {
       c.restore();
       label(c, '致盲', w / 2, h / 2 + 62, 22, WHITE, 'center', 4);
     }
-    if (!b.rank && !b.pauseRound && !countdown && b.me.ultTime != null)
+    if (this.finisher.power && !b.rank && !countdown && !this.guest && !b.caseFile) {
+      const card = !basic(c) && players.find(p => p.p === (b.me.profile?.p ?? b.me.p));
+      const skin = card && skinCard(card, b.me.skin ?? 0);
+      finishRibbon(c, w, h, this.finisher.progress, this.finisher.power, this.reduced.matches,
+        skin && skin.image.naturalWidth ? () => paintPortrait(c, skin, -155, -49, 143, 104, true) : undefined);
+    } else if (!b.rank && !b.pauseRound && !countdown && b.me.ultTime != null)
       ultimateFrame(c, b.me, t - b.me.ultTime, w, h, this.reduced.matches);
     this.hud(b, preview, now);
     if (countdown > 0 && (w >= 1150 || !b.teamGame || $('#store').hidden)) {

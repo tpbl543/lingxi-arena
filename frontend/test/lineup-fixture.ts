@@ -2,6 +2,9 @@ import '../style.css';
 import '../src/career.css';
 import '../src/records.css';
 import { celebrate } from '../src/render/victory';
+import { finishRibbon, rupture } from '../src/render/finisher';
+import { configure, standard, wire } from '../src/render/brush';
+import { POWERS } from '../../shared/powers';
 import { medalCard } from '../src/render/mvp';
 import { showStandings } from '../src/render/standings';
 import { rankResult, renderRank } from '../src/render/rank-result';
@@ -91,7 +94,7 @@ export function animatedIntro(elapsed = 0) {
   updateLineup(battle, config);
 }
 
-export function victory() {
+export function victory(finisher = false) {
   const seats = ['夏一跳', '卓热', '小满', '白露', '浮光', '阿星', '风铃', '月影'].map((name, p) => ({ name, p }));
   const battle = new Battle(0, 1, undefined, players, {
     mode: 'solo', size: 3, online: true, map: 0, level: 1, rotation: 1, seats, seed: 42,
@@ -111,11 +114,25 @@ export function victory() {
     '<div class="resultActions"><button class="primary">再来一局</button></div>';
   document.body.append(dialog);
   dialog.showModal();
-  celebrate(dialog);
+  if (finisher) battle.hit(battle.fighters[1], battle.me, 1000, 0, battle.me, false, 2);
+  celebrate(dialog, battle);
   celebrate(dialog);
   for (const f of battle.fighters.slice(0, 2)) {
     dialog.querySelector('#medal')!.append(medalCard(battle, f, f.rank === 1, seats[f.id].name));
   }
   renderRank(dialog.querySelector('#earned strong')!, rankResult(40, { rated: 1, delta: 40 }));
   showStandings(dialog, battle, f => seats[f.id].name);
+}
+
+export function finishFrame(elapsed: number, basic: boolean, reduced: boolean) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d')!;
+  configure(ctx, basic ? wire : standard);
+  const power = POWERS[4];
+  if (!reduced) rupture(ctx, { x: 320, y: 120 }, elapsed / 500, power.color);
+  finishRibbon(ctx, canvas.width, canvas.height, elapsed / 1120, power, reduced);
+  if (!ctx.getTransform().isIdentity || ctx.globalAlpha !== 1) throw Error('终结动画污染后续绘制');
+  return canvas.toDataURL();
 }

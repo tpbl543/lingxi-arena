@@ -143,7 +143,24 @@ try {
     }
     await page.evaluate(() => document.querySelector('dialog')!.remove());
   }
-  console.log('Lineup across seven modes, second duel seat, phone and desktop layouts OK');
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({width, height: 568});
+    await page.evaluate(() => window.lineup.victory(true));
+    await page.locator('.victoryFinisher').filter({hasText:'大招终结'}).waitFor();
+    assert.ok(await page.locator('.victoryFinisher').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }));
+    await page.evaluate(() => document.querySelector('dialog')!.remove());
+  }
+  for (const basic of [false, true]) {
+    const frame = (ms: number, reduced = false) =>
+      page.evaluate(args => window.lineup.finishFrame(args.ms, args.basic, args.reduced), { ms, basic, reduced });
+    assert.notEqual(await frame(50), await frame(210));
+    assert.notEqual(await frame(650), await frame(1120));
+    assert.equal(await frame(50, true), await frame(650, true));
+  }
+  console.log('Lineup, end-of-match finishers and desktop/phone layouts OK');
 } finally {
   await browser.close();
 }

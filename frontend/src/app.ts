@@ -941,7 +941,7 @@ function finish() {
     : match.mode === 'duel' ? awards
     : awards + '<p class="storyResult">' + (match.freight ? freightStats(match) : storySummary(match)) + '</p>';
   function showMedal() {
-    if (won && !draw) celebrate(modal);
+    if (won && !draw) celebrate(modal, finished);
     const recent = finished.news.filter(n => finished.time - n.time < 2.15);
     const last = recent.find(n => n.title || n.reversal);
     const shutdown = recent.find(n => n.shutdown);

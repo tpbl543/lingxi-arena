@@ -18,6 +18,22 @@ dialog.records .victoryWord {
   clip-path:polygon(92% 0,100% 16%,41% 50%,100% 84%,92% 100%,0 50%);
 }
 .victoryWord::after {transform:scaleX(-1)}
+.victoryFinisher {
+  display:block;
+  width:fit-content;
+  margin:.5em auto 0;
+  padding:.32em 1.1em;
+  font:italic 900 clamp(10px,min(3.45vw,2.4dvh),21px)/1.2 var(--headline);
+  color:#fff;
+  background:linear-gradient(105deg,var(--skill-color),#15152a 28% 72%,#ffbd4b);
+  clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);
+}
+.victoryWord:has(.victoryFinisher)::after,
+.victoryWord:has(.victoryFinisher)::before {display:none}
+.victorySeal .victoryFinisher {animation:finishCut .45s cubic-bezier(.2,.85,.25,1) both}
+@keyframes finishCut {
+  from {opacity:0;transform:translateX(-.45em) skewX(-12deg);clip-path:polygon(7% 0,7% 0,0 100%,0 100%)}
+}
 dialog.records #menuTitle.winnerTitle {
   color:#fff1cf;
   text-align:center;
