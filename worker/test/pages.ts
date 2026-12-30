@@ -18,10 +18,6 @@ export async function testPages() {
     assert.equal(incoming.pop(), request);
   }
   assert.equal(await (await pages.fetch(new Request(base), env)).text(), 'game');
-  for (const path of ['/city-rules.html', '/city-rules']) {
-    assert.equal(await (await pages.fetch(new Request(base + path + '?size=5'), env)).text(), 'game');
-    assert.equal((await pages.fetch(new Request(base + path, { method: 'POST' }), env)).status, 404);
-  }
   assert.equal(await (await pages.fetch(new Request(base+'/looks/32.webp'), env)).text(), 'game');
   assert.equal((await pages.fetch(new Request(base+'/looks/secret.json'), env)).status, 404);
   const glb = base + '/models/a24-4.glb?v=0a1b2c3d4e5f6789';

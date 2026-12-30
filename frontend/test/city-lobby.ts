@@ -67,19 +67,18 @@ export async function checkCityLobby(browser: Browser, url: string) {
       assert.ok((await article.locator('h4').count()) >= 3);
     }
     await picture('mode-help');
-    const [manual] = await Promise.all([
-      page.waitForEvent('popup'),
-      page.locator('.modeBook').getByRole('link', { name: /详细规则/ }).click(),
-    ]);
-    await manual.locator('h1', { hasText: '迁城之战 · 详细规则' }).waitFor();
-    await manual.close();
+    await guide.locator('#guide-city .cityMap svg').waitFor();
+    assert.equal(await guide.locator('#guide-city a').count(), 0);
     assert.equal(await guide.locator('[data-guide=city]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await page.locator('#settingsPanel').waitFor({state:'hidden'});
     await page.click('[data-action=single]');
     await page.click('[data-format=city]');
     assert.match(await page.innerText('#mapPick'),/潮汐双港/);
-    assert.equal(await page.getAttribute('#cityRules','href'),'./city-rules.html');
+    await page.click('#cityRules');
+    await guide.locator('#guide-city .cityMap svg').waitFor();
+    assert.equal(await guide.locator('[data-guide=city]').getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
     await page.locator('#pickSkin .pickLabel').waitFor();
     await page.getByRole('radio', {name:'5v5'}).click();
     assert.match(await page.innerText('#modePeople'),/9 AI/);

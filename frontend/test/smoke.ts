@@ -10,7 +10,7 @@ import { isProbe } from '../../shared/protocol.ts';
 import { basicReach } from '../../shared/ballistics';
 import { checkDefaultServer } from './default-server';
 import { checkMatchActivity } from './match-activity';
-import { checkTheme, checkWireCarrier } from './theme.ts';
+import { checkTheme, checkWireCarrier, checkWireStore } from './theme.ts';
 import { closeBulletin } from './bulletin.ts';
 import { checkTraining } from './training.ts';
 import { checkRuleChoices } from './rule-choices.ts';
@@ -270,7 +270,6 @@ async function checkSingleFile(address: string) {
   await click(offline, 'previous');
   await click(offline, 'multi');
   await offline.locator('.roomBrowser').waitFor();
-  await click(offline, 'previous');
   await click(offline, 'single');
   await click(offline, 'localHistory');
   await offline.waitForSelector('#modal.records[open] #matchHistory');
@@ -646,7 +645,7 @@ async function checkAccount() {
   assert.equal(await profile.locator('.frontDock button:visible').count(),7);
   assert.equal(await profile.locator('.frontDock [data-action=localHistory]').count(),0);
   assert.equal(await profile.innerText('#openLooks'),'角色成长');
-  assert.equal(await profile.innerText('[data-action=festivalTasks]'),'活动与任务');
+  assert.equal(await profile.innerText('.frontDock [data-action=festival]'),'商店');
   await checkSignedSkins(profile);
   await click(profile, 'notice');
   await profile.locator('#notificationPane .readerItem', {hasText:'快速匹配'}).click();
@@ -657,6 +656,7 @@ async function checkAccount() {
   await click(profile, 'settings');
   await profile.click('#themeToggle');
   await profile.keyboard.press('Escape');
+  await checkWireStore(profile);
   await profile.click('#accountBtn');
   await profile.locator('#career .seasonSummary').waitFor();
   assert.ok(await profile.locator('#career [data-tab="4"][aria-pressed=true]').isVisible());

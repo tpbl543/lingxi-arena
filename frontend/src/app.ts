@@ -151,7 +151,7 @@ function disposePanel() {
   stopPanel?.();
   stopPanel = undefined;
 }
-function openSettings(tab: SettingsTab = 'settings') {
+function openSettings(tab: SettingsTab = 'settings', chapter?: Mode) {
   if (tab === 'handbook') {
     openLook.value?.(selected, undefined, match ? 'paused' : 'guide');
     return;
@@ -173,7 +173,7 @@ function openSettings(tab: SettingsTab = 'settings') {
       (match ? '' : button('full', '切换全屏', 'secondary')) + themeSettings();
   }
   show(isHelp(tab)?'帮助':'设置', settingsView(tab, content));
-  if (tab === 'help') bindHelp();
+  if (tab === 'help') bindHelp(chapter);
   if (tab === 'bindings') {
     stopPanel = bindKeyboard(saved=>{
       if(saved) choose(selected,difficulty);
@@ -1139,9 +1139,8 @@ document.addEventListener('click', async (e) => {
       gameProfiles.logout();
       break;
     case 'festival':
-    case 'festivalTasks':
       await restoring;
-      if (state === 'lobby' && !modal.open) openStore(action === 'festivalTasks');
+      if (state === 'lobby' && !modal.open) openStore();
       break;
     case 'roleGrowth':
       openLook.value?.();
@@ -1169,6 +1168,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'chat':
       toggleChat($('#chat').hidden);
+      break;
+    case 'cityGuide':
+      openSettings('help', 'city');
       break;
     case 'settings':
     case 'accountSettings':
@@ -1686,12 +1688,12 @@ function practiceField() {
 let course: Course | null = null;
 let trial: Mode | null = null;
 let restoring = Promise.resolve(false);
-function openStore(tasks = false, celebrate = false) {
+function openStore(celebrate = false) {
   state = 'help';
-  show(tasks ? '活动与任务' : '商店', button('back', icon('cross') + '<span class="sr">返回主页面</span>', 'close') +
+  show('商店', button('back', icon('cross') + '<span class="sr">返回主页面</span>', 'close') +
     '<div id="festival"></div>');
   const host = $('#festival');
-  render(h(Storefront, { ...storeContext(), power: selected, tasks, celebrate }), host);
+  render(h(Storefront, { ...storeContext(), power: selected, celebrate }), host);
   stopPanel = () => render(null, host);
 }
 let celebrated = false;
@@ -1701,7 +1703,7 @@ window.setInterval(()=>{
     celebrated=true;
     if(pref('midnight2027','')==='seen') return;
     save('midnight2027','seen');
-    openStore(true, true);
+    openStore(true);
   }
 },1000);
 async function openCourse() {

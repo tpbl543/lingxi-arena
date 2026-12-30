@@ -92,7 +92,7 @@ test('Pages 静态目录与当前构建一致，排除预览、私有文件和�
   }
   assert.equal(hashes.length, CAST.length * grades.length);
   for (const hash of hashes) assert.ok(hash && page.source.includes(hash), '模型版本应随内容更新');
-  const copies = ['config.json', 'city-rules.html'];
+  const copies = ['config.json'];
   assert.deepEqual(fs.readdirSync(siteDir).sort(), ['index.html', 'looks', 'models', ...copies].sort());
   for (const dir of ['looks/', 'models/']) {
     for (const name of fs.readdirSync(new URL(dir, siteDir))) {

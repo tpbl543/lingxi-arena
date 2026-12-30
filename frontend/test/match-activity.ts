@@ -37,7 +37,7 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.ok(await page.locator('.frontBar #accountBtn').isVisible());
     assert.ok(await page.locator('.frontBar .noticeBell').isVisible());
     assert.deepEqual(await page.locator('.frontDock button').allInnerTexts(),['本机战绩']);
-    assert.equal(await page.locator('#openLooks, [data-action=festivalTasks]').count(),0);
+    assert.equal(await page.locator('#openLooks, [data-action=festival]').count(),0);
     const modes = () => page.locator('#formats [data-format]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-format')));
     assert.deepEqual(await modes(), ['dispatch','city','freight','tower','bomb','duel']);
     assert.equal(await page.getAttribute('#competitive','aria-pressed'),'true');
@@ -103,7 +103,28 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.deepEqual(await modes(), ['dispatch','city','freight','tower','bomb','duel','solo','gift','spy']);
     await checkFit();
     await page.click('[data-action=multi]');
-    assert.ok(await page.locator('.roomBrowser').evaluate(el => el.clientWidth >= innerWidth * .88));
+    await page.locator('.publicCards').waitFor();
+    for (const [width,height] of [[1360,820],[844,390],[390,844],[320,620],[568,320]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(120);
+      if (process.env.ARENA_PREVIEW) await page.screenshot({path:'/tmp/arena-rooms-'+width+'.png'});
+      assert.ok(await page.locator('.roomBrowser').evaluate(el => {
+        const tabs = document.querySelector('.queueTypes')!.getBoundingClientRect();
+        const dock = document.querySelector('.frontDock')!.getBoundingClientRect();
+        const rooms = el.getBoundingClientRect();
+        const actions = el.querySelector('.roomActions')!.getBoundingClientRect();
+        return (innerWidth > innerHeight ? tabs.right <= rooms.left : tabs.bottom <= rooms.top) &&
+          actions.right <= innerWidth && actions.bottom <= dock.top && el.querySelector('.publicCards')!.clientHeight >= 72;
+      }), 'Room browser must fit next to the tabs at '+width);
+    }
+    await page.click('[data-action=manual]');
+    await page.locator('.manualRoutes').waitFor();
+    await page.click('.backToRooms');
+    await page.click('[data-action=host]');
+    await page.locator('.practice #formats').waitFor();
+    assert.ok(await page.locator('#multi[aria-pressed=true]').isVisible());
+    await page.keyboard.press('Escape');
+    await page.locator('.roomBrowser').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('#formats').waitFor();
     await page.keyboard.press('Escape');

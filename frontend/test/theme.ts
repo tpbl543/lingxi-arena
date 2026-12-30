@@ -128,24 +128,6 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   const mode = await page.locator('#formats [data-format=city]').boundingBox();
   assert.ok(mode);
   await lens('Backquote', 110, mode.x + mode.width / 2, mode.y + mode.height / 2);
-  await click('festival');
-  await page.click('[data-tab=skin]');
-  const art = page.locator('.productStage img');
-  await art.evaluate((image: HTMLImageElement) => image.decode());
-  await mono();
-  assert.match(await art.evaluate(el => getComputedStyle(el).filter), /inkContours/);
-  const bounds = await art.boundingBox();
-  assert.ok(bounds);
-  const shopX = bounds.x + bounds.width / 2, shopY = bounds.y + bounds.height / 2;
-  await page.mouse.move(shopX, shopY);
-  await page.keyboard.down('Backquote');
-  await page.waitForFunction(() => !!document.querySelector('.productStage img')?.getAttribute('style')?.includes('portraitLens'));
-  const underLens = await pixels(page, 110, shopX, shopY);
-  assert.ok(underLens.inside > 2000);
-  assert.equal(underLens.outside, 0);
-  await page.keyboard.up('Backquote');
-  assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
-  await page.keyboard.press('Escape');
   await click('help');
   await click('handbook');
   const print = page.locator('#closet[open] .wardPrint');
@@ -435,4 +417,25 @@ export async function checkWireCarrier(browser: Browser, url: string) {
   } finally {
     await page.close();
   }
+}
+
+export async function checkWireStore(page: Page) {
+  await page.click('.frontDock [data-action=festival]');
+  await page.click('[data-tab=skin]');
+  const art = page.locator('.productStage img');
+  await art.evaluate((image: HTMLImageElement) => image.decode());
+  assert.equal((await pixels(page)).outside, 0);
+  assert.match(await art.evaluate(el => getComputedStyle(el).filter), /inkContours/);
+  const bounds = await art.boundingBox();
+  assert.ok(bounds);
+  const shopX = bounds.x + bounds.width / 2, shopY = bounds.y + bounds.height / 2;
+  await page.mouse.move(shopX, shopY);
+  await page.keyboard.down('Backquote');
+  await page.waitForFunction(() => !!document.querySelector('.productStage img')?.getAttribute('style')?.includes('portraitLens'));
+  const underLens = await pixels(page, 110, shopX, shopY);
+  assert.ok(underLens.inside > 2000);
+  assert.equal(underLens.outside, 0);
+  await page.keyboard.up('Backquote');
+  assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
+  await page.keyboard.press('Escape');
 }

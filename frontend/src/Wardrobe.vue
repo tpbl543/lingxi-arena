@@ -178,7 +178,7 @@ watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
       <template v-if="store">
         <button class="close" aria-label="返回角色成长" @click="returnToHero">×</button>
         <div class="growthShop" @click="($event.target as Element).closest('[data-action=accounts]') && closet?.close()">
-          <Storefront v-bind="store" :power="power" :initial-skin="skin" :tasks="false" :celebrate="false"/>
+          <Storefront v-bind="store" :power="power" :initial-skin="skin" :celebrate="false"/>
         </div>
       </template>
       <div v-else-if="active" class="growthPage" :class="{compactCloset:inRoom}" :style="{'--hero':hero.color}">

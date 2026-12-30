@@ -44,7 +44,7 @@ export const navigation = reactive({
     return this.step === 'home';
   },
   get tab(): string {
-    if (this.step === 'servers') return 'multi';
+    if (this.intent === 'host' && this.multi) return 'multi';
     return !this.multi ? 'single' : this.casual ? 'casual' : 'competitive';
   },
   select(tab: 'competitive' | 'casual' | 'single' | 'multi') {

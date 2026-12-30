@@ -148,12 +148,13 @@ try {
   await closet.locator('.wearNow:enabled').click();
   await closet.locator('.wearNow:disabled',{hasText:'已穿戴'}).waitFor();
   await p.keyboard.press('Escape');
+  await click(p,'festival');
+  await p.click('[data-tab=tasks]');
   const signCalls: string[] = [];
   p.on('request', request => {
     if (request.url().endsWith('/profile') && request.method() === 'POST')
       signCalls.push(request.postDataJSON().action);
   });
-  await click(p,'festivalTasks');
   await p.click('[data-task=sign]');
   await p.locator('[data-task=sign]',{hasText:'今日已签到'}).waitFor();
   assert.ok(await p.locator('[data-task=sign]').isDisabled());
@@ -193,7 +194,7 @@ try {
   await click(p,'logout');
   await p.locator('.accountIdentity strong',{hasText:'游客'}).waitFor();
   assert.equal(await p.locator('#pickSkin button').count(),1);
-  assert.equal(await p.locator('#openLooks,[data-action=festivalTasks]').count(),0);
+  assert.equal(await p.locator('#openLooks,[data-action=festival]').count(),0);
   assert.deepEqual(await p.locator('.frontDock button').allInnerTexts(),['本机战绩']);
   assert.equal(await frames.count(),0);
   assert.equal(await worn.count(),0);
@@ -249,7 +250,8 @@ try {
   await p.emulateMedia({reducedMotion:'no-preference'});
   if(process.env.CAST_PREVIEW) await p.screenshot({path:process.env.CAST_PREVIEW});
   await p.keyboard.press('Escape');
-  await click(p,'festivalTasks');
+  await click(p,'festival');
+  await p.click('[data-tab=tasks]');
   await p.click('[data-view=year]');
   const download=p.waitForEvent('download');
   await p.click('[data-save]');
@@ -305,7 +307,8 @@ try {
     VALUES(${id},'legacy',${now},'test','${JSON.stringify(event)}','[3]',${event.starts},${event.ends},${event.deadline},1)`);
   await tasks.reload();
   await closeBulletin(tasks);
-  await tasks.locator('[data-action=festivalTasks].pending').click();
+  await tasks.locator('[data-action=festival].pending').click();
+  await tasks.click('[data-tab=tasks].pending');
   await tasks.click('[data-view=limited].pending');
   await tasks.locator('.challenges strong',{hasText:'剩余 1 份'}).waitFor();
   assert.equal(await tasks.locator('#openLooks.pending,.challenges button').count(),0);
@@ -337,7 +340,8 @@ try {
   await tasks.click('.noticeBell');
   await tasks.locator('.privateBody',{hasText:'初战告捷'}).waitFor();
   await tasks.keyboard.press('Escape');
-  await click(tasks,'festivalTasks');
+  await click(tasks,'festival');
+  await tasks.click('[data-tab=tasks]');
   await tasks.click('[data-view=limited]');
   await tasks.locator('.challenges strong',{hasText:'已领取'}).waitFor();
   assert.equal(await tasks.locator('[data-view=limited].pending').count(),0);
@@ -396,15 +400,17 @@ try {
   await phone.tap('#closet [data-skill="2"]');
   assert.equal(await phone.innerText('.growthNotes h2'),POWERS[6].skills[2][0]);
   await phone.tap('.growthClose');
+  await phone.tap('.frontDock [data-action=festival]');
+  await phone.tap('[data-tab=skin]');
+  await phone.locator('.productTile').nth(1).tap();
+  assert.equal(await phone.innerText('.productInfo h3'),await phone.locator('.productTile').nth(1).locator('b').innerText());
+  await phone.keyboard.press('Escape');
   await phone.tap('#lobby [data-action=settings]:visible');
   await click(phone,'accountSettings');
   await click(phone,'logout');
   await click(phone,'closeSettings');
-  await phone.tap('.enterShop');
-  await phone.tap('[data-tab=skin]');
-  await phone.locator('.productTile').nth(1).tap();
-  assert.equal(await phone.innerText('.productInfo h3'),await phone.locator('.productTile').nth(1).locator('b').innerText());
-  await phone.tap('.storeActions [data-action=accounts]');
+  assert.equal(await phone.locator('.frontDock [data-action=festival]').count(),0);
+  await phone.tap('#accountBtn');
   await phone.locator('#gameName').waitFor();
   await phone.close();
   assert.deepEqual(errors,[]);

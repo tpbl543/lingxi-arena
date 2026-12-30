@@ -18,7 +18,7 @@ Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpb
 
 ## 发布 Pages 入口
 
-两站都需包含与首页同次构建的 `frontend/dist/site/city-rules.html`。Cloudflare Pages 同时允许规范化路径 `/city-rules`。迁城战场已经并入主入口，不再部署独立战斗页面。升级前对生产 D1 备份并核验后再应用 [0033 双港战绩](../worker/migrations/0033_city_scores.sql)，然后同步升级控制 Worker、家庭服与两站。
+迁城战场与帮助中的路线图一起打包进主入口。升级前对生产 D1 备份并核验后再应用 [0033 双港战绩](../worker/migrations/0033_city_scores.sql)，然后同步升级控制 Worker、家庭服与两站。
 
 构建后检查 `frontend/dist/site/models/` 的 125 个 GLB 和 `frontend/dist/site/looks/` 的 125 张 JPG、57 张 WebP。两个站点都需保留这两个目录。模型请求携带内容哈希查询参数，Pages 入口按路径清单返回 `model/gltf-binary`。不要将 Blender 工程、素材存档、制作脚本或模型查看器放到发布目录。
 

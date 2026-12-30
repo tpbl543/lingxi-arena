@@ -13,8 +13,8 @@ import StoreMoney from './StoreMoney.vue';
 import StoreActivities from './StoreActivities.vue';
 import './storefront.css';
 
-const props = defineProps<{ power: number; name: string; load: LoadFestival | null; tasks: boolean; celebrate: boolean; initialSkin?: number }>();
-const section = ref<Section>(props.initialSkin != null ? 'skin' : props.tasks ? 'tasks' : 'featured');
+const props = defineProps<{ power: number; name: string; load: LoadFestival | null; celebrate: boolean; initialSkin?: number }>();
+const section = ref<Section>(props.initialSkin != null ? 'skin' : props.celebrate ? 'tasks' : 'featured');
 const grade = ref(0);
 const products = computed(() => catalog(section.value, grade.value));
 const selected = shallowRef<Product>();
@@ -129,7 +129,7 @@ onMounted(async () => {
   }
   if (props.load) {
     void refreshCollection();
-    if (!props.tasks || props.celebrate) await sync('festival');
+    await sync('festival');
   }
   if (props.celebrate && stage.value) celebration(stage.value, props.name, props.power, page.value, () => {});
 });

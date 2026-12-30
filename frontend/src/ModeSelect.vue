@@ -12,6 +12,7 @@ import type { Mode } from '../../shared/protocol';
 import { matchActivity, queueHint } from './match-activity';
 import { directory } from './directory';
 import { navigation as nav, preferences } from './lobby';
+import RoomBrowser from './RoomBrowser.vue';
 import ModeArt from './ModeArt.vue';
 import './mode-select.css';
 
@@ -37,7 +38,7 @@ const hints: Record<Mode, string[]> = {
   spy: [`真件 ${spyTarget('real')} 分胜`, `假件 ${spyTarget('fake')} 分胜`],
 };
 const hosting = computed(() => nav.step === 'modes');
-const matching = computed(() => nav.multi && !hosting.value);
+const matching = computed(() => nav.multi && nav.atHome);
 const layout = computed(() => !matching.value ? 'practice' : nav.tab);
 const modes = computed(() => !matching.value ? allModes : nav.casual ? casualModes : competitiveModes);
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
@@ -50,7 +51,7 @@ function choose(id: Mode) {
   <div class="modeMenu" :class="[layout,{hosting}]">
     <aside>
       <h2>{{ hosting ? '创建房间' : '选择模式' }}</h2>
-      <div v-if="!hosting" class="queueTypes" role="group" aria-label="游戏类型">
+      <div class="queueTypes" role="group" aria-label="游戏类型">
         <button v-for="tab in tabs" :id="tab.id" :key="tab.id" :data-action="tab.id"
           :aria-pressed="nav.tab === tab.id" @click="nav.select(tab.id)">
           <svg v-if="tab.icon === 'target'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>
@@ -60,14 +61,13 @@ function choose(id: Mode) {
           <svg class="tabArrow"><use href="#arrow"/></svg>
         </button>
       </div>
-      <template v-if="!hosting">
-        <small>{{ nav.tab === 'single' ? '单人练习 · 不计战绩' : nav.casual ? '休闲匹配 · 不计排位' : '竞技匹配 · 分模式排位' }}</small>
-        <button class="enterShop" data-action="festival" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24"><path d="M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3"/><path d="m12 12 1 2 2 .7-2 1-1 2-1-2-2-1 2-.7z" fill="currentColor" stroke="none"/></svg>商店
-        </button>
-      </template>
+      <button v-if="hosting || nav.step === 'manual'" class="backToRooms" @click="nav.back()">
+        <svg><use href="#arrow" /></svg>返回房间列表
+      </button>
+      <small v-else>{{ nav.tab === 'multi' ? '公开房间 · 好友直连' : nav.tab === 'single' ? '单人练习 · 不计战绩' : nav.casual ? '休闲匹配 · 不计排位' : '竞技匹配 · 分模式排位' }}</small>
     </aside>
-    <div id="formats" role="group" aria-label="对战模式">
+    <RoomBrowser v-if="nav.step === 'servers' || nav.step === 'manual'" />
+    <div v-else id="formats" role="group" aria-label="对战模式">
       <button v-for="(id,i) in modes" :key="id" :data-format="id"
         :class="{ major: i < 3, seeking: matching && activity.get(id)?.waiting }"
         :title="matching ? queueHint(activity.get(id)) : undefined" @click="choose(id)">

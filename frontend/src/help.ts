@@ -83,9 +83,12 @@ function guides(key: (k: string) => string): Record<Mode, Guide> {
     city: [
       '3v3 / 5v5 · 潮汐双港',
       `先得 ${cityRules.goal} 分获胜。满 ${cityRules.duration / 60} 分钟时分高者胜，同分平局。`,
-      [`送塔得 ${awards.deployments} 分`, `蓝队向右，红队向左。靠近己方塔按 ${f} 或点「搬塔」，送到对岸任一部署圈。让塔在圈内停留 <strong>8 秒</strong>，中途出圈要重新计时。`],
+      [`送塔得 ${awards.deployments} 分`, `蓝队向右，红队向左。靠近己方塔按 ${f} 或点「搬塔」，再按一次放下。送到对岸任一部署圈。让塔在圈内停留 <strong>8 秒</strong>，塔离圈、停机或被重新拿起都会重置计时。`],
       [`夺塔得 ${awards.captures} 分`, `把敌塔打到停机，防夺保护立即解除。趁这 10 秒空手靠近，长按 ${f} 或「夺塔」3 秒。将塔带回<strong>己方岸边的金色俘获圈</strong>，守满 5 秒。`],
-      ['护送与反抢', `搬塔时无法冲刺或闪避。看变轨预告选路，队友先清出通道。己方塔被夺后，空手靠近，长按 ${f} 或「抢回」1.5 秒。击败对手不加分，阵亡 ${cityRules.respawn} 秒后复活。`],
+      ['守塔与反抢', `己方塔被夺后，空手靠近，长按 ${f} 或「抢回」1.5 秒。抢回后有 ${cityRules.protection} 秒防夺保护。把完好的己方塔放在得分圈外，它会自动攻击附近敌人。击败对手不加分，阵亡后塔留在原地，${cityRules.respawn} 秒后复活。`],
+      ['看桥口，选出口', `搬塔时会减速，无法冲刺或闪避。对准桥口向对岸走，转弯会自动跟随。每隔 25 至 35 秒变轨，提前 <strong>${cityRules.warning} 秒</strong>在桥面和小地图上标出新路线。人和塔会随桥移动。`],
+      ['三种桥怎么走', '<strong>平行桥</strong>同路进出，<strong>交叉桥</strong>上下路互换。<strong>汇聚桥</strong>在中段合流，向上或向下移动选出口。内港步行栈道只让空手角色通过，适合绕后拦截。'],
+      ['指挥 AI 队友', '用「双路分推」分散敌人，或「集中上路」「集中下路」合力突破。想稳住后方就选「留塔防守」，敌方空虚时可改用「绕后夺塔」。单人练习还能手动换桥。'],
     ],
     freight: [
       '10 人 · 三方对抗',
@@ -142,20 +145,46 @@ function guides(key: (k: string) => string): Record<Mode, Guide> {
   };
 }
 
+function cityMap() {
+  return `<figure class="cityMap">
+        <svg viewBox="0 0 640 188" role="img" aria-label="蓝塔向右送至右岸上路或下路部署圈。红塔向左带回左岸中间的金色俘获圈。">
+          <rect x="10" y="10" width="162" height="168" rx="10" fill="#163959"/>
+          <rect x="468" y="10" width="162" height="168" rx="10" fill="#482a43"/>
+          <path d="M172 60H468M172 144H468" stroke="#334968" stroke-width="42"/>
+          <g stroke-width="4" fill="none">
+            <circle cx="58" cy="105" r="19" stroke="#ffdb83"/>
+            <g stroke="#9eeaff">
+              <circle cx="580" cy="60" r="17"/><circle cx="580" cy="144" r="17"/>
+              <path d="M144 60H551m-14-10 14 10-14 10"/>
+            </g>
+            <path d="M494 144H134L85 109m3 16-3-16 16-2" stroke="#ff99ae" stroke-linejoin="round"/>
+          </g>
+          <defs><path id="guideTower" d="M-17 -16h9v8h5v-8h6v8h5v-8h9v15l-5 5 3 14h-30l3-14-5-5Z"/></defs>
+          <use href="#guideTower" x="117" y="59" fill="#80deff"/>
+          <use href="#guideTower" x="522" y="143" fill="#ff99ae"/>
+          <g fill="#eef5ff" font-size="21" font-weight="bold" text-anchor="middle">
+            <text x="90" y="35">左岸 · 我方</text><text x="550" y="35">右岸 · 敌方</text>
+            <text x="320" y="33" fill="#97e7ff">送蓝塔　+${awards.deployments}</text>
+            <text x="320" y="114" fill="#ffadbc">夺红塔　+${awards.captures}</text>
+            <text x="58" y="160" fill="#ffdb83">俘获</text><text x="580" y="110">部署</text>
+          </g>
+        </svg>
+        <figcaption>以蓝方走平行桥为例。上路演示送塔，下路演示夺塔，两条路都能走。红方左右相反。</figcaption>
+      </figure>`;
+}
+
 export function helpView(keyLabel: (key: string) => string, keyGroup: (keys: string) => string) {
   const modes = guides(keyLabel);
   const chapters = ['help', ...allModes, 'faq'] as const;
   const labels = { ...modeNames, help: '基础', faq: 'FAQ' };
   const sections = allModes.map(mode => {
     const [format, goal, ...steps] = modes[mode];
-    const more = mode === 'city' && location.protocol !== 'file:'
-      ? '<a href="./city-rules.html" target="_blank" rel="noopener">查看详细规则与路线图 ↗</a>'
-      : '';
     return `<article id="guide-${mode}" hidden>
       <header><h3>${labels[mode]}</h3><em>${format}</em></header>
       <p class="guideGoal">${goal}</p>
+      ${mode === 'city' ? cityMap() : ''}
       ${steps.map(([heading, body]) => `<h4>${heading}</h4><p>${body}</p>`).join('')}
-      ${mode === 'spy' ? spyRules() : more}
+      ${mode === 'spy' ? spyRules() : ''}
     </article>`;
   });
   return `<nav aria-label="帮助目录">${chapters.map(id => `
@@ -170,7 +199,7 @@ export function helpView(keyLabel: (key: string) => string, keyGroup: (keys: str
     </section>`;
 }
 
-export function bindHelp() {
+export function bindHelp(chapter?: Mode) {
   const root = document.querySelector<HTMLElement>('#settingsPanel.playerHelp')!;
   const body = root.querySelector('section')!;
   const buttons = root.querySelectorAll<HTMLButtonElement>('[data-guide]');
@@ -186,6 +215,7 @@ export function bindHelp() {
       button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
   }
+  if (chapter) root.querySelector<HTMLButtonElement>(`[data-guide="${chapter}"]`)?.click();
 }
 
 const faq = [

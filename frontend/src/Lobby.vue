@@ -4,7 +4,6 @@ import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue';
 import { unreadCount, personalUnread } from './notifications';
 import { matchActivity, queueHint } from './match-activity';
 import { signedIn, tasksPending, roleRewards } from './loadout';
-import RoomBrowser from './RoomBrowser.vue';
 import { statusPage } from './config';
 import { directory } from './directory';
 import { undercover } from '../../shared/undercover';
@@ -19,13 +18,9 @@ import ModeSelect from './ModeSelect.vue';
 import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
 const postal = import.meta.env.MODE === 'dispatch';
 const matching = computed(() => nav.multi && nav.atHome);
-const rooms = computed(() => nav.step === 'servers' || nav.step === 'manual');
-const previous = computed(() => nav.step === 'ready' ? '重选模式' :
-  nav.step === 'modes' || nav.step === 'manual' ? '服务器房间' :
-  '主页面');
+const front = computed(() => nav.step !== 'ready');
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
 const entry = ref<HTMLElement>();
-const hosted = location.protocol !== 'file:';
 const shown = ref(false);
 const visible = ref(!document.hidden);
 const visibility = () => { visible.value = !document.hidden; };
@@ -49,26 +44,26 @@ const sides = factions.map((text, value) => ({ value, text }));
 </script>
 <template>
   <div id="art" :hidden="nav.step !== 'ready'"><div id="splash"></div></div>
-  <header class="entryBar" :class="{ frontBar: nav.atHome, guestBar: nav.atHome && !signedIn }">
-    <div v-if="nav.atHome" class="brand">
+  <header class="entryBar" :class="{ frontBar: front, guestBar: front && !signedIn }">
+    <div v-if="front" class="brand">
       <svg><use href="#mark" /></svg>灵犀宇宙
     </div>
     <button v-else-if="postal" class="previous" data-action="help"><svg><use href="#help" /></svg>试玩说明</button>
     <button v-else class="previous" data-action="previous" @click="nav.back()">
-      <svg><use href="#arrow" /></svg>{{ previous }}
+      <svg><use href="#arrow" /></svg>重选模式
     </button>
-    <button :hidden="!nav.atHome" id="presence" data-action="presence" title="在线状态设置">在线人数</button>
-    <div class="entryTools" :hidden="!nav.atHome && nav.step !== 'ready'">
-      <Teleport defer to="#frontProfile" :disabled="!nav.atHome || !signedIn">
-        <button :disabled="nav.multi && !nav.atHome && directory.status==='offline'" id="accountBtn" data-action="accounts">注册 / 登录</button>
+    <button :hidden="!front" id="presence" data-action="presence" title="在线状态设置">在线人数</button>
+    <div class="entryTools">
+      <Teleport defer to="#frontProfile" :disabled="!front || !signedIn">
+        <button :disabled="nav.multi && !front && directory.status==='offline'" id="accountBtn" data-action="accounts">注册 / 登录</button>
       </Teleport>
       <button data-action="sound" aria-label="音效">
-        <svg><use href="#sound" /></svg><span v-if="nav.atHome">音效</span>
+        <svg><use href="#sound" /></svg><span v-if="front">音效</span>
       </button>
       <button data-action="full" aria-label="全屏">
-        <svg><use href="#full" /></svg><span v-if="nav.atHome">全屏</span>
+        <svg><use href="#full" /></svg><span v-if="front">全屏</span>
       </button>
-      <template v-if="nav.atHome">
+      <template v-if="front">
         <button data-action="suggestions" aria-label="建议反馈" aria-haspopup="dialog">
           <svg><use href="#message" /></svg><span>建议</span>
         </button>
@@ -80,15 +75,14 @@ const sides = factions.map((text, value) => ({ value, text }));
         <button data-action="help" aria-label="帮助" title="帮助"><svg><use href="#help" /></svg></button>
         <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg></button>
       </template>
-      <div id="guestTools" :hidden="!nav.atHome || signedIn"></div>
+      <div id="guestTools" :hidden="!front || signedIn"></div>
     </div>
   </header>
-  <section ref="entry" class="entry" :class="{ landing: nav.atHome, browsing: rooms }" :hidden="nav.step === 'ready'">
+  <section ref="entry" class="entry" :class="{ landing: front }" :hidden="nav.step === 'ready'">
     <Horizon />
     <Wardrobe />
-    <RoomBrowser v-if="rooms" />
-    <ModeSelect v-else-if="nav.step !== 'ready'" />
-    <footer class="frontDock" :class="{ guestDock: !signedIn }" :hidden="!nav.atHome">
+    <ModeSelect v-if="front" />
+    <footer class="frontDock" :class="{ guestDock: !signedIn }" :hidden="!front">
       <div id="frontProfile" :hidden="!signedIn"></div>
       <button v-if="!signedIn" data-action="localHistory" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24"><path d="M4 4v5h5M4 9a9 9 0 1 1-.3 5M12 7v5l3 2"/></svg>本机战绩
@@ -99,8 +93,8 @@ const sides = factions.map((text, value) => ({ value, text }));
           <b v-if="unreadCount" :data-personal="personalUnread" aria-live="polite">{{ unreadCount > 99 ? '99+' : unreadCount }}</b>
         </button>
       </Teleport>
-      <button v-if="signedIn" data-action="festivalTasks" aria-haspopup="dialog" :class="{ pending: tasksPending }">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18m-12 5 2 2 4-4"/></svg>活动与任务
+      <button v-if="signedIn" data-action="festival" aria-haspopup="dialog" :class="{ pending: tasksPending }">
+        <svg viewBox="0 0 24 24"><path d="M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3"/><path d="m12 12 1 2 2 .7-2 1-1 2-1-2-2-1 2-.7z" fill="currentColor" stroke="none"/></svg>商店
       </button>
       <button v-if="signedIn" id="openLooks" :class="{ pending: roleRewards.size > 0 }" data-action="roleGrowth" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 7 0 0 1 11-5M19 21v-9m-3 3 3-3 3 3"/></svg>角色成长
@@ -113,7 +107,7 @@ const sides = factions.map((text, value) => ({ value, text }));
         <button data-action="settings" aria-label="设置" title="设置"><svg><use href="#entryGear" /></svg><span>设置</span></button>
       </Teleport>
     </footer>
-    <a v-if="nav.atHome" class="frontStatus" :href="statusPage" target="_blank" rel="noopener noreferrer" aria-label="查看服务状态">
+    <a v-if="front" class="frontStatus" :href="statusPage" target="_blank" rel="noopener noreferrer" aria-label="查看服务状态">
       <svg viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-9 2 2h3"/></svg>服务状态
     </a>
   </section>
@@ -167,7 +161,7 @@ const sides = factions.map((text, value) => ({ value, text }));
       <small v-if="prefs.mode === 'spy'" class="spyTargets" aria-live="polite">
         真件 {{ undercover.rooms[prefs.spy].real }} 分胜 · 假件 {{ undercover.rooms[prefs.spy].fake }} 分胜
       </small>
-      <a v-if="hosted && prefs.mode === 'city'" id="cityRules" href="./city-rules.html" target="_blank" rel="noopener">详细规则 ↗</a>
+      <button v-if="prefs.mode === 'city'" id="cityRules" data-action="cityGuide">详细规则</button>
     </div>
     <div v-if="nav.multi && nav.intent==='quick' && directory.online && activity.get(prefs.mode)?.waiting"
       class="queueHint">{{ queueHint(activity.get(prefs.mode)) }}</div>
