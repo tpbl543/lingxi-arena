@@ -25,30 +25,37 @@ const point = (i: number, l: number) => ({ x: (i % n) * step + l * offset, y: Ma
 // An enemy signal can project deep inside solid terrain on the other floor.
 // Search expanding rings, never seed the flood fill with a border or invalid index.
 function snap(p: Point) {
-  const x=local(p),y=p.y,l=floor(p),grid=invalid[l]
-  if(!Number.isFinite(x)||!Number.isFinite(y))return -1
-  const col=Math.max(1,Math.min(n-2,Math.round(x/step)))
-  const row=Math.max(1,Math.min(n-2,Math.round(y/step)))
-  const center=row*n+col
-  if(!grid[center])return center
-  let best=Infinity,id=-1
-  for(let r=1;r<n;r++){
-    for(let j=Math.max(1,row-r);j<=Math.min(n-2,row+r);j++){
-      for(let i=Math.max(1,col-r);i<=Math.min(n-2,col+r);i++){
-        if(Math.abs(j-row)!==r&&Math.abs(i-col)!==r)continue
-        const k=j*n+i
-        if(grid[k])continue
-        const cost=(x-i*step)**2+(y-j*step)**2
-        if(cost<best){best=cost;id=k}
+  const x = local(p),
+    y = p.y,
+    l = floor(p),
+    grid = invalid[l];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return -1;
+  const col = Math.max(1, Math.min(n - 2, Math.round(x / step)));
+  const row = Math.max(1, Math.min(n - 2, Math.round(y / step)));
+  const center = row * n + col;
+  if (!grid[center]) return center;
+  let best = Infinity,
+    id = -1;
+  for (let r = 1; r < n; r++) {
+    for (let j = Math.max(1, row - r); j <= Math.min(n - 2, row + r); j++) {
+      for (let i = Math.max(1, col - r); i <= Math.min(n - 2, col + r); i++) {
+        if (Math.abs(j - row) !== r && Math.abs(i - col) !== r) continue;
+        const k = j * n + i;
+        if (grid[k]) continue;
+        const cost = (x - i * step) ** 2 + (y - j * step) ** 2;
+        if (cost < best) {
+          best = cost;
+          id = k;
+        }
       }
     }
-    if(id>=0&&best<=((r+.5)*step)**2)break
+    if (id >= 0 && best <= ((r + 0.5) * step) ** 2) break;
   }
-  return id
+  return id;
 }
-export function navigable(p:Point){
-  const id=snap(p)
-  return id<0?undefined:point(id,floor(p))
+export function navigable(p: Point) {
+  const id = snap(p);
+  return id < 0 ? undefined : point(id, floor(p));
 }
 const cache = new Map<number, Int32Array>();
 function tree(l: number, id: number) {
@@ -80,7 +87,7 @@ export function path(from: Point, to: Point): Point[] {
   if (floor(from) !== floor(to)) return [];
   const l = floor(from),
     end = snap(to);
-  if(end<0)return [];
+  if (end < 0) return [];
   const prev = tree(l, end),
     out: Point[] = [];
   let i = snap(from);

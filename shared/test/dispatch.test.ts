@@ -209,10 +209,11 @@ test('长按被打断会清零，拆弹工具只影响拆除', () => {
   b.tickBomb(1 / 60);
   assert.equal(f.action, 0);
 });
-test('跨层信号投到地下工厂深处时，从可通行的边缘寻路',()=>{
- const from={x:8662,y:1508},target={x:11010.17,y:3448.15}
- const points=path(from,target)
- assert.ok(points.length>1&&points.length<100)
- assert.notDeepEqual(points.at(-2),target)
- assert.deepEqual(path(from,{x:NaN,y:2}),[])
-})
+test('跨层信号投到地下工厂深处时，从可通行的边缘寻路', () => {
+  const from = { x: 8662, y: 1508 },
+    target = { x: 11010.17, y: 3448.15 };
+  const points = path(from, target);
+  assert.ok(points.length > 1 && points.length < 100);
+  assert.notDeepEqual(points.at(-2), target);
+  assert.deepEqual(path(from, { x: NaN, y: 2 }), []);
+});

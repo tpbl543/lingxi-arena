@@ -1,117 +1,229 @@
 import { distance, type Fighter, type Point, closest } from '../battle.ts';
+import { focusTarget, objectiveTier, screenTarget } from '../objective-ai.ts';
 import { floor, local, offices, offset, pos, rules as R } from './map.ts';
+import { navigable } from './path.ts';
 import { carried, type Dispatch } from './match.ts';
 
-export type Plan = { target: Point; gate: number; until: number; job: string };
+type Job = 'carry' | 'get' | 'escort' | 'guard' | 'cover' | 'rescue' | 'search' | 'ambush';
+export type Plan = { target: Point; gate: number; job: Job; until: number };
+type Intent = { target: Point; job: Job };
 
-function strategy(b: Dispatch, f: Fighter) {
-  const { parcels, players } = b.post,
-    s = players[f.id],
-    q = b.bomb;
-  const wing = Math.floor(f.id / 2),
-    home = f.team * 3,
-    enemy = 3 - home;
-  const held = carried(b, f);
-  const ally = f.team === q.team;
-  const goal = offices[enemy + ((b.post.initial + b.round + wing) % 3)];
-  if (held) return { target: held.real ? offices[enemy + ((b.post.initial + b.round) % 3)] : goal, job: 'carry' };
-  if (q.site >= 0) return { target: q, job: ally ? 'cover' : 'rescue' };
-  // Enemy parcels expose only their planar coordinates. Split the search between positions and layers.
-  const signals = parcels.filter((p) => p.team !== f.team);
-  const signal = signals[(b.round + wing) % signals.length];
-  const foe = signal && { x: local(signal) + floor(f) * offset, y: signal.y };
-  if (q.transit && ally) return { target: q, job: 'escort' };
-  if (ally && q.owner == null) return { target: q, job: 'get' };
-  if (ally && q.owner !== null) {
-    if (wing === 1 && b.round % 4 === 2 && !s.used && b.time > s.fakeAt) b.fake(f);
-    if (wing === 2 && b.size > 3)
-      return { target: offices[enemy + ((b.post.initial + b.round) % 3)], job: 'advance' };
-    return { target: q, job: 'escort' };
-  }
-  if (foe && distance(foe, f) < 450) return { target: foe, job: 'search' };
-  if (wing === 1 && b.time - b.roundStart < 6)
-    return { target: offices[home + ((b.post.initial + b.round) % 3)], job: 'guard' };
-  return { target: foe ?? goal, job: 'search' };
-}
-export function runCourier(b: Dispatch, f: Fighter) {
-  const { pairs, players } = b.post,
-    s = players[f.id],
-    q = b.bomb;
-  const { target, job } = strategy(b, f);
-  const layer = floor(f),
-    wing = Math.floor(f.id / 2);
-  if (f.stun) {
-    f.interact = false;
-    return;
-  }
-  if (!s.plan || s.plan.job !== job || s.plan.until < b.time || distance(target, s.plan.target) > 360) {
-    const direct = distance(f, target);
-    let cost = floor(target) !== layer ? Infinity : direct,
-      gate = -1;
-    for (let i = 0; i < pairs.length; i++) {
-      const enter = distance(f, pairs[i][layer]);
-      if (floor(target) !== layer) {
-        const d = enter + distance(target, pairs[i][1 - layer]);
+function routeCost(b: Dispatch, f: Fighter, target: Point, shortcut: boolean) {
+  const { pairs } = b.post,
+    l = floor(f);
+  const cross = floor(target) !== l;
+  let cost = cross ? Infinity : distance(f, target),
+    gate = -1;
+  if (!cross && (!shortcut || l || cost < 1150)) return { cost, gate };
+  for (let i = 0; i < pairs.length; i++) {
+    const enter = distance(f, pairs[i][l]);
+    if (cross) {
+      const d = enter + distance(target, pairs[i][1 - l]);
+      if (d < cost) {
+        cost = d;
+        gate = i;
+      }
+    } else
+      for (let j = 0; j < pairs.length; j++) {
+        if (i === j) continue;
+        const d = enter + distance(pairs[i][1], pairs[j][1]) + distance(pairs[j][0], target) + 95;
         if (d < cost) {
           cost = d;
           gate = i;
         }
-      } else if (!layer && direct > 1350) {
-        for (let j = 0; j < pairs.length; j++)
-          if (i !== j) {
-            const d = enter + distance(pairs[i][1], pairs[j][1]) + distance(pairs[j][0], target);
-            if (d + (wing === 1 ? -120 : 240) < cost) {
-              cost = d;
-              gate = i;
-            }
-          }
       }
-    }
-    s.plan = { gate, target: pos(target), job, until: b.time + 0.8 };
   }
-  const plan = s.plan;
-  const task = b.bombAction(f);
-  s.refuse = !!(
-    task &&
-    q.site >= 0 &&
-    b.post.seconds > 0 &&
-    (b.post.fuse < 5.3 || f.team === b.attacking || (b.round + f.id) % 3 === 0)
+  return { cost, gate };
+}
+
+// A handler keeps the interaction until interrupted. A human already working always takes priority.
+function handler(b: Dispatch, team: number) {
+  const q = b.bomb;
+  const available = b.fighters.filter(
+    (v) => v.team === team && !v.dead && !v.stun && !v.windup && !v.interrupted && distance(v, q) <= R.office,
   );
-  if (task) {
-    f.interact = true;
+  const busy = available.find((v) => v.human && (v.interact || v.action)) ?? available.find((v) => v.action > 0);
+  if (busy) return busy;
+  return available
+    .filter((v) => !v.human)
+    .sort((v, w) => Number(!!w.gear[13]) - Number(!!v.gear[13]) || w.hp - v.hp || v.id - w.id)[0];
+}
+function chooseSite(b: Dispatch, f: Fighter, real: boolean) {
+  const tier = objectiveTier(b),
+    seat = b.post.players[f.id];
+  const sites = offices.filter((o) => o.team !== f.team);
+  const short = b.post.seconds < 11;
+  const varied = Math.floor(seat.fakeAt * 17) % sites.length;
+  const threats = tier >= 3 ? b.targets(f).filter((v) => distance(v, f) < 720 && b.clearLine(f, v)) : [];
+  let best = sites[0],
+    cost = Infinity;
+  for (const [i, site] of sites.entries()) {
+    const route = routeCost(b, f, site, tier >= 2);
+    let value = route.cost;
+    if (!short) {
+      if (tier >= 1 && i === varied) value -= tier === 1 ? 280 : 680;
+      if (!real && b.post.players[b.bomb.owner ?? -1]?.plan?.target.y === site.y) value += 1100;
+      for (const v of threats) if (distance(v, site) < 880) value += real ? (tier === 4 ? 1000 : 510) : -400;
+      if (seat.plan?.job === 'carry' && seat.plan.target.y === site.y) value -= 340;
+    }
+    if (value < cost) {
+      cost = value;
+      best = site;
+    }
+  }
+  return best;
+}
+function strategy(b: Dispatch, f: Fighter): Intent {
+  const { parcels, players } = b.post,
+    s = players[f.id],
+    q = b.bomb,
+    tier = objectiveTier(b);
+  const wing = f.id >> 1,
+    held = carried(b, f);
+  if (q.site >= 0) {
+    if (q.team === f.team) return { target: q, job: 'cover' };
+    const worker = handler(b, f.team);
+    if (worker && worker !== f) return { target: q, job: 'cover' };
+    return { target: q, job: 'rescue' };
+  }
+  if (held) return { target: chooseSite(b, f, held.real), job: 'carry' };
+  if (q.team === f.team) {
+    if (q.transit) return { target: q, job: 'escort' };
+    if (q.owner === null) return { target: q, job: 'get' };
+    const carrier = b.fighters[q.owner];
+    const mates = b.fighters.filter((v) => v.team === f.team && !v.dead && v !== carrier);
+    const escort = closest(carrier, mates);
+    if (
+      tier >= 2 &&
+      !s.used &&
+      b.time >= s.fakeAt &&
+      b.post.seconds > 16 &&
+      !parcels.some((p) => !p.real && p.team === f.team) &&
+      (tier >= 3 || b.round % 2 === 0) &&
+      (f !== escort || mates.length === 1) &&
+      !b.targets(f).some((v) => distance(v, f) < 330)
+    ) {
+      if (b.fake(f)) return { target: chooseSite(b, f, false), job: 'carry' };
+    }
+    const plan = players[carrier.id].plan;
+    if (tier >= 3 && escort !== f && plan?.job === 'carry' && wing % 2 === 0)
+      return { target: plan.target, job: 'ambush' };
+    return { target: q, job: 'escort' };
+  }
+  // Never use enemy identity, floor, or insertion order for routing. One scout checks below.
+  const signals = parcels
+    .filter((p) => p.team !== f.team)
+    .map((p) => ({ x: local(p), y: p.y }))
+    .sort((a, z) => a.x - z.x || a.y - z.y);
+  const signal = signals[(wing + b.round) % signals.length];
+  const home = offices.filter((o) => o.team === f.team);
+  const near = closest(f, home)!;
+  if (!signal) return { target: near, job: 'guard' };
+  const age = b.time - b.roundStart;
+  const guard = closest(signal, home)!;
+  if (tier >= 2 && wing === 1 && age < 10 && distance(signal, guard) > 620) return { target: guard, job: 'guard' };
+  const scout = tier >= 3 && wing === 2 && age > 5 && b.post.seconds > 10;
+  const layer = scout && distance(signal, guard) > 480 ? 1 : 0;
+  const target = { x: signal.x + layer * offset, y: signal.y };
+  if (tier === 4 && !scout && wing === 0 && distance(signal, guard) < 740 && distance(f, guard) < 450)
+    return { target: guard, job: 'ambush' };
+  return { target: navigable(target) ?? near, job: 'search' };
+}
+
+export function runCourier(b: Dispatch, f: Fighter) {
+  const { pairs, players } = b.post,
+    s = players[f.id],
+    q = b.bomb,
+    tier = objectiveTier(b);
+  if (f.stun) {
+    f.interact = false;
+    return;
+  }
+  const task = b.bombAction(f);
+  const processing = task && task.name !== '投递';
+  const handle = processing && handler(b, f.team) === f;
+  if (handle || (!processing && task && q.site < 0)) {
+    if (!f.action) {
+      const defuse = f.gear[13] ? 2 : R.defuse;
+      const underFire = tier >= 3 && b.targets(f).some((v) => distance(v, f) < 360 && b.clearLine(v, f));
+      s.refuse =
+        !!handle &&
+        b.post.seconds > R.refuse &&
+        (b.post.fuse < defuse + 0.25 ||
+          f.team === b.attacking ||
+          (tier >= 3 && underFire && defuse > R.refuse && b.post.seconds > 6));
+    }
+    f.interact = !s.latch;
     f.mx = f.my = 0;
     f.sprint = f.shooting = false;
-    if (s.latch) {
-      f.interact = false;
-      if (!carried(b, f)?.real) b.dropBomb(f);
-    }
+    if (s.latch && !carried(b, f)?.real) b.dropBomb(f);
     return;
   }
   f.interact = false;
-  if (carried(b, f)?.real === false && q.site >= 0) b.dropBomb(f);
-  if (job === 'escort' && q.transit && distance(f, q) < 85 && wing === 1 && b.post.seconds > 8 && !carried(b, f))
+  s.refuse = false;
+  const held = carried(b, f);
+  if (
+    held &&
+    !held.real &&
+    (q.site >= 0 || q.transit || (q.team === f.team && q.owner === null && distance(f, q) < 240))
+  ) {
+    b.dropBomb(f);
+  }
+  if (
+    q.transit &&
+    q.team === f.team &&
+    distance(f, q) < 85 &&
+    tier >= 3 &&
+    b.post.seconds > 9 &&
+    !carried(b, f) &&
+    b.targets(f).some((v) => distance(v, q) < 390 && b.clearLine(v, q))
+  )
     s.manual = true;
-  const next = plan.gate >= 0 ? pairs[plan.gate][layer] : target;
-  if (plan.gate >= 0 && distance(f, next) < R.gate) {
+  const layer = floor(f);
+  if (
+    !s.plan ||
+    s.plan.until <= b.time ||
+    (s.plan.job === 'carry' && !carried(b, f)) ||
+    (!!carried(b, f) && s.plan.job !== 'carry' && q.site < 0) ||
+    (q.site >= 0 && !['rescue', 'cover'].includes(s.plan.job))
+  ) {
+    const { target, job } = strategy(b, f);
+    const { gate } = routeCost(b, f, target, tier >= 2);
+    s.plan = { gate, target: pos(target), job, until: b.time + [0.85, 0.63, 0.43, 0.29, 0.18][tier] };
+  }
+  const { target, job, gate } = s.plan;
+  const next = gate >= 0 ? pairs[gate][layer] : target;
+  if (gate >= 0 && distance(f, next) < R.gate) {
     if (b.time >= s.gateAt) {
-      b.cross(f, plan.gate);
+      b.cross(f, gate);
       s.plan = undefined;
     }
     f.mx = f.my = 0;
     return;
   }
-  const threat = closest(f, b.targets(f), 330);
-  if (threat && b.clearLine(f, threat) && !f.windup) {
+  const threat = focusTarget(b, f, next, (v) => b.carriesObjective(v.owner ?? v.id));
+  if (threat && !f.windup) {
     b.botAttack(f, threat);
-    if (!['carry', 'get', 'rescue'].includes(job) && distance(f, threat) < 225 && b.post.seconds > 9) return;
+    if (!['carry', 'get', 'rescue'].includes(job) && gate < 0 && screenTarget(b, f, threat, target)) return;
   }
-  if (!['carry', 'get', 'rescue', 'search'].includes(job) && distance(f, next) < 108 && plan.gate < 0) {
+  const radius =
+    job === 'escort'
+      ? 105
+      : job === 'cover'
+        ? 125
+        : job === 'search'
+          ? 35
+          : job === 'guard' || job === 'ambush'
+            ? 75
+            : 10;
+  if (gate < 0 && distance(f, target) < radius) {
     f.mx = f.my = 0;
+    f.sprint = false;
     return;
   }
   const step = b.waypoint(f, next);
   const d = Math.max(1, distance(step, f));
   f.mx = (step.x - f.x) / d;
   f.my = (step.y - f.y) / d;
-  f.sprint = b.strategy > 0 && f.energy > 66 && distance(f, next) > 420;
+  f.sprint = tier >= 1 && f.energy > [100, 85, 65, 45, 36][tier] && distance(f, next) > 300;
 }
