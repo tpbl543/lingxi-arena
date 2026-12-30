@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { allModes, competitiveModes, casualModes, modeNames } from '../../shared/modes';
 import { bombRules } from '../../shared/battle';
 import { cityRules } from '../../shared/city/objectives';
+import { rules as dispatch } from '../../shared/dispatch/map';
 import { rules as freight } from '../../shared/freight';
 import { giftDuration } from '../../shared/gifts';
 import { undercover } from '../../shared/undercover';
@@ -25,7 +26,7 @@ function spyTarget(kind: 'real' | 'fake') {
   return Math.min(...goals) + '–' + Math.max(...goals);
 }
 const hints: Record<Mode, string[]> = {
-  dispatch: ['15 局抢 8 · 双层转运', '投递真件，守住 15 秒'],
+  dispatch: ['15 局抢 8 · 双层转运', `投递真件，守住 ${dispatch.fuse} 秒`],
   city: [`先得 ${cityRules.goal} 分获胜`, `${cityRules.duration / 60} 分钟后高分胜`],
   freight: [`送达或销赃 ${freight.goal} 件`, `超市采样 ${freight.samples} 份撤离`],
   tower: ['沿一路拆塔', '摧毁敌方水晶获胜'],

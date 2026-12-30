@@ -1,3 +1,3 @@
-// Version 15 lets either team carry the disarmed parcel without scoring a round and updates tower drafts and tactics.
-export const rules = 15;
-export const clientRules = 15;
+// Version 16 updates dispatch routing and separates delivered and returned parcel timers.
+export const rules = 16;
+export const clientRules = 16;

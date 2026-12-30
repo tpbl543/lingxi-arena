@@ -113,7 +113,20 @@ test('跨层隔离、门冷却、原路回送和非站点落件', () => {
   assert.equal(q.site, -1);
   assert.equal(q.transit, false);
 });
-test('15 秒爆炸、拆除与 85 秒末段结算', () => {
+test('手动投递满 30 秒才爆炸，寄件方全灭也要处理已投递的真件', () => {
+  const b = game();
+  deliver(b);
+  assert.equal(b.post.fuse, 30);
+  assert.equal(b.timer, 30);
+  assert.ok(validDispatch(dispatchView(b, 1).post, b.fighters.length));
+  for (const f of b.fighters) if (f.team === b.bomb.team) f.dead = true;
+  for (let i = 0; i < 30 * 60 - 1; i++) b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, undefined);
+  b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, 0);
+});
+
+test('30 秒引爆、拆除与 85 秒末段结算，自动退件到站保留 15 秒', () => {
   for (const defuse of [true, false]) {
     const b = game();
     deliver(b);
