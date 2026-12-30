@@ -40,3 +40,19 @@ test('the daily welcome uses the local calendar day across year boundaries', () 
   assert.equal(localDay(new Date(2026, 11, 31, 23, 59)), day);
   assert.notEqual(localDay(new Date(2027, 0, 1, 0, 0)), day);
 });
+
+test('a one-second preview is separate from read state and cannot suppress T0 or a later revision', () => {
+  const clock = new ReadingTime('T1');
+  assert.equal(clock.duration, 1000);
+  for (let ms = 0; ms <= 500; ms += 100) clock.sample(ms, true);
+  clock.sample(600, false);
+  assert.equal(clock.sample(3000, true), 500);
+  clock.sample(3250, true);
+  assert.equal(clock.sample(3500, true), clock.duration);
+  const update: Alert = { title:'新赛季', body:'新赛季已开启', id:5, revision:1, priority:'T1' };
+  const urgent: Alert = { ...update, id:6, priority:'T0' };
+  const shown = new Set(['5:1', '6:1']), read = new Set<string>();
+  assert.deepEqual(outstanding([update, urgent], read, shown), [urgent]);
+  assert.equal(hasRead(update, read), false);
+  assert.deepEqual(outstanding([{ ...update, revision:2 }], read, shown).map(noticeKey), ['5:2']);
+});

@@ -32,7 +32,8 @@ import { buildShop } from './shop';
 import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindInspect, closeInspect } from './hero-inspect';
 import { rosterStats, schoolHint } from './handbook';
-import { loadPublications } from './bulletins';
+import type { PublishedArticle } from '../../shared/publications';
+import { loadPublications, noticeCard } from './bulletins';
 import { groupInvite, renderNotifications } from './notifications';
 import { renderFeedback } from './feedback';
 import { installOrientationGuide } from './orientation-guide';
@@ -405,16 +406,23 @@ function clearInput() {
 }
 const button = (action: string, txt: string, css = 'primary') =>
   '<button class="' + css + '" data-action="' + action + '">' + txt + '</button>';
-function showNotifications(startup = false) {
+const closeNotice = () => button('back', icon('cross') + '<span class="sr">关闭通知</span>', 'close');
+function showDailyNotice() {
+  const article = dailyBulletin();
+  if (!article) return;
   setState('help');
-  show('通知', button('back', icon('cross') + '<span class="sr">关闭通知</span>', 'close') +
-    '<div id="notificationPane" class="readerPane"></div>');
+  show('全服通知', closeNotice() + '<div id="dailyNotice"></div>');
+  $('#dailyNotice').append(noticeCard(article, showNotifications));
+}
+function showNotifications(target?: PublishedArticle) {
+  setState('help');
+  show('通知', closeNotice() + '<div id="notificationPane" class="readerPane"></div>');
   const root = $('#notificationPane');
-  if (startup) renderNotifications(root, gameProfiles, suggestionMenu, true);
+  if (target) renderNotifications(root, gameProfiles, suggestionMenu, target);
   else {
     root.textContent = '正在读取通知…';
     void configReady.then(() => Promise.all([restoring, refreshAlerts(false)])).then(() => {
-      if (root.isConnected && modal.open) renderNotifications(root, gameProfiles, suggestionMenu, false);
+      if (root.isConnected && modal.open) renderNotifications(root, gameProfiles, suggestionMenu);
     });
   }
 }
@@ -439,7 +447,7 @@ function show(title: string, html: string) {
   clearInput();
   modal.innerHTML = '<h2 id="menuTitle">' + title + '</h2>' + html;
   modal.classList.toggle('wideReader', !!modal.querySelector('.readerPane'));
-  modal.classList.toggle('bulletin', !!modal.querySelector('#notificationPane'));
+  modal.classList.toggle('bulletin', !!modal.querySelector('#notificationPane, #dailyNotice'));
   modal.classList.toggle('records', !!modal.querySelector('#matchHistory, .resultActions'));
   modal.classList.toggle('picker', !!modal.querySelector('.roomPanel'));
   modal.scrollTop = 0;
@@ -1852,7 +1860,7 @@ function boot() {
   const refresh = () => choose(selected, difficulty, true);
   window.addEventListener('card-access', () => {
     refresh();
-    if (!gameProfiles.loggedIn() && modal.open && modal.querySelector('#notificationPane, #feedbackPane, #festival')) {
+    if (!gameProfiles.loggedIn() && modal.open && modal.querySelector('#notificationPane, #dailyNotice, #feedbackPane, #festival')) {
       if (match) resume();
       else back();
     }
@@ -1867,8 +1875,9 @@ function boot() {
   const startNotices = installBulletinGate({
     menu: modal,
     reader: () => gameProfiles.noticeReader(),
-    idle: () => state === 'lobby' && !room && !navigation.connected &&
-      !document.querySelector('dialog[open]:not(#priorityNotice)'),
+    idle: () => state === 'lobby' && navigation.atHome && !room && !navigation.connected &&
+      !document.querySelector('dialog[open]:not(#priorityNotice, #importantNotice)'),
+    details: showNotifications,
     interrupt() {
       clearInput();
       mouse = null;
@@ -1941,7 +1950,7 @@ function boot() {
     if (!untouched || state !== 'lobby' || modal.open || offerReturn()) return notices;
     if (/^#room=[A-Z0-9]{8}$/.test(location.hash)) onlineMenu(location.hash.slice(6));
     await notices;
-    if (untouched && state === 'lobby' && !modal.open && navigation.step === 'home' && dailyBulletin()) showNotifications(true);
+    if (untouched && state === 'lobby' && !modal.open && navigation.atHome) showDailyNotice();
   }).finally(() => lobby.setAttribute('aria-busy', 'false'));
   window.addEventListener('pagehide', () => room?.server.close(false));
   window.addEventListener('pageshow', (e) => {

@@ -20,7 +20,8 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   page.setDefaultTimeout(12000);
   await page.addInitScript(() => localStorage.setItem('lx.presence', 'hidden'));
   const notice = page.locator('#priorityNotice[open]');
-  const close = notice.locator('button');
+  const important = page.locator('#importantNotice[open]');
+  const close = notice.locator('button.primary');
   async function checkLayout(label: string) {
     const layout = await notice.evaluate(root => {
       const article = root.querySelector('article')!;
@@ -33,7 +34,7 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
         bodyGap: body.top - title.bottom,
         overflow: article.scrollWidth - article.clientWidth,
         separateFooter: article.getBoundingClientRect().bottom <= footer.top + 1,
-        onScreen: dialog.left >= 0 && dialog.top >= 0 && dialog.right <= innerWidth && dialog.bottom <= innerHeight,
+        onScreen: dialog.left > 0 && dialog.top > 0 && dialog.right < innerWidth && dialog.bottom < innerHeight,
         visibleButton: button.top >= footer.top && button.bottom <= Math.min(footer.bottom, innerHeight),
       };
     });
@@ -58,6 +59,7 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await reload;
   await page.waitForTimeout(300);
   assert.equal(await notice.count(), 0);
+  assert.equal(await important.count(), 0);
   const now = await publish(urgent);
   await notice.locator('#priorityTitle', { hasText: urgent.title }).waitFor();
   assert.ok(await close.isDisabled());
@@ -66,28 +68,46 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   const start = Date.now();
   await checkLayout('紧急通知');
   if (process.env.ALERT_PREVIEW) await notice.screenshot({ path: process.env.ALERT_PREVIEW + '/urgent.png' });
+  await notice.getByText('查看详情').click();
+  assert.equal(await notice.locator('.priorityBody p').innerText(), urgent.body);
+  await notice.getByText('收起详情').click();
+  assert.ok(await close.isDisabled());
   await close.click();
   assert.ok(Date.now() - start >= 4700);
   await notice.waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');
   await page.locator('#pauseMenu [data-action=home]').click();
-  await notice.locator('#priorityTitle', { hasText: deferred.title }).waitFor();
-  assert.ok(await close.isDisabled());
-
-  await checkLayout('重要通知');
+  await important.locator('strong', { hasText: deferred.title }).waitFor();
+  assert.ok(await important.evaluate(el => !el.matches(':modal') && !el.contains(document.activeElement)));
 
   // No browser poll: the lobby alarm must promote the scheduled T0 over an open T1.
-  const timed = { ...urgent, title: '定时插播', from: Date.now() + 1600 };
+  const timed = { ...urgent, title: '定时插播', from: Date.now() + 450 };
   const schedule = await publish(timed);
   await notice.locator('#priorityTitle', { hasText: timed.title }).waitFor();
   assert.ok(Date.now() >= timed.from);
+  assert.equal(await important.count(), 0);
+  await page.evaluate(() => {
+    const toast = document.querySelector('#importantNotice')!;
+    let start = 0;
+    new MutationObserver((_, observer) => {
+      if (toast.hasAttribute('open')) start = performance.now();
+      else if (start) {
+        toast.setAttribute('data-elapsed', String(performance.now() - start));
+        observer.disconnect();
+      }
+    }).observe(toast, {attributes:true, attributeFilter:['open']});
+  });
   await publish(timed, schedule);
-  await notice.locator('#priorityTitle', { hasText: deferred.title }).waitFor();
-  await close.click();
+  await important.locator('strong', { hasText: deferred.title }).waitFor();
+  if (process.env.ALERT_PREVIEW) await page.screenshot({ path: process.env.ALERT_PREVIEW + '/important.png' });
+  await important.waitFor({ state:'hidden', timeout:2200 });
+  const elapsed = Number(await page.getAttribute('#importantNotice','data-elapsed'));
+  assert.ok(elapsed >= 970 && elapsed < 1600, 'T1 应在前台显示 1 秒，实际 ' + elapsed + 'ms');
   await page.reload();
   await page.locator('#lobby').waitFor();
   await page.waitForTimeout(900);
   assert.equal(await notice.count(), 0);
+  assert.equal(await important.count(), 0);
   assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
   await click('notice');
   for (const article of [urgent, deferred]) {
@@ -99,6 +119,12 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.keyboard.press('Escape');
   await publish(urgent, now);
   await publish(deferred, later);
+  await click('accounts');
+  await page.fill('#gameName', '重要通知测试');
+  await page.fill('#gamePass', 'smoke-' + Date.now());
+  await page.click('#accountForm [type=submit]');
+  await page.locator('#recoveryCode').waitFor();
+  await page.locator('#modal [data-action=back]').last().click();
   // The wardrobe is a separate modal. T1 should wait until it closes.
   await page.click('#openLooks');
   await page.locator('#closet[open]').waitFor();
@@ -112,20 +138,42 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await refresh;
   await page.waitForTimeout(750);
   assert.equal(await notice.count(), 0);
+  assert.equal(await important.count(), 0);
+  await page.setViewportSize({ width:568, height:320 });
   await page.keyboard.press('Escape');
-  await notice.locator('#priorityTitle', { hasText: afterCloset.title }).waitFor();
+  await important.locator('strong', { hasText: afterCloset.title }).click();
+  await page.locator('#notificationPane .readerDetail h3',{hasText: afterCloset.title}).waitFor();
+  await page.waitForTimeout(1100);
+  assert.equal(await important.count(),0);
+  assert.equal(await page.innerText('#notificationPane .notificationBody strong'),'重新连接');
+  const confirm = page.locator('#notificationPane .markRead');
+  await confirm.filter({hasText:'标为已读'}).click();
+  await confirm.filter({hasText:/^已读$/}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await closeBulletin(page);
+  await click('notice');
+  await page.locator('#notificationPane [data-priority=T1]').click();
+  await confirm.filter({hasText:/^已读$/}).waitFor();
+  await page.keyboard.press('Escape');
+  await publish(afterCloset, pending);
+
+  const long = { ...afterCloset, priority: 'T0' as const };
+  const longVersion = await publish(long);
+  await notice.locator('#priorityTitle', { hasText: long.title }).waitFor();
+  await notice.getByText('查看详情').click();
   for (const [width, height] of [[1366, 768], [844, 390], [390, 844], [320, 568], [568, 320]]) {
     await page.setViewportSize({ width, height });
-    await checkLayout('重要通知');
+    await checkLayout('紧急通知');
     if (process.env.ALERT_PREVIEW) {
-      await notice.screenshot({ path: process.env.ALERT_PREVIEW + '/important-' + width + '.png' });
+      await notice.screenshot({ path: process.env.ALERT_PREVIEW + '/urgent-' + width + '.png' });
     }
     await notice.locator('article').evaluate(el => { el.scrollTop = el.scrollHeight; });
     assert.ok(await notice.locator('article').evaluate(el => el.scrollTop > 0));
-    await checkLayout('重要通知');
+    await checkLayout('紧急通知');
     await notice.locator('article').evaluate(el => { el.scrollTop = 0; });
   }
-  await publish(afterCloset, pending);
+  await publish(long, longVersion);
   await notice.waitFor({ state: 'hidden' });
   await page.close();
   assert.deepEqual(errors, []);

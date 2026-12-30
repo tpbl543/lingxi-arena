@@ -73,7 +73,7 @@ const sides = factions.map((text, value) => ({ value, text }));
           <svg><use href="#message" /></svg>建议
         </button>
         <button data-action="changelog" aria-label="更新日志" aria-haspopup="dialog">
-          <svg><use href="#release" /></svg>更新
+          <svg><use href="#release" /></svg>更新日志
         </button>
       </template>
       <template v-else>

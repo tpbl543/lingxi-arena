@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import type { NotificationPage, PersonalNotice } from '../../shared/accounts';
 import type { PublishedArticle } from '../../shared/publications';
-import { markBasicRead, noticeRead, publicUnread } from './bulletin-gate';
+import { markNoticeRead, noticeRead, publicUnread } from './bulletin-gate';
 import { bulletins, noticeBody } from './bulletins';
 import { reader, readerItem, selectItem } from './reader';
 import './notifications.css';
@@ -54,7 +54,7 @@ function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn:
   detail.append(text, actions);
 }
 
-export function renderNotifications(root: HTMLElement, profile: Inbox, feedback: (id: number) => void, startup: boolean) {
+export function renderNotifications(root: HTMLElement, profile: Inbox, feedback: (id: number) => void, target?: PublishedArticle) {
   const { list, tools, detail } = reader(root);
   const all = control('全服', undefined, 'noticeTab');
   const personal = control('个人', undefined, 'noticeTab');
@@ -64,7 +64,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   root.append(footer);
   const open = () => root.isConnected && !!root.closest('[open]');
   let privateTab = false;
-  let selected: PublishedArticle | undefined;
+  let selected = target;
   let request = 0;
   function count() {
     all.textContent = publicUnread.value ? '全服 · ' + publicUnread.value : '全服';
@@ -121,14 +121,14 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       return;
     }
     const previous = selected && notices.find(a => a.id ? a.id === selected?.id : a.title === selected?.title);
-    const welcome = startup && notices.find(a => !a.priority && !noticeRead(a) && a.action === 'group');
-    const initial = previous || welcome || notices.find(a => !a.priority && !noticeRead(a)) || notices[0];
+    const initial = previous || notices.find(a => a.priority === 'T1' && !noticeRead(a)) ||
+      notices.find(a => !a.priority && !noticeRead(a)) || notices[0];
     for (const article of notices) {
       const item = readerItem(article.title, label(article) ?? (article === notices[0] ? '最新' : undefined));
       item.dataset.priority = article.priority ?? 'basic';
       const signedIn = profile.loggedIn();
       const mark = signedIn && article.id !== undefined
-        ? readAction(item, noticeRead(article), article.priority ? undefined : () => markBasicRead(article))
+        ? readAction(item, noticeRead(article), article.priority === 'T0' ? undefined : () => markNoticeRead(article))
         : undefined;
       const select = () => {
         selected = article;
@@ -136,7 +136,6 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
         publicContent(detail, article, signedIn);
         footer.replaceChildren();
         mark?.();
-        if (startup) footer.append(control('进入游戏', 'back', 'primary'));
       };
       item.onclick = select;
       list.append(item);
@@ -225,6 +224,6 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     if (!privateTab) globalNotices();
     else count();
   });
-  if (!startup && profile.loggedIn() && personalUnread.value) personalNotices();
+  if (!target && profile.loggedIn() && personalUnread.value) personalNotices();
   else globalNotices();
 }

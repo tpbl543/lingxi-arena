@@ -30,7 +30,7 @@ function item(title: string, detail: string, selected: boolean) {
 
 const delivery = {
   basic: '每天最多自动弹出一次。',
-  T1: '打开游戏、登录或空闲时弹出，阅读超过 2 秒后可关闭。',
+  T1: '主页面空闲时提醒 1 秒后自动收起。点击可查看详情，收起不标为已读。',
   T0: '立即打断对局操作，联机对局仍在进行。阅读超过 5 秒后可关闭。',
 };
 

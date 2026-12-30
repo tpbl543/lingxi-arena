@@ -59,6 +59,20 @@ const notices = ['最新动态', '尽量保持在线', '游客不能进行快速
 async function checkStartup() {
   const startup = await browser.newPage();
   await startup.goto(url);
+  const preview = startup.locator('#modal.bulletin[open]:has(#dailyNotice)');
+  await preview.waitFor();
+  assert.equal(await startup.locator('#notificationPane').count(),0);
+  for (const [width,height] of [[1366,768],[568,320],[320,568]]) {
+    await startup.setViewportSize({width,height});
+    assert.ok(await preview.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.width < innerWidth && box.height < innerHeight && el.scrollWidth <= el.clientWidth + 1 &&
+        el.querySelector('.noticeCard b')!.getBoundingClientRect().bottom <= box.bottom;
+    }), '基础通知和详情按钮应在小窗内显示');
+    if (process.env.ALERT_PREVIEW) await startup.screenshot({path:process.env.ALERT_PREVIEW+'/daily-'+width+'.png'});
+  }
+  await startup.setViewportSize({width:1366,height:768});
+  await preview.getByRole('button',{name:/查看详情/}).click();
   await startup.locator('#modal[open] #notificationPane .groupInvite').waitFor();
   assert.equal(await startup.locator('#serviceNotice').count(), 0);
   await startup.locator('#notificationPane .readerItem').first().click();
@@ -66,6 +80,7 @@ async function checkStartup() {
   await startup.reload();
   await startup.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await startup.locator('#modal.bulletin[open]').count(), 0);
+  assert.equal(await startup.innerText('.frontBar [data-action=changelog]'), '更新日志');
   await click(startup, 'settings');
   assert.equal(await startup.getAttribute('#theme3D','aria-pressed'), 'true');
   await startup.click('#theme2D');

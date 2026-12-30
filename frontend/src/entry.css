@@ -39,6 +39,7 @@
 #lobby .frontBar .entryTools {gap:clamp(20px,2.3vw,56px)}
 #lobby .frontBar .entryTools button {
   font-size:clamp(14px,1.12vw,24px);padding:0;min-width:0;
+  white-space:nowrap;
   color:#f6f6ff; background:none; border:none; text-shadow:0 2px 6px #080819;
 }
 #lobby .frontBar .entryTools button:is(:hover,:focus-visible) {color:var(--lime)}
@@ -204,7 +205,9 @@
   .frontDock {column-gap:1vw}
   .frontDock button {gap:.2em}
   .frontDock button svg {width:1.22em;height:1.22em}
-  #lobby .frontBar .entryTools {gap:3vw}
+  #lobby .frontBar .entryTools {gap:2vw}
+  #lobby .frontBar .entryTools button {gap:.25em}
+  #lobby .frontBar .entryTools svg {width:1.1em;height:1.1em}
 }
 @media (max-height:350px) and (orientation:landscape) {
   .frontDock {font-size:11.5px}

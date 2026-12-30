@@ -1,71 +1,148 @@
+#modal.bulletin:not(.wideReader), #importantNotice, #priorityNotice {
+  --accent: var(--lime);
+  --gutter: clamp(16px, 3vw, 28px);
+  border: 1px solid #97a6de52;
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+  width: min(480px, 90vw);
+  max-height: 86svh;
+  padding: 0;
+  text-align: left;
+  background: linear-gradient(145deg, #202946f7, #101326fa 78%);
+}
+#modal.bulletin:not(.wideReader) #menuTitle,
+#priorityNotice header, #importantNotice header {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  color: var(--accent);
+  font: 800 14px/1.5 var(--headline);
+  letter-spacing: .12em;
+  margin: 0;
+}
+#modal.bulletin:not(.wideReader) #menuTitle {
+  padding: 17px 64px 0 var(--gutter);
+}
+#modal.bulletin:not(.wideReader) .close { width:38px; height:38px; top:9px; right:10px; }
+#modal.bulletin #menuTitle::before, #modal.bulletin #menuTitle::after,
+#priorityTitle::before, #priorityTitle::after { content: none; }
+.noticeCard {
+  display: block;
+  padding: 12px var(--gutter) 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  outline-offset: -4px;
+}
+.noticeCard strong, .noticeCard span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.noticeCard strong {
+  color: white;
+  font: 900 clamp(20px, 3.2svh, 26px)/1.35 var(--headline);
+}
+.noticeCard span { font-size: 16px; line-height: 1.6; color: #d1d8ee; margin-top: 8px; }
+.noticeCard b {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .4em;
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--accent);
+}
+.noticeCard b svg { width: 1.15em; height: 1.15em; }
+.noticeCard:hover b { text-decoration: underline; text-underline-offset: 4px; }
+
+/* T1 leaves the lobby interactive. The countdown follows visible time. */
+#importantNotice[open] {
+  --accent: #ffdc83;
+  position: fixed;
+  z-index: 8;
+  inset: max(12px, env(safe-area-inset-top)) 0 auto;
+  margin: 0 auto;
+  overflow: hidden;
+  box-shadow: 0 8px 32px #07092366;
+}
+#importantNotice header {
+  position: absolute;
+  inset: 10px auto auto 18px;
+  pointer-events: none;
+}
+#importantNotice .noticeCard { padding: 38px 18px 16px; }
+#importantNotice .noticeCard b { position: absolute; right: 18px; top: 10px; margin: 0; font-size: 14px; }
+#importantNotice .noticeCard strong { font-size: 18px; -webkit-line-clamp: 1; }
+#importantNotice .noticeCard span { font-size: 14px; -webkit-line-clamp: 1; margin-top: 3px; }
+#importantNotice::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(var(--remaining));
+  transform-origin: left;
+  pointer-events: none;
+}
+
 #priorityNotice[open] {
-  --accent: #d6fc71;
+  --accent: #ff9478;
   display: flex;
   flex-direction: column;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  width: min(540px, 90vw);
   overflow: hidden;
-  background: linear-gradient(145deg, #202946, #101326 78%);
-  border-top: 3px solid var(--accent);
-  text-align: left;
 }
-#priorityNotice[data-priority=T0] { --accent: #ff9478; }
+#priorityNotice.expanded { width: min(760px, 92vw); }
 #priorityNotice::backdrop { background: #03071b88; }
 #priorityNotice article {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
-  font-size: clamp(16px, 1.5vw, 21px);
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: clamp(12px, 5svh, 72px) max(5vw, (100% - 54rem) / 2);
+  padding: clamp(12px, 3svh, 24px) var(--gutter);
   overflow-wrap: anywhere;
+  font-size: clamp(16px, 1.3vw, 19px);
 }
 #priorityNotice article:focus { outline-offset: -3px; }
-#priorityNotice header {
-  line-height: 1.5;
-  font-size: 14px;
-  font-weight: bold;
-  letter-spacing: .12em;
-  color: var(--accent);
-}
 #priorityTitle {
   display: block;
-  font-size: clamp(20px, 4.8svh, 28px);
+  font-size: clamp(20px, 4.8svh, 26px);
   line-height: 1.35;
   margin: 8px 0 .55em;
-  overflow-wrap: anywhere;
 }
-#priorityTitle::before, #priorityTitle::after { content: none; }
+#priorityNotice:not(.expanded) :is(#priorityTitle, .priorityBody) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#priorityNotice:not(.expanded) .priorityBody { color: #e4e7f7; line-height: 1.6; }
 #priorityNotice p { color: #e4e7f7; line-height: 1.65; }
 #priorityNotice p:last-child { margin-bottom: 0; }
 #priorityNotice footer {
   flex: none;
-  padding: 12px max(5vw, (100% - 36rem) / 2);
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+  padding: 14px var(--gutter);
   border-top: 1px solid #8294c333;
 }
 #priorityNotice footer span {
-  display: block;
+  grid-column: 1 / -1;
   text-align: center;
   color: var(--accent);
   font-weight: 600;
-  margin-bottom: 8px;
   font-size: 14px;
 }
 #priorityNotice button {
-  position: relative;
   overflow: hidden;
-  font-size: 16px;
+  font-size: clamp(14px, 2vw, 16px);
+  letter-spacing: .04em;
   height: auto;
-  padding: 12px;
+  padding: 12px 4px;
   margin: 0;
 }
 #priorityNotice button:disabled { color: #eef1ff; background: #2f3858; opacity: 1; }
@@ -79,9 +156,9 @@
   transform-origin: left;
 }
 @media (max-height: 420px) {
-  #priorityNotice footer { padding-block: 7px; }
-  #priorityNotice footer span { margin-bottom: 4px; }
-  #priorityNotice button { padding-block: 8px; }
+  #priorityNotice footer { gap: 4px; padding-block: 8px; }
+  #priorityNotice button { padding-block: 10px; }
+  .noticeCard b { margin-top: 10px; }
 }
 body.priorityOpen > :not(#priorityNotice) { pointer-events: none; }
 body.priorityOpen #priorityNotice[open] { position: fixed; inset: 0; margin: auto; z-index: 9999; }

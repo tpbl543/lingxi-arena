@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import type { PublishedArticle } from '../../shared/publications';
-import { bulletins, loadPublications, noticeBody } from './bulletins';
+import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt } from './bulletins';
 import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
@@ -16,6 +16,7 @@ type Hooks = {
   menu: HTMLDialogElement;
   reader(): Reader | null;
   idle(): boolean;
+  details(article: PublishedArticle): void;
   interrupt(): void;
   battleHint(): string;
   refreshMenu(): void;
@@ -33,10 +34,10 @@ function countUnread() {
   publicUnread.value = reader ? bulletins().filter(a => a.id !== undefined && !noticeRead(a)).length : 0;
 }
 
-// Priority notices always require the foreground timer in the blocking dialog.
-export async function markBasicRead(article: PublishedArticle) {
+// Only T0 must be confirmed in the blocking dialog.
+export async function markNoticeRead(article: PublishedArticle) {
   const owner = reader;
-  if (!owner || article.priority || article.id === undefined) throw Error('请重新打开通知');
+  if (!owner || article.priority === 'T0' || article.id === undefined) throw Error('请重新打开通知');
   await owner.acknowledge(article.id, article.revision);
   if (owner.id !== reader?.id) throw Error('账号已变更');
   read.add(noticeKey(article));
@@ -47,12 +48,14 @@ let active = false;
 export function alertActive() { return active; }
 
 export function dailyBulletin() {
-  if (active || pending || !bulletins().some(a => !a.priority && !noticeRead(a))) return false;
+  if (active || pending || document.getElementById('importantNotice')?.hasAttribute('open')) return;
+  const unread = bulletins().reverse().filter(a => !a.priority && !noticeRead(a));
+  if (!unread.length) return;
   const key = 'noticeDay.' + storageScope.profile;
   const today = localDay();
-  if (pref(key, '') === today) return false;
+  if (pref(key, '') === today) return;
   save(key, today);
-  return true;
+  return unread.find(a => a.action === 'group') ?? unread[0];
 }
 
 let sync: (() => Promise<void>) | undefined;
@@ -102,14 +105,33 @@ export function installBulletinGate(hooks: Hooks) {
   dialog.id = 'priorityNotice';
   dialog.setAttribute('role', 'alertdialog');
   dialog.setAttribute('aria-labelledby', 'priorityTitle');
-  dialog.innerHTML = '<article tabindex="0"><header></header><h2 id="priorityTitle"></h2>' +
-    '<div class="priorityBody"></div></article><footer><span hidden></span>' +
+  dialog.innerHTML = '<article tabindex="0"><header>紧急通知</header><h2 id="priorityTitle"></h2>' +
+    '<div class="priorityBody" id="urgentBody"></div></article><footer><span hidden></span>' +
+    '<button type="button" class="secondary" aria-controls="urgentBody">查看详情</button>' +
     '<button type="button" class="primary" disabled></button></footer>';
-  document.body.append(dialog);
+  const toast = document.createElement('dialog');
+  toast.id = 'importantNotice';
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
+  toast.innerHTML = '<header><svg aria-hidden="true"><use href="#bell"/></svg>重要通知</header>';
+  document.body.append(dialog, toast);
   const article = dialog.querySelector('article')!;
   const hint = dialog.querySelector('span')!;
-  const button = dialog.querySelector('button')!;
+  const button = dialog.querySelector<HTMLButtonElement>('.primary')!;
+  const expand = dialog.querySelector<HTMLButtonElement>('.secondary')!;
+  const body = article.querySelector<HTMLElement>('.priorityBody')!;
+  function expanded(full: boolean) {
+    if (current?.priority !== 'T0') return;
+    if (full) body.innerHTML = noticeBody(current.body);
+    else body.textContent = noticeExcerpt(current.body);
+    dialog.classList.toggle('expanded', full);
+    expand.setAttribute('aria-expanded', String(full));
+    expand.textContent = full ? '收起详情' : '查看详情';
+    article.scrollTop = 0;
+  }
+  expand.onclick = () => expanded(!dialog.classList.contains('expanded'));
   let scope = '';
+  let shown = new Set<string>();
   let current: Alert | undefined;
   let reading = new ReadingTime();
   let retry = 0, frame = 0;
@@ -139,11 +161,29 @@ export function installBulletinGate(hooks: Hooks) {
     article.focus({ preventScroll: true });
   }
   new MutationObserver(() => {
-    if (current && hooks.menu.open) raise();
+    if (active && hooks.menu.open) raise();
   }).observe(hooks.menu, { attributes: true, attributeFilter: ['open'] });
+
+  // A T1 preview never writes a read receipt. Remember its version separately so
+  // a reconnect cannot redisplay it, but a later edit can still reach the player.
+  function dismissPreview(details = false) {
+    if (current?.priority !== 'T1') return;
+    shown.add(noticeKey(current));
+    save(scope + '.shown', Array.from(shown).slice(-128).join(','));
+    if (details) hooks.details(current);
+    present();
+  }
 
   function update(now: number) {
     if (current?.until && Date.now() >= current.until) return present();
+    if (current?.priority === 'T1') {
+      if (!hooks.idle()) return present();
+      const elapsed = reading.sample(now, visible());
+      if (elapsed >= reading.duration) return dismissPreview();
+      toast.style.setProperty('--remaining', String(1 - elapsed / reading.duration));
+      frame = requestAnimationFrame(update);
+      return;
+    }
     const text = hooks.battleHint();
     if (hint.textContent !== text) {
       hint.hidden = !text;
@@ -162,34 +202,40 @@ export function installBulletinGate(hooks: Hooks) {
 
   function present() {
     clearTimeout(retry);
-    const waiting = outstanding(bulletins().reverse(), read);
+    const waiting = outstanding(bulletins().reverse(), read, shown);
     const key = current && noticeKey(current);
     const previous = waiting.find(a => noticeKey(a) === key);
     // New urgent messages preempt a routine alert. An unrelated edit must not reset the clock.
-    if (previous && previous.priority === waiting[0]?.priority) return;
+    if (previous && previous.priority === waiting[0]?.priority &&
+        (previous.priority === 'T0' || hooks.idle())) return;
     cancelAnimationFrame(frame);
+    toast.removeAttribute('open');
     current = waiting[0];
     if (current?.priority === 'T1' && !hooks.idle()) {
       current = undefined;
       retry = window.setTimeout(present, 600); // Only wait locally while there is unread mail.
     }
-    if (!current) {
-      if (!active) return;
+    if (active && current?.priority !== 'T0') {
       active = false;
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
       document.body.classList.remove('priorityOpen');
       hooks.interrupt();
+    }
+    if (!current) return;
+    reading = new ReadingTime(current.priority);
+    if (current.priority === 'T1') {
+      toast.querySelector('button')?.remove();
+      toast.append(noticeCard(current, () => dismissPreview(true)));
+      toast.setAttribute('open', '');
+      update(performance.now());
       return;
     }
     active = true;
     hooks.interrupt();
-    reading = new ReadingTime(current.priority);
     dialog.dataset.priority = current.priority;
-    article.querySelector('header')!.textContent = current.priority === 'T0' ? '紧急通知' : '重要通知';
     article.querySelector('h2')!.textContent = current.title;
-    article.querySelector('.priorityBody')!.innerHTML = noticeBody(current.body);
-    article.scrollTop = 0;
+    expanded(false);
     raise();
     update(performance.now());
   }
@@ -198,7 +244,7 @@ export function installBulletinGate(hooks: Hooks) {
     save(scope, Array.from(read).slice(-128).join(','));
   }
   button.onclick = () => {
-    if (!current || !reading.ready || !visible()) return;
+    if (current?.priority !== 'T0' || !reading.ready || !visible()) return;
     read.add(noticeKey(current));
     countUnread();
     remember();
@@ -216,6 +262,7 @@ export function installBulletinGate(hooks: Hooks) {
           publicUnread.value = 0;
           reader = null;
           read.clear();
+          shown.clear();
           scope = '';
         }
         void refreshAlerts();
@@ -239,6 +286,7 @@ export function installBulletinGate(hooks: Hooks) {
       if (scope !== key) {
         scope = key;
         read = new Set(String(pref(scope, '')).split(',').filter(v => /^\d+:\d+$/.test(v)));
+        shown = new Set(String(pref(scope + '.shown', '')).split(',').filter(v => /^\d+:\d+$/.test(v)));
       }
       reader = account;
       if (account && notices.some(a => a.id !== undefined)) {

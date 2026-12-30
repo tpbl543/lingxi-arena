@@ -10,9 +10,10 @@ export function hasRead(article: PublishedArticle, read: ReadonlySet<string>) {
   return article.id !== undefined && read.has(noticeKey(article));
 }
 
-export function outstanding(notices: PublishedArticle[], read: ReadonlySet<string>) {
+export function outstanding(notices: PublishedArticle[], read: ReadonlySet<string>, shown?: ReadonlySet<string>) {
   // The publication API returns newest first. Preserve that order within each tier.
-  return notices.filter((a): a is Alert => !!a.priority && !read.has(noticeKey(a)))
+  return notices.filter((a): a is Alert => !!a.priority && !read.has(noticeKey(a)) &&
+    !(a.priority === 'T1' && shown?.has(noticeKey(a))))
     .sort((a, b) => a.priority.localeCompare(b.priority));
 }
 
@@ -23,7 +24,7 @@ export function localDay(now = new Date()) {
 export class ReadingTime {
   readonly duration: number;
   constructor(priority: NoticePriority = 'T0') {
-    this.duration = priority === 'T1' ? 2000 : 5000;
+    this.duration = priority === 'T1' ? 1000 : 5000;
   }
   private previous?: number;
   private total = 0;

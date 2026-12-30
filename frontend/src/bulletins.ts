@@ -63,3 +63,22 @@ export function releases() {
 export function noticeBody(body: string) {
   return publicationBody('notice', body);
 }
+
+export function noticeExcerpt(body: string) {
+  const text = document.createElement('div');
+  text.innerHTML = noticeBody(body);
+  return text.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+// Keep links and Markdown actions in the reader. The whole preview is one tap target.
+export function noticeCard(article: PublishedArticle, open: (article: PublishedArticle) => void) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'noticeCard';
+  card.setAttribute('aria-haspopup', 'dialog');
+  card.innerHTML = '<strong></strong><span></span><b>查看详情<svg aria-hidden="true"><use href="#arrow"/></svg></b>';
+  card.querySelector('strong')!.textContent = article.title;
+  card.querySelector('span')!.textContent = noticeExcerpt(article.body);
+  card.onclick = () => open(article);
+  return card;
+}
