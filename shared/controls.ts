@@ -8,7 +8,7 @@ const defaults: [string, string?][] = [
   ['f', 'f'], ['g', 'g'], ['b', 'b'], ['1', '1'], ['2', '2'], ['3', '3'],
   ['arrowright', 'period'],
   ['m', 'm'], ['v', 'v'], ['x', 'x'], ['h', 'h'],
-  ['w'], ['a'], ['s'], ['d'],
+  ['w', 'w'], ['a', 'a'], ['s', 's'], ['d', 'd'],
   ['lens', 'backquote'], ['blackout', 'f8'],
 ];
 export const keyOrder = defaults.map(([action]) => action);
@@ -30,12 +30,13 @@ export type Pad = (typeof pads)[number];
 // control keeps its default anchor, even after changing size or orientation.
 export type Placement = { size: number; x?: number; y?: number };
 export type TouchControls = { device: 'touch'; layout: Partial<Record<Pad, Placement>> };
-export type KeyboardControls = { device: 'keyboard'; keys: Record<string, string[]> };
+export type KeyboardControls = { device: 'keyboard'; movement?: 'wasd' | 'pointer'; keys: Record<string, string[]> };
 export type Controls = KeyboardControls | TouchControls;
 export const minSize = 75,
   maxSize = 145;
 export const defaultKeyboard = (): KeyboardControls => ({
   device: 'keyboard',
+  movement: 'wasd',
   keys: Object.fromEntries(defaults.map(([action, key]) => [action, key ? [key] : []])),
 });
 export const defaultTouch = (): TouchControls => ({ device: 'touch', layout: {} });
@@ -49,7 +50,9 @@ export function validControls(data: unknown): data is Controls {
   if (!record(data)) return false;
   if (data.device === 'keyboard') {
     const { keys } = data;
-    if (Object.keys(data).length !== 2 || !record(keys) || Object.keys(keys).length !== keyOrder.length)
+    const hasMode = Object.hasOwn(data, 'movement');
+    if (hasMode && data.movement !== 'wasd' && data.movement !== 'pointer') return false;
+    if (Object.keys(data).length !== (hasMode ? 3 : 2) || !record(keys) || Object.keys(keys).length !== keyOrder.length)
       return false;
     const assigned = new Set<string>();
     for (const action of keyOrder) {
@@ -77,12 +80,17 @@ export function validControls(data: unknown): data is Controls {
   );
 }
 
-// Upgrade stored single-key profiles on read only. Honor explicit rebindings,
-// including a key now used by a delivery action, without restoring WASD or J
-// from the old defaults. New saves always pass the stricter validator above.
+// Upgrade on read only. Leave explicit rebindings and deliberate unbindings in versioned profiles intact. New saves always pass the stricter validator above.
 const previousKeys = [...'wasdj', 'shift', ' ', ...'qertfgb123c', 'arrowright'];
 export function storedControls(data: unknown): Controls | undefined {
-  if (validControls(data)) return data;
+  if (validControls(data)) {
+    if (data.device === 'touch' || data.movement) return data;
+    // The previous point-move default had four empty directions. Never steal a custom binding.
+    const keys = { ...data.keys };
+    const assigned = new Set(Object.values(keys).flat());
+    for (const key of 'wasd') if (!keys[key].length && !assigned.has(key)) keys[key] = [key];
+    return { device: 'keyboard', movement: 'wasd', keys };
+  }
   if (!record(data) || data.device !== 'keyboard' || Object.keys(data).length !== 3) return;
   const { keys, lens } = data;
   if (!record(keys) || Object.keys(keys).length !== previousKeys.length ||

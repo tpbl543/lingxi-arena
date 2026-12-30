@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultKeyboard, defaultTouch, keyOrder, storedControls, validControls } from '../controls';
 
-test('默认鼠标三键各司其职，方向、停止、J 和右箭头不预绑定', () => {
+test('默认键盘移动，保留实验性右键和自定义方向键', () => {
   const config = defaultKeyboard();
   const { keys } = config;
   assert.ok(validControls(config));
@@ -13,8 +13,10 @@ test('默认鼠标三键各司其职，方向、停止、J 和右箭头不预绑
   assert.deepEqual(keys.lens, ['backquote']);
   assert.deepEqual(keys.blackout, ['f8']);
   assert.deepEqual(keyOrder.slice(-2), ['lens', 'blackout']);
-  for (const action of ['stop', ...'wasd']) assert.deepEqual(keys[action], []);
-  for (const binding of ['j', 'arrowright', ...'wasd']) assert.ok(!Object.values(keys).flat().includes(binding));
+  assert.equal(config.movement, 'wasd');
+  for (const key of 'wasd') assert.deepEqual(keys[key], [key]);
+  assert.deepEqual(keys.stop, []);
+  for (const binding of ['j', 'arrowright']) assert.ok(!Object.values(keys).flat().includes(binding));
   assert.ok(Object.values(keys).every((bindings) => bindings.length <= 1));
 });
 
@@ -71,4 +73,24 @@ test('仅在读取时升级旧配置，旧默认值升级为新默认，保留�
   old.keys.e = 'k';
   assert.equal(storedControls(old), undefined);
   assert.equal(storedControls({ ...legacy(), lens: 'F8' }), undefined);
+});
+
+test('未选过移动方式的多键配置恢复空闲方向键，不覆盖自定义按键，显式选择可往返保存', () => {
+  const { keys } = defaultKeyboard();
+  for (const key of 'wasd') keys[key] = [];
+  keys.q = ['w'];
+  keys.a = ['arrowleft'];
+  const old = { device: 'keyboard', keys };
+  const next = storedControls(old);
+  assert.ok(next?.device === 'keyboard' && validControls(next));
+  assert.equal(next.movement, 'wasd');
+  assert.deepEqual(next.keys.w, []);
+  assert.deepEqual(next.keys.a, ['arrowleft']);
+  assert.deepEqual(next.keys.s, ['s']);
+  assert.deepEqual(keys.d, []);
+  for (const movement of ['pointer', 'wasd']) {
+    const profile = { ...old, movement };
+    assert.deepEqual(storedControls(profile), profile);
+  }
+  for (const movement of [true, null, 'typo', 1]) assert.equal(storedControls({ ...old, movement }), undefined);
 });
