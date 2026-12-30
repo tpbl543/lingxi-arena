@@ -821,6 +821,14 @@ async function checkPersonalInbox() {
   const list = player.locator('#notificationPane .readerItem');
   const body = player.locator('.privateBody');
   const read = player.locator('#notificationPane .markRead');
+  async function confirmRead(action: 'readNotification' | 'readNotice') {
+    const [response] = await Promise.all([
+      player.waitForResponse(r => r.url() === backend + '/profile' &&
+        r.request().method() === 'POST' && r.request().postDataJSON().action === action),
+      read.tap(),
+    ]);
+    assert.equal(response.status(), 200, action + ' HTTP ' + response.status());
+  }
   await body.waitFor();
   assert.equal(await list.count(), 7);
   assert.equal(await list.filter({ hasText: '奖励到账' }).count(), 3);
@@ -832,7 +840,7 @@ async function checkPersonalInbox() {
       assert.equal(await body.textContent(), '组队活动 <b>明天</b> 开始。');
       assert.equal(await body.locator('b').count(), 0);
     }
-    await read.tap();
+    await confirmRead('readNotification');
     await badge(6-i).waitFor();
     await read.filter({hasText:/^已读$/}).waitFor();
     assert.ok(await read.isDisabled());
@@ -859,11 +867,11 @@ async function checkPersonalInbox() {
   await body.waitFor();
   await list.filter({hasText:'已记录'}).first().tap();
   assert.match(await body.innerText(), /已记录/);
-  await read.tap();
+  await confirmRead('readNotification');
   await badge(1).waitFor({state:'detached'});
   await player.locator('.noticeTab', {hasText:'全服'}).tap();
   await player.locator('#notificationPane .readerItem[data-priority=basic]').first().tap();
-  await read.tap();
+  await confirmRead('readNotice');
   await read.filter({hasText:/^已读$/}).waitFor();
   assert.ok(await read.isDisabled());
   await player.reload();
@@ -878,7 +886,10 @@ async function checkPersonalInbox() {
 
 async function checkAdmin() {
   // The panel expects a regular player with a suggestion before the admin registers as #2.
-  if (!ui.has('account')) {
+  if (ui.has('account')) {
+    // Reuse the fixture, but give this independent suite its own minute's request budget.
+    site.seed('DELETE FROM throttle');
+  } else {
     const profile = await open(url);
     await register(profile);
     await profile.locator('#modal [data-action=back]').last().click();
