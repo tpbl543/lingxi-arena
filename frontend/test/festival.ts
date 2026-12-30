@@ -192,6 +192,9 @@ try {
   await worn.waitFor({state:'attached'});
   await click(p,'logout');
   await p.locator('.accountIdentity strong',{hasText:'游客'}).waitFor();
+  assert.equal(await p.locator('#pickSkin button').count(),1);
+  assert.equal(await p.locator('#openLooks,[data-action=festivalTasks]').count(),0);
+  assert.deepEqual(await p.locator('.frontDock button').allInnerTexts(),['本机战绩']);
   assert.equal(await frames.count(),0);
   assert.equal(await worn.count(),0);
   await p.click('#settingsSignup');
@@ -277,7 +280,6 @@ try {
   assert.equal(await p.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
   await click(p,'back');
   await p.setViewportSize({width:1360,height:860});
-  await click(p,'play');
   await click(p,'single');
   await p.click('[data-format=gift]');
   await click(p,'start');
@@ -379,7 +381,8 @@ try {
   await tasks.click('[data-view=event]');
   await tasks.locator('.milestones div',{hasText:'奖励发放'}).filter({hasText:'+20'}).waitFor();
   await tasks.close();
-  const phone = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:760,height:360}});
+  const phone = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:760,height:360},
+    storageState:await p.context().storageState()});
   phone.on('pageerror',e => errors.push(e.message));
   await phone.goto(url);
   await closeBulletin(phone);
@@ -393,6 +396,10 @@ try {
   await phone.tap('#closet [data-skill="2"]');
   assert.equal(await phone.innerText('.growthNotes h2'),POWERS[6].skills[2][0]);
   await phone.tap('.growthClose');
+  await phone.tap('#lobby [data-action=settings]:visible');
+  await click(phone,'accountSettings');
+  await click(phone,'logout');
+  await click(phone,'closeSettings');
   await phone.tap('.enterShop');
   await phone.tap('[data-tab=skin]');
   await phone.locator('.productTile').nth(1).tap();

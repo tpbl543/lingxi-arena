@@ -5,7 +5,7 @@ import { POWERS } from '../../shared/powers';
 import { modeNames } from '../../shared/modes';
 import { skinIndex, skinFor, grades, traitText } from '../../shared/skins';
 import { fragmentTrial, type CollectionCommand } from '../../shared/collection';
-import { book, selectedPower, revision, equipped, refreshCollection, openLook, owns, pending, errorNotice,
+import { book, signedIn, selectedPower, revision, equipped, refreshCollection, openLook, owns, pending, errorNotice,
   confirmFragmentTrial, useTrialExpiry, selectFreeTrait, serverTime, storeContext, roleRewards, type GrowthOrigin } from './loadout';
 import { artUrl, players, printPortrait } from './portraits';
 import { keyLabel } from './key-settings';
@@ -31,6 +31,7 @@ const notice = ref(''), star = ref(false), allHealth = ref(false);
 const store = shallowRef<ReturnType<typeof storeContext>>();
 const inRoom = computed(() => origin.value === 'draft');
 const readOnly = computed(() => origin.value === 'paused');
+const tiers = computed(() => signedIn.value ? grades : grades.slice(0,1));
 const selected = computed(() => { void revision.value; return equipped(selectedPower.value); });
 const hero = computed(() => players.find(c => c.p === power.value)!);
 const kit = computed(() => POWERS[power.value]);
@@ -79,8 +80,8 @@ watch(list, (node, _, cleanup) => {
 
 function choose(p: number, tier = equipped(p).skin) {
   power.value = p;
-  skin.value = tier;
-  slot.value = tier >= 1 && tier <= 3 ? tier - 1 : equipped(p).trait ?? 0;
+  skin.value = signedIn.value ? tier : 0;
+  slot.value = skin.value >= 1 && skin.value <= 3 ? skin.value - 1 : equipped(p).trait ?? 0;
   notice.value = '';
 }
 function previewSkin(tier: number) {
@@ -166,7 +167,7 @@ watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
       <small>{{ selected.trait!=null ? traitText[skinFor(selectedPower,selected.trait+1)!.trait] : '点击选择属性' }}</small>
     </div>
     <div class="skinChoices">
-      <button v-for="(label,i) in grades" :key="i" :aria-pressed="selected.skin===i" @click="openLook?.(selectedPower,i,'pick')">
+      <button v-for="(label,i) in tiers" :key="i" :aria-pressed="selected.skin===i" @click="openLook?.(selectedPower,i,'pick')">
         <img :src="artUrl(selectedPower,i)" alt=""><span>{{ label }}</span>
       </button>
     </div>
@@ -245,7 +246,7 @@ watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
           </article>
           <div class="growthFoot growthLoadout">
             <nav class="skinChoices" id="tierSelect" aria-label="角色皮肤">
-              <button v-for="(label,i) in grades" :key="power*5+i" :aria-pressed="i===skin"
+              <button v-for="(label,i) in tiers" :key="power*5+i" :aria-pressed="i===skin"
                 @click="previewSkin(i)">
                 <img :src="artUrl(power,i)" @error="fallback($event,i)" alt="" draggable="false">
                 <span>{{ label }}<em v-if="i"> · {{ skinFor(power,i)?.name }}</em></span>

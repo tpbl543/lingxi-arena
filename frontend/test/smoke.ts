@@ -52,7 +52,7 @@ async function open(address: string) {
   await page.goto(address);
   if (!new URL(address).hash) await closeBulletin(page);
   await page.locator('#lobby').waitFor();
-  await page.locator('[data-action=play]').waitFor();
+  await page.locator('#formats').waitFor();
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
@@ -87,35 +87,6 @@ async function checkStartup() {
   assert.equal(await startup.getAttribute('#theme3D','aria-pressed'), 'true');
   await startup.click('#theme2D');
   await startup.keyboard.press('Escape');
-  await startup.click('#openLooks');
-  const closet = startup.locator('#closet[open]');
-  assert.equal(await closet.locator('[data-character]').count(), 25);
-  const tiers = closet.locator('#tierSelect button');
-  assert.equal(await tiers.count(), 5);
-  assert.equal(await closet.locator('select, details').count(),0);
-  await closet.locator('[data-character="' + CHARLOTTE + '"]').click();
-  const print = closet.locator('img.wardPrint');
-  for (const tier of grades.keys()) {
-    await tiers.nth(tier).click();
-    await print.evaluate((img: HTMLImageElement) => img.decode());
-    assert.equal(await print.getAttribute('src'), `./looks/a${skinIndex(CHARLOTTE)}-${tier}.jpg`);
-    assert.equal(await tiers.nth(tier).getAttribute('aria-pressed'), 'true');
-    assert.equal(await closet.locator('.growthStage canvas, .wardModel, #poseSelect').count(), 0);
-    assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '0');
-  }
-  await closet.locator('article', { hasText: '60,000' }).waitFor();
-  assert.equal(await closet.locator('button.wearNow,.visitShop').count(), 0);
-  await closet.getByText('查看成长条件').click();
-  await closet.locator('[data-preview="100"][aria-pressed=true]').waitFor();
-  await closet.locator('.passArt canvas[data-skin=star]').waitFor();
-  await startup.keyboard.press('Escape');
-  await startup.locator('#openLooks').waitFor();
-  await closet.waitFor({state:'hidden'});
-  await startup.reload();
-  await startup.locator('#lobby[aria-busy=false]').waitFor();
-  await startup.click('#openLooks');
-  await closet.locator('[data-character="'+CHARLOTTE+'"][aria-pressed=true]').waitFor();
-  await startup.keyboard.press('Escape');
   await click(startup,'settings');
   assert.equal(await startup.getAttribute('#theme2D','aria-pressed'),'true');
   await startup.click('#themeToggle');
@@ -124,22 +95,16 @@ async function checkStartup() {
   assert.equal(await startup.locator('html[data-wire]').count(), 0);
   assert.equal(await startup.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '1');
   await startup.keyboard.press('Escape');
-  await click(startup, 'play');
   await click(startup, 'single');
   await startup.click('[data-format=solo]');
   await startup.click(`.portrait[data-power="${CHARLOTTE}"]`);
   const pick = startup.locator('#pickSkin button');
-  assert.equal(await pick.count(), grades.length);
-  await pick.nth(1).click();
-  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
-  assert.equal(await closet.locator('[data-confirm],.wardModel,select').count(),0);
-  await closet.locator('.visitShop').click();
-  assert.equal(await closet.locator('.productInfo h3').innerText(),skinFor(CHARLOTTE,1)!.name);
-  await closet.locator('.storeActions [data-action=accounts]').waitFor();
-  await startup.keyboard.press('Escape');
-  await closet.locator('#tierSelect button[aria-pressed=true]').waitFor();
-  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
-  await tiers.first().click();
+  assert.equal(await pick.count(),1);
+  await pick.first().click();
+  const closet = startup.locator('#closet[open]');
+  assert.equal(await closet.locator('#tierSelect button').count(),1);
+  assert.equal(await closet.locator('.visitShop,.trialButtons').count(),0);
+  assert.equal(await closet.locator('.wardPrint').getAttribute('src'), './looks/a'+skinIndex(CHARLOTTE)+'-0.jpg');
   await closet.locator('[aria-label=选择出战属性] button').nth(2).click();
   assert.equal(await closet.locator('button.wearNow').innerText(),'保存属性');
   await closet.locator('button.wearNow').click();
@@ -161,7 +126,6 @@ async function checkOffline() {
   }
   // Decode all 25 published base portraits and verify 25 distinct painted cards.
   const gallery = await open(url);
-  await click(gallery, 'play');
   await click(gallery, 'single');
   await gallery.click('[data-format=solo]');
   await gallery.locator('.portrait[data-power] canvas').first().waitFor();
@@ -298,7 +262,6 @@ async function checkSingleFile(address: string) {
   assert.equal(await first.getAttribute('aria-pressed'), 'false');
   assert.equal(await latest.locator('li').count(), 38);
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
-  await click(offline,'play');
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
   assert.equal(await offline.locator('#formats button:visible').count(), 6);
   assert.ok(await offline.locator('[data-format=city]').isVisible());
@@ -309,7 +272,6 @@ async function checkSingleFile(address: string) {
   await offline.locator('.roomBrowser').waitFor();
   await click(offline, 'previous');
   await click(offline, 'single');
-  await click(offline, 'accounts');
   await click(offline, 'localHistory');
   await offline.waitForSelector('#modal.records[open] #matchHistory');
   assert.ok(await offline.locator('#modal').evaluate(el =>
@@ -475,7 +437,6 @@ async function checkLinks() {
 
 async function checkRooms() {
   const directory = await open(url);
-  await click(directory, 'play');
   await click(directory, 'single');
   // Lose the server with a public room configured. Reconnecting must preserve private direct play.
   let disconnect!: () => Promise<void>;
@@ -560,6 +521,78 @@ async function submitSuggestion(profile: Page) {
   await profile.click('#modal .close');
 }
 
+async function checkSignedSkins(profile: Page) {
+  for (const [width,height] of [[1440,960],[844,390],[568,320],[390,844],[320,568]]) {
+    await profile.setViewportSize({width,height});
+    await profile.waitForTimeout(100);
+    if (process.env.ARENA_PREVIEW) await profile.screenshot({path:'/tmp/arena-home-account-'+width+'.png'});
+    assert.ok(await profile.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.frontDock button,.frontStatus,#formats button')].map(el=>el.getBoundingClientRect());
+      return boxes.every((r,i)=>r.x>=0 && r.y>=0 && r.bottom<=innerHeight+1 && r.right<=innerWidth+1 &&
+        boxes.slice(i+1).every(s => r.left>=s.right-1 || r.right<=s.left+1 || r.top>=s.bottom-1 || r.bottom<=s.top+1));
+    }),'登录后模式、底栏和状态链接不重叠 '+width);
+  }
+  await profile.setViewportSize({width:1440,height:960});
+  await click(profile, 'settings');
+  await profile.click('#theme2D');
+  await profile.keyboard.press('Escape');
+  await profile.click('#openLooks');
+  const closet = profile.locator('#closet[open]');
+  assert.equal(await closet.locator('[data-character]').count(), 25);
+  const tiers = closet.locator('#tierSelect button');
+  assert.equal(await tiers.count(), 5);
+  assert.equal(await closet.locator('select, details').count(),0);
+  await closet.locator('[data-character="' + CHARLOTTE + '"]').click();
+  const print = closet.locator('img.wardPrint');
+  for (const tier of grades.keys()) {
+    await tiers.nth(tier).click();
+    await print.evaluate((img: HTMLImageElement) => img.decode());
+    assert.equal(await print.getAttribute('src'), `./looks/a${skinIndex(CHARLOTTE)}-${tier}.jpg`);
+    assert.equal(await tiers.nth(tier).getAttribute('aria-pressed'), 'true');
+    assert.equal(await closet.locator('.growthStage canvas, .wardModel, #poseSelect').count(), 0);
+    assert.equal(await profile.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '0');
+  }
+  await closet.locator('article', { hasText: '60,000' }).waitFor();
+  assert.equal(await closet.locator('button.wearNow,.visitShop').count(), 0);
+  await closet.getByText('查看成长条件').click();
+  await closet.locator('[data-preview="100"][aria-pressed=true]').waitFor();
+  await closet.locator('.passArt canvas[data-skin=star]').waitFor();
+  await profile.keyboard.press('Escape');
+  await profile.locator('#openLooks').waitFor();
+  await closet.waitFor({state:'hidden'});
+  await profile.reload();
+  await profile.locator('#lobby[aria-busy=false]').waitFor();
+  await profile.click('#openLooks');
+  await closet.locator('[data-character="'+CHARLOTTE+'"][aria-pressed=true]').waitFor();
+  await profile.keyboard.press('Escape');
+  await click(profile,'settings');
+  assert.equal(await profile.getAttribute('#theme2D','aria-pressed'),'true');
+  await profile.click('#themeToggle');
+  assert.equal(await profile.locator('html[data-wire]').count(), 1);
+  await profile.click('#theme3D');
+  assert.equal(await profile.locator('html[data-wire]').count(), 0);
+  assert.equal(await profile.evaluate(() => localStorage.getItem('lx.originalSkin3D')), '1');
+  await profile.keyboard.press('Escape');
+  await click(profile, 'single');
+  await profile.click('[data-format=solo]');
+  await profile.click(`.portrait[data-power="${CHARLOTTE}"]`);
+  const pick = profile.locator('#pickSkin button');
+  assert.equal(await pick.count(), grades.length);
+  await pick.nth(1).click();
+  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
+  assert.equal(await closet.locator('[data-confirm],.wardModel,select').count(),0);
+  await closet.locator('.visitShop').click();
+  assert.equal(await closet.locator('.productInfo h3').innerText(),skinFor(CHARLOTTE,1)!.name);
+  await closet.locator('.storeActions [data-confirm]').first().waitFor();
+  await profile.keyboard.press('Escape');
+  await closet.locator('#tierSelect button[aria-pressed=true]').waitFor();
+  assert.equal(await print.getAttribute('src'), await pick.nth(1).locator('img').getAttribute('src'));
+  await profile.keyboard.press('Escape');
+  await closet.waitFor({state:'hidden'});
+  await click(profile, 'previous');
+  await click(profile, 'competitive');
+}
+
 async function checkAccount() {
   const profile = await open(url);
   const statusPage = 'https://stats.uptimerobot.com/Fe71FWAEh6';
@@ -571,7 +604,21 @@ async function checkAccount() {
   assert.equal(await profile.locator('#suggestionForm').count(), 0);
   await profile.locator('#modal [data-action=signIn]').waitFor();
   await click(profile, 'back');
-  await click(profile, 'play');
+  await click(profile,'accounts');
+  await profile.click('#accountTabs [data-action=login]');
+  assert.equal(await profile.locator('#modal [data-action=localHistory]').count(),0);
+  await profile.click('#revealPass');
+  assert.equal(await profile.getAttribute('#gamePass','type'),'text');
+  await profile.click('#accountTabs [data-action=register]');
+  assert.equal(await profile.getAttribute('#gamePass','type'),'password');
+  await profile.click('#accountTabs [data-action=login]');
+  if (process.env.ARENA_PREVIEW) for (const [width,height] of [[1440,960],[844,390],[390,844],[320,568]]) {
+    await profile.setViewportSize({width,height});
+    await profile.waitForTimeout(150);
+    await profile.screenshot({path:'/tmp/arena-home-login-'+width+'.png'});
+  }
+  await profile.setViewportSize({width:1440,height:960});
+  await profile.keyboard.press('Escape');
   await click(profile, 'casual');
   assert.equal(await profile.getAttribute('#casual','aria-pressed'), 'true');
   await click(profile, 'competitive');
@@ -596,6 +643,11 @@ async function checkAccount() {
   await profile.locator('#accountBtn', { hasText: '本地测试' }).waitFor();
   await profile.locator('#lobby[aria-busy=false]').waitFor();
   assert.equal(await profile.locator('#modal.bulletin[open]').count(), 0);
+  assert.equal(await profile.locator('.frontDock button:visible').count(),7);
+  assert.equal(await profile.locator('.frontDock [data-action=localHistory]').count(),0);
+  assert.equal(await profile.innerText('#openLooks'),'角色成长');
+  assert.equal(await profile.innerText('[data-action=festivalTasks]'),'活动与任务');
+  await checkSignedSkins(profile);
   await click(profile, 'notice');
   await profile.locator('#notificationPane .readerItem', {hasText:'快速匹配'}).click();
   assert.match(await profile.innerText('.notificationBody'), /游客不能进行快速匹配/);
@@ -658,7 +710,6 @@ async function checkAccount() {
   await profile.click('#themeToggle');
   await profile.keyboard.press('Escape');
   await submitSuggestion(profile);
-  await click(profile, 'play');
   await click(profile, 'competitive');
   await profile.click('[data-format=tower]');
   await click(profile, 'quick');
@@ -923,7 +974,6 @@ async function checkAdmin() {
   assert.equal(await owner.innerText('.releaseLog .readerDetail ol + p'), '下次见');
   await owner.keyboard.press('Escape');
   console.log('admin panel and publication history ok');
-  await click(owner, 'play');
   await click(owner, 'single');
   await owner.click('[data-format=solo]');
   await owner.click('[data-power="0"]');
@@ -949,7 +999,6 @@ async function checkAdmin() {
   await owner.click('#keepCard');
   await owner.locator('#callSign', { hasText: '新乌冬' }).waitFor();
   const guest = await open(url);
-  await click(guest, 'play');
   await click(guest, 'single');
   await guest.click('[data-format=solo]');
   await guest.click('[data-power="23"]');
@@ -960,7 +1009,6 @@ async function checkAdmin() {
   await guest.reload();
   assert.equal((await warm).status(),204);
   await closeBulletin(guest);
-  await click(guest, 'play');
   await click(guest, 'single');
   await guest.click('[data-format=solo]');
   await guest.click('[data-power="23"]');
@@ -1087,7 +1135,6 @@ async function checkGames() {
       await click(b, 'closeSettings');
     }
     for (const page of [a,b]) {
-      await click(page, 'play');
       await click(page, 'multi');
     }
     await click(a, 'host');
@@ -1187,7 +1234,6 @@ async function checkGames() {
       await b.keyboard.press('F8');
     }
     if (extra) {
-      await click(extra, 'play');
       await click(extra, 'multi');
       if (mode === 'tower') {
         await extra.click('[data-code="' + code + '"][data-playing=true]');

@@ -66,7 +66,6 @@ try {
     }, enabled);
     await page.goto(site.url);
     await closeBulletin(page);
-    await page.click('[data-action=play]');
     await page.click('[data-action=single]');
     await page.click('[data-format=solo]');
     await page.click('[data-power="' + CHARLOTTE + '"]');

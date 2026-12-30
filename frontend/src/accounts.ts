@@ -588,7 +588,7 @@ function profiles() {
         close() +
           (location.protocol === 'file:' ? '<p>请从游戏网页登录，或返回主页面选择练习或好友直连。</p>' :
             '<p>账号暂时不可用，请检查服务器选择。</p>' + button('advanced','高级设置')) +
-          button('localHistory','本机战绩','secondary') + button('back', '返回', 'secondary'),
+          button('back', '返回', 'secondary'),
       );
       return;
     }
@@ -603,12 +603,13 @@ function profiles() {
         '<form id="accountForm" novalidate><div class="accountLine"><label for="gameName">游戏昵称</label>' +
         '<button id="suggestName" type="button">随机昵称</button></div>' +
         '<input id="gameName" name="nickname" required placeholder="2–12 个汉字、字母或数字" autocomplete="username" autocapitalize="none" spellcheck="false">' +
-        '<div class="accountLine"><label for="gamePass">游戏密码</label><button id="revealPass" type="button" aria-pressed="false">显示密码</button></div>' +
-        '<input id="gamePass" type="password" name="pass" required placeholder="8–80 位，请使用独立密码">' +
+        '<div class="passField"><label for="gamePass">游戏密码</label><div class="passInput">' +
+        '<input id="gamePass" type="password" name="pass" required placeholder="8–80 位独立密码">' +
+        '<button id="revealPass" type="button" aria-controls="gamePass" aria-pressed="false">显示密码</button></div></div>' +
+        '<button id="forgotPass" type="button">找回密码</button>' +
         '<p id="accountError" role="alert"></p><button type="submit" class="primary"></button></form>' +
         '<small>为保护账号，服务器记录登录与申请凭据的 IP 和大致属地，管理员可查看近 30 天的记录。</small>' +
-        '<button id="forgotPass" class="secondary">忘记密码</button><p id="accountNote"></p>' +
-        button('localHistory','本机战绩','secondary') +
+        '<p id="accountNote"></p>' +
         (returnToSettings && !saved ? button('accountSettings', '返回账号设置', 'secondary') : button('back', '继续游客模式', 'secondary')),
     );
     const form = $('#accountForm'),
@@ -636,6 +637,7 @@ function profiles() {
     });
     function toggle(next: boolean) {
       signup = next;
+      setVisible(false);
       prepare(signup ? 'register' : 'login');
       msg.textContent = '';
       tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String((i === 0) === signup)));
@@ -656,12 +658,12 @@ function profiles() {
           toggle(i === 0);
         }),
     );
-    reveal.onclick = () => {
-      const visible = fields.pass.type === 'password';
+    function setVisible(visible: boolean) {
       fields.pass.type = visible ? 'text' : 'password';
       reveal.textContent = visible ? '隐藏密码' : '显示密码';
       reveal.setAttribute('aria-pressed', String(visible));
-    };
+    }
+    reveal.onclick = () => setVisible(fields.pass.type === 'password');
     suggest.onclick = () => {
       const base = nickname(fields.nickname.value)
         .replace(/[^一-鿿a-zA-Z0-9]/g, '')
@@ -738,8 +740,7 @@ function profiles() {
     if (saved) {
       fields.nickname.value = saved.name;
       fields.nickname.readOnly = true;
-      fields.pass.hidden = true;
-      reveal.closest<HTMLElement>('.accountLine')!.hidden = true;
+      reveal.closest<HTMLElement>('.passField')!.hidden = true;
       $('#accountNote').textContent = '验证后继续使用已保存的账号。';
       $('#forgotPass').textContent = '切换账号';
       $('#forgotPass').onclick = () => menu(false);

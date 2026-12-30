@@ -3,7 +3,7 @@ import { defaultKeyboard } from '../../shared/controls';
 
 // Add only the shortcuts missing from a fresh keyboard profile.
 export async function bindMovement(page: Page, keys = 'wasdj') {
-  await page.click('.frontDock [data-action=settings]');
+  await page.click('#lobby [data-action=settings]:visible');
   await page.click('#settingsPanel [data-action=bindings]');
   for (const key of keys) {
     if (defaultKeyboard().keys[key].includes(key)) continue;

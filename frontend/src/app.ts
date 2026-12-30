@@ -1271,7 +1271,8 @@ document.addEventListener('click', async (e) => {
       returnToMode();
       break;
     case 'home':
-      navigation.step = postal ? 'ready' : 'home';
+      if (postal) navigation.step = 'ready';
+      else navigation.select('competitive');
       back();
       break;
     case 'back':

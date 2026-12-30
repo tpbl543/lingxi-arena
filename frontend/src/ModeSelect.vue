@@ -60,7 +60,12 @@ function choose(id: Mode) {
           <svg class="tabArrow"><use href="#arrow"/></svg>
         </button>
       </div>
-      <small v-if="!hosting">{{ nav.tab === 'single' ? '单人练习 · 不计战绩' : nav.casual ? '休闲匹配 · 不计排位' : '竞技匹配 · 分模式排位' }}</small>
+      <template v-if="!hosting">
+        <small>{{ nav.tab === 'single' ? '单人练习 · 不计战绩' : nav.casual ? '休闲匹配 · 不计排位' : '竞技匹配 · 分模式排位' }}</small>
+        <button class="enterShop" data-action="festival" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3"/><path d="m12 12 1 2 2 .7-2 1-1 2-1-2-2-1 2-.7z" fill="currentColor" stroke="none"/></svg>商店
+        </button>
+      </template>
     </aside>
     <div id="formats" role="group" aria-label="对战模式">
       <button v-for="(id,i) in modes" :key="id" :data-format="id"

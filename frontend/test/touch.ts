@@ -27,7 +27,6 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.tap('[data-action=tutorialPracticeExit]');
     await page.tap('#modal .close');
     assert.equal(await page.locator('#trainingHalo, .trainingHidden').count(), 0);
-    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
     await page.tap('[data-format=solo]');
     const cdp = await page.context().newCDPSession(page);
@@ -102,7 +101,6 @@ export async function checkTouch(browser: Browser, url: string) {
     await page.waitForSelector('[data-input=q].cooling');
     await page.reload();
     await closeBulletin(page);
-    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
     await page.tap('[data-format=bomb]');
     await page.tap('[data-action=start]');

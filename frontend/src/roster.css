@@ -121,11 +121,11 @@ dialog #castPicks { max-height: 50svh; }
     gap:2vw;align-items:stretch;
     padding:var(--pad-top) var(--side) var(--pad-bottom);
   }
-  #lobby.characterMode .entryBar:not(.frontBar,.modeBar) {
+  #lobby.characterMode:has(.poster:not([hidden])) .entryBar {
     inset:max(5px,env(safe-area-inset-top)) var(--side) auto;
   }
-  #lobby.characterMode .entryBar:not(.frontBar,.modeBar) button {height:32px;min-width:32px}
-  #lobby.characterMode .entryBar:not(.frontBar,.modeBar) #accountBtn {max-width:10em}
+  #lobby.characterMode:has(.poster:not([hidden])) .entryBar button {height:32px;min-width:32px}
+  #lobby.characterMode:has(.poster:not([hidden])) .entryBar #accountBtn {max-width:10em}
   #lobby.characterMode #art {width:54%;height:auto;mask-image:linear-gradient(90deg,black 74%,transparent)}
   #lobby.characterMode:has(.setup:not([hidden])) .poster {
     grid-template-columns:minmax(0,1fr);align-content:end;justify-items:start;gap:1.3svh;

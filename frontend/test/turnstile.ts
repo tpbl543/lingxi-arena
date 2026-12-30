@@ -84,6 +84,22 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await checkSubmit();
     assert.equal(await page.locator('dialog[open]').count(),1);
     await page.tap('#accountTabs [data-action=login]');
+    assert.equal(await page.locator('#modal [data-action=localHistory]').count(),0);
+    assert.equal(await page.innerText('#forgotPass'),'找回密码');
+    assert.ok(await page.evaluate(() => {
+      const [input, reveal, reset] = ['gamePass','revealPass','forgotPass']
+        .map(id => document.getElementById(id)!.getBoundingClientRect());
+      return reveal.left > input.left + input.width / 2 && reveal.right <= input.right &&
+        reveal.top >= input.top && reveal.bottom <= input.bottom && reset.top >= input.bottom &&
+        reset.top - input.bottom < 10;
+    }));
+    await page.fill('#gamePass','example-pass');
+    await page.tap('#revealPass');
+    assert.equal(await page.getAttribute('#gamePass','type'),'text');
+    await page.tap('#revealPass');
+    assert.equal(await page.getAttribute('#gamePass','type'),'password');
+    assert.equal(await page.inputValue('#gamePass'),'example-pass');
+    await page.fill('#gamePass','');
     await checkSubmit();
     await inline.getByText('login').tap();
     await checkSubmit('登录');
@@ -98,6 +114,7 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await inline.getByText('login').tap();
     await checkSubmit('登录');
     await page.tap('#accountTabs [data-action=register]');
+    assert.ok(await page.locator('#forgotPass').isHidden());
     await inline.getByText('register').waitFor();
     await checkSubmit();
     await page.fill('#gameName','验证专用玩家');

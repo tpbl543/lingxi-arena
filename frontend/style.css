@@ -1952,6 +1952,14 @@ dialog.picker h2 {
 #accountTabs [aria-pressed="true"] { color:var(--lime); background:#2c3651; }
 .accountLine button { width:auto; padding:5px 0 5px 12px; color:#9ce6ff; font-size:14px; }
 #accountForm .accountLine label { width:auto; }
+.passInput { position:relative; margin-top:6px; }
+#accountForm #gamePass { margin:0; padding-right:5.4em; }
+#gamePass::-ms-reveal { display:none; }
+#revealPass, #forgotPass { width:auto; font-size:14px; font-weight:600; color:#9ce6ff; }
+#revealPass { position:absolute; inset:1px 1px 1px auto; padding:0 12px; border-radius:0 7px 7px 0; }
+#forgotPass { display:block; margin-left:auto; padding:5px 0 6px 10px; text-underline-offset:3px; text-decoration:underline; }
+#revealPass:hover, #forgotPass:hover { color:var(--lime); }
+.passField:has(+ #forgotPass[hidden]) { margin-bottom:12px; }
 #accountForm input:focus { outline:2px solid #9ce6ff; }
 #accountError:empty { display:none; }
 .accountLink {

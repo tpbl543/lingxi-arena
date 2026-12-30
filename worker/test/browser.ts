@@ -30,7 +30,6 @@ async function match(browser: Browser, origin: string, assisted: boolean, monito
       await p.click('#accountForm [type=submit]');
       await p.locator('#recoveryCode').waitFor();
       await p.locator('#modal [data-action=back]').last().click();
-      await click(p, 'play');
       await click(p, 'multi');
       return p;
     }),
@@ -183,7 +182,6 @@ async function checkControls(browser: Browser, origin: string, desktop: Page) {
   assert.equal(await phone.inputValue('#padSize'),'145');
   await phone.tap('#discardPads');
   await phone.tap('[data-action=closeSettings]');
-  await click(phone,'play');
   await click(phone,'single');
   await phone.tap('[data-format=solo]');
   await click(phone,'start');

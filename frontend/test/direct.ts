@@ -36,7 +36,6 @@ async function open(mode: string, host = false) {
   await installMovement(p, host ? 'j' : 'd');
   await p.goto(url);
   await closeBulletin(p);
-  await click(p, 'play');
   await click(p, 'multi');
   await p.locator('.roomStatus', {hasText: '服务器不可用'}).waitFor();
   if (host) {

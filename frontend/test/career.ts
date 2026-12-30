@@ -125,7 +125,6 @@ try {
   await a.click('#modal .close');
   await bindMovement(a, 'dj');
   for (const p of [a,b]) {
-    await click(p,'play');
     await click(p,'competitive');
     await p.click('[data-format=duel]');
     await click(p,'quick');

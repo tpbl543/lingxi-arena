@@ -49,7 +49,6 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.goto(url);
   await closeBulletin(page);
   await page.locator('#presence', { hasText: '隐身' }).waitFor({ state: 'attached' });
-  await click('play');
   await click('single');
   await page.click('[data-format=solo]');
   await click('start');

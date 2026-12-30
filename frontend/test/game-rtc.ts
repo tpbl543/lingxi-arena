@@ -86,7 +86,6 @@ async function player(name: string, disableRTC: boolean) {
   await page.locator('#recoveryCode').waitFor();
   await page.locator('#modal [data-action=back]').last().click();
   if (!disableRTC) await bindMovement(page, 'ad');
-  await click(page, 'play');
   await click(page, 'competitive');
   await page.click('[data-format=duel]');
   await click(page, 'quick');

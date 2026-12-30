@@ -4,33 +4,32 @@ import { fragmentTrial, type CollectionCommand, type CollectionPage, type Loadou
 import { taskIndicators, nextRefresh } from './task-indicators';
 import { skinFor } from '../../shared/skins';
 
-let current: CollectionPage | undefined;
+const activeAccount = ref<string>();
+export const signedIn = computed(() => !!activeAccount.value);
+export const book = shallowRef<CollectionPage>();
 let received = 0;
 const guest = new Map<number,number>();
-export function setCollection(page?: CollectionPage) {
-  current = page;
-  received = performance.now();
-}
-export function collection() { return current; }
-export function serverTime() { return current ? current.now + performance.now() - received : Date.now(); }
+export function serverTime() { return book.value ? book.value.now + performance.now() - received : Date.now(); }
 export function selectFreeTrait(power:number, trait:number) {
   if (Number.isInteger(trait) && trait>=0 && trait<3) guest.set(power,trait);
 }
 export function equipped(power:number): {skin:number;trait?:number;expires?:number} {
-  const row:Loadout|undefined = current?.loadouts?.[power];
+  // Practice and manual RTC both resolve the outgoing selection here.
+  if (!signedIn.value) return {skin:0,trait:guest.get(power)};
+  const row:Loadout|undefined = book.value?.loadouts[power];
   if (row && skinFor(power,row.skin)) {
     if (row.expires && row.expires <= serverTime()) return {skin:0,trait:row.trait};
     return row;
   }
-  return {skin:0,trait:current ? undefined : guest.get(power)};
+  return {skin:0};
 }
 export function owns(power:number,skin:number) {
-  return skin===0 || !!current?.owned.some(r=>r.power===power && r.skin===skin)
-    || !!current?.trials.some(r=>r.power===power && r.skin===skin && r.expires>serverTime());
+  if (skin===0) return true;
+  return signedIn.value && (!!book.value?.owned.some(r=>r.power===power && r.skin===skin)
+    || !!book.value?.trials.some(r=>r.power===power && r.skin===skin && r.expires>serverTime()));
 }
 
 export const selectedPower=ref(0), revision=ref(0), pending=ref(false), errorNotice=ref('');
-export const book=shallowRef<CollectionPage>();
 export function confirmFragmentTrial(power:number) {
   const {cost,days,skin} = fragmentTrial;
   const item = skinFor(power,skin);
@@ -58,16 +57,16 @@ export type GrowthOrigin = 'home' | 'pick' | 'draft' | 'guide' | 'paused';
 export const openLook = shallowRef<(power?: number, tier?: number, origin?: GrowthOrigin) => void>();
 export let storeContext: () => { name: string; load: LoadFestival | null };
 let fetchCollection: (command?:CollectionCommand)=>Promise<CollectionPage>;
-let account:()=>string|undefined;
 let epoch=0, refreshTimer=0;
-export function bindCollection(name:typeof account,send:typeof fetchCollection, shop: typeof storeContext){
+export function bindCollection(name:()=>string|undefined,send:typeof fetchCollection, shop: typeof storeContext){
   storeContext=shop;
-  account=name;fetchCollection=send;
+  fetchCollection=send;
   window.addEventListener('card-access',()=>{
     clearTimeout(refreshTimer);
-    ++epoch; pending.value=false; setCollection();book.value=undefined;
+    ++epoch; pending.value=false; book.value=undefined;
+    activeAccount.value=name();
     errorNotice.value='';revision.value++;
-    if(account())void refreshCollection();
+    if(signedIn.value)void refreshCollection();
   });
   window.addEventListener('online',()=>void refreshCollection());
   document.addEventListener('visibilitychange',()=>{
@@ -75,17 +74,18 @@ export function bindCollection(name:typeof account,send:typeof fetchCollection, 
   });
 }
 export async function refreshCollection(command?:CollectionCommand) {
-  const name=account?.();
+  const name=activeAccount.value;
   if(!name || pending.value)return false;
   const token=++epoch;
   pending.value=true;errorNotice.value='';
   try {
     const page=await fetchCollection(command);
-    if(token!==epoch || name!==account())return false;
-    setCollection(page);book.value=page;
+    if(token!==epoch || name!==activeAccount.value)return false;
+    received=performance.now();
+    book.value=page;
     clearTimeout(refreshTimer);
     refreshTimer=window.setTimeout(() => {
-      if (!document.hidden && account() === name) void refreshCollection();
+      if (!document.hidden && activeAccount.value === name) void refreshCollection();
     }, nextRefresh(page) - page.now + 100);
     revision.value++;
     window.dispatchEvent(new Event('loadout-change'));

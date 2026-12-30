@@ -762,7 +762,7 @@ function buildPicker(r: ClientRoom) {
       '<div class="roomFooter"><div><strong id="myPick"></strong><div id="netStatus" role="status"></div></div>' +
       (r.quick ? button('back', '取消匹配', 'secondary') :
         r.slot !== 0 && (canSwapTeam(conf.mode) || conf.mode === 'freight') ? button('switchTeam','切换阵营','secondary') : '') +
-      '<button type="button" id="draftWardrobe" class="secondary">换装</button>' +
+      '<button type="button" id="draftWardrobe" class="secondary">' + (gameProfiles.loggedIn() ? '换装' : '属性') + '</button>' +
       button('lockRole','锁定角色') +
       '</div></div>',
   );

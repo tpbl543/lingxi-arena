@@ -18,7 +18,7 @@ export async function checkPointMovement(browser: Browser, url: string) {
       await page.goto(url);
       await closeBulletin(page);
       if (!touch) {
-        await page.click('.frontDock [data-action=settings]');
+        await page.click('#lobby [data-action=settings]:visible');
         await page.click('#settingsPanel [data-action=bindings]');
         assert.ok(await page.isChecked('[name=movement][value=wasd]'));
         await page.check('[name=movement][value=pointer]');
@@ -96,7 +96,7 @@ export async function checkSharedBindings(browser: Browser, url: string) {
   page.setDefaultTimeout(7000);
   try {
     const settings = async () => {
-      await page.click('.frontDock [data-action=settings]');
+      await page.click('#lobby [data-action=settings]:visible');
       await page.click('#settingsPanel [data-action=bindings]');
     };
     const save = async () => {
@@ -122,7 +122,6 @@ export async function checkSharedBindings(browser: Browser, url: string) {
     await page.keyboard.press('k');
     await page.check('[name=movement][value=wasd]');
     await save();
-    await page.click('[data-action=play]');
     await page.click('[data-action=single]');
     await page.click('[data-format=solo]');
     await page.click('[data-action=start]');

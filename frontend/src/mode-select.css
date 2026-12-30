@@ -1,13 +1,3 @@
-.entry:not(.landing)::before {
-  background:linear-gradient(120deg,#131533cf 0%,#0e1028d9 43%,#0c0e25f5),
-    radial-gradient(#9291f32e 1px,transparent 1.5px) 0 0 / 6px 6px;
-  backdrop-filter:blur(13px);
-}
-#lobby .modeBar .entryTools button:not(#accountBtn),#lobby .modeBar .previous {
-  background:none;border:none;
-}
-#lobby .modeBar .previous {font-size:clamp(15px,1.25vw,23px);padding:0}
-#lobby .modeBar .previous svg {color:var(--lime)}
 .modeMenu {
   --space:clamp(10px,1.2vw,32px);
   display:grid;
@@ -17,7 +7,7 @@
   gap:4vw;
   padding-block:2svh;
 }
-.modeMenu aside {display:flex;flex-direction:column;justify-content:center;gap:4.5svh}
+.modeMenu aside {display:flex;flex-direction:column;justify-content:center;gap:2.6svh;min-height:0}
 .modeMenu h2 {display:block;white-space:nowrap;font:900 clamp(28px,3.25vw,74px)/1.16 var(--headline);margin:0;transform:skewX(-10deg);letter-spacing:.03em}
 .modeMenu h2::after {display:none}
 .modeMenu h2::before {
@@ -26,10 +16,16 @@
 }
 .modeMenu aside>small {color:#bec5df;font-size:clamp(12px,1.06vw,24px);font-weight:600}
 .queueTypes {display:grid;gap:1.35svh}
-.queueTypes button {
-  height:min(9.2svh,6.2vw);justify-content:start;padding:0 8%;position:relative;
+.queueTypes button,.enterShop {
+  height:min(8.4svh,6.2vw);justify-content:start;padding:0 8%;position:relative;
   color:#d3d8f3;white-space:nowrap;font:800 min(1.5vw,3svh)/1 var(--headline);
 }
+.enterShop {
+  flex:none;height:min(7.2svh,5.4vw);color:#ffe594;
+  background:linear-gradient(105deg,#705130a8,#5745554d);
+  border-left:3px solid #ffcc68;clip-path:polygon(0 0,100% 0,95% 100%,0 100%);
+}
+.enterShop:hover {filter:brightness(1.25)}
 .queueTypes button::before {
   content:'';position:absolute;inset:0;z-index:-1;
   clip-path:polygon(0 0,100% 0,95% 100%,0 100%);
@@ -101,12 +97,12 @@
 #formats .major .formatName {font-size:clamp(26px,min(3vw,5.6svh),80px)}
 #formats small {
   display:flex;flex-wrap:wrap;gap:.18em .65em;font:600 clamp(12px,min(1.08vw,2.1svh),28px)/1.25 system-ui;
-  color:#e1e7fd;margin-top:.55em;letter-spacing:.02em;transform:skew(8deg);
+  color:#e1e7fd;margin-top:.55em;letter-spacing:.02em;transform:skew(8deg);padding-right:2em;
 }
 #formats small span {white-space:normal;text-wrap:balance}
 #formats small span+span {color:var(--shine)}
 @container (width < 260px) {
-  #formats small {flex-direction:column}
+  #formats small {flex-direction:column;padding-right:0}
   .modeArrow {display:none}
 }
 .modeArrow {position:absolute;bottom:10%;right:7%;color:var(--light);font-size:min(1.33vw,2.6svh)}
@@ -126,6 +122,7 @@
 .practice #formats button:not(.major) .modeArt {left:74%;height:92%;top:50%}
 .practice #formats button:not(.major) .formatName {font-size:min(1.94vw,4.3svh);bottom:19%}
 .practice #formats button:not(.major) .modeArrow {display:none}
+.practice #formats button:not(.major) small {padding-right:0}
 #lobby .entry.browsing .roomBrowser {
   position:relative;width:100%;height:100%;max-width:none;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;
 }
@@ -140,9 +137,10 @@
 .entry.browsing .roomActions button {height:clamp(42px,8svh,100px)}
 @media(max-height:600px) and (orientation:landscape) {
   .modeMenu {gap:3vw;grid-template-columns:21% 1fr;--space:1.25vw}
-  .modeMenu h2 {font-size:3.45vw}
-  .queueTypes button {font-size:min(1.68vw,4svh);height:11svh}
-  .modeMenu aside>small {font-size:1.4vw}
+  .modeMenu h2 {font-size:min(3.45vw,5.6svh)}
+  .modeMenu aside {gap:1.8svh}
+  .queueTypes button,.enterShop {font-size:clamp(11px,1.68vw,4svh);height:8.6svh}
+  .modeMenu aside>small {font-size:clamp(10px,1.4vw,13px)}
   #formats .formatName {font-size:min(2.55vw,5svh);bottom:2.7svh}
   #formats .major .formatName {font-size:min(3.8vw,6.5svh)}
   #formats small {font-size:max(10px,1.39vw);margin-top:.25em}
@@ -159,12 +157,18 @@
   .entry.browsing .publicCards {grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
   .practice #formats button:not(.major) .modeArt {left:76%;height:85%}
 }
+@media (max-height:380px) and (orientation:landscape) {
+  #formats, .casual #formats {grid-template-rows:1.15fr 1fr}
+  .practice #formats {grid-template-rows:1.42fr 1fr 1fr}
+  #formats .formatName {bottom:7px}
+}
 @media (max-aspect-ratio:1/1) {
   .modeMenu {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:2svh;padding-top:0}
-  .modeMenu aside {gap:1.75svh}
+  .modeMenu aside {display:grid;grid-template-columns:1fr auto;align-items:center;gap:1.2svh}
   .modeMenu h2 {font-size:clamp(22px,5vw,44px)}
   .modeMenu h2::before,.modeMenu aside small,.tabArrow,.queueTypes button[aria-pressed=true] .tabArrow {display:none}
-  .queueTypes {grid-template-columns:1fr 1fr 1fr 1.65fr;gap:1vw}
+  .enterShop {grid-area:1/2;height:4.7svh;font-size:clamp(12px,3.5vw,22px);padding:0 1.1em}
+  .queueTypes {grid-column:1/-1;grid-template-columns:1fr 1fr 1fr 1.65fr;gap:1vw}
   .queueTypes button {font-size:clamp(12px,3.35vw,22px);padding:0;justify-content:center;height:5svh}
   .queueTypes button::before {clip-path:none}
   #formats {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1.12fr) 1fr}
@@ -175,7 +179,7 @@
   .casual #formats button:last-child {grid-column:span 2}
   .practice #formats {grid-template-rows:1.32fr repeat(4,1fr)}
   #formats .formatName,#formats .major .formatName,.practice #formats button:not(.major) .formatName {font-size:clamp(16px,4.7vw,34px);bottom:14%}
-  #formats small {font-size:clamp(10px,2.7vw,18px)}
+  #formats small {font-size:clamp(10px,2.7vw,18px);padding-right:0}
   .casual .major .modeArt {left:60%}
   .practice #formats button:not(.major) .modeArt {left:70%;top:40%;height:75%}
   .practice #formats button:not(.major) .formatName {bottom:12%}

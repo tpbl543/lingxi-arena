@@ -76,7 +76,6 @@ export async function checkCityLobby(browser: Browser, url: string) {
     assert.equal(await guide.locator('[data-guide=city]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await page.locator('#settingsPanel').waitFor({state:'hidden'});
-    await page.click('[data-action=play]');
     await page.click('[data-action=single]');
     await page.click('[data-format=city]');
     assert.match(await page.innerText('#mapPick'),/潮汐双港/);
@@ -111,7 +110,6 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await post.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
     await post.goto(url);
     await closeBulletin(post);
-    await post.click('[data-action=play]');
     await post.click('[data-action=single]');
     assert.equal(await post.locator('#formats [data-format]').first().getAttribute('data-format'), 'dispatch');
     await post.click('[data-format=dispatch]');
@@ -136,7 +134,6 @@ export async function checkCityLobby(browser: Browser, url: string) {
     mobile.setDefaultTimeout(12000);
     await mobile.goto(url);
     await closeBulletin(mobile);
-    await mobile.tap('[data-action=play]');
     await mobile.tap('[data-action=single]');
     await mobile.tap('[data-format=city]');
     await mobile.tap('[data-action=start]');

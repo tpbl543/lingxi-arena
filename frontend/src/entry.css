@@ -14,10 +14,6 @@
   white-space:nowrap;font-size:clamp(12px,1.12vw,24px);
   font-variant-numeric:tabular-nums;text-shadow:0 2px 5px #090b22;
 }
-@media(max-width:480px) {
-  #lobby .entryBar.frontBar .brand {display:none}
-  #lobby #presence {margin-left:0}
-}
 .entryTools {display:flex;align-items:center;gap:8px}
 .entryTools button, .previous {
   border: 1px solid #dedcff38;
@@ -44,6 +40,15 @@
 }
 #lobby .frontBar .entryTools button:is(:hover,:focus-visible) {color:var(--lime)}
 .frontBar .entryTools svg {width:1.32em;height:1.32em}
+#guestTools {display:contents}
+#lobby .guestBar .entryTools {gap:clamp(10px,1.6vw,36px)}
+#lobby .guestBar #accountBtn {
+  order:1;max-width:12em;padding:0 1.08em;font-weight:800;
+  background:var(--lime);color:var(--ink);text-shadow:none;border-radius:3px;
+  clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
+}
+#lobby .guestBar #accountBtn:is(:hover,:focus-visible) {color:var(--ink);background:#edff97}
+.guestBar .noticeBell {position:relative}
 .entry {
   --side:max(4.1vw,env(safe-area-inset-left),env(safe-area-inset-right));
   --dock:clamp(65px,11svh,138px);
@@ -60,56 +65,12 @@
 }
 .entry::before {
   content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(to top,#07091df5,transparent 26%,transparent 85%,#080a23a6);
+  background:linear-gradient(120deg,#131533b8,#0e1028d4 43%,#0c0e25ed),
+    radial-gradient(#9291f32e 1px,transparent 1.5px) 0 0 / 6px 6px;
+  backdrop-filter:blur(10px);
 }
-.entry.landing {align-items:center;justify-content:flex-end;padding-block:6svh 10svh}
-.frontPlay {
-  position:relative;
-  margin-right:5.4vw;
-  width:min(32vw,55svh);
-  display:flex;flex-direction:column;align-items:center;
-  font-size:min(2.64vw,4.55svh);
-  filter:drop-shadow(0 10px 16px #05061799);
-}
-#lobby .frontPlay h1 {
-  display:block;
-  font-size:2.81em;
-  transform:translateX(-.28em) rotate(-6deg) skewX(-16deg);
-  margin:0 0 .62em;
-}
-#lobby .frontPlay h1 span {white-space:nowrap}
-.frontPlay button {
-  position:relative;isolation:isolate;
-  font-family:var(--headline);font-weight:900;
-  transform:skewX(-12deg);
-  transition:transform .18s,filter .18s;
-  border-radius:4px;
-}
-.frontPlay button:is(:hover,:focus-visible){transform:skewX(-12deg) translateY(-3px) scale(1.035);filter:brightness(1.14)}
-.frontPlay button:active {transform:skewX(-12deg) scale(.96)}
-.frontPlay .enterGame {
-  width:95%;height:2.33em;font-size:1.06em;letter-spacing:.085em;color:#0d1325;
-  background:linear-gradient(112deg,#eeff83 0%,#daff37 30%,#c4fb24 99%);
-  box-shadow:inset 0 2px #f4ffa8,0 .11em #7eaa25,0 .2em #111128;
-  clip-path:polygon(4% 0,100% 0,100% 77%,95% 110%,0 110%,0 21%);
-}
-.enterGame::before {
-  content:'';position:absolute;left:0;top:0;bottom:0;width:26%;
-  background:radial-gradient(#667e1855 1.1px,transparent 1.3px) 0 0 / 5px 5px;
-  mask-image:linear-gradient(90deg,black,transparent);
-}
-.enterGame svg {position:absolute;right:7%;width:.9em}
-.enterGame::after {
-  content:'';position:absolute;right:0;top:0;bottom:0;width:4%;
-  background:repeating-linear-gradient(90deg,#14152a33 0 3px,transparent 3px 6px);
-}
-.frontPlay .enterShop {
-  margin-top:1.05em;height:2.52em;width:67%;font-size:.64em;
-  color:#f4f3ff;letter-spacing:.13em;
-  background:linear-gradient(100deg,#252547c4,#3a3965dd);
-  box-shadow:inset 0 0 0 1.5px #999cdc82;
-}
-.enterShop svg {transform:skewX(12deg);color:#dedfff;width:1.23em}
+.entry.landing {padding-bottom:calc(var(--dock) + max(20px,3.3svh) + env(safe-area-inset-bottom))}
+.entry:has(.guestDock) {--dock:clamp(44px,8svh,88px)}
 .frontDock {
   position:absolute;bottom:0;inset-inline:0;height:calc(var(--dock) + env(safe-area-inset-bottom));
   padding:0 var(--side) env(safe-area-inset-bottom);
@@ -134,22 +95,19 @@
 }
 #accountBtn .playerName {display:inline-block;overflow:hidden;text-overflow:ellipsis;max-width:100%;vertical-align:middle}
 #lobby .entryTools #accountBtn .playerName {max-width:calc(100% - 3.2em)}
-#frontProfile #accountBtn:not(:has(.medallion))::before {
-  content:'';flex:none;width:2.42em;aspect-ratio:1;
-  background:radial-gradient(circle at 50% 38%,#d5d9ff 19%,transparent 20%),
-    radial-gradient(ellipse 45% 52% at 50% 99%,#c3caed 68%,transparent 70%),linear-gradient(140deg,#575986,#1e234d);
-  border-radius:50%;border:2px solid #a1a9db;box-shadow:inset 0 0 0 3px #171836;
-}
 #accountBtn .medallion {width:3em;vertical-align:middle;margin:0 .2em 0 -.5em}
 #frontProfile .medallion {width:min(4.75em,10svh);margin-inline:-.55em}
 #frontProfile .medallion:not(:has(svg)) canvas {width:66%;border:2px solid #b3c0ef}
 .frontDock .noticeBell {margin-right:auto}
-.noticeBell::before {content:'';height:1.35em;width:1px;background:#bac4ff47;position:absolute;left:calc(clamp(20px,3.25vw,88px) / -2)}
+.frontDock .noticeBell::before {content:'';height:1.35em;width:1px;background:#bac4ff47;position:absolute;left:calc(clamp(20px,3.25vw,88px) / -2)}
 .noticeBell b,.frontDock .pending:after {
   position:absolute;right:-1.22em;top:0;background:#ff5e5d;color:white;border-radius:30px;
   min-width:1.45em;padding:.1em .3em;font:bold .69em/1.25 system-ui;
 }
 .frontDock .pending:after {content:'';min-width:0;padding:.36em;top:.12em}
+.frontDock.guestDock {display:flex;font-size:clamp(13px,1.14vw,22px)}
+.guestDock button {color:#d2d7f4}
+.guestDock button svg {color:var(--lime)}
 .frontStatus {
   position:absolute;bottom:calc(var(--dock) + 1.75svh + env(safe-area-inset-bottom));right:var(--side);
   display:flex;align-items:center;gap:.42em;text-decoration:none;color:#afb4d1;font-size:clamp(11px,.9vw,20px);
@@ -157,6 +115,13 @@
 .frontStatus:hover {color:var(--lime)}
 #lobby .launch button:not([hidden]) {flex:1}
 .queueHint {color:var(--lime);font-size:13px;font-weight:700;line-height:1.4}
+#lobby:has(.landing) #returnGame {top:max(12px,3.7svh,env(safe-area-inset-top));left:4.1vw;right:auto;bottom:auto;font-size:14px;padding:8px 14px}
+#lobby:has(#returnGame:not([hidden])) .frontBar .brand {visibility:hidden}
+@media (max-width:1100px) {
+  .guestBar .entryTools button span {display:none}
+  #lobby .guestBar .entryTools button:not(#accountBtn) {width:clamp(28px,3.65vw,40px)}
+  #lobby .guestBar .entryTools {gap:1vw}
+}
 @media (max-width: 840px), (max-height:540px) {
   #lobby .entryBar {top:max(9px,env(safe-area-inset-top))}
   .entryTools {gap:5px}
@@ -169,8 +134,6 @@
   .frontDock {font-size:clamp(12px,1.85vw,16px);gap:3.15vw}
   .frontDock button {gap:.34em}
   #frontProfile #accountBtn {font-size:1em}
-  #lobby .frontPlay h1 {font-size:2.77em;margin-bottom:.52em}
-  .frontPlay .enterShop {font-size:max(13px,.67em);height:2.25em}
   .frontStatus {font-size:10px;bottom:calc(var(--dock) + 1svh + env(safe-area-inset-bottom))}
 }
 @media (max-aspect-ratio: 1/1) {
@@ -179,27 +142,36 @@
   #lobby .frontBar .brand svg {width:36px;height:30px}
   #lobby .frontBar .entryTools {gap:4vw}
   .entry .horizon {height:74svh;left:50%;transform:translateX(-31.25%)}
-  .entry.landing {align-items:flex-end;justify-content:center;padding-bottom:calc(var(--dock) + 4svh + env(safe-area-inset-bottom))}
-  .entry.landing::before {background:linear-gradient(#07092255,transparent 14% 39%,#090c25 72%)}
-  .frontPlay {margin:0;font-size:min(5.8vw,3.25svh);width:min(76vw,42svh)}
-  #lobby .frontPlay h1 {font-size:min(10.7vw,5svh);margin-bottom:.65em;white-space:nowrap;transform:rotate(-5deg) skewX(-13deg) translateX(-.29em)}
-  #lobby .frontPlay h1 span {display:inline}
-  #lobby .frontPlay h1 span+span {margin-left:0}
   .frontDock {display:grid;grid-template-columns:1.25fr 1.15fr 1.15fr .78fr .78fr;grid-template-rows:1fr 1fr;gap:0 2vw;font-size:clamp(11px,3.1vw,18px)}
   #frontProfile {grid-column:span 4;max-width:55vw}
   #frontProfile #accountBtn {font-size:1.14em}
+  #frontProfile .medallion {width:min(4.75em,var(--dock) / 2 - 2px)}
   .frontDock .noticeBell {margin:0;justify-self:center}
   .noticeBell b {top:0}
   .frontStatus {bottom:calc(var(--dock) + 1svh + env(safe-area-inset-bottom))}
 }
-#lobby:has(.landing) #returnGame {
-  top:max(12svh,55px);left:var(--side,4.1vw);bottom:auto;right:auto;font-size:clamp(12px,1.1vw,22px);
-}
 @media (max-width:680px) and (orientation:landscape) {
+  #lobby .frontBar.guestBar .brand {font-size:0;gap:0}
+  #lobby .guestBar .brand svg {width:32px;height:30px}
+  #lobby .guestBar #presence {margin-left:1vw}
+  #lobby .guestBar .entryTools {gap:.65vw}
   .frontDock {gap:2.25vw}
   .frontDock button {gap:.24em}
   .frontDock .noticeBell::before {left:-1.1vw}
   .frontDock .pending:after {right:-.6em}
+}
+@media (max-width:540px) {
+  #lobby .entryBar.guestBar {
+    display:grid;grid-template-columns:repeat(8,1fr);row-gap:3px;align-items:center;
+  }
+  #lobby .guestBar .entryTools {display:contents}
+  #lobby .entryBar.guestBar .brand {display:flex;font-size:clamp(13px,3.75vw,18px);grid-area:1/1/2/4;gap:.2em}
+  #lobby .guestBar .brand svg {width:1.45em}
+  #lobby .guestBar #presence {grid-area:1/4/2/6;margin:0;gap:.24em}
+  #lobby .guestBar #accountBtn {grid-area:1/6/2/-1;justify-self:end;max-width:100%;height:32px}
+  #lobby .guestBar .entryTools button:not(#accountBtn) {width:100%;height:32px}
+  .guestBar .noticeBell b {right:0}
+  .entry:has(.guestDock) {padding-top:max(86px,calc(env(safe-area-inset-top) + 75px))}
 }
 @media (max-width:360px) and (orientation:portrait) {
   .frontDock {column-gap:1vw}
@@ -208,12 +180,12 @@
   #lobby .frontBar .entryTools {gap:2vw}
   #lobby .frontBar .entryTools button {gap:.25em}
   #lobby .frontBar .entryTools svg {width:1.1em;height:1.1em}
+  #lobby .frontBar .entryTools :is([data-action=sound],[data-action=full]) {width:28px}
+  #lobby .frontBar .entryTools :is([data-action=sound],[data-action=full]) span {display:none}
 }
 @media (max-height:350px) and (orientation:landscape) {
   .frontDock {font-size:11.5px}
   .frontStatus {right:2vw}
-  .frontPlay .enterShop {font-size:12px}
 }
-html[data-wire] .entry,html[data-wire] .entry::before {background:none}
+html[data-wire] .entry,html[data-wire] .entry::before {background:none;backdrop-filter:none}
 html[data-wire] .frontDock {background:var(--paper)}
-html[data-wire] .frontPlay {filter:none}

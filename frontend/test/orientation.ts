@@ -59,7 +59,6 @@ export async function checkOrientation(browser: Browser, url: string) {
     assert.equal(await guide.evaluate(n => n.getAnimations({subtree:true}).length), 0);
     await guide.locator('.guideSkip').tap();
     await page.setViewportSize(portrait);
-    await page.tap('.enterGame');
     await page.tap('#single');
     assert.equal(await guide.count(), 0);
     assert.equal(await page.getAttribute('html', 'data-screen-request'), null);
@@ -71,7 +70,6 @@ export async function checkOrientation(browser: Browser, url: string) {
     await page.setViewportSize({width:568,height:320});
     await guide.waitFor({state:'detached'});
     await layout();
-    await page.tap('.enterGame');
     await page.tap('#single');
     assert.equal(await page.getAttribute('#single', 'aria-pressed'), 'true');
     assert.deepEqual(errors, []);

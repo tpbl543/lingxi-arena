@@ -28,7 +28,6 @@ export async function checkRuleChoices(browser: Browser, url: string) {
   try {
     await page.goto(url);
     await closeBulletin(page);
-    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
     await page.tap('[data-format=tower]');
     await checkOptions(['3v3','5v5']);
@@ -68,7 +67,6 @@ export async function checkRuleChoices(browser: Browser, url: string) {
     assert.equal(await selected.innerText(), '灰色超市');
     await page.reload();
     await closeBulletin(page);
-    await page.tap('[data-action=play]');
     await page.tap('[data-action=single]');
     await page.tap('[data-format=freight]');
     assert.equal(await selected.innerText(), '灰色超市');

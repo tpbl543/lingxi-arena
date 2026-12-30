@@ -31,7 +31,7 @@ export function modeTitle(mode: Mode, n: number) {
 }
 
 export const navigation = reactive({
-  step: 'home' as 'home' | 'catalog' | 'servers' | 'manual' | 'modes' | 'ready',
+  step: 'home' as 'home' | 'servers' | 'manual' | 'modes' | 'ready',
   multi: true,
   intent: 'quick' as 'host' | 'quick',
   hosting: 'private' as 'private' | 'public' | 'direct',
@@ -52,7 +52,7 @@ export const navigation = reactive({
     this.casual = tab === 'casual';
     this.intent = tab === 'multi' ? 'host' : 'quick';
     this.rtcOptIn = this.assisted = this.joinRTC = false;
-    this.step = tab === 'multi' ? 'servers' : 'catalog';
+    this.step = tab === 'multi' ? 'servers' : 'home';
   },
   host() {
     this.intent = 'host';
@@ -63,10 +63,9 @@ export const navigation = reactive({
   },
   back() {
     if (this.step === 'ready') {
-      this.step = this.multi && this.intent === 'host' ? 'modes' : 'catalog';
+      this.step = this.multi && this.intent === 'host' ? 'modes' : 'home';
     } else if (this.step === 'manual' || this.step === 'modes') this.select('multi');
     else if (this.step === 'servers') this.select('competitive');
-    else this.step = 'home';
   },
 });
 if (import.meta.env.MODE === 'dispatch') {
@@ -75,7 +74,7 @@ if (import.meta.env.MODE === 'dispatch') {
   navigation.step = 'ready';
 }
 watch(
-  () => navigation.multi && navigation.step !== 'home' && navigation.step !== 'catalog' && !navigation.connected,
+  () => navigation.multi && !navigation.atHome && !navigation.connected,
   (open) => {
     directory.browsing = open;
   },

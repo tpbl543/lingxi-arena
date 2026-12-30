@@ -125,9 +125,9 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#lobby').evaluate((el) => getComputedStyle(el).opacity), '1');
   assert.equal(await page.locator('#accountBtn').innerText(), '注册 / 登录');
-  const play = await page.locator('.enterGame').boundingBox();
-  assert.ok(play);
-  await lens('Backquote', 110, play.x + play.width / 2, play.y + play.height / 2);
+  const mode = await page.locator('#formats [data-format=city]').boundingBox();
+  assert.ok(mode);
+  await lens('Backquote', 110, mode.x + mode.width / 2, mode.y + mode.height / 2);
   await click('festival');
   await page.click('[data-tab=skin]');
   const art = page.locator('.productStage img');
@@ -146,7 +146,8 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.up('Backquote');
   assert.equal(await page.locator('[id^=portraitLens]').count(), 0);
   await page.keyboard.press('Escape');
-  await page.click('#openLooks');
+  await click('help');
+  await click('handbook');
   const print = page.locator('#closet[open] .wardPrint');
   assert.equal(await page.locator('#closet select').count(), 0);
   await print.evaluate((image: HTMLImageElement) => image.decode());
@@ -170,6 +171,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.click('#closet [data-section=mastery]');
   await page.locator('.masteryArt .portraitArt').waitFor();
   await mono();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await click('settings');
   await page.keyboard.down('Backquote');
@@ -232,7 +234,6 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await page.keyboard.down('Backslash');
-  await click('play');
   await click('single');
   await page.click('[data-format=duel]');
   assert.ok(await flag('observe'));
@@ -291,7 +292,6 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await click('settings');
   await page.keyboard.press('Escape');
   await click('home');
-  await click('play');
   await click('single');
   await page.click('[data-format=tower]');
   await click('start');

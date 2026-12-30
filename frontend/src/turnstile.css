@@ -35,7 +35,7 @@
   #modal:has(#accountTabs) #accountForm:has(.humanCheck) {
     display:grid; grid-template-columns:minmax(0,1fr) minmax(314px,1fr); column-gap:18px; align-items:center;
   }
-  #accountForm :is(.accountLine,#gameName,#gamePass) { grid-column:1; }
+  #accountForm :is(.accountLine,#gameName,.passField,#forgotPass) { grid-column:1; }
   #modal:has(#accountTabs) #accountForm .humanCheck { grid-column:2; grid-row:1 / 4; }
   #modal:has(#accountTabs) #accountForm:has(.humanCheck) button[type=submit] { grid-column:2; grid-row:4; margin:0; }
   #accountError { grid-column:1 / -1; }

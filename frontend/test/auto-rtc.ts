@@ -25,7 +25,7 @@ async function open(address: string, mobile = false) {
   await page.goto(address);
   if (!new URL(address).hash) await closeBulletin(page);
   await page.locator('#lobby').waitFor();
-  await page.locator('[data-action=play]').waitFor();
+  await page.locator('#formats').waitFor();
   assert.equal(await page.locator('#powers').isVisible(), false);
   return page;
 }
@@ -40,7 +40,6 @@ async function assisted() {
     await page.click('#accountForm [type=submit]');
     await page.locator('#recoveryCode').waitFor();
     await page.locator('#modal [data-action=back]').last().click();
-    await click(page,'play');
     await click(page,'casual');
     await page.click('[data-format=solo]');
     const consent = page.getByRole('checkbox',{name:'允许创建/加入 RTC 直连房间'});
@@ -106,8 +105,6 @@ async function assisted() {
     if (fallback) await b.evaluate(()=>{
       RTCPeerConnection.prototype.setRemoteDescription=async()=>{throw Error('no route');};
     });
-    await click(a,'play');
-    await click(b,'play');
     await click(a,'multi');
     await click(b,'multi');
     await click(a,'host');
@@ -225,7 +222,6 @@ async function quickRematch() {
     await p.locator('#recoveryCode').waitFor();
     await p.locator('#modal [data-action=back]').last().click();
     if (p === a) await bindMovement(a, 'dj');
-    await click(p,'play');
     await click(p,'competitive');
     await p.click('[data-format=duel]');
     await click(p,'quick');
