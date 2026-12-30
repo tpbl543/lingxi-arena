@@ -3,7 +3,7 @@ import type { Input } from '../../../shared/input';
 import type { Point } from '../../../shared/battle';
 import { floor, offices, rules, offset } from '../../../shared/dispatch/map';
 import { touchDevice } from '../control-profile';
-import { keyLabel, keyGroup, movementLabel, pointMovement } from '../key-settings';
+import { keyLabel } from '../key-settings';
 import { postMap } from '../render/dispatch';
 import { display } from '../render/display';
 import { configure, standard, wire } from '../render/brush';
@@ -11,22 +11,6 @@ import styles from './panel.css?inline';
 
 function shortcut(action: string, label: string) {
   return touchDevice ? label : keyLabel(action) + ' ' + label;
-}
-export function instructions() {
-  const movement = touchDevice
-    ? '左摇杆移动，推到底冲刺。右手点按普攻，拖动瞄准。技能拖动后松开施放。'
-    : `<b>${movementLabel()}</b> ${pointMovement() ? '单击定点，按住转向' : '移动'}，<b>${keyLabel('j')}</b> 普攻，按住 <b>${keyLabel('pan')}</b> 拖动视野。<b>${keyGroup('qer')}</b> 放技能，<b>${keyLabel('shift')}</b> 冲刺，<b>${keyLabel(' ')}</b> 闪避。`;
-  return `<div class="postGuide">
-<p><strong>15 局抢 8，每局换边。</strong> 开场只有一份真件，随机刷在进攻方一座站里。两队都能抢。把真件送进敌站，守住 ${rules.fuse} 秒让它爆炸就赢。85 秒内未投递，初始防守方赢。</p>
-<h3>先看路线，再动手</h3>
-<p>打开 <b>${shortcut('m', '双层地图')}</b> 查看路线。所有站都在地上。每轮同号门相通，走进门按 <b>${shortcut('f', '穿门')}</b>。传送后保护 ${rules.protection} 秒，攻击会解除，${rules.cooldown} 秒后可再次过门。</p>
-<p>${movement}打开 <b>${shortcut('b', '商店')}</b> 购买装备，升级与装备跨回合保留。</p>
-<h3>接件、退件和截获</h3>
-<p>靠近自动拾取。队友在附近时，持件可按 <b>${shortcut('x', '传件')}</b>，空手可按 <b>${shortcut('x', '要件')}</b>。按 <b>${shortcut('g', '丢件')}</b> 后敌人也能捡。</p>
-<p>在敌站站定，长按 <b>${shortcut('f', '投递')}</b> ${rules.post} 秒。收件方可长按 <b>${shortcut('h', '拒收')}</b> ${rules.refuse} 秒，或长按 <b>${shortcut('f', '拆除')}</b> ${rules.defuse} 秒（有拆弹工具只需 2 秒）。移动或受打断会重置进度。拆除只解除引爆并让你拿到真件，双方继续争夺。</p>
-<p>拒收后暂停引爆，快递以基础移速的 75% 原路返回。护送方按 <b>${shortcut('f', '接管')}</b>，另一方靠近截获。退回站内重新倒数 ${rules.fuse} 秒，退回野外缴获点就落地。超时后只完成最后一趟运输或倒数，不能再拒收。</p>
-<p>空手按 <b>${shortcut('v', '假件')}</b> 可制造一份假件，每人整场仅一次。假件能模拟投递。敌方只看到两层重叠的黄色问号，缴获后才能分辨。</p>
-</div>`;
 }
 let active = () => false;
 let sentRefuse = false;

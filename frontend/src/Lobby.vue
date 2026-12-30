@@ -15,7 +15,7 @@ import './roster.css';
 import { LEVELS } from '../../shared/powers';
 import { capacity, quickLevel } from '../../shared/protocol';
 import ModeSelect from './ModeSelect.vue';
-import { navigation as nav, preferences as prefs, modeTitle } from './lobby';
+import { navigation as nav, preferences as prefs, modeTitle, fixedMap } from './lobby';
 const postal = import.meta.env.MODE === 'dispatch';
 const matching = computed(() => nav.multi && nav.atHome);
 const front = computed(() => nav.step !== 'ready');
@@ -48,8 +48,7 @@ const sides = factions.map((text, value) => ({ value, text }));
     <div v-if="front" class="brand">
       <svg><use href="#mark" /></svg>灵犀宇宙
     </div>
-    <button v-else-if="postal" class="previous" data-action="help"><svg><use href="#help" /></svg>试玩说明</button>
-    <button v-else class="previous" data-action="previous" @click="nav.back()">
+    <button v-else-if="!postal" class="previous" data-action="previous" @click="nav.back()">
       <svg><use href="#arrow" /></svg>重选模式
     </button>
     <button :hidden="!front" id="presence" data-action="presence" title="在线状态设置">在线人数</button>
@@ -156,7 +155,6 @@ const sides = factions.map((text, value) => ({ value, text }));
       <small v-if="prefs.mode === 'spy'" class="spyTargets" aria-live="polite">
         真件 {{ undercover.rooms[prefs.spy].real }} 分胜 · 假件 {{ undercover.rooms[prefs.spy].fake }} 分胜
       </small>
-      <button v-if="prefs.mode === 'city'" id="cityRules" data-action="cityGuide">详细规则</button>
     </div>
     <div v-if="nav.multi && nav.intent==='quick' && directory.online && activity.get(prefs.mode)?.waiting"
       class="queueHint">{{ queueHint(activity.get(prefs.mode)) }}</div>
@@ -165,8 +163,11 @@ const sides = factions.map((text, value) => ({ value, text }));
         ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
         : 'AI 难度' }}
       <small id="tacticsNote" aria-live="polite" :hidden="nav.multi && nav.intent==='quick'"></small>
-      <button id="mapPick" data-action="maps" :disabled="prefs.mode === 'city'"
-        :title="prefs.mode === 'city' ? '固定地图' : '选择地图'">随机地图</button>
+      <span class="mapActions">
+        <button id="mapPick" data-action="maps" :disabled="fixedMap"
+          :title="fixedMap ? '固定地图' : '选择地图'">随机地图</button>
+        <button data-action="modeGuide" aria-haspopup="dialog">玩法说明</button>
+      </span>
     </h2>
     <div id="levels" :hidden="nav.multi && nav.intent === 'quick'"></div>
     <div v-if="nav.multi && nav.intent==='host'" class="hostPolicy" role="group" aria-label="房间类型">
@@ -195,16 +196,17 @@ const sides = factions.map((text, value) => ({ value, text }));
 </template>
 
 <style scoped>
-#tacticsNote {font-size:.72em;font-weight:600;color:#c6daff;white-space:nowrap}
+.entryBar:not(.frontBar) .entryTools {margin-left:auto}
+#tacticsNote {font-size:.72em;font-weight:600;color:#c6daff;text-wrap:balance}
 #tacticsNote:empty {display:none}
 @media(max-width:720px){#tacticsNote{font-size:10px;white-space:normal}}
 .setup h2::before {display:none}
-.rules {position:relative}
-.rules:has(#cityRules) .ruleChoices {padding-inline:min(22%,6.5em)}
 .spyTargets {display:block;margin-top:.35em;font-size:clamp(11px,1.05vw,17px);color:#dbe3ff;font-weight:700}
-#cityRules {
-  position:absolute;right:0;top:50%;transform:translateY(-50%);padding:8px 0;
-  color:#9deaff;font-size:min(1em,15px);font-weight:700;text-underline-offset:4px;
+.mapActions {order:2;display:flex;align-items:center;gap:.5em;flex:none;white-space:nowrap}
+.mapActions [data-action=modeGuide] {
+  color:#9deaff;font:700 max(12px,.8em)/1.5 'Microsoft YaHei',sans-serif;padding:5px 2px;
+  text-decoration:underline;text-underline-offset:.24em;text-decoration-color:currentColor;
 }
+.mapActions [data-action=modeGuide]:hover {color:#fff}
 #mapPick:disabled { cursor:default; opacity:1; }
 </style>

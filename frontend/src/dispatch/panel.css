@@ -1,18 +1,6 @@
 html[data-post-preview] :is(#accountBtn, #pickSkin, #matchIntro, #game [data-action='suggestions'], #chatToggle) {
   display: none !important;
 }
-.postGuide {
-  max-width: 650px;
-  line-height: 1.6;
-  text-align: left;
-  font-size: 15px;
-  color: #dae5ff;
-}
-.postGuide b,
-.postGuide h3,
-.postGuide strong {
-  color: #dfff57;
-}
 #postal {
   position: absolute;
   inset: 0;

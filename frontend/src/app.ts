@@ -4,7 +4,7 @@ import { cityScore } from '../../shared/city-score';
 import { cityCounts, cityRecap } from './city-score';
 import { updateCityHud } from './city-hud';
 import { Dispatch, carried } from '../../shared/dispatch/match';
-import { installPost, postKey, postInput, updatePost, resetPost, instructions } from './dispatch/panel';
+import { installPost, postKey, postInput, updatePost, resetPost } from './dispatch/panel';
 import { refundable } from '../../shared/shop';
 import { giftScore } from '../../shared/gift-score';
 import {equipped,selectedPower,bindCollection,openLook,storeContext} from './loadout';
@@ -102,7 +102,7 @@ import { midnight, closing } from '../../shared/festival';
 import { gameProfiles } from './accounts.ts';
 import { playing } from './game-activity';
 import { presenceSettings, bindPresence, initPresence } from './presence-ui.ts';
-import { navigation, preferences } from './lobby.ts';
+import { navigation, preferences, mapChoices, fixedMap } from './lobby.ts';
 import { h, render, watch } from 'vue';
 import { readReturn, heldRoom } from './network.ts';
 import type { Point } from '../../shared/battle.ts';
@@ -190,11 +190,11 @@ function openSettings(tab: SettingsTab = 'settings', chapter?: Mode) {
 const savedMap = Number(pref('map', -1));
 let chosenMap = Number.isInteger(savedMap) && arenas[savedMap] ? savedMap : -1;
 const postal = import.meta.env.MODE === 'dispatch';
-const mapLabel = () => format==='dispatch' ? '零点邮区' : format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
-const mapChoices = () => arenas.map((_, id) => id).filter((id) => supportsMap(format, id));
+const mapLabel = () => fixedMap.value ? arenas[mapChoices.value[0]].name
+  : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
 function resolveMap() {
   if (supportsMap(format, chosenMap)) return chosenMap;
-  const choices = mapChoices();
+  const choices = mapChoices.value;
   return choices[Math.floor(Math.random() * choices.length)];
 }
 let format = preferences.mode,
@@ -231,7 +231,7 @@ function showStats() {
   $('#selectedStats').innerHTML = rosterStats(selected, format);
 }
 function selectFormat() {
-  $('#mapPick').textContent = mapLabel() + (format === 'city' ? '' : ' ▾');
+  $('#mapPick').textContent = mapLabel() + (fixedMap.value ? '' : ' ▾');
   showStats();
   save('format', format);
   if (format === 'freight') save('firstSide', preferences.firstSide);
@@ -534,12 +534,9 @@ function suggestionMenu(selectedId?: number) {
   renderFeedback($('#feedbackPane'), gameProfiles, context, !!match?.online, selectedId);
 }
 function mapMenu() {
-  if (format === 'city') return;
+  if (fixedMap.value) return;
   state = 'help';
-  const rule = {
-    dispatch: '两层同号门互通，真件送到地上敌站。',
-    city: '潮汐双港 · 送塔得 2 分，俘获得 1 分，先得 6 分获胜。',
-    gift:'4v4 · 靠近自动拾取，送回己方基地得分。最后 30 秒双倍，平分加时。',
+  const rule: Partial<Record<Mode, string>> = {
     freight: '亡命快递 · 双线取件，北线和南线各有独立签收站，黑市与撤离点在中部。',
     spy: '绝密快递 · 金色取件，中央验货，青色签收',
     duel: '1v1 单挑 · 双方各一条命，开战 ' + duel.delay + ' 秒后开始缩圈',
@@ -547,7 +544,7 @@ function mapMenu() {
     bomb: '抢 8 · 7 比 7 后加赛，领先 2 局获胜',
     tower: '上中下三路 · 打穿任一路的两座塔，摧毁核心',
   };
-  const available = mapChoices().map((id) => ({ ...arenas[id], id }));
+  const available = mapChoices.value.map((id) => ({ ...arenas[id], id }));
   const cards = [{ name: '随机地图', detail: '每场随机抽取', id: -1 }, ...available].map(
     (a) =>
       '<button data-action="pickMap" data-map="' +
@@ -566,7 +563,7 @@ function mapMenu() {
     '选择地图',
     button('back', icon('cross') + '<span class="sr">关闭</span>', 'close') +
       '<p>' +
-      rule[format] +
+      (rule[format] ?? '') +
       '</p><div class="mapGrid">' +
       cards.join('') +
       '</div><p>联机以房间地图为准。每人有三项地图剧情任务，完成自动获得经验、金币和生命；青色菱形是联络站。另有共享支线，沿小地图信封取件，再送达签收站，回复 60 生命和全部体力，团战另得 200 金。</p>',
@@ -1047,10 +1044,6 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('button');
   if (!el) return;
   const { action = '', power, level } = el.dataset;
-  if ((format==='dispatch' && action==='maps') || (postal && action==='help')) {
-    show('死亡退件 · 零点邮区', instructions() + button(match ? 'resume' : 'back', '知道了'));
-    return;
-  }
   if (action !== 'sound' && action !== 'start') beep('pick');
   if(el.id==='draftWardrobe'){openLook.value?.(Number(power??selected),undefined,'draft');return;}
   if (power !== undefined || level !== undefined) choose(+(power ?? selected), +(level ?? difficulty));
@@ -1160,8 +1153,8 @@ document.addEventListener('click', async (e) => {
     case 'chat':
       toggleChat($('#chat').hidden);
       break;
-    case 'cityGuide':
-      openSettings('help', 'city');
+    case 'modeGuide':
+      openSettings('help', format);
       break;
     case 'settings':
     case 'accountSettings':

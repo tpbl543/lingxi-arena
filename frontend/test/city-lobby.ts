@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import type { Browser, Page } from 'playwright-core';
+import { allModes } from '../../shared/modes';
 import { closeBulletin } from './bulletin';
 
 declare global {
@@ -73,9 +74,30 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await page.keyboard.press('Escape');
     await page.locator('#settingsPanel').waitFor({state:'hidden'});
     await page.click('[data-action=single]');
+    const modeGuide = page.getByRole('button', { name: '玩法说明' });
+    for (const mode of allModes) {
+      await page.click('[data-format=' + mode + ']');
+      const map = page.locator('#mapPick');
+      assert.equal(await map.isDisabled(), ['city', 'dispatch', 'gift'].includes(mode));
+      if (mode === 'tower') {
+        await map.click();
+        await page.click('[data-map="1"]');
+      }
+      const selection = await map.innerText();
+      await modeGuide.click();
+      await guide.locator('#guide-' + mode).waitFor();
+      assert.equal(await guide.locator('[aria-pressed=true]').getAttribute('data-guide'), mode);
+      if (mode === 'dispatch') {
+        assert.match(await guide.locator('#guide-dispatch').innerText(), /同号门.*传件.*退件与截获.*超时.*拖动视野/s);
+        await picture('post-help');
+      }
+      await page.locator('[data-action=closeSettings]').click();
+      assert.equal(await map.innerText(), selection);
+      await page.click('[data-action=previous]');
+    }
     await page.click('[data-format=city]');
     assert.match(await page.innerText('#mapPick'),/潮汐双港/);
-    await page.click('#cityRules');
+    await modeGuide.click();
     await guide.locator('#guide-city .cityMap svg').waitFor();
     assert.equal(await guide.locator('[data-guide=city]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
@@ -113,6 +135,9 @@ export async function checkCityLobby(browser: Browser, url: string) {
     assert.equal(await post.locator('#formats [data-format]').first().getAttribute('data-format'), 'dispatch');
     await post.click('[data-format=dispatch]');
     assert.match(await post.innerText('#mapPick'), /零点邮区/);
+    await post.click('[data-action=modeGuide]');
+    await post.locator('html[data-wire] #guide-dispatch').waitFor();
+    await post.keyboard.press('Escape');
     await post.click('[data-action=start]');
     await post.locator('html[data-wire] #postalMap').waitFor();
     assert.equal(await post.locator('#postalMap canvas').count(), 2);
@@ -134,6 +159,21 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await mobile.goto(url);
     await closeBulletin(mobile);
     await mobile.tap('[data-action=single]');
+    await mobile.tap('[data-format=dispatch]');
+    for (const [width,height] of [[568,320],[844,390]]) {
+      await mobile.setViewportSize({width,height});
+      assert.ok(await mobile.locator('.mapActions').evaluate(row => {
+        const [map, guide] = Array.from(row.children, child => child.getBoundingClientRect());
+        return map.right <= guide.left && guide.right <= innerWidth && guide.bottom <= innerHeight &&
+          Math.abs(map.top - guide.top) < 3 && row.parentElement!.scrollWidth <= row.parentElement!.clientWidth + 1;
+      }), '地图与玩法说明在横屏下应并排显示 ' + width);
+      if (process.env.CITY_SHOTS) await mobile.screenshot({path:process.env.CITY_SHOTS+'/guide-'+width+'.png'});
+    }
+    await mobile.tap('[data-action=modeGuide]');
+    await mobile.locator('#guide-dispatch').waitFor();
+    assert.match(await mobile.innerText('#guide-dispatch'), /「穿门」.*「拒收」.*左摇杆/s);
+    await mobile.tap('[data-action=closeSettings]');
+    await mobile.tap('[data-action=previous]');
     await mobile.tap('[data-format=city]');
     await mobile.tap('[data-action=start]');
     await mobile.locator('#interact').waitFor();

@@ -1,4 +1,5 @@
 import { pointMovement } from './key-settings';
+import { touchDevice } from './control-profile';
 import { duel } from '../../shared/maps';
 import { allModes, modeNames } from '../../shared/modes';
 import { bombRules as bomb, coreGuard, minionRules, towerPack } from '../../shared/battle';
@@ -68,18 +69,29 @@ function spyRules() {
   return `<table aria-label="卧底人数和目标"><thead><tr><th>开局</th><th>卧底</th><th>真件</th><th>假件</th><th>调包冷却</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-function guides(key: (k: string) => string): Record<Mode, Guide> {
+function dispatchGuide(key: (k: string) => string, group: (keys: string) => string): Guide {
+  const action = (id: string, name: string) => touchDevice ? `「${name}」` : `<kbd>${key(id)}</kbd> ${name}`;
+  const controls = touchDevice
+    ? '左摇杆移动，推到底冲刺。右手点按普攻，拖动瞄准。拖动技能后松手施放。'
+    : `${pointMovement() ? action('move', '点地移动，按住转向') : '<kbd>' + group('wasd') + '</kbd> 移动'}，${action('j', '普攻')}，按住 ${action('pan', '拖动视野')}。<kbd>${group('qer')}</kbd> 放技能，${action('shift', '冲刺')}，${action(' ', '闪避')}。`;
+  return [
+    '3v3 / 5v5 · 零点邮区',
+    `${bomb.wins * 2 - 1} 局抢 ${bomb.wins}，每局换边。把真件送进敌站，守住 ${dispatch.fuse} 秒让它引爆，本回合就赢。`,
+    ['先看路线', `准备阶段有 10 秒。${touchDevice ? '点「双层地图」' : '按 <kbd>' + key('m') + '</kbd>'} 查看路线。快递站都在地上，地下可以绕后。同号门相通，每回合重排。走入门内按 ${action('f', '穿门')}，出门后有 ${dispatch.protection} 秒保护，攻击会解除保护。等 ${dispatch.cooldown} 秒可再次穿门。`],
+    ['取件与交接', `每局只有一份真件，随机出现在进攻方的一座快递站。双方都能靠近拾取。靠近空手队友后按 ${action('x', '传件')}。自己空手时，同一按钮可向附近的 AI 要件。按 ${action('g', '丢件')} 后，对手也能捡走。`],
+    ['假件与掩护', `空手按 ${action('v', '假件')} 可制造一份假件，<strong>每人整场仅一次</strong>。假件也能转手和模拟投递。敌方在两层地图上只看到重叠的黄色问号，缴获后才能辨别真假。拿到真件时，AI 队友会护送你。困难及以上有多余人手时，还会派人到敌站接应。`],
+    ['投递、拒收与拆除', `在敌站站定，长按 ${action('f', '投递')} ${dispatch.post} 秒。收件方可长按 ${action('h', '拒收')} ${dispatch.refuse} 秒让快递退回，或长按 ${action('f', '拆除')} ${dispatch.defuse} 秒（有拆弹工具只要 2 秒）。移动或被打断会重置进度。<strong>拆除后接手真件，回合继续</strong>，剩余时间不变。`],
+    ['退件与截获', `拒收会暂停引爆。快递以基础移速的 75% 原路返回，护送方可按 ${action('f', '接管')}，另一方靠近即可截获。退回站内会重新倒数 ${dispatch.fuse} 秒，退回野外缴获点则落地。`],
+    ['超时与全灭', `${bomb.round} 秒内未投递，初始防守方获胜。超时后只完成正在进行的退件或引爆，不能再拒收。投递前一方全灭，另一方胜。投递后收件方全灭，寄件方胜。寄件方全灭，倒计时仍会继续。`],
+    ['操作与装备', `${controls}打开 ${action('b', '商店')} 购买装备。换边后保留等级与装备。`],
+  ];
+}
+
+function guides(key: (k: string) => string, group: (keys: string) => string): Record<Mode, Guide> {
   const f = '<kbd>' + key('f') + '</kbd>';
   const g = '<kbd>' + key('g') + '</kbd>';
   return {
-    dispatch: [
-      '3v3 / 5v5 · 零点邮区',
-      '15 局抢 8，换边后保留等级与装备。85 秒未投递，初始防守方胜。超时只结算本次运输或引爆。',
-      ['双层地图', `准备 10 秒，同号门互通。${key('m')} 看地图，${f} 过门。每轮真件随机出现在进攻方地上站，双方靠近都能捡。`],
-      ['真假快递', `空手按 ${key('v')} 造假件，每人整场一次。真假都可转手。敌方只见平面信号，缴获后可辨认。${key('x')} 传给队友或向 AI 要件，${g} 丢件。`],
-      ['队友配合', '你拿到真件时，空手的 AI 会留人护送。困难及以上有多余人手时，还会根据你的移动方向提前去敌站接应。'],
-      ['送件与拦截', `站定长按 ${f} 两秒投递，真件 ${dispatch.fuse} 秒后爆炸。收件方按住 ${key('h')} 两秒拒收，或按住 ${f} 五秒拆除。拆除只让你拿到真件，回合继续。拒收后自动返回，护送方按 ${f} 接管，另一方靠近截获。退回站内重新倒数 ${dispatch.fuse} 秒，野外则落地。`],
-    ],
+    dispatch: dispatchGuide(key, group),
     city: [
       '3v3 / 5v5 · 潮汐双港',
       `先得 ${cityRules.goal} 分获胜。满 ${cityRules.duration / 60} 分钟时分高者胜，同分平局。`,
@@ -174,7 +186,7 @@ function cityMap() {
 }
 
 export function helpView(keyLabel: (key: string) => string, keyGroup: (keys: string) => string) {
-  const modes = guides(keyLabel);
+  const modes = guides(keyLabel, keyGroup);
   const chapters = ['help', ...allModes, 'faq'] as const;
   const labels = { ...modeNames, help: '基础', faq: 'FAQ' };
   const sections = allModes.map(mode => {

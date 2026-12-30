@@ -26,9 +26,9 @@ try {
   await p.waitForTimeout(800);
   await shot('lobby');
   assert.equal(await p.locator('#powers button').count(), 25);
-  await p.locator('.previous').click();
-  await p.locator('.postGuide').waitFor();
-  await p.getByRole('button', { name: '知道了' }).click();
+  await p.getByRole('button', { name: '玩法说明' }).click();
+  await p.locator('#settingsPanel.playerHelp #guide-dispatch').waitFor();
+  await p.getByRole('button', { name: '关闭帮助' }).click();
   await p.locator('#powers button').nth(2).click();
   await p.locator('button[data-action=start]').click();
   await p.locator('#postalMap').waitFor();

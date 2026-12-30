@@ -1,6 +1,7 @@
 // Tutorial chapters use single-stroke paths in a 24 × 24 view box.
 export const outlines: Record<string, string> = {
   help: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  dispatch: 'M10 17H2V4h20v8M2 4l10 8L22 4M17 13l-4 4 4 4M13 17h9',
   city: 'M3 14l1-5-2-2V3h3v2h2V3h3v4L8 9l1 5zM15 21l1-5-2-2v-4h3v2h2v-2h3v4l-2 2 1 5zM2 19h9l-3-3M22 5h-9l3 3',
   gift: 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C1 8 7-3 12 8C17-3 23 8 12 8',
   duel: 'M3 3l5 1 12 16m-6-2 4-4M21 3l-5 1L4 20m2-6 4 4',

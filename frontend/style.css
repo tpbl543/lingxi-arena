@@ -1647,7 +1647,6 @@ dialog.picker h2 {
   }
 }
 #mapPick {
-  order: 2;
   font: 700 max(12px, 0.8em)/1.5 'Microsoft YaHei', sans-serif;
   color: var(--lime);
   padding: 4px 7px;

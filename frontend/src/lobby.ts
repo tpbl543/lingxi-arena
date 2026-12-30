@@ -1,4 +1,5 @@
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
+import { arenas, supportsMap } from '../../shared/maps';
 import type { Mode } from '../../shared/protocol';
 import { modeNames, isMode } from '../../shared/modes';
 import { directory } from './directory';
@@ -19,6 +20,9 @@ export const preferences = reactive({
     return this.mode === 'spy' ? this.spy : this.team;
   },
 });
+export const mapChoices = computed(() => arenas.map((_, id) => id).filter(id => supportsMap(preferences.mode, id)));
+export const fixedMap = computed(() => mapChoices.value.length === 1);
+
 export function modeTitle(mode: Mode, n: number) {
   if (import.meta.env.MODE === 'dispatch') return n + 'v' + n + ' 死亡退件';
   if (mode === 'duel') return '1v1 单挑';
