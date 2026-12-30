@@ -14,6 +14,7 @@ import {
   type Wallet,
 } from '../../../shared/festival';
 import { query, many } from './sql';
+import { receiptCrystals, receiptSources } from './receipt';
 
 export async function costume(db: D1Database, id: number) {
   return (await query(db, 'SELECT frame,ink,title FROM costumes WHERE player=?', id).first<Look>()) ?? plain();
@@ -24,8 +25,9 @@ export async function progress(db: D1Database, id: number) {
       db,
       `SELECT count(*) games,total(won) wins,total(kills) kills,total(mvp) mvp,total(snow) snow,
       total(gifts) gifts,total(dodges) dodges,total(reversals) reversals,count(DISTINCT power) roles,
-      count(DISTINCT (played+28800000)/86400000) days,total(snow AND played>=?) newYear
-      FROM journeys WHERE player=? AND played>=? AND played<?`,
+      count(DISTINCT (played+28800000)/86400000) days,total(snow AND played>=?1) newYear,
+      (SELECT total(${receiptCrystals}) FROM reward_receipts r ${receiptSources} WHERE r.player=?2) grantedCrystals
+      FROM journeys WHERE player=?2 AND played>=?3 AND played<?4`,
       second,
       id,
       opening,

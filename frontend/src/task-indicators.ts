@@ -13,7 +13,7 @@ export function taskIndicators(page?: TaskPage) {
     if (canClaim(event, page.now)) {
       challenges = true;
       const power = event.prize.power;
-      if (power !== null && event.prize.skin) {
+      if (power != null && event.prize.skin) {
         const list = roles.get(power) ?? [];
         list.push(event);
         roles.set(power, list);

@@ -1,13 +1,23 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import type { CollectionCommand, CollectionPage, Loadout } from '../../../shared/collection';
+import { fragmentTrial, type CollectionCommand, type CollectionPage, type Loadout } from '../../../shared/collection';
 import { starXp } from '../../../shared/career';
+import { crystals, festivalPending } from '../../../shared/festival';
 import { skinFor } from '../../../shared/skins';
 import { power } from '../../../shared/validation/config';
 import { many, query } from './sql';
-import { balance, funds } from './festival';
-import { challengeList, claimChallenge, seasonalTasks } from './challenges';
+import { balance, funds, progress } from './festival';
+import { challengeList, claimChallenge } from './challenges';
 import { unreadNotifications } from './inbox';
 import { attendance, checkIn, dayMs, seasonAt } from './attendance';
+
+export async function assets(db: D1Database, id: number) {
+  const [funds, fragments, stats] = await Promise.all([
+    balance(db,id),
+    query(db, 'SELECT total(fragments) n FROM collection_ledger WHERE player=?', id).first<number>('n'),
+    progress(db,id),
+  ]);
+  return { amounts: { ...funds, fragments: fragments ?? 0, crystals: crystals(stats) }, stats };
+}
 
 const ownership = `SELECT power,skin FROM hero_skins WHERE player=?1
   UNION SELECT power,4 FROM legacy_stars WHERE player=?1
@@ -81,7 +91,7 @@ async function activate(
   cmd: Extract<CollectionCommand, { op: 'trial' | 'fragments' }>,
 ) {
   const { power } = cmd;
-  const skin = cmd.op === 'trial' ? cmd.skin : 2;
+  const skin = cmd.op === 'trial' ? cmd.skin : fragmentTrial.skin;
   if (![1, 2].includes(skin)) return '这款皮肤无法体验';
   const canTry = `NOT EXISTS(SELECT 1 FROM hero_skins WHERE player=?1 AND power=?2 AND skin=?3)
     AND NOT EXISTS(SELECT 1 FROM skin_tickets WHERE player=?1 AND selected=?2 AND skin=?3 AND used IS NOT NULL AND used+days*${dayMs}>?4)`;
@@ -92,23 +102,26 @@ async function activate(
       query(
         db,
         `INSERT OR IGNORE INTO skin_tickets(player,power,skin,used,selected,days,source)
-        SELECT ?1,?2,?3,?4,?2,3,?5 WHERE ${canTry}
-        AND (SELECT sum(fragments) FROM collection_ledger WHERE player=?1)>=5`,
+        SELECT ?1,?2,?3,?4,?2,?6,?5 WHERE ${canTry}
+        AND (SELECT sum(fragments) FROM collection_ledger WHERE player=?1)>=?7`,
         id,
         power,
         skin,
         now,
         key,
+        fragmentTrial.days,
+        fragmentTrial.cost,
       ),
       query(
         db,
         `INSERT OR IGNORE INTO collection_ledger(player,source,created,fragments)
-        SELECT player,source,used,-5 FROM skin_tickets WHERE player=? AND source=?`,
+        SELECT player,source,used,? FROM skin_tickets WHERE player=? AND source=?`,
+        -fragmentTrial.cost,
         id,
         key,
       ),
     ]);
-    if (!saved.meta.changes) return '需 5 个碎片，已拥有或体验中的皮肤不能重复兑换';
+    if (!saved.meta.changes) return '需 ' + fragmentTrial.cost + ' 个碎片，已拥有或体验中的皮肤不能重复兑换';
   } else {
     if (typeof cmd.ticket !== 'string' || cmd.ticket.length > 256) return '无效体验卡';
     const saved = await query(
@@ -176,8 +189,8 @@ export async function collection(
     const failure = await mutate(db, id, now, cmd);
     if (failure) return failure;
   }
-  const [wallet, days, owned, active, tickets, gear, milestones, fragments, tasks, festivalPending, unread] = await Promise.all([
-    balance(db, id),
+  const [{ amounts, stats }, days, owned, active, tickets, gear, milestones, tasks, unread] = await Promise.all([
+    assets(db, id),
     attendance(db, id, now),
     many<CollectionPage['owned'][number]>(db, ownership, id),
     many<CollectionPage['trials'][number]>(db, trials, id, now),
@@ -194,20 +207,16 @@ export async function collection(
       WHERE player=? AND source GLOB 'milestone:*' ORDER BY days`,
       id,
     ),
-    query(db, 'SELECT coalesce(sum(fragments),0) n FROM collection_ledger WHERE player=?', id).first<number>(
-      'n',
-    ),
     challengeList(db, id, now),
-    seasonalTasks(db, id, now),
     cmd?.op === 'claim' ? unreadNotifications(db, id) : undefined,
   ]);
   if (!days) return '请重新登录';
   return {
     now,
-    ...wallet,
+    ...amounts,
     ...days,
     ...tasks,
-    festivalPending,
+    festivalPending: festivalPending(stats,now),
     unreadNotifications: unread,
     signed: !!days.signed,
     canMakeup: !!days.canMakeup,
@@ -216,6 +225,5 @@ export async function collection(
     tickets,
     loadouts: gear,
     milestones: milestones.map((m) => m.days),
-    fragments: fragments ?? 0,
   };
 }

@@ -4,9 +4,9 @@ import { levelOf, starXp, titleOf, thresholds } from '../../shared/career';
 import { POWERS } from '../../shared/powers';
 import { modeNames } from '../../shared/modes';
 import { skinIndex, skinFor, grades, traitText } from '../../shared/skins';
-import type { CollectionCommand } from '../../shared/collection';
+import { fragmentTrial, type CollectionCommand } from '../../shared/collection';
 import { book, selectedPower, revision, equipped, refreshCollection, openLook, owns, pending, errorNotice,
-  selectFreeTrait, serverTime, storeContext, roleRewards, type GrowthOrigin } from './loadout';
+  confirmFragmentTrial, useTrialExpiry, selectFreeTrait, serverTime, storeContext, roleRewards, type GrowthOrigin } from './loadout';
 import { artUrl, players, printPortrait } from './portraits';
 import { keyLabel } from './key-settings';
 import { heroPicker } from './hero-picker';
@@ -62,16 +62,7 @@ const vSkill: ObjectDirective<HTMLCanvasElement, number> = {
   mounted(canvas, {value}) { skillIcon(canvas, power.value, value); },
 };
 
-// Expiration only needs one wake-up, even if the player leaves the page open.
-watchEffect(cleanup => {
-  if (!active.value || !book.value?.trials.length) return;
-  void revision.value;
-  const now = serverTime();
-  const next = Math.min(...book.value.trials.map(t => t.expires).filter(end => end > now));
-  if (!Number.isFinite(next)) return;
-  const timer = window.setTimeout(() => revision.value++, Math.min(next - now + 1, 2147483647));
-  cleanup(() => window.clearTimeout(timer));
-});
+useTrialExpiry(() => active.value && !store.value);
 
 watch(list, (node, _, cleanup) => {
   if (!node) return;
@@ -163,8 +154,8 @@ function startTrial() {
   void send({op:'trial', power:power.value, skin:skin.value, ticket:card.ticket});
 }
 function spend() {
-  if (confirm('使用 5 个灵犀碎片立即开始 3 天体验？'))
-    void send({request:crypto.randomUUID(), op:'fragments', power:power.value});
+  const command = confirmFragmentTrial(power.value);
+  if (command) void send(command);
 }
 watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
 </script>
@@ -248,7 +239,7 @@ watch(book, (page, old) => { if (!page && old) closet.value?.close(); });
               <div class="traitBonus"><b>{{ traits[slot] }} · {{ traitText[traits[slot]] }}</b><span v-if="item.bonus">对局金币 +{{ item.bonus }}%</span></div>
               <div v-if="!usable && !readOnly && !inRoom" class="trialButtons">
                 <button v-if="ticket" :disabled="pending" @click="startTrial">使用 {{ ticket.days }} 天体验卡</button>
-                <button v-if="skin===2 && book" :disabled="pending || book.fragments<5" @click="spend">5 碎片体验 3 天</button>
+                <button v-if="skin===fragmentTrial.skin && book" :disabled="pending || book.fragments<fragmentTrial.cost" @click="spend">{{ fragmentTrial.cost }} 碎片体验 {{ fragmentTrial.days }} 天</button>
               </div>
             </div>
           </article>

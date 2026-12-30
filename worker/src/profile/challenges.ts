@@ -1,7 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { festivalPending, phase } from '../../../shared/festival';
 import type { Challenge, EventProgress } from '../../../shared/rewards';
-import { progress } from './festival';
 import { many, query } from './sql';
 
 export async function claimChallenge(db: D1Database, player: number, now: number, id: number) {
@@ -35,8 +33,4 @@ export async function challengeList(db: D1Database, player: number, now: number)
     else events.push({ ...(JSON.parse(config) as Challenge), ...state });
   }
   return { events, nextEvent };
-}
-
-export async function seasonalTasks(db: D1Database, player: number, now: number) {
-  return !!phase(now) && festivalPending(await progress(db, player), now);
 }

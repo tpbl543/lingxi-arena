@@ -34,8 +34,20 @@ dialog:has(:is(#festival,.growthShop)) .close {
 .storeBar button {width:auto;font-weight:800;color:var(--lime)}
 .storeMoney,.storeMoney>span {display:inline-flex;align-items:center;gap:.3em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .storeMoney svg {width:1.2em;height:1.2em;stroke:none}
-.storeMoney.purse {min-width:0;overflow-x:auto;gap:1.55em;font-size:1.18em;font-weight:800}
-.purse>span {min-width:3.6em}
+.storeMoney.purse {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(39em,100%);min-width:0;
+  gap:0;line-height:1.1;text-align:left;
+}
+.purse>[data-currency] {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.15em .55em;
+  padding-left:clamp(6px,1.5vw,36px);
+}
+.purse>[data-currency]+[data-currency] {border-left:1px solid var(--line)}
+.purse svg {grid-row:span 2;width:1.8em;height:1.8em}
+.purse small {color:#c4c9e5;font-size:.82em;font-weight:600}
+.purse [data-currency]>span {font-size:1.23em;font-weight:850}
+.purse [data-currency=fragments] small {color:#d9c0ff}
+.purse [data-currency=crystals] small {color:#92f3e6}
 .storefront nav {display:flex;flex-direction:column;gap:1.35svh}
 .storefront nav button {
   position:relative;justify-content:flex-start;gap:.68em;padding:0 .95em;isolation:isolate;
@@ -141,6 +153,9 @@ dialog:has(:is(#festival,.growthShop)) .close {
   background:#353b61;color:white;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);
 }
 .storeActions button:not(:disabled),.claimBar .take:not(:disabled) {background:var(--lime);color:var(--ink)}
+.storeActions [data-fragment-trial]:not(:disabled) {background:#c7b1ff;color:#1a1436}
+.productInfo .trialUntil {color:#dac9ff}
+.storeActions output:empty {display:none}
 .storeActions button:not(:disabled) .storeMoney {background:#121832;color:white;padding:.15em .54em;font-size:.92em}
 .storefront button:disabled {cursor:default;color:#c2c7e2}
 .storefront :is(.storeActions,.claimBar) button:not(:disabled):hover {filter:brightness(1.1)}
@@ -199,8 +214,11 @@ dialog:has(:is(#festival,.growthShop)) .close {
 @media(max-width:720px) {
   .catalogHeading>span {display:none}
   .milestones {grid-template-columns:1fr}
-  .storeMoney.purse {gap:.65em;font-size:1em}
-  .purse>span {min-width:auto}
+  .storeMoney.purse {font-size:12px}
+  .purse>[data-currency] {padding-left:.5em;column-gap:.3em}
+  .purse svg {width:1.45em;height:1.45em}
+  .purse small {font-size:10px}
+  .purse [data-currency]>span {font-size:1.08em}
   .productGrid {--cols:2}
   .storefront nav button {gap:.36em;font-size:12px}
   .storeActions button {flex-wrap:wrap}
@@ -238,6 +256,11 @@ dialog:has(:is(#festival,.growthShop)) .close {
   .productCaption .storeMoney {gap:.12em}
   .productCaption .storeMoney svg {width:1em}
   .storeBar h2 svg {display:none}
+  .storeMoney.purse {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px}
+  .purse>[data-currency] {display:flex;gap:.22em;padding-left:4px}
+  .purse svg {width:1.1em;height:1.1em}
+  .purse [data-currency]>span {font-size:1em}
+  .purse>[data-currency]:nth-child(odd) {border:0}
 }
 @media(max-width:365px) {
   .productGrid {--cols:2}

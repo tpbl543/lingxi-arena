@@ -103,6 +103,7 @@ function replay() {
         <h3>星雪结晶　{{ page.points }} / 500</h3>
         <p>2026.12.25 – 2027.01.03　{{ phase(page.now) ? '活动进行中' : '活动期间可收集，解锁后永久保留' }}</p>
         <div class="milestones">
+          <div v-if="page.stats.grantedCrystals">奖励发放<b>累计到账</b><strong>+{{ page.stats.grantedCrystals }}</strong></div>
           <div v-for="[s,v,t,p] in missions(page.stats)" :key="s">{{ s }}<b>{{ t ? Math.min(v,t) + ' / ' + t : v + ' 次' }}</b><strong>+{{ p }}</strong></div>
         </div>
         <p v-for="[threshold,,id] in pass.filter(row => row[1] === 'effect')" :key="threshold">

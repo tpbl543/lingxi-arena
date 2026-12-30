@@ -1,8 +1,6 @@
-import { bindWallet } from './wallet';
-import type { AdminRewardsPage, Preview } from '../src/admin/rewards';
-import { describePrize, conditions, type Prize, type Challenge } from '../../shared/rewards';
+import type { AdminChallenges, AdminRewardsPage, Preview } from '../src/admin/rewards';
+import { describePrize, conditions, type Challenge } from '../../shared/rewards';
 import { CAST } from '../../shared/powers';
-import { grades, skinFor } from '../../shared/skins';
 import { modeNames } from '../../shared/modes';
 import { stamp } from './trend';
 
@@ -19,24 +17,26 @@ export function rewardsPanel(
   const value = (key:string) => field(key).value.trim();
   const write = (key:string,val:string|number) => { field(key).value = String(val); };
   const option = (key:string, id:number|string, name:string) => field(key).append(new Option(name,String(id)));
-  const dialog = document.querySelector<HTMLDialogElement>('#wallet')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#rewardDialog')!;
   const tabs = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-reward]'));
-  const close = dialog.querySelector<HTMLButtonElement>('#closeWallet')!;
+  const close = dialog.querySelector<HTMLButtonElement>('#closeRewards')!;
   const refresh = dialog.querySelector<HTMLButtonElement>('#refreshRewards')!;
-  const walletPage = document.getElementById('walletPage')!;
-  let wallet: ReturnType<typeof bindWallet> | undefined;
+  const globalHistory = dialog.querySelector<HTMLInputElement>('#globalHistory')!;
+  const historyScope = document.getElementById('historyScope')!;
+  const balance = document.getElementById('balance')!;
+  const audience = document.getElementById('rewardAudience')!;
+  const names = new Map<number, string>();
   let mode = '', selectedIds = '', busy = false;
   const activity = () => mode === 'event';
   function lock(working:boolean) {
     busy = working;
     close.disabled = working;
     refresh.disabled = working;
-    for (const b of tabs)
-      b.disabled = working || !!pending || (b.dataset.reward === 'wallet' && !selectedIds);
+    for (const b of tabs) b.disabled = working || !!pending;
     for (const field of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select'))
       field.disabled = working || !!pending;
     if (!working && !pending) toggle();
-    more.disabled = working;
+    globalHistory.disabled = working;
   }
   async function run(task:()=>Promise<void>) {
     if (busy) return;
@@ -47,18 +47,8 @@ export function rewardsPanel(
         ? error.message : '连接失败，请重试。';
     } finally { lock(false); }
   }
-  for (const hero of CAST) {
-    option('hero',hero.p,hero.alias);
-    option('power',hero.p,hero.alias);
-  }
+  for (const hero of CAST) option('hero',hero.p,hero.alias);
   for (const [mode,name] of Object.entries(modeNames)) if (mode !== 'spy') option('mode',mode,name);
-  function updateSkins() {
-    const old = number('skin');
-    field('skin').replaceChildren();
-    option('skin',0,'不发皮肤');
-    for (let i=1;i<=3;i++) option('skin',i,grades[i] + ' · ' + skinFor(number('power'),i)!.name);
-    write('skin',old);
-  }
   function template() {
     const choice = (field('template') as HTMLSelectElement).selectedIndex;
     const start = Date.now() + 10 * 60000;
@@ -69,7 +59,7 @@ export function rewardsPanel(
     write('ends',time(end));
     write('deadline',time(end + 7 * 86400000));
     write('mode',['gift','','solo'][choice]);
-    write('hero',choice === 1 ? number('power') : '');
+    write('hero',choice === 1 ? CAST[0].p : '');
     write('games',choice === 1 ? 8 : 0);
     write('wins',[0,2,12][choice]);
     write('gifts',choice ? 0 : 20);
@@ -77,10 +67,21 @@ export function rewardsPanel(
     write('coins',choice ? 0 : 120);
     write('diamonds',0);
     write('fragments',0);
-    write('skin',[0,2,1][choice]);
-    write('days',choice === 1 ? 3 : 0);
+    write('crystals',0);
+  }
+  function showAudience() {
+    if (value('scope') === 'all') {
+      audience.textContent = '发给全部启用账号';
+      return;
+    }
+    try {
+      const ids = recipients();
+      audience.textContent = ids.length ? '已选 ' + ids.length + ' 人　' +
+        ids.map(id => (names.has(id) ? names.get(id) + ' ' : '') + '#' + id).join('、') : '尚未指定账号';
+    } catch { audience.textContent = '请核对账号编号'; }
   }
   function toggle() {
+    showAudience();
     document.getElementById('challengeRules')!.hidden = !activity();
     document.getElementById('templates')!.hidden = !activity();
     document.getElementById('grantReason')!.hidden = activity();
@@ -91,14 +92,11 @@ export function rewardsPanel(
   function resetEditor() {
     form.reset();
     write('ids',selectedIds);
-    updateSkins();
     toggle();
     if (activity()) template();
   }
-  field('power').onchange = updateSkins;
   field('template').onchange = template;
   field('scope').onchange = toggle;
-  updateSkins();
   toggle();
 
   const eventRows = document.querySelector<HTMLTableSectionElement>('#rewardEvents')!;
@@ -108,9 +106,8 @@ export function rewardsPanel(
     for (const field of fields) r.insertCell().textContent = field;
     return r;
   }
-  let before = 0;
-  async function load(older = false) {
-    const page = await request<AdminRewardsPage>('rewards' + (older ? '?before=' + before : ''));
+  async function loadEvents() {
+    const page = await request<AdminChallenges>('rewards?events=1');
     eventRows.replaceChildren();
     for (const event of page.events) {
       const r = row(eventRows,[
@@ -130,21 +127,77 @@ export function rewardsPanel(
       r.insertCell().append(btn);
     }
     if (!page.events.length) row(eventRows,['暂无活动']).cells[0].colSpan = 6;
-    if (!older) grants.replaceChildren();
-    for (const entry of page.history) {
-      row(grants,[
-        '#' + entry.id + '\n' + stamp(entry.created),entry.name + ' #' + entry.player,
-        describePrize(entry,!!entry.badge),entry.reason,
-        [entry.operator,entry.note,entry.correction && '补发自 #' + entry.correction].filter(Boolean).join('\n'),
-        entry.source,
-      ]);
-      before = entry.id;
-    }
-    if (!grants.rows.length) row(grants,['暂无记录']).cells[0].colSpan = 6;
-    more.hidden = page.history.length !== 30;
   }
+  function recipients() {
+    if (!value('ids')) return [];
+    const parts = value('ids').split(/[，,、\s]+/);
+    const ids = parts.map(Number);
+    if (new Set(ids).size !== ids.length || ids.length>500 ||
+        parts.some((part,i) => !/^[1-9]\d*$/.test(part) || !Number.isSafeInteger(ids[i])))
+      throw Error('请填写有效账号编号。');
+    return ids;
+  }
+  let before = 0, historyVersion = 0, timer = 0;
+  function clearHistory() {
+    clearTimeout(timer);
+    historyVersion++;
+    before = 0;
+    grants.replaceChildren();
+    grants.closest('.scroll')!.scrollTop = 0;
+    historyScope.textContent = balance.textContent = '';
+    more.hidden = true;
+  }
+  async function loadHistory(older = false) {
+    if (!older) clearHistory();
+    const version = ++historyVersion;
+    const message = (text:string) => { row(grants,[text]).cells[0].colSpan = 7; };
+    more.disabled = true;
+    more.textContent = '加载更早记录';
+    try {
+      const global = globalHistory.checked;
+      const ids = global ? [] : recipients();
+      if (!global && !ids.length) return message('请勾选账号、填写编号或勾选「查看全局历史」。');
+      historyScope.textContent = global ? '全部账号' : '所选 ' + ids.length + ' 人';
+      const filter = global ? 'global=1' : 'ids=' + ids.join(',');
+      const page = await request<AdminRewardsPage>('rewards?' + filter + (older ? '&before=' + before : ''));
+      if (version !== historyVersion) return;
+      if (page.balance) balance.textContent = '当前余额　' + page.balance.coins + ' 金币　' + page.balance.diamonds +
+        ' 钻石　' + page.balance.fragments + ' 灵犀碎片　' + page.balance.crystals + ' 星雪结晶';
+      for (const entry of page.history) {
+        const source = entry.source.startsWith('event/') ? '挑战 #' + entry.source.slice(6)
+          : entry.source.startsWith('wallet/') ? '钱包发放' : '直接发放';
+        const record = row(grants,[
+          '#' + entry.id + '\n' + stamp(entry.created),entry.name + ' #' + entry.player,
+          describePrize(entry,!!entry.badge),
+          entry.coinsAfter == null ? '—' : entry.coinsAfter + ' 金币\n' + entry.diamondsAfter + ' 钻石',
+          entry.reason,[entry.operator,entry.note,entry.correction && '补发自 #' + entry.correction].filter(Boolean).join('\n'),
+          source,
+        ]);
+        record.cells[6].title = entry.source;
+        before = entry.id;
+      }
+      if (!grants.rows.length) message('暂无发放记录');
+      more.hidden = !page.more;
+    } catch (error) {
+      if (version === historyVersion) {
+        if (!older) message(error instanceof Error && !(error instanceof TypeError) ? error.message : '无法读取记录，请刷新重试。');
+        else more.textContent = '加载失败，点击重试';
+      }
+    } finally {
+      if (version === historyVersion) more.disabled = false;
+    }
+  }
+  const load = () => activity() ? loadEvents() : loadHistory();
+  field('ids').oninput = () => {
+    selectedIds = value('ids');
+    showAudience();
+    if (activity() || globalHistory.checked) return;
+    clearHistory();
+    timer = window.setTimeout(() => void loadHistory(), 300);
+  };
+  globalHistory.onchange = () => void loadHistory();
   refresh.onclick = () => run(load);
-  more.onclick = () => run(() => load(true));
+  more.onclick = () => void loadHistory(true);
 
   let pending:object | undefined;
   async function commit() {
@@ -175,18 +228,14 @@ export function rewardsPanel(
     if (pending || submit.disabled || busy) return;
     run(async()=>{
       const all = value('scope') === 'all';
-      const ids = all ? [] : value('ids').split(/[，,、\s]+/).map(Number);
-      if (!all && (new Set(ids).size !== ids.length || ids.length>500 || ids.some(id => !Number.isSafeInteger(id) || id<=0))) throw Error('请填写有效账号编号。');
-      const prize:Prize = {
-        coins:number('coins'),diamonds:number('diamonds'),fragments:number('fragments'),
-        skin:number('skin'),power:number('skin') ? number('power') : null,days:number('days'),
+      const ids = all ? [] : recipients();
+      if (!all && !ids.length) throw Error('请填写有效账号编号。');
+      const prize = {
+        coins:number('coins'),diamonds:number('diamonds'),fragments:number('fragments'),crystals:number('crystals'),
       };
-      if (!describePrize(prize) || (prize.days && (!prize.skin || prize.skin===3)))
-        throw Error('请输入奖励，体验期限仅适用于勇者和史诗。');
+      if (!describePrize(prize)) throw Error('请填写金币、钻石、碎片或星雪结晶数量。');
       const common = { ids,all,request:crypto.randomUUID() };
-      const permanent = !!prize.skin && !prize.days;
-      const prizeNotice = '\n每人 ' + describePrize(prize) + (permanent ? '\n重复持有改发纪念徽章。' : '');
-      const confirmSkin = () => !permanent || confirm('再次确认发放永久皮肤「' + describePrize(prize) + '」？');
+      const prizeNotice = '\n每人 ' + describePrize(prize);
       if (activity()) {
         const when = (key:string) => Date.parse(value(key)+':00+08:00');
         const event:Challenge = {
@@ -194,13 +243,12 @@ export function rewardsPanel(
           mode:value('mode') as Challenge['mode'],hero:value('hero') ? number('hero') : null,
           games:number('games'),wins:number('wins'),gifts:number('gifts'),stock:number('stock'),prize,
         };
-        if (permanent && prize.skin !== 1) throw Error('限时挑战仅可发放勇者永久皮肤。');
         const summary = event.title + ' · ' + conditions(event) + prizeNotice +
           '\n' + stamp(event.starts) + ' 至 ' + stamp(event.ends) + '，领取截止 ' + stamp(event.deadline) +
           '\n' + (all ? '全部账号' : '指定 ' + ids.length + ' 人') + '，限 ' + event.stock + ' 份，最多 ' +
           describePrize(prize,false,event.stock);
-        if (!confirm(summary + '\n确认发布？') || !confirmSkin()) return;
-        pending = { ...common,action:'publish',event,confirmSkin:true };
+        if (!confirm(summary + '\n确认发布？')) return;
+        pending = { ...common,action:'publish',event };
       } else {
         const data = { ...common,prize,reason:value('reason'),note:value('note'),correction:number('correction') || null };
         submit.disabled = true;
@@ -210,8 +258,8 @@ export function rewardsPanel(
         const names = preview.examples.map(p => p.name + ' #' + p.id).join('、');
         if (!confirm('确认发放给 ' + preview.recipients + ' 人？\n' + names +
           (preview.recipients>10 ? ' 等' : '') + prizeNotice + '\n总计 ' + describePrize(prize,false,preview.recipients)
-          + '\n公开原因　' + data.reason) || !confirmSkin()) return;
-        pending = { ...data,action:'send',fingerprint:preview.fingerprint,confirmSkin:true };
+          + '\n公开原因　' + data.reason)) return;
+        pending = { ...data,action:'send',fingerprint:preview.fingerprint };
       }
       await commit();
     });
@@ -220,40 +268,33 @@ export function rewardsPanel(
     if (next === mode || pending || busy) return;
     mode = next;
     for (const b of tabs) b.setAttribute('aria-pressed',String(b.dataset.reward === mode));
-    walletPage.hidden = mode !== 'wallet';
-    refresh.hidden = mode === 'wallet';
-    document.getElementById('deliveryAdmin')!.hidden = mode === 'wallet';
     document.getElementById('challengeLog')!.hidden = !activity();
     document.getElementById('grantLog')!.hidden = activity();
-    if (mode !== 'wallet') {
-      output.textContent = '';
-      resetEditor();
-      void run(() => load());
-    }
+    clearHistory();
+    output.textContent = '';
+    resetEditor();
+    void run(load);
   }
   for (const b of tabs) b.onclick = () => select(b.dataset.reward!);
-  const canClose = () => !busy && (!(pending || wallet?.pending()) ||
+  const canClose = () => !busy && (!pending ||
     confirm('有一笔发放尚未确认。关闭后请先查流水，避免重复发放。确定关闭？'));
   close.onclick = () => { if (canClose()) dialog.close(); };
   dialog.oncancel = e => { if (!canClose()) e.preventDefault(); };
   dialog.onclose = () => {
-    wallet?.dispose();
-    wallet = undefined;
+    globalHistory.checked = false;
+    names.clear();
     pending = undefined;
     submit.disabled = false;
     retry.hidden = true;
     mode = selectedIds = '';
-    grants.replaceChildren();
+    clearHistory();
     eventRows.replaceChildren();
   };
-  return (players: Parameters<typeof bindWallet>[0]) => {
+  return (players: Preview['examples']) => {
     selectedIds = players.map(p=>p.id).join(' ');
-    const title = document.getElementById('rewardAudience')!;
-    title.textContent = players.length ? '已选 ' + players.length + ' 人　' +
-      players.map(p=>p.name + ' #' + p.id).join('、') : '未勾选账号，可填写编号或选择全部账号。钱包直发需先勾选账号。';
+    for (const player of players) names.set(player.id,player.name);
     lock(false);
-    select(players.length ? 'wallet' : 'grant');
+    select('grant');
     dialog.showModal();
-    if (players.length) wallet = bindWallet(players,request,lock);
   };
 }

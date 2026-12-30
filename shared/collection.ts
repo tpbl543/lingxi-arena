@@ -1,4 +1,6 @@
 // Read and mutate only the signed-in player's collection through /profile.
+export const fragmentTrial = { skin: 2, cost: 5, days: 3 } as const;
+
 export type CollectionCommand =
   | { op: 'sign' | 'makeup' }
   | { op: 'claim'; event: number }
@@ -8,11 +10,8 @@ export type CollectionCommand =
   | { op: 'fragments'; power: number; request: string };
 
 export type Loadout = { skin: number; trait: number; expires?: number };
-export type CollectionPage = {
+export type CollectionPage = import('./rewards').RewardAmounts & {
   now: number;
-  coins: number;
-  diamonds: number;
-  fragments: number;
   dailyCoins: number;
   signed: boolean;
   events: import('./rewards').EventProgress[];

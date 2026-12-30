@@ -1,6 +1,6 @@
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watchEffect } from 'vue';
 import type { LoadFestival } from './festival';
-import type { CollectionCommand, CollectionPage, Loadout } from '../../shared/collection';
+import { fragmentTrial, type CollectionCommand, type CollectionPage, type Loadout } from '../../shared/collection';
 import { taskIndicators, nextRefresh } from './task-indicators';
 import { skinFor } from '../../shared/skins';
 
@@ -31,6 +31,25 @@ export function owns(power:number,skin:number) {
 
 export const selectedPower=ref(0), revision=ref(0), pending=ref(false), errorNotice=ref('');
 export const book=shallowRef<CollectionPage>();
+export function confirmFragmentTrial(power:number) {
+  const {cost,days,skin} = fragmentTrial;
+  const item = skinFor(power,skin);
+  if (!item || !book.value || book.value.fragments < cost || owns(power,skin) || pending.value) return;
+  if (confirm('使用 ' + cost + ' 个灵犀碎片体验「' + item.name + '」' + days + ' 天？确认后立即开始计时。'))
+    return {request:crypto.randomUUID(), op:'fragments' as const, power};
+}
+// Wake only when a trial expires, including if the shop stays open.
+export function useTrialExpiry(active: () => boolean) {
+  watchEffect(cleanup => {
+    if (!active() || !book.value?.trials.length) return;
+    void revision.value;
+    const now = serverTime();
+    const next = Math.min(...book.value.trials.map(t => t.expires).filter(end => end > now));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => revision.value++, Math.min(next - now + 1, 2147483647));
+    cleanup(() => window.clearTimeout(timer));
+  });
+}
 const indicators = computed(() => taskIndicators(book.value));
 export const tasksPending = computed(() => indicators.value.tasks);
 export const challengesPending = computed(() => indicators.value.challenges);

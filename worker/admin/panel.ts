@@ -162,9 +162,9 @@ function selection() {
     (b) =>
       (b.disabled =
         busy ||
-        (!chosen.size && b.dataset.op !== 'wallet') ||
+        (!chosen.size && b.dataset.op !== 'rewards') ||
         chosen.size > 200 ||
-        (manager && !['wallet', 'details', 'notify', 'rating'].includes(b.dataset.op!)) ||
+        (manager && !['rewards', 'details', 'notify', 'rating'].includes(b.dataset.op!)) ||
         (['rename', 'reset', 'details'].includes(b.dataset.op!) && chosen.size !== 1)),
   );
 }
@@ -286,7 +286,7 @@ buttons.forEach(
         const ids = [...chosen.keys()],
           action = b.dataset.op!;
         if (busy || b.disabled) return;
-        if (action === 'wallet') return rewards([...chosen].map(([id, name]) => ({ id, name })));
+        if (action === 'rewards') return rewards([...chosen].map(([id, name]) => ({ id, name })));
         if (!ids.length) return;
         if (action === 'rating') {
           const current = version;

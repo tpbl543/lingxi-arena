@@ -29,7 +29,7 @@ async function player(name: string) {
 try {
   const p=await player('星河');
   await click(p,'festival');
-  const purse = p.locator('.purse > span');
+  const purse = p.locator('.purse > [data-currency] > span');
   await purse.first().waitFor();
   assert.equal(await p.locator('.productTile[data-index]').count(),shop.length);
   await p.click('[data-index="7"]');
@@ -43,21 +43,28 @@ try {
   assert.equal(await p.locator('.productTile[aria-pressed=true]').count(),1);
   await p.click('[data-item="10"]');
   assert.match(await p.innerText('.productPreview'), /连续签到 30 天/);
-  const wallet = (body?: object) => fetch(site.backend+'/admin/api/players/1/wallet',{
-    method:body?'POST':'GET',
-    headers: {authorization:'Bearer '+site.adminToken},
-    body:JSON.stringify(body),
-  });
-  const grant=await wallet({name:'星河',request:crypto.randomUUID(),coins:1500,diamonds:100,reason:'装扮兑换测试'});
-  assert.equal(grant.status,200);
+  const rewards = site.backend + '/admin/api/rewards';
+  const headers = { authorization: 'Bearer ' + site.adminToken };
+  async function grant(player: number, prize: ReturnType<typeof emptyPrize>) {
+    const data = { ids:[player], request:crypto.randomUUID(), reason:'商店兑换测试', prize };
+    async function call(action:string, fingerprint?:string) {
+      const response = await fetch(rewards, {
+        method:'POST',headers,body:JSON.stringify({...data,action,fingerprint}),
+      });
+      assert.equal(response.status,200);
+      return response.json();
+    }
+    await call('send',(await call('preview')).fingerprint);
+  }
+  await grant(1,{...emptyPrize(),coins:1500,diamonds:100});
   await click(p,'back');
   await click(p,'festival');
   await p.locator('.purse',{hasText:'1500'}).waitFor();
   await p.locator('[data-confirm]:enabled').waitFor();
   if(process.env.FEST_PREVIEW) await p.screenshot({path:process.env.FEST_PREVIEW,animations:'disabled'});
   const balance = async (coins:number,diamonds:number) => {
-    assert.deepEqual((await purse.allTextContents()).map(Number), [coins,diamonds,0]);
-    const saved = await (await wallet()).json();
+    assert.deepEqual((await purse.allTextContents()).map(Number), [coins,diamonds,0,0]);
+    const { balance:saved } = await (await fetch(rewards+'?ids=1',{headers})).json();
     assert.equal(saved.coins,coins);
     assert.equal(saved.diamonds,diamonds);
   };
@@ -93,6 +100,10 @@ try {
   const skin = skinFor(0,1)!;
   await p.locator('.productTile',{hasText:skin.name}).click();
   assert.equal(await p.locator('[data-confirm]').count(),2);
+  assert.equal(await p.locator('[data-fragment-trial]').count(),0);
+  await p.getByRole('button',{name:grades[2],exact:true}).click();
+  await p.locator('[data-fragment-trial]:disabled',{hasText:'还差 5 片'}).waitFor();
+  assert.equal(await p.locator('.productTile[data-item="2"]').count(),CAST.length);
   await click(p,'back');
   await click(p,'roleGrowth');
   const closet = p.locator('#closet[open]');
@@ -279,20 +290,17 @@ try {
   await p.waitForTimeout(3400);
   if(process.env.TOWN_PREVIEW) await p.screenshot({path:process.env.TOWN_PREVIEW});
   assert.equal(await p.locator('#store').isVisible(),false);
-  // Limit the challenge to a fresh account. Until a reservation exists only
-  // the task tab should advertise it, even though the reward is a skin.
+  // Existing skin challenges are still claimable. Only the task tab should
+  // advertise this one until a reservation exists.
   const tasks = await player('小满');
   const now = Date.now();
-  const challenge = await fetch(site.backend + '/admin/api/rewards', {
-    method:'POST', headers:{authorization:'Bearer ' + site.adminToken},
-    body:JSON.stringify({action:'publish', confirmSkin:true, request:crypto.randomUUID(), ids:[3], event:{
-      title:'初战告捷', starts:now-1000, ends:now+600000, deadline:now+1200000, mode:'duel',
-      games:1, wins:1, gifts:0, hero:0, stock:1, prize:{...emptyPrize(),power:0,skin:1},
-    }}),
-  });
-  assert.equal(challenge.status,200,await challenge.clone().text());
-  const {id} = await challenge.json();
-  assert.ok(Number.isSafeInteger(id));
+  const id = 1;
+  const event = {
+    title:'初战告捷', starts:now-1000, ends:now+600000, deadline:now+1200000, mode:'duel',
+    games:1, wins:1, gifts:0, hero:0, stock:1, prize:{...emptyPrize(),power:0,skin:1,days:0},
+  };
+  site.seed(`INSERT INTO reward_events(id,request,created,operator,config,audience,starts,ends,deadline,stock)
+    VALUES(${id},'legacy',${now},'test','${JSON.stringify(event)}','[3]',${event.starts},${event.ends},${event.deadline},1)`);
   await tasks.reload();
   await closeBulletin(tasks);
   await tasks.locator('[data-action=festivalTasks].pending').click();
@@ -331,6 +339,45 @@ try {
   await tasks.click('[data-view=limited]');
   await tasks.locator('.challenges strong',{hasText:'已领取'}).waitFor();
   assert.equal(await tasks.locator('[data-view=limited].pending').count(),0);
+  await click(tasks,'back');
+  await grant(3,{coins:1200,diamonds:80,fragments:5,crystals:20});
+  await click(tasks,'festival');
+  const balances = tasks.locator('.purse > [data-currency] > span');
+  await tasks.locator('.purse [data-currency=fragments] > span',{hasText:'5'}).waitFor();
+  assert.deepEqual(await balances.allTextContents(),['1200','80','5','20']);
+  assert.deepEqual(await tasks.locator('.purse small').allTextContents(), ['金币','钻石','灵犀碎片','星雪结晶']);
+  assert.equal(new Set(await tasks.locator('.purse svg').evaluateAll(nodes=>nodes.map(svg=>svg.innerHTML))).size,4);
+  await tasks.click('[data-tab=skin]');
+  await tasks.getByRole('button',{name:grades[2],exact:true}).click();
+  await tasks.click('.productTile[data-inspect="6"]');
+  const exchange = tasks.locator('[data-fragment-trial]');
+  await exchange.waitFor();
+  for (const [width,height] of [[390,844],[568,320],[760,360],[1360,860]]) {
+    await tasks.setViewportSize({width,height});
+    assert.ok(await tasks.locator('.purse').evaluate(el => {
+      const boxes = [...el.children].map(c=>c.getBoundingClientRect());
+      return el.scrollWidth <= el.clientWidth+1 && boxes.every((a,i) => a.left>=0 && a.right<=innerWidth &&
+        boxes.slice(i+1).every(b => a.right<=b.left+1 || a.bottom<=b.top+1));
+    }), '四种余额清晰分列 '+width);
+    assert.ok(await exchange.evaluate(b => b.getBoundingClientRect().bottom <= innerHeight),'兑换按钮可见 '+width);
+    if (process.env.GROWTH_PREVIEW) await tasks.screenshot({
+      path:process.env.GROWTH_PREVIEW+'/shop-trial-'+width+'.png', animations:'disabled',
+    });
+  }
+  tasks.once('dialog',dialog => dialog.dismiss());
+  await exchange.click();
+  assert.deepEqual(await balances.allTextContents(),['1200','80','5','20']);
+  tasks.once('dialog',dialog => dialog.accept());
+  await exchange.click();
+  await tasks.locator('.trialUntil').waitFor();
+  assert.deepEqual(await balances.allTextContents(),['1200','80','0','20']);
+  assert.equal(await exchange.count(),0);
+  assert.equal(await tasks.locator('[data-confirm]').count(),2);
+  await tasks.click('[data-equip]');
+  await tasks.locator('[data-equip]:disabled',{hasText:'已穿戴'}).waitFor();
+  await tasks.click('[data-tab=tasks]');
+  await tasks.click('[data-view=event]');
+  await tasks.locator('.milestones div',{hasText:'奖励发放'}).filter({hasText:'+20'}).waitFor();
   await tasks.close();
   const phone = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:760,height:360}});
   phone.on('pageerror',e => errors.push(e.message));

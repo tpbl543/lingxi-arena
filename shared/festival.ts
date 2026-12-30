@@ -22,7 +22,7 @@ export const shop = [
   ['frame',8,0,18],['title',12,0,24],['ink',10,0,32],['frame',9,480,40],
 ] as const;
 export type Stats = { games:number; wins:number; kills:number; gifts:number; dodges:number; reversals:number;
-  mvp:number; days:number; roles:number; duels:number; repeat:number; newYear:number; snow:number };
+  mvp:number; days:number; roles:number; duels:number; repeat:number; newYear:number; snow:number; grantedCrystals?:number };
 export const emptyStats = ():Stats => ({games:0,wins:0,kills:0,gifts:0,dodges:0,reversals:0,mvp:0,days:0,roles:0,duels:0,repeat:0,newYear:0,snow:0});
 export function missions(s:Stats) {
   return [
@@ -31,7 +31,7 @@ export function missions(s:Stats) {
     ['圣诞 · 送回礼物',s.gifts,5,60],['迎新 · 12.31 起完成钟城对局',s.newYear,1,60,second],
   ] as const;
 }
-export const crystals = (s:Stats) => missions(s).reduce((n,[,v,t,p])=>n+p*(t ? +(v>=t) : v),0);
+export const crystals = (s:Stats) => missions(s).reduce((n,[,v,t,p])=>n+p*(t ? +(v>=t) : v),s.grantedCrystals ?? 0);
 export function challenges(s:Stats) {
   const both = s.gifts>=5 && s.newYear>0;
   return [

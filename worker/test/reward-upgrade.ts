@@ -15,7 +15,7 @@ export function testRewardUpgrade() {
   const rows = (sql: string) => db.prepare(sql).all().map(row => Object.values(row));
   const first = { id: 1, name: '甲' }, second = { id: 2, name: '乙' };
   const pair = [first, second];
-  const pack = { ...emptyPrize(), coins: 10, diamonds: 1, fragments: 2, power: 0, skin: 1 };
+  const pack = { ...emptyPrize(), coins: 10, diamonds: 1, fragments: 2, power: 0, skin: 1, days: 0 };
   const trial = { ...emptyPrize(), power: 6, skin: 2, days: 3, diamonds: 2 };
   function batch(request: string, created: number, prize: Prize, targets = pair, correction: number | null = null) {
     db.prepare(`INSERT INTO reward_batches(source,created,operator,note,correction,fingerprint,recipients,targets,payload)

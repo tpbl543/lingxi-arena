@@ -51,15 +51,18 @@ export type Availability = {
   state: 'wearing' | 'owned' | 'sale' | 'locked';
   label: string;
   detail?: string;
+  expires?: number;
 };
 const wearing: Availability = { state: 'wearing', label: '已穿戴' };
 const owned: Availability = { state: 'owned', label: '已拥有' };
 const sale: Availability = { state: 'sale', label: '' };
 
-export function availability(item: Product, page: FestivalPage, book?: CollectionPage): Availability {
+export function availability(item: Product, page: FestivalPage, book?: CollectionPage, now = book?.now ?? page.now): Availability {
   if (item.kind === 'skin') {
-    if (!book?.owned.some(row => row.power === item.power && row.skin === item.id)) return sale;
-    return book.loadouts[item.power]?.skin === item.id ? wearing : owned;
+    if (book?.owned.some(row => row.power === item.power && row.skin === item.id))
+      return book.loadouts[item.power]?.skin === item.id ? wearing : owned;
+    const trial = book?.trials.find(row => row.power === item.power && row.skin === item.id && row.expires > now);
+    return trial ? { state:'sale', label:'体验中', expires:trial.expires } : sale;
   }
   if (page.look[item.kind] === item.id) return wearing;
   if (unlocked(page, item.kind, item.id)) return owned;

@@ -20,7 +20,6 @@ import { query } from './sql';
 
 export { issueReset } from './auth';
 export { duelScore, playerInfo, seasonAt } from './career';
-export { balance } from './festival';
 
 // The lobby is advisory during sign-in. Never fail a valid account login
 // because a seat lookup failed; a later admission checks ownership again.

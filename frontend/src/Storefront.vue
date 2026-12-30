@@ -2,7 +2,9 @@
 import { computed, nextTick, onMounted, ref, shallowRef, watch, type ObjectDirective } from 'vue';
 import { emptyStats, plain, titles, type FestivalPage } from '../../shared/festival';
 import { grades, traitText } from '../../shared/skins';
-import { book, errorNotice, pending, refreshCollection, tasksPending } from './loadout';
+import { fragmentTrial } from '../../shared/collection';
+import { book, confirmFragmentTrial, errorNotice, pending, refreshCollection, revision,
+  serverTime, tasksPending, useTrialExpiry } from './loadout';
 import { artUrl, fillCanvas, players } from './portraits';
 import { portraitRing } from './render/regalia';
 import { celebration, type LoadFestival } from './festival';
@@ -23,8 +25,15 @@ const page = shallowRef<FestivalPage>({
 });
 const loaded = ref(false), syncing = ref(false), failed = ref(false), notice = ref('');
 const busy = computed(() => syncing.value || pending.value);
-const offers = computed(() => products.value.map(item => ({ item, status: availability(item, page.value, book.value) })));
+useTrialExpiry(() => section.value !== 'tasks');
+const offers = computed(() => {
+  void revision.value;
+  const now = serverTime();
+  return products.value.map(item => ({ item, status: availability(item, page.value, book.value, now) }));
+});
 const current = computed(() => offers.value.find(offer => offer.item === selected.value)?.status);
+const wearingTrial = computed(() => selected.value?.kind === 'skin' &&
+  book.value?.loadouts[selected.value.power]?.skin === selected.value.id);
 const preview = computed(() => {
   const item = selected.value, look = page.value.look;
   return item && item.kind !== 'skin' ? { ...look, [item.kind]: item.id } : look;
@@ -58,7 +67,9 @@ watch(products, items => {
 }, { immediate: true });
 watch(book, data => {
   if (!data || (loaded.value && data.now < page.value.now)) return;
-  page.value = { ...page.value, coins: data.coins, diamonds: data.diamonds, milestones: data.milestones, now: data.now };
+  if (data.crystals !== page.value.points) loaded.value = false;
+  page.value = { ...page.value, coins: data.coins, diamonds: data.diamonds, points:data.crystals,
+    milestones: data.milestones, now: data.now };
 }, { immediate: true });
 async function sync(action: 'festival' | 'buy' | 'equip', item?: Product) {
   if (!props.load || syncing.value || item?.kind === 'skin') return;
@@ -86,6 +97,14 @@ async function buyOrWear(item: Product, method?: 'coins' | 'diamonds') {
     : { op: 'equip', power, skin, trait: skin - 1 });
   if (selected.value === item) notice.value = ok ? (method ? '购买成功' : '已穿戴') : errorNotice.value;
 }
+async function trySkin(item: Product) {
+  if (busy.value || !props.load || item !== selected.value || item.kind !== 'skin' || item.id !== fragmentTrial.skin) return;
+  const command = confirmFragmentTrial(item.power);
+  if (!command) return;
+  notice.value = '';
+  const ok = await refreshCollection(command);
+  if (selected.value === item) notice.value = ok ? '已开始体验' : errorNotice.value;
+}
 function affordable(price: { coins: number; diamonds: number }) {
   return page.value.coins >= price.coins && page.value.diamonds >= price.diamonds;
 }
@@ -109,7 +128,7 @@ onMounted(async () => {
     }
   }
   if (props.load) {
-    if (!book.value || props.tasks) void refreshCollection();
+    void refreshCollection();
     if (!props.tasks || props.celebrate) await sync('festival');
   }
   if (props.celebrate && stage.value) celebration(stage.value, props.name, props.power, page.value, () => {});
@@ -120,7 +139,8 @@ onMounted(async () => {
   <div ref="stage" class="storefront">
     <header class="storeBar">
       <h2><svg viewBox="0 0 24 24"><path :d="section === 'tasks' ? icons.tasks : 'M4 8h16l1.5 13h-19zM8 10V7a4 4 0 0 1 8 0v3'"/></svg>{{ section === 'tasks' ? '活动与任务' : '商店' }}</h2>
-      <StoreMoney v-if="load && book" class="purse" wallet :coins="page.coins" :diamonds="page.diamonds" :fragments="book.fragments" />
+      <StoreMoney v-if="load && book" class="purse" wallet :coins="page.coins" :diamonds="page.diamonds"
+        :fragments="book.fragments" :crystals="page.points" />
       <span v-else-if="load && busy">正在同步…</span>
       <button v-else-if="load" @click="retry">余额同步失败 · 重试</button>
       <button v-else class="storeLogin" data-action="accounts">注册 / 登录</button>
@@ -175,6 +195,7 @@ onMounted(async () => {
           <p v-if="selected.kind === 'skin'">{{ traitText[selected.trait] }} · 对局金币 +{{ selected.bonus }}%</p>
           <p v-else-if="current.detail">{{ current.detail }}</p>
           <p v-else>{{ selected.kind === 'frame' ? '所有出战角色共用' : selected.kind === 'ink' ? '改变昵称的显示样式' : '展示在玩家昵称下方' }}</p>
+          <p v-if="current.expires" class="trialUntil">体验至 {{ new Date(current.expires).toLocaleString() }}</p>
         </div>
         <div class="storeActions">
           <output role="status">{{ notice }}</output>
@@ -185,9 +206,17 @@ onMounted(async () => {
             登录购买 <StoreMoney :coins="selected.coins" :diamonds="selected.diamonds" :either="selected.kind === 'skin'" />
           </button>
           <template v-else>
+            <button v-if="current.expires" data-equip :disabled="busy || wearingTrial" @click="buyOrWear(selected)">
+              {{ wearingTrial ? '体验中 · 已穿戴' : '穿戴体验皮肤' }}
+            </button>
+            <button v-else-if="selected.kind === 'skin' && selected.id === fragmentTrial.skin && book"
+              data-fragment-trial :disabled="busy || book.fragments < fragmentTrial.cost" @click="trySkin(selected)">
+              {{ book.fragments < fragmentTrial.cost ? '还差 ' + (fragmentTrial.cost - book.fragments) + ' 片' : '兑换体验' }} · {{ fragmentTrial.days }} 天
+              <StoreMoney :fragments="fragmentTrial.cost" />
+            </button>
             <button v-for="cost in prices(selected)" :key="cost.coins" data-confirm :disabled="busy || !affordable(cost)"
               @click="buyOrWear(selected, cost.coins ? 'coins' : 'diamonds')">
-              {{ busy ? '同步中…' : !affordable(cost) ? '余额不足' : '确认购买' }}
+              {{ busy ? '同步中…' : !affordable(cost) ? '余额不足' : current.expires ? '永久购买' : '确认购买' }}
               <StoreMoney :coins="cost.coins" :diamonds="cost.diamonds" />
             </button>
           </template>

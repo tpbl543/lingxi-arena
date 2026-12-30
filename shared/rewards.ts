@@ -3,17 +3,15 @@ import { skinFor } from './skins';
 import { modeNames } from './modes';
 import type { Mode } from './protocol';
 
-// A ticket becomes active only when the player uses it. A duplicate permanent
-// item is kept as a commemorative badge on its receipt.
-export type Prize = {
+export type RewardAmounts = {
   coins: number;
   diamonds: number;
   fragments: number;
-  power: number | null;
-  skin: number;
-  days: number;
+  crystals: number;
 };
-export const emptyPrize = (): Prize => ({ coins: 0, diamonds: 0, fragments: 0, power: null, skin: 0, days: 0 });
+export const emptyPrize = (): RewardAmounts => ({ coins: 0, diamonds: 0, fragments: 0, crystals: 0 });
+// Issued receipts and existing challenge prizes can include cosmetics.
+export type Prize = RewardAmounts & { power?: number | null; skin?: number; days?: number };
 export type Receipt = Prize & {
   id: number;
   created: number;
@@ -47,11 +45,12 @@ export type EventProgress = Challenge & {
 };
 export const heroName = (power: number) => CAST.find(c => c.p === power)?.alias ?? '';
 export function describePrize(p: Prize, badge = false, copies = 1) {
-  const skin = p.power == null ? '' : heroName(p.power) + '「' + skinFor(p.power, p.skin)?.name + '」';
+  const skin = p.power == null || !p.skin ? '' : heroName(p.power) + '「' + skinFor(p.power, p.skin)?.name + '」';
   return [
     p.coins && (p.coins * copies) + ' 金币',
     p.diamonds && (p.diamonds * copies) + ' 钻石',
     p.fragments && (p.fragments * copies) + ' 灵犀碎片',
+    p.crystals && (p.crystals * copies) + ' 星雪结晶',
     skin && skin + (badge ? '纪念徽章' : p.days ? p.days + ' 天体验卡' : '永久皮肤') +
       (copies !== 1 ? ' × ' + copies : ''),
   ].filter(Boolean).join('、');

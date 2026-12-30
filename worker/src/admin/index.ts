@@ -22,7 +22,6 @@ import { todayActivity, dailyActivity } from './activity';
 import { listPlayers, operate } from './players';
 import { trafficReport, zero, hour } from './network';
 import { adjustRank, rankHistory, rankPreview } from './ratings';
-import { wallet, grantWallet } from './wallet';
 import { editPolicy } from '../profile/turnstile';
 import { adminRewards } from './rewards';
 
@@ -61,7 +60,6 @@ async function api(req: Request, env: Env) {
       traffic?: GameHeartbeat['traffic'];
       incidents: GameHeartbeat['incidents'];
     }>();
-  const match = /^players\/([1-9]\d*)\/wallet$/.exec(path);
   if (req.method === 'POST') {
     const body = await req.json();
     if (!body || typeof body !== 'object') return fail('无效请求');
@@ -95,8 +93,6 @@ async function api(req: Request, env: Env) {
     }
     if (path === 'players/rating/preview') return rankPreview(env.DB, body.players);
     if (path === 'players/rating') return adjustRank(env.DB, body, env.ADMIN_NAME || '管理台');
-    if (path === 'players/wallet') return grantWallet(env.DB, body);
-    if (match) return grantWallet(env.DB, { ...body, players: [{ id: +match[1], name: body.name }] });
     if (path !== 'network' || !Number.isInteger(body.mb) || body.mb < 1 || body.mb > 100000000)
       return fail('无效请求');
     budget = body.mb;
@@ -123,7 +119,6 @@ async function api(req: Request, env: Env) {
   const history = /^players\/([1-9]\d*)\/rating$/.exec(path);
   if (history) return rankHistory(env.DB, +history[1], Number(q.before ?? Number.MAX_SAFE_INTEGER));
   if (details) return accountDetails(db, +details[1], q.before);
-  if (match) return wallet(env.DB, +match[1], Number(q.before ?? Number.MAX_SAFE_INTEGER));
   switch (path) {
     case 'origins':
       return json({ defaults: defaults(env), origins: await origins(env) });

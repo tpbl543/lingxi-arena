@@ -14,6 +14,7 @@ import { supportsMap } from '../../../shared/maps';
 import { isMode } from '../../../shared/modes';
 import { fail, json } from './auth';
 import { many, query } from './sql';
+import { receiptCrystals, receiptSources } from './receipt';
 
 const pageSize = 20;
 
@@ -125,9 +126,10 @@ export async function notifications(db: D1Database, player: number, cursor: numb
       `SELECT n.id,n.title,n.body,n.created,n.opened,n.suggestion,
          CASE WHEN r.id IS NOT NULL THEN json_object(
            'coins',r.coins,'diamonds',r.diamonds,'fragments',r.fragments,'power',r.power,
-           'skin',r.skin,'days',r.days,'badge',r.badge,
+           'skin',r.skin,'days',r.days,'badge',r.badge,'crystals',${receiptCrystals},
            'coinsAfter',r.coins_after,'diamondsAfter',r.diamonds_after) END AS prize
        FROM personal_notifications n LEFT JOIN reward_receipts r ON r.id=n.reward AND r.player=n.player
+       ${receiptSources}
        WHERE n.player=? AND n.id<? ORDER BY n.id DESC LIMIT ?`,
       player, cursor || Number.MAX_SAFE_INTEGER, pageSize + 1,
     ),
