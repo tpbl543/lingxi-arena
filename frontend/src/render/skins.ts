@@ -86,7 +86,7 @@ export function spriteFor(id:number,tier:number){
  }else if(cache.size>=24){cache.delete(n);cache.set(n,image)}
  return image
 }
-function starPose(c:CanvasRenderingContext2D,image:HTMLImageElement,id:number,pose:number,t:number,height:number,flip:boolean,phase:number,tier:number,bodyOnly:boolean){
+export function starPose(c:CanvasRenderingContext2D,image:HTMLImageElement,id:number,pose:number,t:number,height:number,flip:boolean,phase:number,tier:number,bodyOnly:boolean){
  if(id===0&&tier===4){courier(c,image,pose,t,height,flip,bodyOnly);return}
  const row=tier===4?(id-1)%4:tier
  const sheet=coords[sheetId(id,tier)]

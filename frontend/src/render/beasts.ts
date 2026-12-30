@@ -7,7 +7,7 @@ import { basic, circle, path, rect, label, INK, WHITE, LIME } from './brush';
 type Brush = CanvasRenderingContext2D;
 
 // 朝向由外层坐标系控制。狼耳与驯兽的弯角在黑白线稿中也能区分。
-function animal(c: Brush, wolf: boolean, tint: string, stride: number) {
+export function animal(c: Brush, wolf: boolean, tint: string, stride: number) {
   const ears = wolf ? [-21,-18, 2,-13, 16,-7, 22,0, 16,7, 2,13, -21,18, -12,0]
     : [17,-20, 9,-9, 15,0, 9,9, 17,20, -3,13, -15,9, -15,-9, -3,-13];
   for (const s of [-1,1]) {

@@ -136,11 +136,12 @@ dialog.growthView {
 .growthAction button:not(:disabled):hover{filter:brightness(1.08);color:var(--ink)}
 
 .spellStage,.masteryArt{display:grid;place-items:center;container-type:size}
-.spellStage canvas{width:min(96cqw,96cqh);height:auto}
-.spellStage img{position:absolute;width:min(12cqw,12cqh);aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid var(--hero)}
-.spellStage .playAgain,.masteryCaption button{width:auto;font-size:.96em;padding:.48em 1.1em;background:#141933b8;border:1px solid var(--line)}
-.playAgain{position:absolute;right:4%;bottom:4%}
-.spellButtons button{font-size:1.3em;gap:.8em}
+.spellStage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.masteryCaption button{width:auto;font-size:.96em;padding:.48em 1.1em;background:#141933b8;border:1px solid var(--line)}
+.spellButtons button{font-size:1.22em;gap:.65em;padding:0 .3em;container-type:size;overflow:hidden}
+.spellButtons canvas{width:min(96cqh,34cqw);aspect-ratio:1;flex:none;pointer-events:none}
+.spellButtons span{font-size:min(1em,10.6cqw);white-space:nowrap}
+.spellButtons button[aria-pressed=true]{box-shadow:inset 0 -3px var(--hero)}
 .moveCosts {display:flex;gap:.5em;margin:1em 0}
 .moveCosts b {background:var(--tint);color:var(--hero);padding:.27em .9em}
 .masteryArt{grid-template-rows:minmax(0,1fr) auto;padding:2%}
@@ -248,7 +249,9 @@ dialog.growthView {
   #tierSelect em{display:none}
   .growthAction button{min-height:2.36em;font-size:1.26em}
   .spellButtons,.masteryRoad{height:clamp(52px,8svh,92px)}
-  .spellButtons button{font-size:1em;gap:.25em}
+  .spellButtons button{flex-direction:column;font-size:1em;gap:0}
+  .spellButtons canvas{width:min(60cqh,48cqw)}
+  .spellButtons span{font-size:min(1em,14cqw)}
   .masteryCaption{font-size:.9em}
   .growthStage .passArt{width:min(82cqw,calc(100cqh - 4.2em))}
   .moveLinks button{display:flex;font-size:.94em}

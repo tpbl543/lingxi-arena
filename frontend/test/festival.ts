@@ -116,6 +116,16 @@ try {
     await p.setViewportSize({width,height});
     for (const section of ['skills','mastery','profile']) {
       await closet.locator('[data-section='+section+']').click();
+      if (section==='skills') {
+        assert.equal(await closet.locator('.spellStage button, .spellStage input').count(), 0);
+        assert.equal(await closet.locator('[data-skill] canvas').count(), 3);
+        assert.ok(await closet.locator('[data-skill]').evaluateAll(nodes => nodes.every(button => {
+          const icon = button.querySelector('canvas')!.getBoundingClientRect();
+          const name = button.querySelector('span')!.getBoundingClientRect();
+          return icon.width >= 24 && (icon.right <= name.left + 1 || icon.bottom <= name.top + 1)
+            && button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1;
+        })), '招式按钮应同时容纳特效和招式名 ' + width);
+      }
       if (section==='mastery') await closet.locator('[data-preview="100"]').click();
       if (section==='profile') await closet.locator('.wardPrint').evaluate((el: HTMLImageElement)=>el.decode());
       assert.ok(await closet.evaluate(el => {
@@ -234,6 +244,7 @@ try {
   const selector = closet.locator('.heroPicker');
   assert.equal(await selector.locator('button').count(),CAST.length);
   const prints=new Set<string>();
+  const buttonsArt=new Set<string>();
   for (const {p:power} of CAST) {
     await selector.locator('[data-character="'+power+'"]').click();
     const buttons=closet.locator('[data-skill]');
@@ -245,10 +256,17 @@ try {
       assert.ok(details.includes(skillNotes[power][i]) && details.includes(cost+' 体力') && details.includes('冷却 '+cooldown+' 秒'));
       const image = await closet.locator('.spellStage canvas').evaluate(el => (el as HTMLCanvasElement).toDataURL());
       prints.add(image);
+      buttonsArt.add(await buttons.nth(i).locator('canvas').evaluate(el=>(el as HTMLCanvasElement).toDataURL()));
     }
   }
   assert.equal(prints.size,75);
+  assert.equal(buttonsArt.size,75);
+  const skillFrames = () => closet.locator('.spellStage canvas, [data-skill] canvas').evaluateAll(nodes =>
+    nodes.map(el => (el as HTMLCanvasElement).toDataURL()));
   await p.emulateMedia({reducedMotion:'no-preference'});
+  const before = await skillFrames();
+  await p.waitForTimeout(280);
+  assert.ok((await skillFrames()).every((image, i) => image !== before[i]), '选中技能与三个按钮都应播放动画');
   if(process.env.CAST_PREVIEW) await p.screenshot({path:process.env.CAST_PREVIEW});
   await p.keyboard.press('Escape');
   await click(p,'festival');
