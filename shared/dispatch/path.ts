@@ -22,27 +22,33 @@ for (const box of terrain()) {
         invalid[l][y * n + i] = 1;
 }
 const point = (i: number, l: number) => ({ x: (i % n) * step + l * offset, y: Math.floor(i / n) * step });
+// An enemy signal can project deep inside solid terrain on the other floor.
+// Search expanding rings, never seed the flood fill with a border or invalid index.
 function snap(p: Point) {
-  const x = local(p),
-    y = p.y,
-    l = floor(p),
-    grid = invalid[l];
-  const i = Math.round(x / step) + Math.round(y / step) * n;
-  if (!grid[i]) return i;
-  let best = Infinity,
-    id = 0;
-  for (let r = -3; r <= 3; r++)
-    for (let c = -3; c <= 3; c++) {
-      const j = i + r * n + c;
-      if (grid[j] !== 0) continue;
-      const q = point(j, l),
-        cost = (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
-      if (cost < best) {
-        best = cost;
-        id = j;
+  const x=local(p),y=p.y,l=floor(p),grid=invalid[l]
+  if(!Number.isFinite(x)||!Number.isFinite(y))return -1
+  const col=Math.max(1,Math.min(n-2,Math.round(x/step)))
+  const row=Math.max(1,Math.min(n-2,Math.round(y/step)))
+  const center=row*n+col
+  if(!grid[center])return center
+  let best=Infinity,id=-1
+  for(let r=1;r<n;r++){
+    for(let j=Math.max(1,row-r);j<=Math.min(n-2,row+r);j++){
+      for(let i=Math.max(1,col-r);i<=Math.min(n-2,col+r);i++){
+        if(Math.abs(j-row)!==r&&Math.abs(i-col)!==r)continue
+        const k=j*n+i
+        if(grid[k])continue
+        const cost=(x-i*step)**2+(y-j*step)**2
+        if(cost<best){best=cost;id=k}
       }
     }
-  return id;
+    if(id>=0&&best<=((r+.5)*step)**2)break
+  }
+  return id
+}
+export function navigable(p:Point){
+  const id=snap(p)
+  return id<0?undefined:point(id,floor(p))
 }
 const cache = new Map<number, Int32Array>();
 function tree(l: number, id: number) {
@@ -59,7 +65,7 @@ function tree(l: number, id: number) {
     const i = queue[j];
     for (const d of dirs) {
       const k = i + d;
-      if (grid[k] || prev[k]) continue;
+      if (grid[k] !== 0 || prev[k]) continue;
       const m = d > 1 ? n : d < -1 ? -n : 0;
       if (m && (grid[i + m] || grid[k - m])) continue;
       queue[end++] = k;
@@ -73,8 +79,9 @@ function tree(l: number, id: number) {
 export function path(from: Point, to: Point): Point[] {
   if (floor(from) !== floor(to)) return [];
   const l = floor(from),
-    end = snap(to),
-    prev = tree(l, end),
+    end = snap(to);
+  if(end<0)return [];
+  const prev = tree(l, end),
     out: Point[] = [];
   let i = snap(from);
   if (!prev[i]) return [];
