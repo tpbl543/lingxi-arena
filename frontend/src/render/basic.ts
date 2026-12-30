@@ -21,8 +21,6 @@ export function figure(c: Brush, f: Fighter, self: boolean, ally: boolean, marke
   if (f.attack > 0.23) circle(c, 39, 0, 2, WHITE);
   c.restore();
   if (marked) path(c, [-6, -26, 0, -32, 6, -26], null, WHITE, 2);
-  if (f.stun || f.root || f.over) path(c, [-6, 27, 6, 39, 0, 33, 6, 27, -6, 39], null, WHITE, 2);
-  if (f.slow || f.invis || f.scan) path(c, [-6, 27, 0, 33, 6, 27], null, WHITE, 2);
 }
 
 export function meter(c: Brush, x: number, y: number, w: number, h: number, progress: number) {

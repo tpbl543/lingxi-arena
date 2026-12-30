@@ -377,3 +377,40 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   assert.deepEqual(await touch.evaluate(() => JSON.parse(localStorage.getItem('lx.controls.touch')!).layout),{});
   await touch.close();
 }
+
+export async function checkWireCarrier(browser: Browser, url: string) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(7000);
+  try {
+    await page.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
+    await page.goto(url);
+    await closeBulletin(page);
+    await page.click('[data-action=tutorialPracticeStart]');
+    await page.click('[data-action=courseSkip]');
+    await page.click('[data-chapter=bomb]');
+    await page.locator('#tutorialCoach strong', { hasText:'接手炸药包' }).waitFor();
+    const field = page.locator('#field');
+    await field.evaluate((node: HTMLCanvasElement) => {
+      const c = node.getContext('2d')!;
+      const paint = c.fillText.bind(c);
+      c.fillText = (text, x, y, width) => {
+        if (x === 72 && y === 35) node.dataset.bag = text;
+        if (x === 176 && y === 35) node.dataset.task = text;
+        paint(text, x, y, width);
+      };
+    });
+    const status = (value: string) => page.locator('#field[data-bag="' + value + '"]').waitFor();
+    await status('未带包');
+    await field.click({button:'right', position:{ x: 920, y: 360 }});
+    await status('已带包');
+    if (process.env.WIRE_PREVIEW) await page.screenshot({path:process.env.WIRE_PREVIEW + '/wire-bag.png'});
+    await field.click({button:'right', position:{ x: 830, y: 360 }});
+    await page.locator('#field[data-task="按住 F 安放"]').waitFor();
+    await page.keyboard.down('f');
+    await status('A 点已安放');
+    await page.keyboard.up('f');
+    assert.equal((await pixels(page)).outside, 0);
+  } finally {
+    await page.close();
+  }
+}

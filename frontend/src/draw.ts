@@ -31,6 +31,7 @@ import type { Sight } from './attack';
 import { placementRange } from '../../shared/ballistics';
 import { basic, monoCaption, configure, standard, wire, paintPath } from './render/brush';
 import { dial, dots, figure, marker, meter, stipple } from './render/basic';
+import { combatState, wireHeader, wireTag } from './render/wire-status';
 import { display } from './render/display';
 import { lesson, Lesson } from './training';
 import { chargeLane, companion, eagle, prey } from './render/beasts';
@@ -643,14 +644,15 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
       c.scale(1, 1 / groundScale);
       c.translate(-f.x, -f.y);
     }
-    const status = f.root ? '禁锢' : f.stun ? '麻痹' : f.over ? '过载' : f.awake ? '觉醒'
-      : f.slow ? '减速' : f.absorb ? '吸收' : f.invis ? '隐身' : f.scan ? '洞察'
-      : f.counter ? '反射' : f.block ? '格挡' : '';
-    if (status) label(c, status, f.x, f.y + 33, 12, f.over ? '#ff8584' : WHITE, 'center', 3);
-    const actionY = f.y + (status ? 50 : 35);
-    if (pose) label(c, pose + '…', f.x, actionY, 13, '#ffe492', 'center', 3);
+    const status = combatState(f);
+    if (status && basic(c)) wireTag(c, status, f.x, f.y + 37);
+    else if (status) label(c, status, f.x, f.y + 33, 12, f.over ? '#ff8584' : WHITE, 'center', 3);
+    const actionY = f.y + (status ? (basic(c) ? 58 : 50) : 35);
+    if (pose && basic(c)) wireTag(c, pose, f.x, actionY);
+    else if (pose) label(c, pose + '…', f.x, actionY, 13, '#ffe492', 'center', 3);
     if (action) {
-      label(c, action + '中…', f.x, actionY, 13, '#ffe492', 'center', 3);
+      if (basic(c)) wireTag(c, action + '中', f.x, actionY);
+      else label(c, action + '中…', f.x, actionY, 13, '#ffe492', 'center', 3);
       const progress = Math.min(1, f.action / (f.feint ? 3 : b.bombAction(f)?.duration || 3));
       rect(c, f.x - 23, actionY + 10, 46, 4, INK);
       rect(c, f.x - 22, actionY + 11, 44 * progress, 2, '#ffe492');
@@ -667,7 +669,9 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     }
     label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
     healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, sideColor ?? (self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266'));
-    if (labels && roundMode(b.mode) && b.carriesObjective((owner ?? unit).id)) {
+    if (basic(c) && b.mode === 'bomb' && b.carriesObjective((owner ?? unit).id)) {
+      wireTag(c, '带包', f.x + 59, y, true);
+    } else if (labels && roundMode(b.mode) && b.carriesObjective((owner ?? unit).id)) {
       // The carrier's visible doubles need the same badge, above the model.
       rect(c, f.x + 38, y - 8, 23, 17, INK);
       rect(c, f.x + 40, y - 6, 19, 13, '#ffcf58');
@@ -949,12 +953,12 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
       c.setLineDash([6, 9]);
       circle(c, p.x, p.y, 99, null, tint, 2);
       c.setLineDash([]);
-      if (basic(c)) dots(c, p.x, p.y, b.sites.indexOf(p) + 1);
+      if (basic(c)) wireTag(c, p.label, p.x, p.y - 70);
       label(c, p.label, p.x, p.y, 63, tint + 'a0');
     }
     const q = b.bomb,
       v = q.owner == null ? q : b.fighters[q.owner];
-    if (q.owner === -1 || (q.owner != null && use3D() && !basic(c))) return;
+    if (q.owner === -1 || (q.owner != null && (use3D() || basic(c)))) return;
     if (q.owner != null) for (const d of copies(b, b.fighters[q.owner])) {
       if (!b.visible(d, viewer)) continue;
       rect(c, d.x - 14, d.y - 89, 28, 20, INK);
@@ -963,7 +967,8 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
     }
     if (q.owner != null && !b.visible(v, viewer)) return;
     const y = v.y - (q.owner == null ? 0 : 79);
-    if (q.owner == null && use3D() && !basic(c)) raisedBomb(c, v.x, y, q.site >= 0, b.time);
+    if (basic(c)) wireTag(c, q.site >= 0 ? '已安放' : '炸药包', v.x, y, true);
+    else if (q.owner == null && use3D()) raisedBomb(c, v.x, y, q.site >= 0, b.time);
     else {
       rect(c, v.x - 14, y - 10, 28, 20, INK);
       rect(c, v.x - 11, y - 7, 22, 14, '#ffcf58');
@@ -971,7 +976,8 @@ function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter)
     }
     if (q.site >= 0) {
       circle(c, v.x, y, 88, null, '#ff5a69', 3);
-      label(c, timeText(Math.ceil(b.timer)), v.x, y + 33, 17, WHITE, 'center', 4);
+      if (basic(c)) wireTag(c, timeText(Math.ceil(b.timer)), v.x, y + 33);
+      else label(c, timeText(Math.ceil(b.timer)), v.x, y + 33, 17, WHITE, 'center', 4);
     } else if (q.owner == null && distance(v, viewer) > 120)
       label(
         c,
@@ -1111,7 +1117,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
             ? '靠近拾取装置'
             : q.owner === m.id
               ? '携带装置 · 前往 A 或 B 点'
-              : '掩护持包人 · ' + b.fighters[q.owner].name;
+              : q.owner < 0 ? '前往 A 或 B 点' : '掩护持包人 · ' + b.fighters[q.owner].name;
   } else if (pack) {
     tip = '生命偏低 · 靠近己方塔后血包';
   } else {
@@ -1717,6 +1723,7 @@ class View {
       }
     }
     this.glass(16, 16, 232, 91);
+    wireHeader(c, b, this.guest, keyLabel, touch);
     label(
       c,
       (m.profile?.ability || p.title) + '  Lv.' + (b.teamGame ? m.level : m.level + 1),
@@ -1980,10 +1987,11 @@ class View {
     c.globalAlpha = 1;
     for (const z of b.clouds) circle(c, z.x * unit, z.y * unit, z.r * unit, '#ddddddaa');
     if (roundMode(b.mode)) {
-      if (basic(c)) for (const site of b.sites) dots(c, site.x * unit, site.y * unit, b.sites.indexOf(site) + 1, undefined, 6);
+      if (basic(c)) for (const site of b.sites)
+        monoCaption(c, site.label, site.x * unit, site.y * unit, 13, 15);
       for (const site of b.sites) label(c, site.label, site.x * unit, site.y * unit, 14, '#ffd572', 'center', 3);
       const q = b.bomb;
-      if (q.owner == null || b.me.team === b.attacking) {
+      if (q.owner == null || (q.owner >= 0 && b.me.team === b.attacking)) {
         const p = q.owner == null ? q : b.fighters[q.owner];
         circle(c, p.x * unit, p.y * unit, 7, null, '#ffd572', 2);
       }

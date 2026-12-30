@@ -10,7 +10,7 @@ import { isProbe } from '../../shared/protocol.ts';
 import { basicReach } from '../../shared/ballistics';
 import { checkDefaultServer } from './default-server';
 import { checkMatchActivity } from './match-activity';
-import { checkTheme } from './theme.ts';
+import { checkTheme, checkWireCarrier } from './theme.ts';
 import { closeBulletin } from './bulletin.ts';
 import { checkTraining } from './training.ts';
 import { checkRuleChoices } from './rule-choices.ts';
@@ -1275,7 +1275,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   default: () => checkDefaultServer(browser),
   startup: checkStartup,
   activity: () => checkMatchActivity(browser, url),
-  theme: () => checkTheme(browser, html.href, url),
+  theme: async () => { await checkTheme(browser, html.href, url); await checkWireCarrier(browser, html.href); },
   training: async () => {
     await checkTraining(browser, html.href);
     await checkPointMovement(browser, html.href);
