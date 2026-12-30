@@ -92,3 +92,49 @@ export async function testGrowth(endpoint: string, origin: string, secret: strin
   }
   assert.deepEqual((await api.call(user, 'career')).seasons, before.seasons);
 }
+
+export async function testShortDuel(endpoint: string, origin: string, secret: string) {
+  const api = createAccountClient(endpoint + '/profile', (url, init) => fetch(url, { ...init, headers: { origin } }));
+  const user = { name: '测试管理员', key: 'a'.repeat(64) };
+  const make = (legacy = false): Settlement => {
+    const uuid = crypto.randomUUID(), played = Date.now();
+    return {
+      uuid, played, seconds: 14, mode: 'duel', participants: 2, duel: { a: 1, b: 2, result: -1 },
+      roster: { source: 'quick', individualRating: true, capacity: 2, room: 'DUELTEST', arena: 0, reason: null,
+        members: [1, 2].map(player => ({ slot: 2 - player, player, power: player, takeover: 0 })) },
+      rows: [1, 2].map(id => [id, {
+        uuid, played, mode: 'duel', arena: 0, power: id, online: 1, won: id - 1, rank: 3 - id,
+        kills: id - 1, deaths: 2 - id, damage: id * 60, assists: 0, mvp: id - 1,
+      }]),
+      details: [1, 2].map(id => [id, { team: 2 - id, feat: false, rated: true, win: id === 2,
+        journey: legacy ? undefined : { skin: 2, gifts: 0, dodges: 1, reversals: 0 } }]),
+    };
+  };
+  const post = async (game: Settlement, status = 200) => {
+    const r = await fetch(endpoint + '/internal/settle', { method: 'POST',
+      headers: { authorization: 'Bearer ' + secret }, body: JSON.stringify(game) });
+    assert.equal(r.status, status, await r.text());
+  };
+  const invalid = make();
+  await post({ ...invalid, duel: undefined }, 400);
+  await post({ ...invalid, duel: { a: 1, b: 2, result: 1 } }, 400);
+  await post({ ...invalid, seconds: 0 }, 400);
+  invalid.rows[0][1].damage = 0;
+  await post(invalid, 400);
+  let experience = (await api.call(user, 'career')).experience;
+  for (const game of [make(), make(true), { ...make(true), seconds: 45 }]) {
+    await Promise.all([post(game), post(game)]);
+    const receipt = await api.call(user, 'rewards', { resultId: game.uuid });
+    assert.equal(receipt.last?.uuid, game.uuid);
+    experience += 10;
+    assert.equal(receipt.experience, experience);
+    assert.equal(receipt.income?.details?.base, 8);
+    if (game.details[0][1].journey) assert.ok(receipt.income.details.skinPercent > 0);
+  }
+  const idle = make(true);
+  idle.rows[0][1].damage = 0;
+  await post(idle);
+  const reply = await api.call(user, 'rewards', { resultId: idle.uuid });
+  assert.equal(reply.last?.uuid, idle.uuid);
+  assert.equal(reply.income, undefined);
+}

@@ -9,6 +9,7 @@ import { cityRank, validCityFinal, validCityScore } from '../../shared/city-scor
 import { cityColumns, cityBindings } from './profile/city-score';
 import { giftColumns, giftBindings } from './profile/gift-score';
 import { earnings } from './profile/earnings';
+import { completedDuel, journeySeconds } from '../../shared/journey';
 import { accountXP, rankedRoster, seasonDelta } from '../../shared/career';
 import { seasonAt } from './profile';
 
@@ -91,6 +92,7 @@ function valid(s: Settlement) {
   )
     return false;
   const details = new Map(s.details);
+  const shortDuel = s.seconds > 0 && r.capacity === 2 && completedDuel(s.duel, s.rows, details);
   return (
     new Set(s.rows.map(([id]) => id)).size === s.rows.length &&
     s.rows.every(([id, row]) => {
@@ -119,7 +121,7 @@ function valid(s: Settlement) {
         (!d.rated ||
           (r.source === 'quick' && rankedRoster(s.mode, s.rows.length))) &&
         (!d.journey ||
-          (s.seconds >= 45 && !d.disconnected &&
+          ((s.seconds >= journeySeconds || (shortDuel && row.damage > 0 && d.journey.gifts === 0)) && !d.disconnected &&
             (d.journey.skin === undefined || !!skinFor(row.power,d.journey.skin)) &&
             [d.journey.gifts, d.journey.dodges, d.journey.reversals].every(natural)))
       );
@@ -193,9 +195,13 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
     'INSERT INTO experience_log(player,uuid,gain) SELECT value,?,? FROM json_each(?)',
     s.uuid, casual ? accountXP.casual : accountXP.competitive, JSON.stringify(starters.map(m => m.player)),
   ));
+  // Earlier hosts omit the entire reward detail below 45s (rounded to the
+  // nearest second). Credit only proven participation, without unreported bonuses.
+  const legacyDuel = s.seconds > 0 && s.seconds <= journeySeconds && r.capacity === 2 &&
+    completedDuel(s.duel, s.rows, details);
   for (const [id, row] of s.rows) {
     const d = details.get(id)!,
-      j = d.journey;
+      j = d.journey ?? (legacyDuel && row.damage > 0 ? { gifts: 0, dodges: 0, reversals: 0 } : undefined);
     // A takeover has no row. Exclude only the affected starter if AI took over.
     const rated = !d.disconnected && source === 'quick' && rankedRoster(s.mode, s.rows.length)
       && (eligible ? eligible.includes(id) : d.rated);

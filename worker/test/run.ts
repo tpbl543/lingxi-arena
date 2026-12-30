@@ -1,5 +1,5 @@
 import { testRewardUpgrade } from './reward-upgrade';
-import { testGrowth, testReplay } from './growth';
+import { testGrowth, testReplay, testShortDuel } from './growth';
 import { testFleet } from './fleet';
 import { testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
@@ -71,6 +71,9 @@ try {
   await testBrowser(origin, endpoint, admin, game, secret);
   await testRating(endpoint, admin, secret);
   await testRankAdjustments(endpoint, origin, admin, secret);
+  instance.seed('DELETE FROM throttle');
+  await testShortDuel(endpoint, origin, secret);
+  console.log('Short duel rewards, legacy hosts, idle players and duplicate settlement OK');
   console.log('Manual rank adjustments, concurrent retries, zero floor and audit history OK');
   console.log('Per-player rating with AI fill, substitutes and idempotent settlement OK');
   console.log('Browser lobby, direct game socket, ticket replay rejection and resume OK');
