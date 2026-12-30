@@ -1,4 +1,5 @@
 import { Battle } from '../battle.ts';
+import { Dispatch } from '../dispatch/match.ts';
 import { Streams } from './random.ts';
 
 // Structured clone retains object identity (projectile owners, tower hit maps,
@@ -8,7 +9,7 @@ export function checkpoint(game: Battle) {
   return structuredClone(state);
 }
 export function restore(state: ReturnType<typeof checkpoint>): Battle {
-  const game = Object.assign(Object.create(Battle.prototype) as Battle, structuredClone(state), {
+  const game = Object.assign(Object.create(state.mode==='dispatch'?Dispatch.prototype:Battle.prototype) as Battle, structuredClone(state), {
     play: () => {},
     fx: [],
     shake: 0,

@@ -1,3 +1,4 @@
+import { arenaLeft } from './world.ts';
 import { type Battle, type Entity, type Point, clamp } from './battle';
 import { WORLD, viewWidth, viewHeight } from './maps';
 import { worldView, recentEffects, fighterFields, type WorldFrame } from './snapshot';
@@ -15,7 +16,7 @@ function interest(game: Battle, slot: number) {
   const eyes = observers
     .map((f) => ({
       f,
-      x: clamp(f.x, viewWidth / 2, WORLD - viewWidth / 2),
+      x: arenaLeft(f.x) + clamp(f.x - arenaLeft(f.x), viewWidth / 2, WORLD - viewWidth / 2),
       y: clamp(f.y, viewHeight / 2, WORLD - viewHeight / 2),
     }));
   const nearby = (p: Point, entity?: Entity) =>

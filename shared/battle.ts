@@ -1,3 +1,4 @@
+import { roundMode } from './modes.ts';
 import { arenaLeft } from './world.ts';
 import { shopOrder, type Receipts } from './shop.ts';
 import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
@@ -187,7 +188,7 @@ const timers = [
 ];
 
 // 同一玩法下，真人和 AI 使用完全相同的基础生命。
-const baseHealth = (p: number, mode: Mode) => POWERS[p].health[mode === 'spy' ? 'duel' : mode === 'freight' || mode === 'gift' || mode === 'city' ? 'tower' : mode];
+const baseHealth = (p: number, mode: Mode) => POWERS[p].health[mode === 'dispatch' ? 'bomb' : mode === 'spy' ? 'duel' : mode === 'freight' || mode === 'gift' || mode === 'city' ? 'tower' : mode];
 function fighter(rng: Streams, id: number, p: number, pos: Point, mode: Mode) {
   const f: Fighter = {
     team: id,
@@ -225,7 +226,7 @@ function fighter(rng: Streams, id: number, p: number, pos: Point, mode: Mode) {
     cooling: 1,
     regen: 1,
     level: mode === 'solo' || mode === 'spy' || mode === 'duel' ? 0 : 1,
-    gold: mode === 'bomb' ? 850 : mode === 'tower' ? 500 : 0,
+    gold: roundMode(mode) ? 850 : mode === 'tower' ? 500 : 0,
     xp: 0,
     story: { visited: 0, safe: 0, actions: 0, done: 0 },
     gear: combat.equipment.map(() => 0),
@@ -400,8 +401,8 @@ class Battle extends combat.tacticalRules({
     if (this.mode === 'spy') this.size = covert.sizes.includes(config.size ?? 0) ? config.size! : 8;
     this.score = [0, 0];
     this.winner = null;
-    this.map = this.mode === 'city' ? 10 : this.mode === 'gift' ? 9 :
-      config.map !== 9 && config.map !== 10 && config.map !== undefined && Number.isInteger(config.map) &&
+    this.map = this.mode === 'dispatch' ? 11 : this.mode === 'city' ? 10 : this.mode === 'gift' ? 9 :
+      config.map !== 11 && config.map !== 9 && config.map !== 10 && config.map !== undefined && Number.isInteger(config.map) &&
       arenas[config.map] && (config.map !== 8 || this.mode === 'freight') ? config.map : 0;
     if (!this.teamGame) this.loadMap();
     this.castList = cast;
@@ -455,7 +456,7 @@ class Battle extends combat.tacticalRules({
     this.roundMvp = this.roundSilver = null;
     this.readySeats = [];
     if (this.refunds) this.refunds = {};
-    if (this.mode === 'bomb') {
+    if (roundMode(this.mode)) {
       // 首局从全场等概率抽取持包人，其所在队先攻。换边后只在新攻方抽取。
       const pool = this.round === 1 ? this.fighters : this.fighters.filter((f) => f.team !== this.attacking);
       const assigned =
@@ -494,7 +495,7 @@ class Battle extends combat.tacticalRules({
     if (this.mode==='gift') return initGifts(this);
     if (this.mode === 'city') return initCity(this);
     if (this.mode === 'freight') return initFreight(this);
-    if (this.mode === 'bomb') {
+    if (roundMode(this.mode)) {
       this.timer = bombRules.round;
       const carrier = this.fighters[this.bomb.owner];
       this.bomb.x = carrier.x;
@@ -540,7 +541,7 @@ class Battle extends combat.tacticalRules({
   }
   revive(f: Fighter, round = false) {
     const team = f.team,
-      side = this.mode === 'bomb' ? team ^ this.attacking : team;
+      side = roundMode(this.mode) ? team ^ this.attacking : team;
     const pos = this.mode === 'city' ? citySpawn(this, f) :
       { x: this.mode==='gift' ? HALF+(side?1020:-1020) : side ? WORLD - 254 : 254, y: HALF + (Math.floor(f.id / 2) - (this.size - 1) / 2) * 94 };
     const saved = {
@@ -604,7 +605,7 @@ class Battle extends combat.tacticalRules({
     return next;
   }
   get overtime() {
-    return this.mode === 'bomb' && this.score.every((n) => n >= bombRules.wins - 1);
+    return roundMode(this.mode) && this.score.every((n) => n >= bombRules.wins - 1);
   }
   performance(f: Fighter) {
     if (this.gifts || this.city) return f.objectives;
@@ -655,7 +656,7 @@ class Battle extends combat.tacticalRules({
     this.roundWinner = team;
     this.roundMvp = this.bestPlayer(true)?.id ?? null;
     this.roundSilver = this.bestPlayer(true, true)?.id ?? null;
-    if (this.mode === 'bomb') for (const f of this.fighters) this.reward(f, f.team === team ? 480 : 360, 115);
+    if (roundMode(this.mode)) for (const f of this.fighters) this.reward(f, f.team === team ? 480 : 360, 115);
     this.reason = reason;
     const won = this.score[team] >= bombRules.wins && this.score[team] - this.score[1 - team] >= 2;
     if (this.mode === 'tower' || won) {
@@ -952,7 +953,7 @@ class Battle extends combat.tacticalRules({
     this.minions = this.minions.filter((v) => v.hp);
   }
   guide(f: Fighter): Entity | null | undefined {
-    if (this.mode === 'bomb') {
+    if (roundMode(this.mode)) {
       if (this.bomb.owner === f.id) return closest(f, this.sites);
       if (f.team !== this.attacking && this.bomb.site < 0) return closest(f, this.sites);
       return this.bomb.owner == null ? this.bomb : this.fighters[this.bomb.owner];
@@ -1276,7 +1277,7 @@ class Battle extends combat.tacticalRules({
       focus && !focus.dead && distance(f, focus) < Math.max(500, basicRange(f.p)) && this.visible(focus, f)
         ? focus
         : closest(f, this.targets(f), Math.max(475, basicRange(f.p)));
-    const bomb = this.mode === 'bomb';
+    const bomb = roundMode(this.mode);
     let goal = bomb ? this.bombGoal(f, foe) : this.towerGoal(f, foe);
     const task = this.bombAction(f);
     const carrier = bomb && this.fighters[this.bomb.owner];
@@ -1380,7 +1381,7 @@ class Battle extends combat.tacticalRules({
     this.brush = brush;
     this.camps = camps;
     this.blocks = blocks;
-    if (this.mode === 'bomb') this.sites = sites;
+    if (roundMode(this.mode)) this.sites = sites;
     for (const p of supplies) this.drop(p, p.kind);
   }
   // 三项独立可完成的本局任务，每人仅结算一次；爆破换边、推塔复活不重置。
@@ -1697,7 +1698,7 @@ class Battle extends combat.tacticalRules({
     if (f) {
       f.kills++;
       if (this.mode === 'duel') return true;
-      this.reward(f, this.mode === 'bomb' ? 300 : 180, 45);
+      this.reward(f, roundMode(this.mode) ? 300 : 180, 45);
       f.charge = Math.min(100, f.charge + 12);
       if (!f.dead) this.heal(f, 16);
       if (f === this.me) {
@@ -2708,7 +2709,7 @@ class Battle extends combat.tacticalRules({
         continue;
       // 持包人和拆弹人不使用会把自己送离目标的突进或换位。
       if (
-        this.mode === 'bomb' &&
+        roundMode(this.mode) &&
         (this.bomb.owner === f.id || (this.bomb.site >= 0 && this.attacking !== f.team))
       ) {
         if ([4, 7, 12, 15, 30, 42, 43, 45, 48, 50, 52, 58, 63, 70, 71].includes(f.p * 3 + i)) continue;
@@ -2942,7 +2943,7 @@ class Battle extends combat.tacticalRules({
           this.hit(f, null, dt * (this.radius ? 11 : 38));
       }
     } else for (const f of this.fighters) this.tickStory(f, dt);
-    if (this.mode === 'bomb') return this.tickBomb(dt);
+    if (roundMode(this.mode)) return this.tickBomb(dt);
     if (this.mode === 'tower') return this.tickTower(dt);
     const lives = this.fighters.filter((f) => !f.dead);
     if (lives.length <= 1) {

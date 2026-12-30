@@ -12,7 +12,7 @@ export function holdBonus(ms: number, limit: number) {
 // A downed courier can still be rescued. AI and read-only viewers have no vote.
 export function eligiblePlayers(b: Battle) {
   if (b.screened) return b.speedPlayers ?? 0;
-  if (b.rank || b.pauseRound || (b.mode !== 'solo' && b.mode !== 'bomb' && b.mode !== 'spy')) return 0;
+  if (b.rank || b.pauseRound || (b.mode !== 'solo' && b.mode !== 'bomb' && b.mode !== 'dispatch' && b.mode !== 'spy')) return 0;
   let players = 0;
   for (const f of b.fighters) {
     if (!f.human) continue;

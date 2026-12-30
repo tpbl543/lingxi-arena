@@ -54,7 +54,7 @@ test('真人未搬塔时，极限队友接力双线推进', () => {
   assert.ok(b.city!.towers.slice(0, 2).every((t) => t.x > 650));
 });
 test('单人拆件、其他人掩护，剩余 5.3 秒不取消正在进行的拆除', () => {
-  const b = new Dispatch(2, 3, undefined, null, { mode: 'bomb', size: 3, seed: 42, openingCarrier: 0 });
+  const b = new Dispatch(2, 3, undefined, null, { mode: 'dispatch', size: 3, seed: 42, openingCarrier: 0 });
   const q = b.bomb,
     bots = [b.fighters[1], b.fighters[3]];
   Object.assign(q, pos(offices[3]), { site: 3, team: 0 });
@@ -68,7 +68,7 @@ test('单人拆件、其他人掩护，剩余 5.3 秒不取消正在进行的拆
   assert.equal(b.roundWinner, 1);
 });
 test('两层同一敌件信号不因实际楼层改变搜索方向', () => {
-  const b = new Dispatch(1, 3, undefined, null, { mode: 'bomb', size: 3, seed: 10, openingCarrier: 0 });
+  const b = new Dispatch(1, 3, undefined, null, { mode: 'dispatch', size: 3, seed: 10, openingCarrier: 0 });
   const f = b.fighters[5],
     seat = b.post.players[5];
   b.time = 8;

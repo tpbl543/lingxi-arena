@@ -1,3 +1,5 @@
+import { Dispatch } from './dispatch/match.ts';
+import { dispatchView } from './dispatch/view.ts';
 import { refundable } from './shop.ts';
 import type { Battle } from './battle.ts';
 import type { Frame } from './protocol.ts';
@@ -40,6 +42,7 @@ const worldFields = [
 export type WorldFrame = Frame &
   Pick<Battle, 'fx' | 'fields' | 'items' | 'news' | 'towers' | 'minions' | 'caseFile' | 'personal'> & {
     state: Pick<Battle, (typeof worldFields)[number] | 'readySeats' | 'refunds'>;
+    post?: Dispatch['post'];
     clock: number;
     doubles: DoubleView[];
     beasts: BeastView[];
@@ -78,7 +81,9 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     const last = refundable(b, b.fighters[slot], clock);
     state.refunds = last ? { [slot]: [{ ...last }] } : {};
   }
+  const postal = b instanceof Dispatch ? dispatchView(b, slot ?? b.me.id) : undefined;
   for (const k of worldFields) {
+    if (k==='bomb' && postal) {state.bomb=postal.bomb; continue;}
     const value = b[k];
     state[k] = value && typeof value === 'object' ? structuredClone(value) : value;
   }
@@ -108,6 +113,7 @@ export function worldView(b: import('./battle.ts').Battle, clock: number, slot?:
     .map((o) => [o.x, o.y, o.w, o.h, o.type, o.hp, o.max, o.style, o.flash]);
   return {
       type: 'frame',
+      ...(postal && {post:postal.post}),
       caseFile: b.caseFile && structuredClone(publicCase(b.caseFile, slot)),
       personal: b.caseFile && slot != null ? structuredClone(undercover.brief(b, slot)) : undefined,
       clock,

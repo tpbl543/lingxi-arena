@@ -1,10 +1,10 @@
 import { Battle, bombRules, distance, type Point, type Fighter, type Entity } from '../battle.ts';
 import type { Input } from '../input.ts';
-import { floor, gates, offices, pos, presets, rules as R, starts, terrain } from './map.ts';
+import { floor, offset, gates, offices, pos, presets, rules as R, starts, terrain } from './map.ts';
 import { path } from './path.ts';
 import { runCourier, type Plan } from './runners.ts';
 
-// All additional input and state here is scoped to the offline preview. No online action or ticket.
+// Local shortcuts are normalized to the same events as confirmed room inputs.
 export interface DispatchInput extends Partial<Input> {
   fake?: boolean;
   refuse?: boolean;
@@ -57,7 +57,7 @@ type Seat = {
   skip: boolean;
   rewarded: boolean;
 };
-type State = {
+export type State = {
   parcels: Parcel[];
   players: Seat[];
   pairs: Point[][];
@@ -174,12 +174,23 @@ export class Dispatch extends Battle {
   }
   override control(f: Fighter, input: DispatchInput, dt = 1 / 60) {
     const s = this.post.players[f.id];
-    s.refuse = !!input.refuse;
-    s.manual = !!input.use || (!!input.interact && !f.interact);
+    const keys = input.keys ?? [];
+    const refuse =
+      !!input.refuse || (!!input.interact && (keys.includes('postRefuse') || (s.refuse && f.interact)));
+    s.refuse = refuse;
+    s.manual = !!input.use || keys.includes('postUse') || (!refuse && !!input.interact && !f.interact);
     s.skip = !!input.keys?.some((k) => 'qert123 '.includes(k));
-    super.control(f, { ...input, interact: !!(input.interact || input.refuse) }, dt);
-    if (input.fake) this.fake(f);
-    if (input.pass && !this.pauseRound && !f.dead && !f.stun && !f.windup) {
+    // Aim points travel in floor-local coordinates so the existing signed input fields remain valid.
+    if (floor(f)) {
+      const lift = (p: Point | null) => (p && p.x < offset * 0.75 ? { x: p.x + offset, y: p.y } : p);
+      const casts = Object.fromEntries(
+        Object.entries(input.casts ?? {}).map(([k, p]) => [k, k === 'strike' ? p : lift(p)]),
+      );
+      input = { ...input, aim: lift(input.aim ?? null), casts };
+    }
+    super.control(f, { ...input, interact: !!(input.interact || refuse) }, dt);
+    if (input.fake || keys.includes('postFake')) this.fake(f);
+    if ((input.pass || keys.includes('postPass')) && !this.pauseRound && !f.dead && !f.stun && !f.windup) {
       const mate = this.relay(f);
       if (!mate) return;
       const [from, to] = carried(this, f) ? [f, mate] : [mate, f];
@@ -434,7 +445,7 @@ export class Dispatch extends Battle {
     p.seconds = Math.max(0, p.seconds - dt);
     if (p.seconds < 1e-8) p.seconds = 0;
     if (q.site >= 0) {
-      p.fuse -= dt;
+      p.fuse = Math.max(0, p.fuse - dt);
       if (p.fuse <= 1e-8) return this.endRound(q.team, q.label + ' 站爆炸');
     }
     const live = this.fighters.filter((f) => !f.dead);

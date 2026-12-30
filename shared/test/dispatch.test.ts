@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createGame, stepGame } from '../simulation/kernel.ts';
+import { load, save } from '../lockstep/checkpoint.ts';
+import { packInput, unpackInput } from '../protocol.ts';
+import { stop } from '../input.ts';
+import { setup } from './scenario.ts';
+import { dispatchView, validDispatch } from '../dispatch/view.ts';
 import { Dispatch } from '../dispatch/match.ts';
 import { offices, doors, starts, pos, floor, presets, rules } from '../dispatch/map.ts';
 import { checkpoint, restore, canonical, logicalState } from '../simulation/state.ts';
 import { path } from '../dispatch/path.ts';
 import { distance } from '../battle.ts';
 
-const game = () => new Dispatch(0, 1, undefined, null, { mode: 'bomb', size: 3, openingCarrier: 0, seed: 38 });
+const game = () => new Dispatch(0, 1, undefined, null, { mode: 'dispatch', size: 3, openingCarrier: 0, seed: 38 });
 function deliver(b: Dispatch) {
   const f = b.me;
   Object.assign(f, pos(b.bomb));
@@ -149,7 +155,11 @@ test('单机输入回放、相同种子多端及中途恢复一致', () => {
     const input = { fake: i === 4, keys: i === 43 ? ['g'] : [], mx: 1, my: -0.5 };
     a.tick(1 / 60, input, {});
     b.tick(1 / 60, input, {});
-    if (i === 148) b = Object.setPrototypeOf(restore(checkpoint(b)), Dispatch.prototype);
+    if (i === 148) {
+      const copy = restore(checkpoint(b));
+      assert.ok(copy instanceof Dispatch);
+      b = copy;
+    }
   }
   assert.equal(distance(a.me, b.me), 0);
   assert.deepEqual(canonical(logicalState(a)), canonical(logicalState(b)));
@@ -216,4 +226,31 @@ test('跨层信号投到地下工厂深处时，从可通行的边缘寻路', ()
   assert.ok(points.length > 1 && points.length < 100);
   assert.notDeepEqual(points.at(-2), target);
   assert.deepEqual(path(from, { x: NaN, y: 2 }), []);
+});
+
+test('双端动作编码、退件检查点恢复与分队信号一致', () => {
+  const a = createGame(setup('dispatch', true), 126);
+  assert.ok(a instanceof Dispatch);
+  for (const key of ['postUse', 'postRefuse', 'postPass', 'postFake']) {
+    assert.deepEqual(unpackInput(packInput({ ...stop, keys: [key] })).keys, [key]);
+  }
+  stepGame(a, 0, { 0: unpackInput(packInput({ ...stop, keys: ['postFake'] })) });
+  assert.equal(a.post.parcels.length, 2);
+  const own = dispatchView(a, 0);
+  const rival = dispatchView(a, 1);
+  assert.ok(validDispatch(rival.post, 10));
+  assert.equal(own.post.parcels.filter((q) => q.real).length, 1);
+  assert.equal(rival.bomb.real, false);
+  assert.ok(rival.post.parcels.every((q) => !q.real && q.owner === -1 && !q.trail.length && !q.back.length));
+  assert.equal(rival.post.players[0].used, false);
+  assert.equal(own.post.players[0].used, true);
+  const b = load(save(a, 1, 0, 1023, {})).game;
+  assert.ok(b instanceof Dispatch);
+  assert.equal(b.bomb, b.post.parcels[0]);
+  for (let frame = 1; frame <= 120; frame++) {
+    const inputs = { 1: unpackInput(packInput({ ...stop, mx: 1, keys: frame === 2 ? ['postFake'] : [] })) };
+    stepGame(a, 0, inputs);
+    stepGame(b, 0, inputs);
+  }
+  assert.deepEqual(canonical(logicalState(a)), canonical(logicalState(b)));
 });

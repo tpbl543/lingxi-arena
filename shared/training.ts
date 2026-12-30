@@ -1,6 +1,6 @@
 import type { Mode } from './protocol';
 
-export type Chapter = 'basics' | Exclude<Mode,'gift' | 'city'>;
+export type Chapter = 'basics' | Exclude<Mode,'gift' | 'city' | 'dispatch'>;
 export const chapterSteps: Record<Chapter, number> = {
   basics: 11,
   solo: 3,

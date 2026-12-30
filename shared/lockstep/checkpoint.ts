@@ -4,6 +4,8 @@ import { rules, type Inputs } from '../simulation/kernel.ts';
 import type { Battle } from '../battle.ts';
 import { packInput, unpackInput } from '../protocol.ts';
 import { validPace } from '../simulation/pace.ts';
+import { Dispatch } from '../dispatch/match.ts';
+import { validDispatch } from '../dispatch/view.ts';
 import { validCity } from '../city/objectives.ts';
 import { checkpointID } from './batch.ts';
 
@@ -137,6 +139,9 @@ export function load(data: Uint8Array) {
     (game.mode === 'city'
       ? !game.city || game.towers !== game.city.towers || !validCity(game.city, game.fighters.length)
       : game.city !== undefined) ||
+    (game instanceof Dispatch && (!validDispatch(game.post,game.fighters.length) ||
+      game.bomb !== game.post.parcels[0] || !game.bomb.real ||
+      game.post.parcels.slice(1).some(p => p.real))) ||
     !validPace(game) ||
     (game.giftDrops !== undefined && (!Array.isArray(game.giftDrops) || game.giftDrops.length !== game.fighters.length ||
       game.giftDrops.some(n => !Number.isSafeInteger(n) || n < 0))) ||

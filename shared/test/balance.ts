@@ -1,4 +1,5 @@
 // 固定种子自动对战。用同一套 AI 比较技能，不引入真人操作水平的差异。
+import { Dispatch } from '../dispatch/match.ts';
 import { Battle } from '../battle.ts';
 import { POWERS, CAST, LEVELS } from '../powers.ts';
 import { arenas, supportsMap } from '../maps.ts';
@@ -6,7 +7,7 @@ import { isMode } from '../modes.ts';
 import { undercover } from '../undercover.ts';
 const mode = process.argv[2] || 'solo';
 const duel = mode === 'duel';
-const team = ['bomb', 'tower', 'city'].includes(mode);
+const team = ['bomb', 'tower', 'city', 'dispatch'].includes(mode);
 const runs = Number(process.argv[3] ?? (duel ? 9 : 80));
 const level = Number(process.argv[4] ?? 1);
 if (
@@ -16,7 +17,7 @@ if (
   !Number.isInteger(level) ||
   !LEVELS[level]
 ) {
-  console.error('用法  npm run balance -- solo|free|duel|bomb|tower|spy|city [局数或轮数] [难度 0–4]');
+  console.error('用法  npm run balance -- solo|free|duel|bomb|tower|spy|city|dispatch [局数或轮数] [难度 0–4]');
   process.exit(1);
 }
 const format = isMode(mode) ? mode : 'solo';
@@ -64,7 +65,7 @@ function trial(i: number, role?: number, other?: number) {
   const cast = mode === 'free' || duel ? null : CAST;
   const p = role ?? (cast ? cast[i % cast.length].p : i % 18);
   // 乱斗用联机结算规则，确保第一席出局后模拟继续。团队战使用单机的补位规则。
-  const b = new Battle(p, level, () => {}, cast, {
+  const b = new (mode === 'dispatch' ? Dispatch : Battle)(p, level, () => {}, cast, {
     online: !team,
     map: maps[i % maps.length],
     mode: format,
@@ -72,8 +73,8 @@ function trial(i: number, role?: number, other?: number) {
     seats: duel ? [null, { p: other! }] : [],
   });
   for (const f of b.fighters) f.human = false;
-  const seconds = duel ? 90 : mode === 'bomb' ? 1800 : mode === 'tower' ? 900 : mode === 'city' ? 481 : 420;
-  const hz = duel || mode === 'city' ? 60 : 30;
+  const seconds = duel ? 90 : mode === 'dispatch' ? 2400 : mode === 'bomb' ? 1800 : mode === 'tower' ? 900 : mode === 'city' ? 481 : 420;
+  const hz = duel || mode === 'city' || mode === 'dispatch' ? 60 : 30;
   for (let tick = 0; tick < seconds * hz && !b.rank; tick++) b.step(1 / hz);
   if ((duel || mode === 'city') && b.winner === -1) ties++;
   if (!b.rank) draws++;

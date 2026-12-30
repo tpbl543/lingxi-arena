@@ -31,6 +31,8 @@ register(51, 'freight', 'deal1', 'deal2');
 register(53, 'battle', 'strike');
 register(54, 'shop', 'refund');
 register(55, 'city', 'cityUse', 'cityOrder0', 'cityOrder1', 'cityOrder2', 'cityOrder3', 'cityOrder4', 'citySwitch');
+register(62, 'dispatch', 'postUse', 'postFake');
+register(90, 'dispatch', 'postPass', 'postRefuse');
 // Keep the original 22 purchase codes. Reserve 64–127 for additional items.
 register(64, 'shop', ...purchases.slice(22));
 

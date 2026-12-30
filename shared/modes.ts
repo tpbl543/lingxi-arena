@@ -8,16 +8,18 @@ export const modeNames: Record<Mode, string> = {
   freight: '亡命快递',
   duel: '单挑',
   gift: '金币争夺战',
+  dispatch: '死亡退件',
   city: '迁城之战',
 };
 
-export const hasShop = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'freight';
-export const canSwapTeam = (mode: Mode) => mode === 'tower' || mode === 'bomb' || mode === 'gift' || mode === 'city';
+export const roundMode = (mode: Mode) => mode === 'bomb' || mode === 'dispatch';
+export const hasShop = (mode: Mode) => mode === 'tower' || roundMode(mode) || mode === 'freight';
+export const canSwapTeam = (mode: Mode) => mode === 'tower' || roundMode(mode) || mode === 'gift' || mode === 'city';
 
-export const competitiveModes = ['city', 'freight', 'tower', 'bomb', 'duel'] as const satisfies readonly Mode[];
+export const competitiveModes = ['dispatch', 'city', 'freight', 'tower', 'bomb', 'duel'] as const satisfies readonly Mode[];
 const casualOnly = ['solo', 'gift', 'spy'] as const satisfies readonly Mode[];
 export const allModes = [...competitiveModes, ...casualOnly] as const;
-export const casualModes = [...casualOnly, ...competitiveModes.filter(mode => mode !== 'duel')] as const;
+export const casualModes = [...casualOnly, ...competitiveModes.filter(mode => mode !== 'duel' && mode !== 'dispatch')] as const;
 export type RankedMode = typeof competitiveModes[number];
 export const rankedMode = (mode: unknown): mode is RankedMode => competitiveModes.some(m => m === mode);
 

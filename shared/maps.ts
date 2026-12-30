@@ -113,6 +113,7 @@ const arenaData = (() => {
     },
     {name:'雪夜钟城',detail:'零点列车 · 冰封河道',color:'#92dcff',floor:'#1e3553',gap:740,sites:[]},
     {name:'潮汐双港',detail:'双塔攻防 · 变轨桥',color:'#89e4ff',floor:'#173649',gap:470,sites:[]},
+    {name:'零点邮区',detail:'地上投递 · 地下穿行',color:'#ffda69',floor:'#31435b',gap:470,sites:[]},
   ];
   // 书中场景启发的支线，每场从两个中转站之一取件，送到另一站。
   const letters = [
@@ -127,6 +128,7 @@ const arenaData = (() => {
     ['地宫密匣', '穿过环形祭廊与封闭密室，把地宫密匣送到另一端的接收站。'],
     ['零点列车','把礼物护送回己方车站。'],
     ['潮汐航线','越过变轨桥，把塔送入对岸部署圈。'],
+    ['退件通知','穿过地下转运线，把真件送进敌方快递站。'],
   ];
   // 每张地图有一条原创小故事，三个任务分别对应侦察、战斗和终局行动。
   const chapters = [
@@ -141,6 +143,7 @@ const arenaData = (() => {
     ['地宫密匣', '沿着断裂的石廊找到隐藏交接室。', '穿过九曲回廊', '绕开封锁与伏击，打通地宫捷径。', '密室签收'],
     ['雪夜钟城','抵达钟塔','零点列车','护送礼物','跨年烟火'],
     ['双港启航','护送蓝塔','海峡变轨','抢回己方塔','对岸部署'],
+    ['零点邮区','核对门牌','穿过转运线','守住快递站','最后投递'],
   ];
   const arenas = locations.map((a, i) => ({
     ...a,
@@ -659,6 +662,7 @@ const arenaData = (() => {
 export const { WORLD, HALF, CENTER, arenas, spawns, laneY, gate, layout } = arenaData;
 
 export function supportsMap(mode: Mode, id: number) {
+  if (mode === 'dispatch' || id === 11) return mode === 'dispatch' && id === 11;
   if (mode === 'city' || id === 10) return mode === 'city' && id === 10;
   if (mode==='gift' || id===9) return mode==='gift' && id===9;
   return Number.isInteger(id) && !!arenas[id] && (mode === 'freight' || !arenas[id].freightOnly);

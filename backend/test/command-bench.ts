@@ -56,8 +56,8 @@ for (const mode of modes)
       sizes.sort((a, b) => a - b);
       const rejoin = log.recover(0).reduce((s,b)=>s+b.length,0);
       const prior = baseline.find((s) => s.startsWith([mode, n, load, ''].join(',')))?.split(',');
-      // Gift and city were added after the snapshot protocol was retired.
-      if (!prior && mode !== 'gift' && mode !== 'city') throw Error('Missing snapshot baseline for ' + mode);
+      // Gift, city and dispatch were added after the snapshot protocol was retired.
+      if (!prior && mode !== 'gift' && mode !== 'city' && mode !== 'dispatch') throw Error('Missing snapshot baseline for ' + mode);
       const rate = (down * 0.48) / steps / n;
       console.log(
         [

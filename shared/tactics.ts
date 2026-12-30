@@ -1,7 +1,7 @@
 import { extraHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import type { Mode } from './protocol.ts';
-import { hasShop } from './modes.ts';
+import { roundMode, hasShop } from './modes.ts';
 import type { Battle, Point, Entity, Fighter, Tower } from './battle.ts';
 ('use strict');
 // 装备序号也是联机购买指令的编号。费用、库存和效果仅在模拟端结算。
@@ -43,7 +43,7 @@ const canBuy = (mode: Mode, f: Fighter, i: number) => {
     Number.isInteger(i) &&
     !!item &&
     mode !== 'solo' && mode !== 'duel' && mode !== 'gift' && mode !== 'city' &&
-    (!item.mode || mode === item.mode) &&
+    (!item.mode || mode === item.mode || (mode === 'dispatch' && item.mode === 'bomb')) &&
     !f.dead &&
     f.gold >= gearPrice(f, i) &&
     f.gear[i] < gearLimit(i)
@@ -208,7 +208,7 @@ function tacticalRules({
       return true;
     }
     throwItem(this: Battle, f: Fighter, i: number, aim: Point) {
-      if (this.mode !== 'bomb' || ![4, 5, 6].includes(i) || f.dead || f.stun || f.windup || f.toss || !f.gear[i])
+      if (!roundMode(this.mode) || ![4, 5, 6].includes(i) || f.dead || f.stun || f.windup || f.toss || !f.gear[i])
         return false;
       const target = offset(f, angle(f, aim), Math.min(520, distance(f, aim)));
       this.free(target);
@@ -238,7 +238,7 @@ function tacticalRules({
       this.grenades = this.grenades.filter((g) => g.life > 0);
     }
     dropBomb(this: Battle, f: Fighter) {
-      if (this.mode !== 'bomb' || this.bomb.owner !== f.id) return false;
+      if (!roundMode(this.mode) || this.bomb.owner !== f.id) return false;
       Object.assign(this.bomb, { owner: null, x: f.x, y: f.y, from: f.id, unlock: this.time + 1.4 });
       this.free(this.bomb);
       f.action = 0;
@@ -273,7 +273,7 @@ function tacticalRules({
       }
     }
     tickEconomy(this: Battle, dt: number) {
-      if (this.mode === 'bomb') this.tickGrenades(dt);
+      if (roundMode(this.mode)) this.tickGrenades(dt);
       else if (this.mode === 'tower') this.tickCamps(dt);
       if (this.time < this.nextIncome) return;
       this.nextIncome = this.time + 1;
@@ -282,14 +282,14 @@ function tacticalRules({
         if (!f.dead && f.gear[20] && this.time - (f.lastHurt ?? -10) >= 4) this.heal(f, 2 * gearPower(f, 20));
         if (f.human || f.dead) continue;
         const priorities =
-          this.mode === 'bomb'
+          roundMode(this.mode)
             ? [4 + (f.id % 3), ...(f.id % 3 === 1 ? [1, 10, 0] : [0, 9, 1]), 2, 3, 13, 12, 11, 14, 10, 9, 4, 5, 6]
             : this.freight ? [2, 1, 10, 3, 11, 9, 0, 12]
             : f.id % 3 === 0
               ? [15, 2, 8, 9, 0, 1, 7, 3, 10, 16, 11, 12]
               : [0, 1, 10, 7, 2, 9, 8, 3, 16, 12, 11, 15];
         const build = f.hp < f.max * 0.45 ? [1, 10, 18, 20] : f.p === 4 || f.p === 20 ? [17, 18, 0] : [21, 19, 9];
-        if (this.mode === 'bomb' && f.team !== this.attacking) build.unshift(13);
+        if (roundMode(this.mode) && f.team !== this.attacking) build.unshift(13);
         const options = [...new Set([...priorities.slice(0, 3), ...build, ...priorities])];
         options.sort((a, b) => f.gear[a] - f.gear[b]);
         for (const i of options) {
