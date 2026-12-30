@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Browser, Page } from 'playwright-core';
+import { defaultKeyboard } from '../../shared/controls';
 import { closeBulletin } from './bulletin.ts';
 
 async function checkSelection(page: Page, expected: 'theme3D' | 'theme2D' | 'themeToggle') {
@@ -382,7 +383,13 @@ export async function checkWireCarrier(browser: Browser, url: string) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.setDefaultTimeout(7000);
   try {
-    await page.addInitScript(() => localStorage.setItem('lx.theme', 'wire'));
+    // This tutorial route uses two right-click destinations.
+    const controls = defaultKeyboard();
+    controls.movement = 'pointer';
+    await page.addInitScript(value => {
+      localStorage.setItem('lx.theme', 'wire');
+      localStorage.setItem('lx.controls.keyboard', JSON.stringify(value));
+    }, controls);
     await page.goto(url);
     await closeBulletin(page);
     await page.click('[data-action=tutorialPracticeStart]');
