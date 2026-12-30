@@ -210,7 +210,7 @@ const POWERS:Power[] = [
   },
   {
     name: '换位',
-    role: '换位拆阵', playstyle: '把敌方后排换到队友中间，补给换位脱身。换错人会送自己入阵，无补给少一条退路。',
+    role: '换位拆阵', playstyle: '把敌方后排换到队友中间，和补给换位脱身。乱斗和单挑可短暂走进风暴，用 Q 把圈内对手换出去。',
     range: 235, damage: 12, interval: 0.32, speed: 204,
     health: { solo: 175, duel: 175, bomb: 165, tower: 185 },
     title: '空间交换',

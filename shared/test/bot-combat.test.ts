@@ -1,3 +1,4 @@
+import { canonical, checkpoint, logicalState, restore } from '../simulation/state.ts';
 import { Streams } from '../simulation/random.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,4 +102,65 @@ test('推塔后期优先突破薄弱路线，敌方核心解锁后沿已打通�
   f.nextRotate = 0;
   b.towerGoal(f, null);
   assert.ok(b.front(1 - f.team, f.botLane)?.core);
+});
+
+function stormMatch(mode: 'solo' | 'duel', level = 3) {
+  const b = new Battle(0, level, undefined, null, { mode, online: true, seed: 72, seats: [null, { p: 14 }] });
+  b.fighters.length = 2;
+  b.items = [];
+  b.blocks = [];
+  b.brush = [];
+  b.time = mode === 'solo' ? 163 : 35;
+  b.step(1 / 60);
+  Object.assign(b.me, CENTER);
+  Object.assign(b.fighters[1], CENTER, { x: CENTER.x + b.radius - 65, think: 0, human: false, nextShot: Infinity });
+  return b;
+}
+
+for (const mode of ['solo', 'duel'] as const) {
+  test(mode + ' 灵响先走出风暴边界再用 Q 交换，中途恢复仍在同一步施放', () => {
+    const game = stormMatch(mode);
+    const bot = game.fighters[1];
+    for (let t = 0; t < 60 && bot.x <= CENTER.x + game.radius; t++) game.step(1 / 60);
+    assert.ok(bot.x > CENTER.x + game.radius && bot.hp < bot.max && !bot.cd[0]);
+    assert.equal(game.me.x, CENTER.x);
+    const peer = restore(checkpoint(game));
+    for (let t = 0; t < 60 && !bot.cd[0]; t++) {
+      game.step(1 / 60);
+      peer.step(1 / 60);
+    }
+    assert.ok(bot.cd[0] > 0 && bot.energy < 100);
+    assert.equal(bot.x, CENTER.x);
+    assert.ok(game.me.x > CENTER.x + game.radius && game.me.slow > 0 && game.me.hp < game.me.max);
+    assert.equal(canonical(logicalState(game)), canonical(logicalState(peer)));
+  });
+}
+
+test('灵响出圈后丢失目标或 Q 不可用时立即回撤', () => {
+  for (const hide of [true, false]) {
+    const b = stormMatch('duel');
+    const f = b.fighters[1];
+    f.x = CENTER.x + b.radius + 25;
+    if (hide) b.me.invis = 2;
+    else f.cd[0] = 3;
+    b.step(1 / 60);
+    assert.ok(f.mx < -0.9);
+    assert.equal(b.me.x, CENTER.x);
+    assert.equal(f.energy, 100);
+  }
+});
+
+test('灵响不为换位冒险穿墙、残血出圈或追圈外目标，入门和新手保留回圈行为', () => {
+  for (const risk of ['墙', '残血', '圈外', '体力', '冷却', '入门', '新手']) {
+    const b = stormMatch('duel', risk === '入门' ? 4 : risk === '新手' ? 0 : 3);
+    const f = b.fighters[1];
+    if (risk === '墙') b.blocks.push({ x: f.x + 62, y: f.y, w: 20, h: 100, hp: 100 });
+    if (risk === '残血') f.hp = 10;
+    if (risk === '圈外') b.me.x = CENTER.x + b.radius + 50;
+    if (risk === '体力') f.energy = 5;
+    if (risk === '冷却') f.cd[0] = 2;
+    f.cd[1] = f.cd[2] = 2;
+    b.step(1 / 60);
+    assert.ok(f.mx < 0 && f.x < CENTER.x + b.radius, risk);
+  }
 });

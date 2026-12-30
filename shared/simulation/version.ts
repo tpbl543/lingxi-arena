@@ -1,3 +1,3 @@
-// Version 17 coordinates team focus and dispatch assignments with human teammates.
-export const rules = 17;
-export const clientRules = 17;
+// Version 18 lets Lingxiang bots use the storm for position swaps.
+export const rules = 18;
+export const clientRules = 18;
