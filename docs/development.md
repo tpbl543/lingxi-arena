@@ -138,4 +138,4 @@
 
 运行 `npm run test:unit -- dispatch ballistics bot-combat actors-stage projection depth brush`。生成单文件后，运行 `node --import tsx frontend/test/dispatch-preview.ts`，断网检查 3D 帧、准备地图、商店、假件、线稿、观察和黑屏恢复。
 
-在线试玩在 `preview/death-return` 分支执行 `npm run dispatch -w frontend -- --web` 生成 `gh-pages/death-return.html`，使用同目录的正式原皮资源，独立保存设置，不连接账号或联机服务。发布时只同步该静态入口和 Pages 路径，正式大厅不展示试玩模式。
+在线试玩在 `preview/death-return` 分支执行 `npm run dispatch -w frontend -- --web` 生成 `gh-pages/death-return.html`，使用同目录的正式原皮资源，独立保存设置，不连接账号或联机服务。正式发布使用主入口的竞技和练习模式，移除独立试玩入口，避免玩家继续加载旧规则。
