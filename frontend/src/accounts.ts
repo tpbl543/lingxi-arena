@@ -1,4 +1,4 @@
-import { refreshCollection } from './loadout';
+import { book, refreshCollection } from './loadout';
 import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
@@ -11,10 +11,7 @@ import { activityTracker } from './game-activity';
 import { bindAccountFrames, type LoadFestival } from './festival';
 import { portraitRing, tint } from './render/regalia';
 import { plain } from '../../shared/festival';
-import { accountXP, growth, feats, levelOf, titleOf, milestones } from '../../shared/career';
-import { crest, mark } from './render/honors';
-import { renderRank, rankResult } from './render/rank-result';
-import './render/rank-result.css';
+import type { Settlement } from './settlement';
 import { openCareer } from './career';
 import { cacheHeroes, cacheOutfit, localHero } from './render/mastery';
 import { pref, save } from './preferences';
@@ -851,12 +848,11 @@ function profiles() {
     storefront() {
       return { name: user?.name ?? '旅行者', load: user ? loadFestival(user) : null };
     },
-    async rewards(uuid: string, power: number, panel: HTMLElement) {
+    async rewards(uuid: string, power: number, panel: HTMLElement): Promise<Settlement | undefined> {
       const u = user;
       if (!u) return;
       const old = localHero(power);
       try {
-        panel.textContent = '正在同步本局结算…';
         const request = () => call(u, 'rewards', { power, resultId: uuid });
         let data = await request();
         for (const delay of [800, 1600, 3200]) {
@@ -866,43 +862,20 @@ function profiles() {
           data = await request();
         }
         if (u !== user || !panel.isConnected) return;
-        if (data.receipt?.uuid !== uuid) {
-          panel.textContent = '结算仍在同步，请稍后查看个人战绩。';
-          return;
-        }
-        const { gain, mode } = data.receipt;
-        const { level: accountLevel, progress } = growth(data.experience);
-        const xpLabel = gain ? '账号经验 +' + gain + '　Lv.' + accountLevel + ' · ' + progress + ' / ' + accountXP.step : '';
+        if (data.receipt?.uuid !== uuid) return;
         cacheHeroes(data.heroes);
-        if (data.income) {
-          cacheOutfit(u.name,look,data.income.points);
-          void refreshCollection();
+        const last = data.last?.uuid === uuid ? data.last : undefined;
+        const income = last ? data.income : undefined;
+        // The match receipt contains earnings, not the balances after credit.
+        // Do not add them again to a collection already refreshed by a notification.
+        let balance = book.value;
+        if (income) {
+          cacheOutfit(u.name, look, income.points);
+          balance = await refreshCollection() ? book.value : undefined;
         }
-        const last = data.last;
-        if (!last || last.uuid !== uuid) {
-          panel.textContent = [modeNames[mode], xpLabel, '本局不计排位'].filter(Boolean).join('　·　');
-          return;
-        }
-        const level = levelOf(localHero(power)?.xp ?? 0);
-        const previous = levelOf(old?.xp ?? 0), points = data.current.points;
-        const reward = milestones.find(([l]) => l > previous && l <= level);
-        const rank = rankResult(points, last);
-        panel.classList.toggle('promoted', !!(rank.promotion || reward || (last.feat && !old?.feat)));
-        panel.innerHTML = crest(points) + '<div><strong></strong><small></small></div>' + mark(power);
-        renderRank(panel.querySelector('strong')!, rank);
-        panel.querySelector('strong')!.prepend(modeNames[mode] + '　');
-        panel.querySelector('small')!.textContent = [
-          xpLabel,
-          (level > previous ? '升级！' : '') + titleOf(level) + ' Lv.' + level + '　熟练度 +' + last.xp,
-          reward && '解锁' + reward[2],
-          data.income && '+'+data.income.coins+' 金币　+'+data.income.diamonds+' 钻石　✧ '+data.income.points+' 结晶',
-          data.income?.details && earningBreakdown(data.income.details),
-          !data.income && (mode === 'duel'
-            ? '单挑战绩已记录，未获对局奖励。短局需双方以真人身份完赛，且本人造成伤害。'
-            : '本局未达到有效对局奖励条件'),
-          last.feat && !old?.feat ? '解锁成就 · ' + feats[power][0] : '',
-        ].filter(Boolean).join('　·　');
-      } catch { panel.textContent = '结算同步暂不可用，可稍后在「个人战绩」查看。'; }
+        if (u !== user || !panel.isConnected) return;
+        return { ...data, receipt: data.receipt, last, income, balance, old };
+      } catch { return; }
     },
     uploadDirect(row: import('../../shared/direct-score').DirectScore) { queue?.add(row); },
     noticeReader() {
@@ -1005,8 +978,3 @@ function profiles() {
 let gameProfiles=profiles();
 void configReady.then(()=>{gameProfiles=profiles()});
 export { gameProfiles };
-
-function earningBreakdown(d:import('../../shared/collection').EarningDetail){
-  return '基础 '+d.base+'　胜利 +'+d.win+'　奖牌 +'+d.medal+'　送达 +'+d.delivery+'　首局 +'+d.first+
-    '　签到 +'+d.signPercent+'%　外观 +'+d.skinPercent+'%　上限扣减 '+d.capped+'　今日剩余 '+(100-d.dailyCoins);
-}

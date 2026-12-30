@@ -230,7 +230,7 @@ function finishCase(won: boolean, actions: string) {
   show(
     won ? '任务成功' : '任务失败',
     '<p id="caseOutcome"></p><div id="caseRoster"></div>' +
-      '<details class="caseReport" open><summary>作案与行动记录</summary><p></p></details>' +
+      '<details class="caseReport"><summary>作案与行动记录</summary><p></p></details>' +
       actions,
   );
 

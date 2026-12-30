@@ -1,4 +1,3 @@
-#earned:not(:empty) {margin-top:10px;color:#e6ff88;font-weight:800;font-size:14px}
 :is(.playerFace,.passArt).framed:before {position:absolute;inset:0;z-index:1;pointer-events:none;content:'';box-shadow:inset 0 0 0 2px var(--aura),inset 0 0 17px var(--aura);clip-path:polygon(0 0,37% 0,0 41%,0 100%,62% 100%,100% 59%,100% 100%,0 100%)}
 @media(prefers-reduced-motion:no-preference) {
  #matchIntro .playerFace.debut,.passArt.debut {animation:masterEntry .75s cubic-bezier(.17,.88,.3,1.16)}
@@ -72,18 +71,6 @@ svg.featMark {height:auto}
 }
 @keyframes frameGlow {to {box-shadow:inset 0 0 15px #ffbc53a1;filter:brightness(1.25)}}
 
-
-#earned:not(:empty) {display:flex;align-items:center;gap:9px;text-align:left;padding:10px;
- flex-wrap:wrap;background:linear-gradient(105deg,#323556,#101528);border:1px solid #abb7ff47;border-radius:8px;}
-#earned .featMark {width:30px;margin-left:auto;color:#fff3c4}
-#earned small {display:block;color:#eff3ff;font-size:13px;line-height:1.6}
-#earned.promoted {background:linear-gradient(105deg,#75512f,#342f4b 65%,#20213e);border-color:#f2ce82}
-#earned.promoted strong {color:#ffefab}
-@media(prefers-reduced-motion:no-preference) {
- #earned .crest {animation:crestUp .64s cubic-bezier(.13,.83,.33,1.28)}
- #earned.promoted {animation:honorFlare .96s ease-out}
-}
-@keyframes honorFlare {from {transform:translateY(9px);filter:brightness(1.8);box-shadow:0 0 25px #ffd77388}}
 
 .frameArt>i {position:absolute;z-index:1;white-space:nowrap;font-style:normal}
 .frameArt .heroEmote {bottom:7%;left:5%;background:#fff5ce;color:#291931;border:2px solid #241937;border-radius:12px 12px 12px 0;padding:2px 6px;font-weight:900;font-size:clamp(12px,1.6vw,20px)}

@@ -142,7 +142,11 @@ try {
   await a.keyboard.press('Escape');
   await round(a,b);
   assert.match(await a.innerText('#earned'),/\+40/);
-  const track = a.locator('#earned [role=progressbar]');
+  assert.deepEqual(await a.locator('#earned [data-currency]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-currency'))),
+    ['coins', 'diamonds', 'fragments', 'crystals']);
+  assert.equal(await a.locator('#earned [data-currency=crystals] em').count(), 0);
+  assert.match(await a.innerText('#earned .resultXp'), /账号经验.*\+10/s);
+  const track = a.locator('#earned .resultRank [role=progressbar]');
   assert.equal(await track.getAttribute('aria-valuenow'), '40');
   assert.match(await a.innerText('#earned'), /距离白银还差 60 分/);
   const gain = a.locator('#earned .rankDelta[data-change=gain]');

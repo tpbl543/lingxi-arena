@@ -22,6 +22,7 @@ import {touchSettings,bindPads} from './touch-settings';
 import { helpView, bindHelp } from './help';
 import { strikeVector, stop } from '../../shared/input';
 import './records.css';
+import Settlement from './Settlement.vue';
 import { celebrate, revealRows } from './render/victory';
 import { medalCard } from './render/mvp';
 import { showStandings } from './render/standings';
@@ -679,10 +680,10 @@ function pendingRefund() {
   return refundable(match, match.me, clock);
 }
 function storySummary(b: Battle) {
-  if (b.storyEnabled === false) return '当前模式未启用剧情任务';
+  if (b.storyEnabled === false) return '';
   const tasks = b.storyMissions().filter((_, i) => b.me.story.done & (1 << i));
   return (
-    '剧情任务 ' +
+    '局内剧情任务 ' +
     tasks.length +
     '/3 · +' +
     tasks.reduce((n, q) => n + q.xp, 0) +
@@ -919,30 +920,35 @@ function finish() {
     navigation.casual = !!room?.config?.casual;
     if (!hasRematchGroup()) closeRoom();
   }
+  const draw = (finished.mode === 'duel' || finished.mode === 'city') && finished.winner === -1;
+  const present = () => {
+    const eligible = resultId && !takeover && (!draw && !finished.caseFile || previousRoute === 'queue');
+    const note = takeover ? '中途接管 AI，数据为席位全局累计，本局不计个人战绩。'
+      : draw && !eligible ? '本局平局，不计正式战绩。' : '';
+    if (gameProfiles.accountName() || note) {
+      const panel = document.createElement('section');
+      panel.id = 'earned';
+      panel.setAttribute('aria-label', '本局收益');
+      $('#menuTitle').after(panel);
+      const load = eligible && resultId ? () => gameProfiles.rewards(resultId, f.p, panel) : undefined;
+      render(h(Settlement, { load, note }), panel);
+      stopPanel = () => render(null, panel);
+    }
+    if (won && !draw) celebrate(modal, finished);
+  };
   if (match.caseFile) {
     finishCase(won, resultActions());
-    if (resultId && !takeover && previousRoute === 'queue') {
-      const reward = document.createElement('div');
-      reward.id = 'earned';
-      reward.setAttribute('role', 'status');
-      $('#caseOutcome').after(reward);
-      void gameProfiles.rewards(resultId, f.p, reward);
-    }
     revealRows(modal.querySelectorAll<HTMLElement>('#caseRoster > div'));
-    if (won) celebrate(modal);
+    present();
     return;
   }
   const gold = match.fighters[match.mvpId ?? -1] || match.bestPlayer();
   const silver = match.fighters[match.silverId ?? -1] || match.bestPlayer(false, true);
-  const draw = (match.mode === 'duel' || match.mode === 'city') && match.winner === -1;
   const awards = '<div id="medal"></div>';
-  const medal = match.gifts
-    ? giftRecap(match) + awards
-    : match.city ? cityRecap(match) + awards
-    : match.mode === 'duel' ? awards
-    : awards + '<p class="storyResult">' + (match.freight ? freightStats(match) : storySummary(match)) + '</p>';
+  const story = match.freight ? freightStats(match) : match.mode === 'duel' ? '' : storySummary(match);
+  const medal = (match.gifts ? giftRecap(match) : match.city ? cityRecap(match) : '') + awards +
+    (story && !match.city && !match.gifts ? '<p class="storyResult">' + story + '</p>' : '');
   function showMedal() {
-    if (won && !draw) celebrate(modal, finished);
     const recent = finished.news.filter(n => finished.time - n.time < 2.15);
     const last = recent.find(n => n.title || n.reversal);
     const shutdown = recent.find(n => n.shutdown);
@@ -971,42 +977,20 @@ function finish() {
     const online = m.online;
     show(
       result,
-      medal + (online ? '<div id="earned" role="status"></div>' : '') +
-        '<p><strong id="summary"></strong>　' +
+      '<p class="matchCaption"><strong id="summary"></strong>　' +
         timeText(m.time) +
-        '</p>' +
+        '</p>' + medal +
         resultActions(),
     );
     showMedal();
-    const order = showStandings(modal, m, resultName);
-    if(m.gifts) {
-      const train=document.createElement('div');train.className='victoryExpress';
-      for(const winner of order.filter(v=>v.team===m.winner)) {
-        const image=document.createElement('canvas');image.width=image.height=110;
-        const profile=players.find(v=>v.p===winner.p);
-        if(profile)fillCanvas(image,profile,true);
-        image.title=winner.name;train.append(image);
-      }
-      $('#medal').after(train);
-    }
+    showStandings(modal, m, resultName);
     const round = online ? room?.duel : practiceDuel;
     if (round && m.mode === 'duel' && !seats?.some(s => s?.takeover)) {
       round.finish(m.winner);
       $('#medal').prepend(series(room?.config, f.id, round));
     }
-    if (online) {
-      if (takeover) $('#earned').textContent = '中途接管 AI，数据为席位全局累计，本局不计个人战绩。';
-      else if (resultId && (!draw || previousRoute === 'queue'))
-        void gameProfiles.rewards(resultId, f.p, $('#earned'));
-      else if (draw) $('#earned').textContent = '本局平局，不计正式战绩。';
-    }
-    $('#summary').textContent =
-      summary +
-      (roundMode(m.mode) && m.fighters[m.roundMvp ?? -1]
-        ? ' · 末局金牌 ' +
-          m.fighters[m.roundMvp ?? -1].name +
-          (m.fighters[m.roundSilver ?? -1] ? ' · 银牌 ' + m.fighters[m.roundSilver ?? -1].name : '')
-        : '');
+    $('#summary').textContent = summary;
+    present();
     return;
   }
   const k = 'bestCast' + difficulty,
@@ -1033,6 +1017,7 @@ function finish() {
   );
   showMedal();
   showStandings(modal, finished, resultName);
+  present();
 }
 watch(() => directory.status, (status) => {
   if (status !== 'offline' || !directory.browsing || room) return;

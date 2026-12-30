@@ -1,0 +1,90 @@
+body dialog.records[open]:has(.resultActions) {
+  padding-top: clamp(10px, 2.4dvh, 28px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+dialog.records:has(.resultActions) #menuTitle {
+  text-align:center;
+  margin:0 0 .55em;
+  color:#f3f6ff;
+  font-size:clamp(20px, 3.5dvh, 36px);
+}
+dialog.records:has(.resultActions) #menuTitle.winnerTitle {
+  margin:.18em 0 .6em;
+  font-size:clamp(15px, 2.2dvh, 22px);
+}
+#earned {margin:0 0 clamp(10px,2dvh,24px)}
+.settlement {--edge:#bdcfff32; color:#eef3ff; text-align:left; font-size:clamp(13px,1.24vw,18px)}
+.settlement .resultMoney {
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:0;
+  width:100%;
+  padding-block:.9em;
+  background:linear-gradient(100deg,#425a8645,#3849703b);
+  border-block:1px solid var(--edge);
+}
+.resultMoney>[data-currency] {
+  display:grid;
+  grid-template-columns:auto minmax(0,auto) auto;
+  align-items:center;
+  justify-content:center;
+  gap:0 .66em;
+  padding-inline:.35em;
+  line-height:1.2;
+  color:var(--tint);
+}
+.resultMoney>[data-currency]+[data-currency] {border-left:1px solid var(--edge)}
+.resultMoney [data-currency=coins] {--tint:#ffda7b}
+.resultMoney [data-currency=diamonds] {--tint:#82dfff}
+.resultMoney [data-currency=fragments] {--tint:#d8b3ff}
+.resultMoney [data-currency=crystals] {--tint:#7aecd9}
+.settlement .resultMoney svg {grid-row:1/3;width:2.2em;height:2.2em;stroke:none}
+.resultMoney small {grid-column:2/4; font-size:.86em; font-weight:700}
+.resultMoney [data-currency]>span {font:900 1.5em/1.18 var(--headline);color:white}
+.resultMoney em {font:italic 900 1.17em var(--headline)}
+@media (prefers-reduced-motion:no-preference) {
+  .resultMoney em {animation:creditRise .62s .14s cubic-bezier(.18,.8,.27,1.4) both}
+}
+@keyframes creditRise {
+  from {opacity:0; transform:translateY(.65em) scale(.8)}
+  70% {text-shadow:0 0 .6em currentColor}
+}
+.resultGrowth {display:grid;grid-template-columns:1fr 1fr;gap:4%;padding:1em 3%;background:#090f209c}
+.resultGrowth>div {min-width:0}
+.resultGrowth strong {font:800 1em/1.4 var(--headline);display:flex;gap:.5em;align-items:center;min-height:1.8em;flex-wrap:wrap}
+.resultXp strong b {color:#94efdf}
+.resultXp strong span {margin-left:auto;color:#8debd8;font-size:1.14em}
+.resultXp .rankProgressTrack i {background:linear-gradient(90deg,#3d86f3,#8df6df);box-shadow:0 0 8px #89e6fa55}
+#earned .resultXp.rankProgress {margin:0;font-size:inherit}
+#earned .resultRank .rankProgress,.resultXp .rankProgressLabels {font-size:.82em;margin-top:.35em}
+.resultRank .rankProgressLabels {justify-content:end}
+.resultRank .rankProgressLabels b,.resultRank .rankProgress small {display:none}
+.resultRank.promoted strong {color:#ffdf92}
+.resultRank .rankChange {margin-left:auto}
+.resultRank>span,.resultHint,.resultBreakdown {font-size:.87em;color:#c7d5f1}
+.resultHint,.resultBreakdown {padding:.4em .6em;line-height:1.6}
+.resultBreakdown summary {cursor:pointer;color:#dbedff;min-height:1.6em;width:fit-content}
+.resultBreakdown summary:hover {color:var(--lime)}
+.records .matchCaption {margin:.7em 0;font-size:clamp(13px,1.15vw,18px)}
+.records:has(.resultActions) #medal {gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr))}
+.records:has(.resultActions) #medal section {padding-block:9px;min-height:86px;padding-right:10px}
+.records:has(.resultActions) #medal section>b.mvpBadge {--badge-size:clamp(34px,3.25vw,46px)}
+.records:has(.resultActions) #medal .finalCall {grid-column:1/-1;margin:0}
+.records:has(.resultActions) .scoreRow {padding-block:clamp(6px,1.12dvh,13px)}
+.records:has(.resultActions) .resultActions {padding-block:clamp(8px,1.4dvh,16px);margin-top:12px;z-index:2}
+@media (max-height:540px), (max-width:760px) {
+  .settlement {font-size:13px}
+  .settlement .resultMoney {padding-block:.55em}
+  .resultGrowth {padding:.6em 2%}
+  .resultMoney>[data-currency] {column-gap:.4em}
+  .settlement .resultMoney svg {width:1.65em;height:1.65em}
+  .resultMoney [data-currency]>span {font-size:1.23em}
+  #earned .resultRank .rankDelta[data-change=gain] {font-size:1.1em}
+  .resultGrowth strong {gap:.22em}
+  .resultRank .rankProgressLabels,.resultXp .rankProgressLabels {gap:.1em}
+}
+@media (max-width:580px) {
+  .settlement .resultMoney {grid-template-columns:1fr 1fr;row-gap:.75em}
+  .resultMoney>[data-currency]:nth-child(3) {border:0}
+  .resultGrowth {grid-template-columns:1fr;gap:.45em;padding:.7em 1em}
+}

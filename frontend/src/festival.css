@@ -34,11 +34,6 @@
 @keyframes arrival{from{opacity:0;transform:scale(.88)}}
 @media(prefers-reduced-motion:reduce){.trainShow *,.trainShow,.regalia *,.ename,.gilt{animation:none!important}}
 
-.victoryExpress{display:flex;justify-content:center;gap:7px;background:linear-gradient(#12254a,#391e42);border-block:2px solid #dbb775;overflow:hidden;margin:10px 0;position:relative}
-.victoryExpress canvas{width:15%;max-width:69px;border:2px solid #fad79b;border-radius:7px;margin:9px 0}
-.victoryExpress::after{content:"✦　零 点 列 车　✦";display:grid;place-items:center;color:#ffdfa5;position:absolute;inset:0;background:repeating-linear-gradient(90deg,#72213c 0 5%,#401c37 5% 6%,#1d3957 6% 14%,#672542 14% 15%);border-block:6px solid #e4bc72;animation:passBy 1.8s forwards}
-@keyframes passBy{from{transform:translateX(-105%)}40%,62%{transform:none}to{transform:translateX(105%)}}
-@media(prefers-reduced-motion:reduce){.victoryExpress::after{display:none}}
 
 .playerFace.decorated .ringArt{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:1;display:grid;place-items:center;pointer-events:none;z-index:2}
 .playerFace.decorated .regalia{position:absolute;width:117%;height:100%;max-width:none;fill:none;stroke:none;overflow:visible}

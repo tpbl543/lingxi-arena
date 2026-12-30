@@ -67,8 +67,8 @@ export function rankResult(points: number, last: Pick<NonNullable<Career['last']
 export function renderRank(heading: HTMLElement, rank: ReturnType<typeof rankResult>) {
   heading.textContent = rank.caption;
   if ('progress' in rank && rank.progress) {
-    heading.closest('#earned')?.querySelector('.rankProgress')?.remove();
-    heading.closest('#earned')?.insertAdjacentHTML('beforeend', rankProgressMarkup(rank.progress, rank.promotion));
+    heading.closest('.resultRank, #earned')?.querySelector('.rankProgress')?.remove();
+    heading.closest('.resultRank, #earned')?.insertAdjacentHTML('beforeend', rankProgressMarkup(rank.progress, rank.promotion));
   }
   if ('change' in rank && rank.change) {
     const delta = document.createElement('span');
