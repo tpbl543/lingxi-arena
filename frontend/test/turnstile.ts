@@ -20,16 +20,22 @@ export async function checkTurnstile(browser: Browser, url: string) {
           next.type = 'button';
           next.textContent = options.action;
           next.onclick = () => options.callback('local-' + options.action);
-          el.append(next);
+          const expire = document.createElement('button');
+          expire.type = 'button';
+          expire.textContent = '模拟过期';
+          expire.onclick = options['expired-callback'];
+          el.append(next, expire);
           return "test";
         },
         remove() {}
       };` });
   });
   let unavailable = true, registrationPosts = 0;
+  let policies = 0;
   await page.route('**/profile?verification', route => route.fulfill({
     headers:{'Access-Control-Allow-Origin':url},
-    json:{enabled:['login','register','reset','suggestion'],sitekey:'local-test'},
+    status: ++policies === 1 ? 503 : 200,
+    json:{enabled:policies === 2 ? ['login'] : ['login','register','reset','suggestion'],sitekey:'local-test'},
   }));
   await page.route('**/profile', async route => {
     const req = route.request();
@@ -60,26 +66,56 @@ export async function checkTurnstile(browser: Browser, url: string) {
     assert.equal(scripts,0);
     await page.tap('#accountBtn');
     const inline = page.locator('#accountForm .humanWidget');
+    const submit = page.locator('#accountForm [type=submit]');
+    async function checkSubmit(label?: string) {
+      await submit.filter({hasText:label ?? '请先通过人机验证'}).waitFor();
+      assert.equal(await submit.textContent(),label ?? '请先通过人机验证');
+      assert.equal(await submit.isDisabled(),!label);
+      if (!label) assert.equal(await submit.evaluate(el => getComputedStyle(el).backgroundColor),'rgb(85, 85, 85)');
+    }
+    await checkSubmit();
+    await page.getByText('验证加载失败，点击重试').tap();
+    await checkSubmit('注册并登录');
+    assert.equal(scripts,0);
+    await page.reload();
+    await closeBulletin(page);
+    await page.tap('#accountBtn');
     await inline.getByText('register').waitFor();
+    await checkSubmit();
     assert.equal(await page.locator('dialog[open]').count(),1);
     await page.tap('#accountTabs [data-action=login]');
-    await inline.getByText('login').waitFor();
+    await checkSubmit();
+    await inline.getByText('login').tap();
+    await checkSubmit('登录');
+    await inline.getByText('模拟过期').tap();
+    await checkSubmit();
+    await page.getByText('重新验证',{exact:true}).tap();
+    await inline.getByText('login').tap();
+    await checkSubmit('登录');
     await page.tap('#forgotPass');
     await inline.getByText('reset').waitFor();
     await page.tap('[data-action=signIn]');
-    await inline.getByText('login').waitFor();
+    await inline.getByText('login').tap();
+    await checkSubmit('登录');
     await page.tap('#accountTabs [data-action=register]');
     await inline.getByText('register').waitFor();
+    await checkSubmit();
     await page.fill('#gameName','验证专用玩家');
     await page.fill('#gamePass','test-' + Date.now());
+    await page.press('#gamePass','Enter');
+    await page.locator('form#accountForm').evaluate(form => (form as HTMLFormElement).requestSubmit());
     await inline.getByText('register').tap();
-    await page.tap('#accountForm [type=submit]');
+    await checkSubmit('注册并登录');
+    assert.equal(registrationPosts,0);
+    await submit.tap();
     await page.locator('#accountError',{hasText:'服务暂不可用'}).waitFor();
+    await checkSubmit();
     assert.equal(registrationPosts,1);
     assert.equal(await page.inputValue('#gameName'),'验证专用玩家');
     assert.ok(await page.inputValue('#gamePass'));
-    await page.tap('#accountForm [type=submit]');
     await page.getByRole('button',{name:'register',exact:true}).tap();
+    await checkSubmit('注册并登录');
+    await submit.tap();
     await page.locator('#recoveryCode').waitFor();
     await page.reload();
     await closeBulletin(page);
@@ -96,6 +132,7 @@ export async function checkTurnstile(browser: Browser, url: string) {
     await page.reload();
     await closeBulletin(page);
     await page.locator('#accountBtn',{hasText:'验证并登录'}).tap();
+    await checkSubmit();
     await inline.getByText('login').tap();
     assert.equal(await page.locator('#humanCheck').count(),0);
     await page.locator('#accountBtn',{hasText:'验证专用玩家'}).waitFor();

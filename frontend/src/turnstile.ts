@@ -59,6 +59,7 @@ function mount(form: HTMLFormElement, sitekey: string, action: Check) {
   const hint = panel.querySelector('span')!;
   const button = panel.querySelector('button')!;
   let instance: string | undefined, token = '', pending: Pending | undefined;
+  let onReady: ((ready: boolean) => void) | undefined;
   let generation = 0, timeout = 0, retry = false;
   const attached = () => panel.isConnected && dialog.open;
   const observe = new MutationObserver(() => { if (!attached()) dispose(); });
@@ -67,6 +68,7 @@ function mount(form: HTMLFormElement, sitekey: string, action: Check) {
     generation++;
     clearTimeout(timeout);
     token = '';
+    onReady?.(false);
     if (instance) window.turnstile?.remove(instance);
     instance = undefined;
     host.replaceChildren();
@@ -113,7 +115,8 @@ function mount(form: HTMLFormElement, sitekey: string, action: Check) {
           if (!fresh()) return;
           if (!value) return failed('验证失败，请重试。');
           token = value;
-          consume();
+          if (pending) consume();
+          else onReady?.(true);
         },
         'error-callback': () => { if (fresh()) failed('验证加载失败，请检查网络。'); },
         'expired-callback': () => { if (fresh()) failed('验证已过期。'); },
@@ -129,6 +132,10 @@ function mount(form: HTMLFormElement, sitekey: string, action: Check) {
   start();
   return {
     form, sitekey, action, dispose,
+    watchReady(listener: (ready: boolean) => void) {
+      onReady = listener;
+      listener(!!token && !pending && attached());
+    },
     takeReady() {
       if (!token || pending || !attached()) return;
       const value = token;
@@ -156,21 +163,42 @@ function challenge(form: HTMLFormElement, sitekey: string, action: Check) {
   return current = mount(form, sitekey, action);
 }
 
-// Pre-render on the account form only. The Worker still decides at submission and
-// can request a fresh challenge even if this hint is stale or unavailable.
-export function prepareChecks(form: HTMLFormElement, endpoint: string) {
-  const config = fetch(endpoint + '?verification', {
+// The Worker may still request a fresh challenge if the policy changes mid-form.
+export function prepareChecks(form: HTMLFormElement, endpoint: string, onReady?: (ready: boolean) => void) {
+  const load = () => fetch(endpoint + '?verification', {
     credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(5000),
   }).then(response => response.ok ? response.json() : undefined).catch(() => undefined);
-  let active: Check;
-  return (action: Check) => {
-    active = action;
+  let config = load(), sequence = 0;
+  let retry: HTMLButtonElement | undefined;
+  return function prepare(action: Check) {
+    const id = ++sequence;
+    onReady?.(false);
+    retry?.remove();
     if (current?.form === form && current.action !== action) current.dispose();
     void config.then(data => {
-      if (active !== action || !form.isConnected || !form.closest('dialog[open]') || current?.form === form) return;
-      if (validChecks(data?.enabled) && data.enabled.includes(action) &&
-          typeof data.sitekey === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(data.sitekey))
-        challenge(form, data.sitekey, action);
+      if (id !== sequence || !form.isConnected || !form.closest('dialog[open]')) return;
+      if (current?.form === form) {
+        if (onReady) current.watchReady(onReady);
+        return;
+      }
+      if (validChecks(data?.enabled)) {
+        if (!data.enabled.includes(action)) return onReady?.(true);
+        if (typeof data.sitekey === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(data.sitekey)) {
+          const check = challenge(form, data.sitekey, action);
+          if (onReady) check.watchReady(onReady);
+          return;
+        }
+      }
+      if (!onReady) return;
+      retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'secondary';
+      retry.textContent = '验证加载失败，点击重试';
+      retry.onclick = () => {
+        config = load();
+        prepare(action);
+      };
+      form.querySelector('#accountError')!.before(retry);
     });
   };
 }

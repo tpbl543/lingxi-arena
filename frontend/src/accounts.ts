@@ -619,14 +619,27 @@ function profiles() {
       reveal = $('#revealPass');
     const tabs = [...$('#accountTabs').querySelectorAll('button')];
     const attached = () => state === 'help' && form.isConnected && !!form.closest('dialog[open]');
-    const prepare = prepareChecks(form, endpoints.profile);
+    let verified = false, submitting = false, resumeSaved = !!saved;
+    function updateSubmit() {
+      const waiting = !verified && !submitting;
+      submit.disabled = submitting || !verified;
+      submit.toggleAttribute('data-verification-pending', waiting);
+      submit.textContent = waiting ? '请先通过人机验证' : signup ? '注册并登录' : '登录';
+    }
+    const prepare = prepareChecks(form, endpoints.profile, ready => {
+      verified = ready;
+      updateSubmit();
+      if (resumeSaved && ready && attached()) {
+        resumeSaved = false;
+        form.requestSubmit();
+      }
+    });
     function toggle(next: boolean) {
       signup = next;
       prepare(signup ? 'register' : 'login');
       msg.textContent = '';
       tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String((i === 0) === signup)));
       fields.pass.autocomplete = signup ? 'new-password' : 'current-password';
-      submit.textContent = signup ? '注册并登录' : '登录';
       suggest.hidden = !signup;
       $('#forgotPass').hidden = signup;
       $('#betaSignup').hidden = !signup;
@@ -676,7 +689,9 @@ function profiles() {
         return;
       }
       function busy(value: boolean) {
-        for (const el of [...tabs, submit, suggest, $('#forgotPass')]) if (el) el.disabled = value;
+        submitting = value;
+        updateSubmit();
+        for (const el of [...tabs, suggest, $('#forgotPass')]) if (el) el.disabled = value;
         fields.pass.readOnly = value;
         fields.nickname.readOnly = !!saved || value;
       }
@@ -722,12 +737,12 @@ function profiles() {
     };
     if (saved) {
       fields.nickname.value = saved.name;
+      fields.nickname.readOnly = true;
       fields.pass.hidden = true;
       reveal.closest<HTMLElement>('.accountLine')!.hidden = true;
       $('#accountNote').textContent = '验证后继续使用已保存的账号。';
       $('#forgotPass').textContent = '切换账号';
       $('#forgotPass').onclick = () => menu(false);
-      form.requestSubmit();
     }
   }
   function historyPage(u: Account, page?: HistoryPage | null) {
