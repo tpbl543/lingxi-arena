@@ -141,7 +141,7 @@ export function countdown(r: Draft, now: number) {
   const competitive = competitiveQueue(r.quick, r.config);
   if (competitive) {
     const points = r.members.filter((m) => !m.awayUntil).map((m) => m.player.points);
-    if (points.length) r.config.level = competitiveLevel(points);
+    if (points.length) r.config.level = competitiveLevel(points, r.config.mode);
   }
   const ready =
     r.members.length >= (r.opponent ? 2 : 1) &&

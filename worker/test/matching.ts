@@ -27,6 +27,14 @@ export function testMatching() {
     [0, 100, 200, 300, 400, 500, 600, 9999].map((p) => LEVELS[competitiveLevel([p])].name),
     ['入门', '新手', '新手', '普通', '普通', '普通', '困难', '困难'],
   );
+  for (const mode of ['city', 'dispatch'] as const) {
+    assert.deepEqual(
+      [0, 100, 200, 300, 400, 500, 600, 9999].map(p => LEVELS[competitiveLevel([p], mode)].name),
+      ['入门', '新手', '普通', '普通', '困难', '困难', '极限', '极限'],
+    );
+    assert.equal(competitiveLevel([600, 599], mode), 2);
+    assert.equal(competitiveLevel([0, 600, 600], mode), 3);
+  }
   assert.equal(competitiveLevel([600, 599]), 1);
   assert.equal(competitiveLevel([100, 110, 9000]), 0);
   const a = begin(1, 310, 0),

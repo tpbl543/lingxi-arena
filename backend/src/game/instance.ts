@@ -173,7 +173,7 @@ export class Instance extends BattleRoom {
     this.progress(waiting.length ? 'timeout' : 'ready');
     if (competitiveQueue(this.quick, this.config)) {
       const points = [...this.members.values()].map(s => this.profiles.get(s.playerId!)!.points);
-      this.config.level = competitiveLevel(points);
+      this.config.level = competitiveLevel(points, this.config.mode);
     }
     // Keep the locked powers for deterministic replay, including seat zero.
     // Only connected players count for the opening roster and rating.

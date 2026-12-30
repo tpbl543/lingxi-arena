@@ -309,6 +309,21 @@ test('临时掉线更新集合人数，不重置到齐期限，过期或全员�
   }
 });
 
+test('迁城与退件按实际到场段位启用极限补位，其他竞技仍用原梯度', () => {
+  for (const [mode, map, expected] of [['city', 10, 3], ['dispatch', 11, 3], ['tower', 0, 2]] as const) {
+    const plan = launch(1, { ...rankedOptions, mode, map });
+    plan.quick = true;
+    const player = plan.members[0].player;
+    player.points = 600;
+    const room = new Instance(code, plan);
+    const pass = { type: 'start', code, player, launch: plan } as const;
+    assert(validatePass(pass));
+    room.enter({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {}, send() {} }, pass);
+    assert.equal(room.game?.level, expected);
+    assert(room.rated);
+  }
+});
+
 test('竞技以集合到场者的段位中位数开局，超时玩家退场后难度固定', () => {
   const plan = launch(3, rankedOptions);
   plan.quick = true;
