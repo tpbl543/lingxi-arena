@@ -7,7 +7,8 @@ import { runCourier } from '../dispatch/runners.ts';
 import { cityBot } from '../city/bot.ts';
 import { prisons, lanes, L, gates } from '../city/arena.ts';
 import { tickCity } from '../city/objectives.ts';
-import { objectiveTier } from '../objective-ai.ts';
+import { split, UDON } from '../doubles.ts';
+import { objectiveTier, teammateFocus } from '../objective-ai.ts';
 
 const dt = 1 / 60;
 const city = (level = 3) => new Battle(0, level, undefined, null, { mode: 'city', size: 3, seed: 42 });
@@ -82,4 +83,98 @@ test('两层同一敌件信号不因实际楼层改变搜索方向', () => {
   b.bomb.x += offset;
   runCourier(b, f);
   assert.deepEqual(seat.plan, plan);
+});
+
+test('死亡退件两边的真人占首席时仍留人追地面信号，侦察员可以单独下地道', () => {
+  for (const rotation of [0, 1] as const) {
+    const b = new Dispatch(1, 2, undefined, null, { mode: 'dispatch', size: 3, seed: 10, rotation });
+    const [, , guard, , scout] = b.fighters;
+    Object.assign(b.bomb, pos(offices[3 * (1 - guard.team)]), { team: 1 - guard.team });
+    b.time = b.roundStart + 8;
+    runCourier(b, guard);
+    runCourier(b, scout);
+    const [, , a, , z] = b.post.players;
+    assert.equal(a.plan?.job, 'search');
+    assert.ok(a.plan!.target.x < offset);
+    assert.ok(z.plan!.target.x >= offset);
+    guard.dead = true;
+    b.time += 1;
+    runCourier(b, scout);
+    assert.ok(z.plan!.target.x < offset);
+  }
+});
+
+test('死亡退件真人拿真件有一人贴身护送、一人提前去敌站，独苗不去送假件', () => {
+  const b = new Dispatch(1, 2, undefined, null, { mode: 'dispatch', size: 3, seed: 10 });
+  const [player, , guard, , flank] = b.fighters;
+  Object.assign(player, { x: 800, y: offices[3].y, mx: 1, my: 0 });
+  Object.assign(guard, { x: 840, y: player.y });
+  Object.assign(flank, { x: 580, y: player.y });
+  b.pickup(player, b.bomb);
+  runCourier(b, guard);
+  runCourier(b, flank);
+  assert.equal(b.post.players[guard.id].plan?.job, 'escort');
+  assert.equal(b.post.players[flank.id].plan?.job, 'ambush');
+  assert.deepEqual(b.post.players[flank.id].plan?.target, pos(offices[3]));
+  flank.dead = true;
+  b.time += 15;
+  runCourier(b, guard);
+  assert.equal(b.post.players[guard.id].plan?.job, 'escort');
+  assert.equal(b.post.players[guard.id].used, false);
+});
+
+test('组队 AI 跟进真人刚打中的可见敌人，超时、隐身和队友阵亡时取消跟进', () => {
+  for (const mode of ['dispatch', 'bomb', 'city', 'tower', 'gift'] as const) {
+    const BattleType = mode === 'dispatch' ? Dispatch : Battle;
+    const b = new BattleType(1, 2, undefined, null, { mode, size: 3, seed: 42 });
+    b.blocks = [];
+    b.brush = [];
+    b.time = 10;
+    const [player, near, bot, hit] = b.fighters;
+    for (const f of b.fighters) Object.assign(f, { x: 600, y: 600, ghost: 0, dead: f.id > 3 });
+    near.x += 145;
+    hit.x += 205;
+    if (b.bomb) b.bomb.owner = null;
+    assert.equal(b.chooseFoe(bot)?.id, near.id, mode);
+    assert.ok(b.hit(hit, player, 1));
+    assert.equal(b.chooseFoe(bot)?.id, hit.id, mode);
+    hit.invis = 1;
+    assert.equal(b.chooseFoe(bot)?.id, near.id, mode);
+    hit.invis = 0;
+    player.dead = true;
+    assert.equal(b.chooseFoe(bot)?.id, near.id, mode);
+    player.dead = false;
+    b.time += 2;
+    assert.equal(b.chooseFoe(bot)?.id, near.id, mode);
+  }
+});
+
+test('死亡退件五人队不会把附近的第二名真人和假件携带者当成护卫', () => {
+  const b = new Dispatch(1, 3, undefined, null, { mode: 'dispatch', size: 5, seed: 42 });
+  const [player, , second, , decoy, , guard, , flank] = b.fighters;
+  second.human = true;
+  for (const f of [player, second, decoy, guard, flank])
+    Object.assign(f, { x: 900 + f.id * 25, y: offices[3].y, mx: 1, my: 0 });
+  b.pickup(player, b.bomb);
+  assert.ok(b.fake(decoy));
+  runCourier(b, guard);
+  runCourier(b, flank);
+  assert.equal(b.post.players[guard.id].plan?.job, 'escort');
+  assert.equal(b.post.players[flank.id].plan?.job, 'ambush');
+});
+
+test('真人刚命中过的目标被墙隔开或放出分身时，AI 不借助命中记录标记本体', () => {
+  const b = city();
+  const [player, target, bot] = b.fighters;
+  b.blocks = [];
+  b.brush = [];
+  for (const f of [player, target, bot]) Object.assign(f, { x: 800, y: 800, ghost: 0 });
+  Object.assign(target, { x: 1050, p: UDON });
+  assert.ok(b.hit(target, player, 1));
+  assert.ok(teammateFocus(b, bot, target, 450));
+  b.blocks.push({ x: 920, y: 800, w: 60, h: 90, hp: 100, type: 'box' });
+  assert.ok(!teammateFocus(b, bot, target, 450));
+  b.blocks = [];
+  split(b, target, 0, player);
+  assert.ok(!teammateFocus(b, bot, target, 450));
 });

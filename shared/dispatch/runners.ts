@@ -46,6 +46,10 @@ function chooseSite(b: Dispatch, f: Fighter, real: boolean, routes: Routes) {
   }
   return best;
 }
+function freeRunners(b: Dispatch, team: number) {
+  return b.fighters.filter((v) => v.team === team && !v.dead && !v.human && !v.stun && !carried(b, v));
+}
+
 function strategy(b: Dispatch, f: Fighter, routes: Routes): Intent {
   const { parcels, players } = b.post,
     s = players[f.id],
@@ -64,7 +68,7 @@ function strategy(b: Dispatch, f: Fighter, routes: Routes): Intent {
     if (q.transit) return { target: q, job: 'escort' };
     if (q.owner === null) return { target: q, job: 'get' };
     const carrier = b.fighters[q.owner];
-    const mates = b.fighters.filter((v) => v.team === f.team && !v.dead && v !== carrier);
+    const mates = freeRunners(b, f.team);
     const escort = closest(carrier, mates);
     if (
       tier >= 2 &&
@@ -73,14 +77,20 @@ function strategy(b: Dispatch, f: Fighter, routes: Routes): Intent {
       b.post.seconds > 16 &&
       !parcels.some((p) => !p.real && p.team === f.team) &&
       (tier >= 3 || b.round % 2 === 0) &&
-      (f !== escort || mates.length === 1) &&
+      f !== escort &&
       !b.targets(f).some((v) => distance(v, f) < 330)
     ) {
       if (b.fake(f)) return { target: chooseSite(b, f, false, routes), job: 'carry' };
     }
-    const plan = players[carrier.id].plan;
-    if (tier >= 3 && escort !== f && plan?.job === 'carry' && wing % 2 === 0)
-      return { target: plan.target, job: 'ambush' };
+    if (tier >= 3 && escort !== f) {
+      const plan = players[carrier.id].plan;
+      if (carrier.human) {
+        // Project a short distance along the courier's movement, using the ground map for both floors.
+        const ahead = { x: local(carrier) + carrier.mx * 180, y: carrier.y + carrier.my * 180 };
+        const site = closest(ahead, offices.filter((o) => o.team !== f.team))!;
+        if (closest(site, mates.filter((v) => v !== escort)) === f) return { target: site, job: 'ambush' };
+      } else if (plan?.job === 'carry' && wing % 2 === 0) return { target: plan.target, job: 'ambush' };
+    }
     return { target: q, job: 'escort' };
   }
   // Never use enemy identity, floor, or insertion order for routing. One scout checks below.
@@ -94,8 +104,12 @@ function strategy(b: Dispatch, f: Fighter, routes: Routes): Intent {
   if (!signal) return { target: near, job: 'guard' };
   const age = b.time - b.roundStart;
   const guard = closest(signal, home)!;
-  if (tier >= 2 && wing === 1 && age < 10 && distance(signal, guard) > 620) return { target: guard, job: 'guard' };
-  const scout = tier >= 1 && wing === 2 && age > (tier >= 3 ? 5 : 8) && b.post.seconds > 10;
+  // Reserve a ground pursuer before assigning the sentry and tunnel scout.
+  const free = freeRunners(b, f.team);
+  const pursuer = free.find((v) => (v.id >> 1) !== 1 && (v.id >> 1) !== 2) ?? free[0];
+  if (tier >= 2 && wing === 1 && f !== pursuer && age < 10 && distance(signal, guard) > 620)
+    return { target: guard, job: 'guard' };
+  const scout = tier >= 1 && wing === 2 && f !== pursuer && age > (tier >= 3 ? 5 : 8) && b.post.seconds > 10;
   const layer = scout && distance(signal, guard) > 480 ? 1 : 0;
   const target = { x: signal.x + layer * offset, y: signal.y };
   if (tier === 4 && !scout && wing === 0 && distance(signal, guard) < 740 && distance(f, guard) < 450)

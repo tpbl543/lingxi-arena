@@ -12,6 +12,7 @@ import { beginCast, release } from './skill-effects.ts';
 import { onDefeat } from './career.ts';
 import { boltRadius, melee, muzzle, placementRange, projectileContact, punchHalfAngle, trace } from './ballistics.ts';
 import { combatProfile } from './bot-combat.ts';
+import { teammateFocus } from './objective-ai.ts';
 import { capacity, type Mode, type Config, type Input } from './protocol.ts';
 import { hasShop } from './modes.ts';
 import { type Double, UDON, copies, dismiss, exchange, shatter, split, tickDoubles } from './doubles.ts';
@@ -1036,13 +1037,7 @@ class Battle extends combat.tacticalRules({
     for (const v of candidates) {
       const d = distance(f, v);
       const threat = (v.windup ? 140 : 0) + (v.action ? 280 : 0) + (this.carriesObjective(v.owner ?? v.id) ? 90 : 0);
-      const focus =
-        this.teamGame &&
-        d < 480 &&
-        this.fighters.some(
-          (ally) =>
-            ally.team === f.team && ally !== f && !ally.dead && ally.focus === v.id && distance(ally, v) < 450,
-        );
+      const focus = this.teamGame && d < 480 && teammateFocus(this, f, v, 450);
       const value =
         d + (v.beast ? 270 : 0) -
         (focus ? 75 + 55 * this.combatAI.offense : 0) -
