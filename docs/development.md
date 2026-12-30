@@ -10,7 +10,7 @@
 | `npm run dev -w frontend` | 只启动前端，开发代理默认转到 127.0.0.1:8787 |
 | `npm run dev -w backend` | 监听后端变更，重启时清空运行中的房间 |
 | `npm run check` | 用 vue-tsc 严格检查前后端、Vue、共享模块、脚本和测试，不生成文件 |
-| `npm run build` | 类型检查并构建 `backend/dist/game.mjs`、`worker/dist/panel.txt` 和 `gh-pages/` |
+| `npm run build` | 类型检查并构建 `backend/dist/game.mjs`、`worker/dist/panel.txt` 和 `frontend/dist/site/` |
 | `npm run build -w frontend` | 仅重新构建前端 |
 | `npm run models:preview` | 在本机查看各角色的模型和动作，可逐帧对照皮肤立绘，见[预览说明](../models/viewer/README.md) |
 | `npm run models:check -- a5-4` | 用 Blender 重开并检查夏萝可星辉工程，省略编号检查全部 |
@@ -20,7 +20,7 @@
 | `npm run cloud` | 应用本地 D1 迁移并启动 Wrangler |
 | `npm run test:cloud` | 隔离的 Wrangler、游戏服与浏览器回归，含迁移演练 |
 | `npm run budget` | 测量本地 D1 读写和 workerd 进程开销，见[额度样本](measurements/cloud.md) |
-| `npm test` | 测试战斗、账号、真实 WebSocket 连接和协议。测试会在内存中重新构建并比对发布页，先构建再测试 |
+| `npm test` | 测试战斗、账号、真实 WebSocket 连接和协议。首次运行且缺少页面时，发布包测试会构建静态站。已有构建时会在内存中重新构建并核对文件 |
 | `npm run smoke` | 用本机 Chrome 和 Playwright 测试发布版。临时启动静态站和两个独立的测试后端，验证黑白线稿、观察圆边界、线稿键位改绑、黑屏恢复、键鼠同时移动与攻击、触控点地与拖动区分、教程分支解锁、跳章续学、清空本地缓存后的账号进度恢复、六种体验赛、公开房间加入、断线切换直连与恢复、手机双指移动与普攻、取消施法、触控中断、全屏降级、管理台、自定义地址、恢复默认服务器、账号隔离、延迟入场、注册和会话恢复、八种模式开局、刷新返房和建房者离开后的战局推进 |
 | `npx tsx frontend/test/auto-rtc.ts` | 用两个独立浏览器上下文验证休闲 RTC 自动建房和匹配、AI 补位，以及竞技单挑双真人规则。可加 `--assisted` 单测辅助直连，或用 `--quick` 单测竞技单挑等待满员、离开重置倒计时与结算后重新匹配 |
 | `node --import tsx worker/test/ranked.ts` | 本地 Wrangler 和家庭服实测相邻段位 5 秒合房、两真人单挑、单人 3v3 等待 30 秒后补 AI 和开局难度。依赖真实计时，单独运行。期间不要同时构建 Worker 或启动会重新生成管理台的浏览器测试，Wrangler 热重载会断开本地对局连接 |
@@ -66,7 +66,7 @@
 
 卧底与亡命快递模拟使用联机规则、每秒 60 步、全 AI 和轮换地图。用相同人数、难度和局号对比修改前后，每局只给获胜阵营记一次。模拟结果不能代替真人对局统计。
 
-`frontend/index.html` 是开发入口。Vite 将脚本、样式、字体和字体许可嵌入 `gh-pages/index.html`。构建时从 `frontend/public/config.json` 读取默认 Worker 地址和账号迁移来源，一起写入 HTML。Pages 刷新时不再单独请求配置。发布前检查这两个文件的变更。不要直接修改生成的游戏 HTML。
+`frontend/index.html` 是开发入口。Vite 将脚本、样式、字体和字体许可嵌入 `frontend/dist/site/index.html`。构建时从 `frontend/public/config.json` 读取默认 Worker 地址和账号迁移来源，一起写入 HTML。Pages 刷新时不再单独请求配置。Vite 每次构建会清空站点目录。只提交源文件，生成的游戏 HTML 和资源副本由 Git 忽略。
 
 修改协议时同步更新客户端和服务端。为新增动作补充输入编码测试，为新增字段验证开局、指令批次、检查点和重连后的结果，卧底还需要对照不同席位。
 
@@ -134,8 +134,8 @@
 
 ## 死亡退件独立试玩
 
-在仓库根目录运行 `npm run dispatch -w frontend` 生成 `frontend/dist/dispatch.html`。该入口为本地 3v3 或 5v5 练习，不写入 gh-pages。构建时按正式角色清单嵌入原皮 GLB、立绘和动作图集。首次可见时，主线程向正式渲染 Worker 发送压缩模型的 Blob，避免文件页面的跨来源读取限制。建议使用支持 WebGL 2、OffscreenCanvas 和 DecompressionStream 的桌面 Chrome。
+在仓库根目录运行 `npm run dispatch -w frontend` 生成 `frontend/dist/dispatch.html`。该入口为本地 3v3 或 5v5 练习，与正式站点分开存放。构建时按正式角色清单嵌入原皮 GLB、立绘和动作图集。首次可见时，主线程向正式渲染 Worker 发送压缩模型的 Blob，避免文件页面的跨来源读取限制。建议使用支持 WebGL 2、OffscreenCanvas 和 DecompressionStream 的桌面 Chrome。
 
 运行 `npm run test:unit -- dispatch ballistics bot-combat actors-stage projection depth brush`。生成单文件后，运行 `node --import tsx frontend/test/dispatch-preview.ts`，断网检查 3D 帧、准备地图、商店、假件、线稿、观察和黑屏恢复。
 
-在线试玩在 `preview/death-return` 分支执行 `npm run dispatch -w frontend -- --web` 生成 `gh-pages/death-return.html`，使用同目录的正式原皮资源，独立保存设置，不连接账号或联机服务。正式发布使用主入口的竞技和练习模式，移除独立试玩入口，避免玩家继续加载旧规则。
+用 `npm run dispatch -w frontend -- --web` 生成 `frontend/dist/dispatch/death-return.html` 和独立的原皮资源目录。试玩页单独保存设置，不连接账号或联机服务。两站正式发布仅使用 `frontend/dist/site/`，不会带上试玩入口。

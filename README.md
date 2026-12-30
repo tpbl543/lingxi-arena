@@ -29,7 +29,7 @@ npm test
 npm start
 ```
 
-`npm start` 只启动家庭游戏服。静态前端打包在 [gh-pages/](gh-pages/)，直接双击 [index.html](gh-pages/index.html) 可离线练习或使用直连邀请文本。域名、密钥和数据准备见[部署说明](docs/deployment.md)。
+`npm start` 只启动家庭游戏服。构建后双击 `frontend/dist/site/index.html` 可离线练习或使用直连邀请文本。推送到 `main` 时，[Pages Deploy](.github/workflows/pages.yml) 自动构建静态站，无需提交构建产物。双站发布与凭据配置见[部署说明](docs/deployment.md#发布-pages-入口)。
 
 | 目录 | 职责 |
 | --- | --- |
@@ -38,6 +38,5 @@ npm start
 | [backend/](backend/) | 对局验票、战斗同步、反作弊和结算重试 |
 | [shared/](shared/) | TypeScript 战斗引擎、地图、能力、数据包编解码 |
 | [models/](models/README.md) | 按角色整理的 Blender 工程、动作、皮肤立绘、游戏用 GLB 和本机预览工具 |
-| [gh-pages/](gh-pages/) | 前端发布产物，构建后更新 |
 
 [开发规范](AGENTS.md) · [玩法指南](docs/play.md) · [架构与同步协议](docs/architecture.md) · [开发与测试](docs/development.md) · [部署与数据](docs/deployment.md) · [文档库](docs/README.md)

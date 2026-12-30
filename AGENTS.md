@@ -75,7 +75,7 @@
 1. 按改动范围选测试。纯文档改动检查差异和链接即可。代码改动运行 `npm run check` 或已包含类型检查的 `npm run build`，避免重复。为新功能和缺陷补回归测试。
 2. 日常开发和合并优先跑相关单测与浏览器分组。用 `npm run test:unit -- gift spectate` 按文件名前缀选单测，用 `npm run smoke -- touch` 或 `npm run smoke -- gift` 选页面或常驻服玩法，好友直连用 `npm run smoke:rtc -- gift`。支持多个组，用 `--list` 查组名，详见 [测试分组](docs/development.md#测试分组)。浏览器读取发布页，修改前端或它使用的共享代码后先构建前端。只改测试脚本可复用现有发布页。失败时单独复测失败组，保留原断言和超时，避免同时启动多套浏览器争用资源。
 3. 发布前运行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。跨模式公共逻辑、协议或无法界定影响范围时，扩大到所影响路径的全套测试。同步协议或性能改动运行 `npm run bench`。平衡改动运行相应模式的模拟，例如 `npm run balance -- solo 240 1`。
-4. 只修改源文件。前端构建到 `gh-pages/`，随源码核对并更新发布内容。后端构建到 `backend/dist/`，由构建流程生成。禁止在产物目录手改逻辑。
+4. 只修改源文件。Vite 每次清空并重建 `frontend/dist/site/`，Cloudflare Pages 打包到 `worker/dist/pages/`，游戏服构建到 `backend/dist/`。禁止手改或提交生成物，不再创建根目录的静态站副本。公开配置改 `frontend/public/`，角色资源改 `models/` 中的源文件。
 5. 交付前核对变更清单和测试结果，说明未验证的范围，保留与本次任务无关的工作区改动。
 
 每次改完后端或影响后端运行的共享代码，构建和验证后执行 `systemctl --user restart lingxi-arena.service >/dev/null 2>&1 || true`。协作者可能没有安装服务，失败时静默忽略，无需重试或专门报告。
@@ -83,13 +83,14 @@
 ### 前端双站同步发布（长期授权）
 
 - 用户已明确授权每次前端更新在验证通过后同步上线 GitHub Pages 和 Cloudflare Pages，无需逐次询问。包括影响网页的共享代码、默认配置和静态资源。用户明确要求暂缓、仅本地验证或指定其他发布范围时，以当次要求为准。
-- 两站使用同一份已验证的 `gh-pages/` 构建和同一发布提交。将源码和产物推送到 `tpbl543/lingxi-arena` 的 `main`，确认 GitHub Actions 的 `Pages Deploy` 运行。从该提交的干净工作区根目录执行 `npm run deploy:pages -w worker`，发布到 Cloudflare Pages 项目 `lingxi-arena`。
+- 将验证过的源码和必要资源推送到 `tpbl543/lingxi-arena` 的 `main`。每次推送均触发 GitHub Actions 的 `Pages Deploy`，两站共用同一提交的静态构建。确认 Cloudflare 上传步骤及 GitHub Pages 部署结果，已成功自动部署的站点无需再发一次。
+- 缺少 Actions 凭据时，工作流会告警并跳过 Cloudflare 上传。若跳过或上传失败，按[发布说明](docs/deployment.md#发布-pages-入口)从同一提交的干净工作区构建，用已登录的 Wrangler 执行 `npm run deploy:pages -w worker` 补发。操作前确认远端 `main` 未前进，避免覆盖新版。
 - 等待两站部署成功，核对生产部署的提交号、[GitHub Pages](https://tpbl543.github.io/lingxi-arena/) 和 [Cloudflare Pages](https://lingxi-arena.pages.dev/) 返回的入口文件、配置及本次变动的资源。若一站失败，排查并补发同一版本。仍有阻碍时说明两站各自的发布状态。
 - 长期授权仅覆盖上述两个前端站点。独立发布控制 Worker、操作远端 D1 或切换默认服务入口仍需明确授权。
 
 ### Cloudflare 本地开发
 
-按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。前端发布按上面的双站长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送构建产物。
+按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。前端发布按上面的双站长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送改动。
 
 ## 指令同步维护
 

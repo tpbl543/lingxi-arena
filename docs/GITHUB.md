@@ -10,7 +10,7 @@
 
 ## 本项目的发布目录
 
-前端源码在 `frontend/`，共享规则在 `shared/`，控制服务在 `worker/`，游戏服在 `backend/`。GitHub Pages 只负责发布静态文件。发布时需要同时包含 `gh-pages/index.html` 和 `gh-pages/config.json`。后端运行和跨域配置见[部署说明](deployment.md)。
+前端源码在 `frontend/`，共享规则在 `shared/`，控制服务在 `worker/`，游戏服在 `backend/`。GitHub Pages 只发布构建生成的 `frontend/dist/site/`。这个目录由 Git 忽略，游戏素材由构建流程从 `models/` 按清单复制。后端运行和跨域配置见[部署说明](deployment.md)。
 
 ## 一、在本机保存修改
 
@@ -22,15 +22,16 @@ git log --oneline -5
 npm ci
 ```
 
-例如修改 `shared/powers.ts` 中某个技能的说明后，重新构建并测试，再把源码和对应发布文件放在同一次提交里。
+例如修改 `shared/powers.ts` 中某个技能的说明后，重新构建并测试，只暂存修改过的源码。
 
 ```sh
 npm run build
 npm test
 git diff --stat
-git add shared/powers.ts gh-pages/index.html gh-pages/config.json
+git add shared/powers.ts
 git diff --cached --stat
-git commit -m "更新技能说明和发布页"
+git diff --cached --check
+git commit -m "更新技能说明"
 ```
 
 检查提交内容，确认没有 `.env`、数据库文件或个人访问凭据。在本项目的 `main` 分支上执行以下命令，推送后核对两次输出的提交哈希相同。
@@ -44,9 +45,9 @@ git status -sb
 
 ## 二、发布静态前端
 
-推送发布文件到 `main` 时，Pages 工作流构建并上传静态包。未启用 Pages 的 fork 自动跳过部署，仍可在 Actions 中下载构建产物。手动运行工作流会尝试部署到当前仓库的 Pages 站点。
+首次配置时在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。每次推送到 `main` 都会触发 [Pages Deploy](../.github/workflows/pages.yml)。在 Actions 中核对提交号和部署结果，必要时可选 `main` 手动运行。未启用 Pages 的 fork 自动跳过站点部署，仍可下载构建产物。
 
-部署时，工作流把 `gh-pages/` 的内容直接发布到站点根目录。访问工作流返回的站点地址即可，无需追加 `gh-pages/`。手动部署到其他站点时，也请把 `index.html` 和 `config.json` 放在同一目录。
+工作流发布目录里的全部文件，站点地址保持不变。自行托管时请完整复制 `frontend/dist/site/` 的内容，保留 `looks/`、`models/` 和规则页。主仓库还会用同一份构建发布 Cloudflare Pages，凭据与补发步骤见[双站部署](deployment.md#发布-pages-入口)。
 
 上线前用两个独立浏览器窗口验证创建房间、加入、开战和刷新返房。若只能离线练习，先检查后端是否在运行，浏览器实际加载的配置是否正确，再检查后端允许的来源及 WebSocket 反代。
 
