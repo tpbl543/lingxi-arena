@@ -48,6 +48,13 @@ export function testReplay() {
     assert.deepEqual(grants.all(), log);
     assert.equal(db.prepare('SELECT count(*) n FROM rank_adjustments WHERE mode IS NULL').get()?.n, 1);
     assert.deepEqual(ladders.all(), snapshot);
+    db.exec(readFileSync(new URL('0037_dispatch_ratings.sql', root), 'utf8'));
+    assert.deepEqual(ladders.all(), snapshot);
+    db.exec(`INSERT INTO rank_adjustments(request,player,name,season,mode,created,operator,reason,delta,previous,points)
+      VALUES('new-mode',1,'test','2027 · S1','dispatch',3,'test','test',30,0,30)`);
+    assert.equal(db.prepare("SELECT points FROM mode_seasons WHERE mode='dispatch'").get()?.points, 30);
+    assert.equal(experience.get()?.experience, 173);
+    assert.throws(() => db.exec("INSERT INTO mode_seasons VALUES(1,'2027 · S1','unknown',0,0,0)"));
     assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);
   } finally { db.close(); }
 }

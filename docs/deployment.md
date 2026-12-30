@@ -134,3 +134,7 @@ SELECT r.id FROM reward_receipts r
 LEFT JOIN personal_notifications n ON n.reward=r.id AND n.player=r.player
 GROUP BY r.id HAVING count(n.id)<>1;
 ```
+
+### 0037 死亡退件独立排位
+
+控制服务开放死亡退件前，核对线上已登记 0036，备份 D1 并在本地副本演练 0037。确认没有未登记的自定义索引、触发器或其它依赖。0037 只扩展 mode_seasons 的模式约束，逐行复制原记录并重建 apply_rank_adjustment。核对迁移前后的旧段位记录、账号数量、外键和调分触发器后再同步发布控制服务、游戏服与网页。回退代码时保留扩展后的表和新模式已有战绩。
