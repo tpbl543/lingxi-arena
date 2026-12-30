@@ -1,3 +1,4 @@
+import { arenaLeft } from './world.ts';
 import * as sim from './simulation/math.ts';
 import type { Battle, Entity, Fighter, Point } from './battle';
 import { WORLD } from './maps';
@@ -17,7 +18,7 @@ export const placementRange = 435;
 // dx/dy are a unit vector. The world edge stops the projectile centre.
 export function trace(blocks: Entity[], from: Point, dx: number, dy: number, length: number, radius = boltRadius) {
   const edge = Math.min(
-    dx > 0 ? (WORLD - from.x) / dx : dx < 0 ? -from.x / dx : Infinity,
+    dx > 0 ? (WORLD + arenaLeft(from.x) - from.x) / dx : dx < 0 ? (arenaLeft(from.x) - from.x) / dx : Infinity,
     dy > 0 ? (WORLD - from.y) / dy : dy < 0 ? -from.y / dy : Infinity,
   );
   let distance = Math.max(0, Math.min(length, edge));

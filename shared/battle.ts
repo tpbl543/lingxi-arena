@@ -1,3 +1,4 @@
+import { arenaLeft } from './world.ts';
 import { shopOrder, type Receipts } from './shop.ts';
 import { attackRate, dressFighter, healing, heroDamage } from './traits.ts';
 import { resetPace, stepsFor, type Holds } from './simulation/pace.ts';
@@ -1010,7 +1011,7 @@ class Battle extends combat.tacticalRules({
     let t = distance(f, v) / speed;
     const p = { x: v.x, y: v.y };
     for (let i = 0; i < 3; i++) {
-      p.x = clamp(v.x + v.vx * t * this.ai.lead, 20, WORLD - 20);
+      p.x = clamp(v.x + v.vx * t * this.ai.lead, arenaLeft(v.x) + 20, arenaLeft(v.x) + WORLD - 20);
       p.y = clamp(v.y + v.vy * t * this.ai.lead, 20, WORLD - 20);
       t = distance(f, p) / speed;
     }
@@ -1478,7 +1479,8 @@ class Battle extends combat.tacticalRules({
       if (px < py) f.x += Math.sign(dx || 1) * px;
       else f.y += Math.sign(dy || 1) * py;
     }
-    f.x = clamp(f.x, 20, WORLD - 20);
+    const left = arenaLeft(f.x);
+    f.x = clamp(f.x, left + 20, left + WORLD - 20);
     f.y = clamp(f.y, 20, WORLD - 20);
   }
   drop(p: Point, kind: string) {
