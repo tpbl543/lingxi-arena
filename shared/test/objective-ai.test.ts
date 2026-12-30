@@ -65,7 +65,11 @@ test('单人拆件、其他人掩护，剩余 5.3 秒不取消正在进行的拆
     b.tickBomb(dt);
     assert.ok(bots.filter((f) => f.action > 0).length <= 1);
   }
-  assert.equal(b.roundWinner, 1);
+  assert.equal(b.roundWinner, undefined);
+  assert.equal(q.site, -1);
+  assert.ok(bots.some(f => q.owner === f.id));
+  assert.equal(q.team, 1);
+  assert.equal(b.post.fuse, 0);
 });
 test('两层同一敌件信号不因实际楼层改变搜索方向', () => {
   const b = new Dispatch(1, 3, undefined, null, { mode: 'dispatch', size: 3, seed: 10, openingCarrier: 0 });

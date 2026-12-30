@@ -1,3 +1,3 @@
-// Version 14 adds the dispatch arena, interaction keys and objective team tactics.
-export const rules = 14;
-export const clientRules = 14;
+// Version 15 lets either team carry the disarmed parcel without scoring a round.
+export const rules = 15;
+export const clientRules = 15;

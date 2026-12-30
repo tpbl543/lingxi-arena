@@ -254,3 +254,43 @@ test('双端动作编码、退件检查点恢复与分队信号一致', () => {
   }
   assert.deepEqual(canonical(logicalState(a)), canonical(logicalState(b)));
 });
+
+test('拆除只接手真件，双方可以连续拆除、反投，最终只由爆炸得分', () => {
+  const b = game();
+  deliver(b);
+  const defender = b.fighters[1];
+  assert.ok(b.fake(defender));
+  const decoy = b.post.parcels[1];
+  for (const [f, at, target] of [[defender, 3, 0], [b.me, 0, 4]] as const) {
+    const before = b.post.seconds;
+    const gold = f.gold, points = f.objectives;
+    Object.assign(f, pos(offices[at]), { interact: true });
+    for (let i = 0; i < 60 * rules.defuse; i++) b.tickBomb(1 / 60);
+    assert.equal(b.roundWinner, undefined);
+    assert.ok(!b.pauseRound && !b.rank);
+    assert.deepEqual(b.score, [0, 0]);
+    assert.equal(b.bomb.site, -1);
+    assert.equal(b.bomb.owner, f.id);
+    assert.equal(b.bomb.team, f.team);
+    assert.equal(b.post.fuse, 0);
+    assert.equal(f.gold, gold);
+    assert.equal(f.objectives, points);
+    assert.ok(Math.abs(b.timer - (before - rules.defuse)) < 1e-6);
+    assert.equal(decoy.owner, null);
+    assert.equal(b.post.parcels.filter(q => q.real).length, 1);
+    const copy = restore(checkpoint(b));
+    assert.ok(copy instanceof Dispatch);
+    assert.equal(copy.bomb, copy.post.parcels[0]);
+    assert.equal(copy.bomb.owner, f.id);
+    f.interact = false;
+    b.tickBomb(1 / 60);
+    Object.assign(f, pos(offices[target]), { interact: true });
+    for (let i = 0; i < 60 * rules.post; i++) b.tickBomb(1 / 60);
+    assert.equal(b.bomb.site, target);
+    assert.equal(b.post.fuse, rules.fuse);
+    f.interact = false;
+  }
+  for (let i = 0; i < 60 * rules.fuse; i++) b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, 0);
+  assert.deepEqual(b.score, [1, 0]);
+});

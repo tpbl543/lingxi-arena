@@ -338,6 +338,16 @@ export class Dispatch extends Battle {
       if (f === this.me) this.hint('佯投完成 · 仍持有假件', 1);
       return;
     }
+    if (action === '拆除') {
+      // Disarming transfers possession. Only the normal clock and elimination rules can end play here.
+      q.site = -1;
+      q.label = '';
+      this.post.fuse = 0;
+      this.dropBomb(f);
+      this.pickup(f, q);
+      this.hint('引爆已解除 · 真件由拆除者携带');
+      return;
+    }
     if (!s.rewarded) {
       f.objectives += 2;
       this.reward(f, 280, 55);
@@ -359,11 +369,6 @@ export class Dispatch extends Battle {
       this.hint('拒收成功 · 快递正原路返回');
       return;
     }
-    if (f.team !== this.attacking || !this.post.seconds)
-      return this.endRound(1 - this.attacking, '防守方阻止爆破');
-    this.dropBomb(f);
-    this.pickup(f, q);
-    this.hint('已解除 · 进攻方仍需投递');
   }
   private returning(dt: number) {
     const q = this.bomb;
