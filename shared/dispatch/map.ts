@@ -165,7 +165,6 @@ export const rules = {
   refuse: 2,
   defuse: 5,
   fuse: 30,
-  returnFuse: 15,
   speed: baseMoveSpeed(0) * 0.75,
   transit: 1,
   cooldown: 2,

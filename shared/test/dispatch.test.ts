@@ -126,7 +126,7 @@ test('手动投递满 30 秒才爆炸，寄件方全灭也要处理已投递的�
   assert.equal(b.roundWinner, 0);
 });
 
-test('30 秒引爆、拆除与 85 秒末段结算，自动退件到站保留 15 秒', () => {
+test('30 秒引爆、拆除与 85 秒末段结算', () => {
   for (const defuse of [true, false]) {
     const b = game();
     deliver(b);
@@ -135,6 +135,9 @@ test('30 秒引爆、拆除与 85 秒末段结算，自动退件到站保留 15 
     for (let i = 0; i < rules.fuse * 60 && !b.pauseRound; i++) b.tickBomb(1 / 60);
     assert.equal(b.roundWinner, +defuse);
   }
+});
+
+test('85 秒已到，自动退件到站仍从 30 秒起算，两队与中途恢复的计时一致', () => {
   const b = game();
   deliver(b);
   refuse(b);
@@ -143,7 +146,26 @@ test('30 秒引爆、拆除与 85 秒末段结算，自动退件到站保留 15 
   b.post.seconds = 0;
   b.tickBomb(1 / 60);
   assert.equal(b.bomb.site, 0);
-  assert.equal(b.post.fuse, 15);
+  assert.equal(b.post.fuse, 30);
+  assert.equal(b.timer, 30);
+  for (const slot of [0, 1]) {
+    const { post } = dispatchView(b, slot);
+    assert.ok(validDispatch(post, b.fighters.length));
+    assert.equal(post.fuse, 30);
+  }
+  for (let i = 0; i < 15 * 60; i++) b.tickBomb(1 / 60);
+  assert.equal(b.roundWinner, undefined);
+  assert.ok(Math.abs(b.timer - 15) < 1e-6);
+  const copy = restore(checkpoint(b));
+  assert.ok(copy instanceof Dispatch);
+  for (const match of [b, copy]) {
+    for (let i = 15 * 60; i < 30 * 60 - 1; i++) match.tickBomb(1 / 60);
+    assert.equal(match.roundWinner, undefined);
+    assert.ok(Math.abs(match.post.fuse - 1 / 60) < 1e-6);
+    match.tickBomb(1 / 60);
+    assert.equal(match.roundWinner, 1);
+  }
+  assert.equal(canonical(logicalState(copy)), canonical(logicalState(b)));
 });
 test('同帧阵亡、换边和装备保留', () => {
   for (const status of [0, 1, 2]) {
@@ -209,15 +231,19 @@ test('退回寄件站后再次拒收，沿上一段路线返回收件站', () =>
   Object.assign(b.fighters[1], pos(starts[1]));
   for (let i = 0; i < 4000 && q.transit; i++) b.tickBomb(1 / 60);
   assert.equal(q.site, b.post.initial);
+  assert.equal(b.post.fuse, 30);
   Object.assign(b.me, pos(dest), { interact: true });
   b.post.players[0].refuse = true;
   for (let i = 0; i < 120; i++) b.tickBomb(1 / 60);
   assert.equal(q.transit, true);
+  assert.equal(b.post.fuse, 0);
   Object.assign(b.me, pos(starts[0]), { interact: false });
   b.tickBomb(0.01);
   assert.equal(q.site, -1);
   for (let i = 0; i < 4000 && q.transit; i++) b.tickBomb(1 / 60);
   assert.equal(q.site, 3);
+  assert.equal(b.post.fuse, 30);
+  assert.equal(b.timer, 30);
 });
 test('长按被打断会清零，拆弹工具只影响拆除', () => {
   const b = game(),

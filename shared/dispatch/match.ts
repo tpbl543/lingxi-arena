@@ -316,7 +316,7 @@ export class Dispatch extends Battle {
     }
     return null;
   }
-  private arm(site: number, seconds: number) {
+  private arm(site: number) {
     const q = this.bomb,
       office = offices[site];
     Object.assign(q, pos(office), {
@@ -326,10 +326,10 @@ export class Dispatch extends Battle {
       transit: false,
       team: 1 - office.team,
     });
-    this.post.fuse = seconds;
+    this.post.fuse = R.fuse;
     this.ring(office, '#ff7964', R.office);
     this.play('start');
-    this.hint(office.label + ' 站收到真件 · ' + seconds + ' 秒后爆炸');
+    this.hint(office.label + ' 站收到真件 · ' + R.fuse + ' 秒后爆炸');
   }
   private resolve(f: Fighter, action: string, site?: number) {
     const s = this.post.players[f.id],
@@ -356,7 +356,7 @@ export class Dispatch extends Battle {
     if (site !== undefined) {
       this.record(q, f);
       q.trail.push(pos(f));
-      this.arm(site, R.fuse);
+      this.arm(site);
       return;
     }
     q.site = -1;
@@ -396,7 +396,7 @@ export class Dispatch extends Battle {
     if (site >= 0) {
       q.trail = q.back;
       q.back = [];
-      this.arm(site, R.returnFuse);
+      this.arm(site);
     } else {
       q.transit = false;
       q.back = [];
