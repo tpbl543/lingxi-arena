@@ -27,9 +27,8 @@
 | `node --import tsx frontend/test/game-rtc.ts` | 真实 Chrome、Wrangler 和本地 Node 家庭服。关闭公共 STUN，验证一人直连、一人 WS 同局、断路切回及刷新恢复。加 `--outage` 模拟连接仍在、上行静默丢失。 |
 | `npm run smoke:rtc` | 直接打开发布版 HTML，关闭公共 STUN，检查没有 HTTP 或 WebSocket 请求，覆盖八种玩法、错误回执、房主黑屏时的聊天转发、三人房间与掉线返房 |
 | `npm run bench` | 九种赛制指令批次对照及 72 组上下行流量和包率检查 |
-| `npm run balance -- solo 500 3` | 固定种子、每秒 60 步模拟 500 局极限乱斗。也支持 free、tower、bomb、city、dispatch 和 gift。双队模式按人数列出双方胜场，超时不计入胜率。难度从低到高为 4、0、1、2、3 |
-| `npm run balance -- duel 8 3` | 每轮遍历 25 个角色的 600 个有序配对，交换出生位时使用相同地图和种子。8 轮覆盖每组对手的全部 8 张地图，单列超时和平局 |
-| `node --import tsx shared/test/storm-balance.ts` | 乱斗和单挑各在 8 张地图上安排灵响对阵其余 24 位角色。双方为极限 AI，从圈边残局开始，记录前 2 秒内灵响从圈外用 Q 把对手换出去的次数 |
+| `npm run balance -- solo 240 1` | 固定种子模拟 240 局普通难度乱斗，模式还可选 free、tower、bomb |
+| `npm run balance -- duel 1 1` | 单挑实战每轮遍历 25 种能力的 600 个有序配对，双方交换出生位时使用相同地图和种子，每秒 60 步，单列超时和平局 |
 | `npm run balance -- spy 160 1 6 1000` | 普通难度 6 人房，从第 1000 局起模拟 160 局。省略人数和起始局号时，分别测试 5–10 人房，每组从第 0 局起跑 |
 | `node --import tsx shared/test/freight-balance.ts 512 3000 1` | 普通难度从第 3000 局起模拟 512 局亡命快递。胜场依次是快递员、盗贼、灰色超市，另计尝试偷盗、成功偷盗、交易、采样、发车、超时和总时长 |
 

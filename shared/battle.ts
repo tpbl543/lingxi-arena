@@ -11,7 +11,7 @@ import { chainWindow, checkDodge, checkProjectile, defeat, type KillNews } from 
 import { beginCast, release } from './skill-effects.ts';
 import { onDefeat } from './career.ts';
 import { boltRadius, melee, muzzle, placementRange, projectileContact, punchHalfAngle, trace } from './ballistics.ts';
-import { combatProfile, stormSwap } from './bot-combat.ts';
+import { combatProfile } from './bot-combat.ts';
 import { teammateFocus } from './objective-ai.ts';
 import { capacity, type Mode, type Config, type Input } from './protocol.ts';
 import { hasShop } from './modes.ts';
@@ -2540,7 +2540,6 @@ class Battle extends combat.tacticalRules({
     }
     const v = this.chooseFoe(f);
     if (!v) {
-      if (stormSwap(this, f, v)) return;
       f.shooting = false;
       f.mx = (HALF - f.x) / WORLD;
       f.my = (HALF - f.y) / WORLD;
@@ -2553,11 +2552,6 @@ class Battle extends combat.tacticalRules({
     const predicted = f.p !== 21 && d < 580 ? this.intercept(f, v) : v;
     f.aim = { x: predicted.x + moving.x, y: predicted.y + moving.y };
     f.angle = angle(f, f.aim);
-    f.shooting = d <= basicRange(f.p);
-    if (stormSwap(this, f, v)) {
-      if (f.shooting && this.time >= f.nextShot) this.botShot(f);
-      return;
-    }
     const urgent = distance(f, CENTER) > this.radius - 75;
     const loot = closest(
       f,
@@ -2584,6 +2578,7 @@ class Battle extends combat.tacticalRules({
     f.last = { x: f.x, y: f.y };
     const ahead = offset(f, heading, 42);
     const obstacle = this.blocks.find((b) => touchRect(ahead, b, 20));
+    f.shooting = d <= basicRange(f.p);
     if (!this.teamGame && (urgent || loot || obstacle || d > Math.max(460, basicRange(f.p)) || !this.clearLine(f, v))) {
       const dest = urgent ? CENTER : loot || v;
       const step = this.waypoint(f, dest);
@@ -2682,11 +2677,6 @@ class Battle extends combat.tacticalRules({
         [465, 445, 480],
       ];
       if (d > ranges[f.p][i] || f.cd[i] || f.energy < POWERS[f.p].skills[i][2]) continue;
-      // 普通连招也不能把圈外的敌人救回来，把自己留在风暴里。
-      if (f.p === 14 && i === 0 && arena && this.strategy >= 1) {
-        const target = this.aimInfo(f, f.aim).target;
-        if (!target || distance(target, CENTER) > this.radius) continue;
-      }
       if (((f.p === 3 && i === 1) || (f.p === 12 && i > 0) || (f.p === 16 && i !== 1)) && f.hp > f.max - 19)
         continue;
       // 持包人和拆弹人不使用会把自己送离目标的突进或换位。
