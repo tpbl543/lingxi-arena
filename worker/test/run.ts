@@ -67,7 +67,7 @@ try {
   console.log('Wrangler admin, announcements, private messages, grants and idempotent settlement OK');
   await instance.startGame();
   await testModes(endpoint, origin, game, admin);
-  console.log('Eight simultaneous lobby launches, game batches and interrupted archives OK');
+  console.log('Simultaneous lobby launches for all modes, game batches and interrupted archives OK');
   await testBrowser(origin, endpoint, admin, game, secret);
   await testRating(endpoint, admin, secret);
   await testRankAdjustments(endpoint, origin, admin, secret);

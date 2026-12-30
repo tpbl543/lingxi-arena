@@ -8,7 +8,7 @@ import { routes } from '../../shared/routes';
 import { clientRules as rules } from '../../shared/simulation/version';
 import type { Mode, Notice } from '../../shared/protocol';
 
-// Run eight independent drafts on the same DO. Exercise concurrent deadlines,
+// Run one independent draft per mode on the same DO. Exercise concurrent deadlines,
 // real home WebSockets and the outbox-to-D1 path on deliberate interruption.
 export async function testModes(endpoint: string, origin: string, game: string, admin: string) {
   const modes = Object.keys(modeNames) as Mode[];
