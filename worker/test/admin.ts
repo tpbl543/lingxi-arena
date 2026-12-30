@@ -1,3 +1,4 @@
+import { articleBytes } from '../../shared/publications';
 import { rules } from '../../shared/simulation/version';
 import assert from 'node:assert/strict';
 import { emptyPrize } from '../../shared/rewards';
@@ -42,7 +43,11 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
     await call(articles,{...draft,content:{...content,body:''}},400);
     const first = await call(articles,draft);
     assert.deepEqual(await view(),original);
-    const edit = { ...draft, ...first, visible:true, content:{...content,title:'新标题'} };
+    const long = { ...content, title: '新标题', body: ('文'.repeat(65) + '\n').repeat(9999) };
+    long.body += 'x'.repeat(articleBytes - Buffer.byteLength(JSON.stringify(long)));
+    const edit = { ...draft, ...first, visible: true, content: long };
+    await call(articles, { ...edit, content: { ...long, body: long.body + 'x' } }, 400);
+    await call(articles, { ...edit, content: { ...long, body: '一\n'.repeat(10000) } }, 400);
     const published = await call(articles,edit);
     await call(articles,edit,409);
     assert.deepEqual((await view())[0],kind === 'notice' ? { ...edit.content, ...published } : edit.content);

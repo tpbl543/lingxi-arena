@@ -1,5 +1,6 @@
 import { digest } from './profile/auth';
 import { loadouts } from './profile/collection';
+import { articleBytes } from '../../shared/publications';
 import { routes } from '../../shared/routes';
 import { profileRequest } from './profile';
 import { admin } from './admin';
@@ -28,7 +29,9 @@ async function route(req: Request, env: Env) {
       if (env.ADMIN_TOKEN === env.GAME_SECRET || !authorized(req, env.ADMIN_TOKEN))
         return error(401, '管理密钥无效');
       const length = req.headers.get('content-length');
-      const max = path === '/admin/api/publications' || path === '/admin/api/players/rating' ? 65536 : 16384;
+      // The editor sends a small envelope with kind, visibility, id and revision.
+      const max = path === '/admin/api/publications' ? articleBytes + 1024
+        : path === '/admin/api/players/rating' ? 65536 : 16384;
       if (req.method !== 'GET' && (!length || +length > max)) return error(413);
     }
     return admin(req, env);

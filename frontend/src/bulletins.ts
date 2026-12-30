@@ -23,14 +23,19 @@ async function refresh(kind: PublicationKind) {
   const url = endpoints.profile;
   if (!url) return false;
   const key = 'lx.publications.' + current + '/' + kind;
+  const controller = new AbortController();
+  // Keep the offline fallback fast but allow large responses to finish downloading.
+  let timer = window.setTimeout(() => controller.abort(), 2800);
   try {
     const response = await fetch(url + '?publications=' + kind, {
       credentials: 'omit',
       redirect: 'error',
       cache: 'no-store',
-      signal: AbortSignal.timeout(2800),
+      signal: controller.signal,
     });
     if (!response.ok) throw Error();
+    clearTimeout(timer);
+    timer = window.setTimeout(() => controller.abort(), 30000);
     const data = checked(kind, await response.json());
     latest[kind] = data;
     try {
@@ -48,6 +53,8 @@ async function refresh(kind: PublicationKind) {
       /* Fresh offline install. */
     }
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -66,7 +73,7 @@ export function noticeBody(body: string) {
 
 export function noticeExcerpt(body: string) {
   const text = document.createElement('div');
-  text.innerHTML = noticeBody(body);
+  text.innerHTML = noticeBody(body.slice(0, 2048));
   return text.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
 

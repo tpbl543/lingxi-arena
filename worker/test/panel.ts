@@ -238,6 +238,13 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       await page.click('#pubNew');
       await page.locator('#pubHeading', {hasText: kind === 'notice' ? '新增全服通知' : '新增更新日志'}).waitFor();
       await page.fill('#pubTitle','本地发布'+kind);
+      const limit = '段落\n'.repeat(9999) + '结尾';
+      await page.fill('#pubBody', limit + '\n');
+      await page.locator('#pubCount.over', { hasText: '10001 / 10000 行' }).waitFor();
+      await page.fill('#pubBody', limit);
+      await page.locator('#pubCount:not(.over)', { hasText: '10000 / 10000 行' }).waitFor();
+      assert.equal(await page.inputValue('#pubBody'), limit);
+      assert.match(await page.innerText('#pubCount'), /剩余 .* 字节/);
       if (kind === 'notice') {
         await page.fill('#pubBody', '标题');
         await page.locator('#pubBody').selectText();

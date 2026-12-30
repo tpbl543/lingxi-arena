@@ -47,7 +47,7 @@ async function fetchAdmin<T>(route: string, body?: object): Promise<T> {
     redirect: 'error',
     credentials: 'omit',
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(route.startsWith('publications') ? 60000 : 10000),
   });
   const value = await response.json();
   if (!response.ok) throw Object.assign(Error(value.error || '操作未完成，请重试。'), {status: response.status});

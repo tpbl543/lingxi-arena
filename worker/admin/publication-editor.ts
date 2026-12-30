@@ -1,5 +1,5 @@
 import { publicationBody } from '../../shared/publication-markdown';
-import type { PublicationKind } from '../../shared/publications';
+import { articleBytes, articleLines, measureArticle, type Article, type PublicationKind } from '../../shared/publications';
 
 const formats = [
   ['H', '小标题', '## ', ''],
@@ -14,10 +14,12 @@ const formats = [
 
 // Source and preview wrap differently. Measure the real source lines only on the first
 // scroll after an edit or resize. Block anchors interpolate between the two viewports.
-function scrollMap(source: HTMLTextAreaElement, mirror: HTMLElement, preview: HTMLElement) {
+function scrollMap(source: HTMLTextAreaElement, mirror: HTMLElement, preview: HTMLElement, large: boolean) {
   const x = source.scrollHeight - source.clientHeight;
   const y = preview.scrollHeight - preview.clientHeight;
   if (x <= 0 || y <= 0) return [];
+  // Avoid cloning thousands of source lines just to synchronize a long draft.
+  if (large) return [[0, 0], [x, y]];
   mirror.replaceChildren(...source.value.split('\n').map(text => {
     const line = document.createElement('div');
     line.textContent = text || '\u200b';
@@ -39,7 +41,7 @@ function scrollMap(source: HTMLTextAreaElement, mirror: HTMLElement, preview: HT
   return points;
 }
 
-export function publicationEditor(form: HTMLFormElement, kind: () => PublicationKind) {
+export function publicationEditor(form: HTMLFormElement, kind: () => PublicationKind, draft: () => Article) {
   const el = (name: string) => document.getElementById('pub' + name)!;
   const field = (name: string) => el(name) as HTMLTextAreaElement;
   const body = field('Body');
@@ -48,12 +50,14 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
   const expand = el('Expand');
   let anchors: number[][] | undefined;
   let frame = 0;
+  let timer = 0;
+  let large = false;
   const expected = new WeakMap<HTMLElement, number>();
   function follow(source: HTMLElement) {
     if (!sync.checked || !body.clientHeight) return;
     const target = source === body ? preview : body;
     const i = source === body ? 0 : 1, j = 1 - i;
-    const points = anchors ??= scrollMap(body, el('Mirror'), preview);
+    const points = anchors ??= scrollMap(body, el('Mirror'), preview, large);
     if (!points.length) return;
     const scroll = Math.max(0, source.scrollTop);
     for (let n = 1; n < points.length; n++) {
@@ -76,18 +80,25 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
   resize.observe(preview);
 
   function render() {
-    frame = 0;
-    const lines = body.value.split('\n').length;
+    frame = timer = 0;
+    const { lines, bytes, over } = measureArticle(draft());
     const counter = el('Count');
-    counter.textContent = lines + ' / 200 行　' + body.value.length + ' / ' + body.maxLength + ' 字';
-    counter.classList.toggle('over', lines > 200 || body.value.length > body.maxLength);
+    const left = articleBytes - bytes;
+    counter.textContent = `${lines} / ${articleLines} 行　${left < 0 ? '超出' : '剩余'} ${Math.abs(left).toLocaleString('zh-CN')} 字节`;
+    counter.classList.toggle('over', over);
     el('PreviewTitle').textContent = field('Title').value.trim() || '实时预览';
-    el('Markdown').innerHTML = publicationBody(kind(), body.value);
+    large = lines > 1000 || bytes > 65536;
+    if (over) el('Markdown').textContent = '内容超限，缩短后恢复预览。';
+    else el('Markdown').innerHTML = publicationBody(kind(), body.value);
     anchors = undefined;
     follow(body);
   }
   form.addEventListener('input', event => {
-    if (event.target instanceof HTMLTextAreaElement && !frame) frame = requestAnimationFrame(render);
+    if (event.target === sync) return;
+    clearTimeout(timer);
+    if (frame) return;
+    if (large || body.value.length > 65536) timer = window.setTimeout(render, 250);
+    else frame = requestAnimationFrame(render);
   });
   function insert([, label, before, after]: string[]) {
     if (body.readOnly) return;
@@ -97,8 +108,9 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
     const content = after ? selected : selected.split('\n').map((line, i) =>
       !i ? line : (before === '1. ' ? (i + 1) + '. ' : before) + line).join('\n');
     const result = prefix + content + after;
-    if (body.value.length - end + start + result.length > body.maxLength) {
-      el('Status').textContent = '格式标记会超出字数限制';
+    const next = body.value.slice(0, start) + result + body.value.slice(end);
+    if (measureArticle({ ...draft(), body: next }).over) {
+      el('Status').textContent = '格式标记会超出行数或容量限制';
       return;
     }
     body.focus({ preventScroll: true });
@@ -145,6 +157,7 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
   return {
     reset() {
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
       body.scrollTop = preview.scrollTop = 0;
       for (const button of el('Formats').querySelectorAll('button')) button.disabled = body.readOnly;
       render();

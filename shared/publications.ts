@@ -41,7 +41,31 @@ export function isKind(value: unknown): value is PublicationKind {
   return value === 'notice' || value === 'release';
 }
 
+export const articleLines = 10_000;
+// D1 counts the entire record. Leave space for the other columns in both tables.
+export const articleBytes = 1_999_000;
+const encoder = new TextEncoder();
+
+export function measureArticle(article: Article) {
+  const json = JSON.stringify(article);
+  const bytes = encoder.encode(json).byteLength;
+  const breaks = /\r\n?|\n/g;
+  let lines = 1;
+  while (breaks.test(article.body)) lines++;
+  return { json, bytes, lines, over: bytes > articleBytes || lines > articleLines };
+}
+
 export function validArticle(kind: PublicationKind, input: unknown): input is Article {
+  return encodeArticle(kind, input) !== undefined;
+}
+
+export function encodeArticle(kind: PublicationKind, input: unknown) {
+  if (!validFields(kind, input)) return;
+  const { json, over } = measureArticle(input);
+  if (!over) return json;
+}
+
+function validFields(kind: PublicationKind, input: unknown): input is Article {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   const a = input as Article;
   const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority'] : ['format', 'intro', 'closing'];
@@ -51,9 +75,7 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
     !a.title.trim() ||
     a.title.length > 100 ||
     typeof a.body !== 'string' ||
-    !a.body.trim() ||
-    a.body.length > 12000 ||
-    a.body.split('\n').length > 200
+    !a.body.trim()
   )
     return false;
   if (kind === 'release' && a.format !== undefined)
@@ -61,7 +83,6 @@ export function validArticle(kind: PublicationKind, input: unknown): input is Ar
   if (kind === 'release')
     return [a.intro, a.closing].every((t) => t === undefined || (typeof t === 'string' && t.length <= 1000));
   return (
-    a.body.length <= 3000 &&
     (a.priority === undefined || a.priority === 'T0' || a.priority === 'T1') &&
     typeof a.action === 'string' &&
     Object.hasOwn(noticeActions, a.action) &&

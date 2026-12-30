@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validArticle, validPublished } from '../publications.ts';
+import { articleBytes, measureArticle, validArticle, validPublished } from '../publications.ts';
 import { allowsSession } from '../accounts.ts';
 
-const basic = { title: '维护', body: '即将更新', action: 'none' };
+const basic = { title: '维护', body: '即将更新', action: 'none' } as const;
 const key = { id: 7, revision: 2 };
 
 test('基础通知可携带已读版本，更新日志和管理端正文不能写入标识', () => {
@@ -38,4 +38,22 @@ test('仅接受 T0、T1 公告，公开版本号必须为正安全整数', () =>
   }
   assert.ok(allowsSession('noticeReads'));
   assert.ok(allowsSession('readNotice'));
+});
+
+test('正文计入空行，换行符 LF、CRLF 和 CR 均只算一行', () => {
+  const body = '说明\r\n' + '\r'.repeat(4998) + '段落' + '\n'.repeat(5000);
+  for (const kind of ['notice', 'release'] as const) {
+    const article = { title: '标题', body, ...(kind === 'notice' ? { action: 'none' } : { format: 'markdown' }) };
+    assert.ok(validArticle(kind, article));
+    assert.equal(validArticle(kind, { ...article, body: body + '\n' }), false);
+  }
+});
+
+test('容量按完整 JSON 的 UTF-8 字节计算，包含转义、标题和通知字段，不计公开版本标识', () => {
+  const article = { ...basic, body: '汉字🌱"\\\n'.repeat(9999), priority: 'T1' } as const;
+  const bytes = Buffer.byteLength(JSON.stringify(article));
+  assert.equal(measureArticle(article).bytes, bytes);
+  const full = { ...article, body: article.body + 'a'.repeat(articleBytes - bytes) };
+  assert.ok(validPublished('notice', { ...full, ...key }));
+  assert.equal(validArticle('notice', { ...full, title: full.title + 'a' }), false);
 });

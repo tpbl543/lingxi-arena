@@ -1,6 +1,8 @@
 import { releaseMarkdown } from '../../shared/publication-markdown';
 import { publicationEditor } from './publication-editor';
 import {
+  articleBytes,
+  articleLines,
   inWindow,
   noticeActions,
   validArticle,
@@ -45,7 +47,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   const tabs = document.querySelectorAll<HTMLButtonElement>('#publications [data-kind]');
   for (const [key, label] of Object.entries(noticeActions)) action.add(new Option(label, key));
   let kind: PublicationKind = 'notice';
-  const editor = publicationEditor(form, () => kind);
+  const editor = publicationEditor(form, () => kind, draft);
   let current: Edition | undefined;
   let viewing: Edition | undefined;
   let dirty = false,
@@ -89,7 +91,6 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('Notice').hidden = !notice;
     el('Hint').textContent = notice ? '正文 · 实时预览' : '用空行分段，输入 1. 加空格创建有序列表';
     input('Title').value = a?.title ?? '';
-    input('Body').maxLength = notice ? 3000 : 12000;
     input('Body').value = !a ? '' : notice ? a.body : releaseMarkdown(a);
     input('Group').value = a?.group ?? '';
     for (const level of levels) level.checked = level.value === (a?.priority ?? '');
@@ -218,23 +219,27 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('Status').textContent = '尚未保存';
     controls();
   };
+  function draft(): Article {
+    if (viewing) return viewing.content;
+    const content: Article = { title: input('Title').value.trim(), body: input('Body').value };
+    if (kind === 'notice') {
+      const level = priority();
+      if (level) content.priority = level;
+      content.action = action.value as Article['action'];
+      if (action.value === 'group') content.group = input('Group').value.trim();
+      if (input('From').value) content.from = Date.parse(input('From').value);
+      if (input('Until').value) content.until = Date.parse(input('Until').value);
+    } else {
+      content.format = 'markdown';
+    }
+    return content;
+  }
   form.onsubmit = (event) => {
     event.preventDefault();
     task(async () => {
-      const content: Article = { title: input('Title').value.trim(), body: input('Body').value.trim() };
-      if (kind === 'notice') {
-        const level = priority();
-        if (level) content.priority = level;
-        content.action = action.value as Article['action'];
-        if (action.value === 'group') content.group = input('Group').value.trim();
-        if (input('From').value) content.from = Date.parse(input('From').value);
-        if (input('Until').value) content.until = Date.parse(input('Until').value);
-      } else {
-        content.format = 'markdown';
-      }
-      if (!viewing && !validArticle(kind, content))
-        throw Error('检查标题、正文、群号和时间范围，正文最多 200 行。');
-      const article = viewing?.content ?? content;
+      const article = draft();
+      if (!validArticle(kind, article))
+        throw Error(`检查标题、正文、群号和时间范围。正文最多 ${articleLines} 行，整篇最多 ${articleBytes} 字节。`);
       const visible = viewing?.visible ?? input('Visible').checked;
       const level = visible && article.priority;
       const prompts = [];

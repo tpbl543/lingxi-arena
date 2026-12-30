@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { isKind, validArticle } from '../../../shared/publications';
+import { encodeArticle, isKind } from '../../../shared/publications';
 import { fail, json } from '../profile/auth';
 
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
@@ -14,9 +14,9 @@ export async function publications(req: Request, db: D1Database, onNotice: () =>
     const body = await req.json();
     if (!body || typeof body !== 'object') return fail('无效请求');
     const { kind, id, revision, visible, content } = body;
-    if (!isKind(kind) || typeof visible !== 'boolean' || !validArticle(kind, content))
-      return fail('请检查标题、正文、公告等级、群号和展示时间');
-    const data = JSON.stringify(content);
+    const data = isKind(kind) && encodeArticle(kind, content);
+    if (!data || typeof visible !== 'boolean')
+      return fail('请检查标题、正文行数和容量、公告等级、群号和展示时间');
     const time = Date.now();
     let saved;
     if (id === undefined && revision === undefined) {
