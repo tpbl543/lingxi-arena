@@ -5,6 +5,7 @@ import { CameraPan } from './render/camera-pan';
 import { Awakening } from './render/awakening';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
+import { roundMode } from '../../shared/modes';
 import { Dispatch } from '../../shared/dispatch/match';
 import { floor, local, offset as layerSpan } from '../../shared/dispatch/map';
 import { postalFloor, postSites, postMap, postTip, postGoal } from './render/dispatch';
@@ -630,7 +631,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     const t0 = (t * 1.25) % 1;
     circle(c, f.x, f.y, 24 + t0 * 13, null, '#ffdc7899', 2);
   }
-  const action = b.mode === 'bomb' && f.action && (f.feint || b.bombAction(f)?.name);
+  const action = roundMode(b.mode) && f.action && (f.feint || b.bombAction(f)?.name);
   if (!onscreen && labels) return;
   // Draw above the foreground and keep text upright while ground circles tilt.
   const nameplate = () => {
@@ -665,7 +666,7 @@ function actor(c: CanvasRenderingContext2D, f: Fighter, t: number, b: Battle, fe
     }
     label(c, tag, f.x, y - 12, 13, mark ? (ally ? tint : '#ffe492') : fr, 'center', 3);
     healthBar(c, f.x - 35, y - 3, 70, 8, unit, feedback, sideColor ?? (self ? '#5dff88' : b.teamGame && f.team === b.me.team ? '#58cdff' : '#ff5266'));
-    if (labels && b.mode === 'bomb' && b.carriesObjective((owner ?? unit).id)) {
+    if (labels && roundMode(b.mode) && b.carriesObjective((owner ?? unit).id)) {
       // The carrier's visible doubles need the same badge, above the model.
       rect(c, f.x + 38, y - 8, 23, 17, INK);
       rect(c, f.x + 40, y - 6, 19, 13, '#ffcf58');
@@ -940,7 +941,7 @@ function drawTowerPack(c: CanvasRenderingContext2D, pack: Entity, time: number) 
   label(c, '回血 ' + Math.round(towerPack.fraction * 100) + '%', x, y + 30, 13, mint, 'center', 3);
 }
 function drawObjectives(c: CanvasRenderingContext2D, b: Battle, viewer: Fighter) {
-  if (b.mode === 'bomb') {
+  if (roundMode(b.mode)) {
     for (const p of b.sites) {
       const tint = b.bomb.site >= 0 && b.bomb.label === p.label ? '#ff6767' : '#ffd769';
       circle(c, p.x, p.y, 108, tint + '1a', tint, 3);
@@ -1046,7 +1047,7 @@ export type HudPanel = (x: number, y: number, width: number, height: number, edg
 
 function teamHud(c: CanvasRenderingContext2D, b: Battle, mid: number, compact: boolean, glass: HudPanel) {
   const m = b.me,
-    bomb = b.mode === 'bomb',
+    bomb = roundMode(b.mode),
     d = compact ? 88 : 133,
     tint = TEAM_COLORS[m.team];
   glass(mid - d, 16, d * 2, 65);
@@ -1090,7 +1091,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
       ' 秒后换边';
   else if (m.dead) return;
   else if (b instanceof Dispatch) tip = postTip(b);
-  else if (b.mode === 'bomb') {
+  else if (roundMode(b.mode)) {
     const a = b.attacking === m.team,
       q = b.bomb;
     tip = task
@@ -1140,7 +1141,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
     const delta = screenOffset(this, p);
     c.translate(delta.x / ratio + w / 2, delta.y / ratio + h / 2);
     c.rotate(screenDirection(a, this.groundY));
-    path(c, [16, 0, -7, -10, -2, 0, -7, 10], b.mode === 'bomb' ? '#ffda64' : pack ? '#6affb7' : LIME, INK, 2);
+    path(c, [16, 0, -7, -10, -2, 0, -7, 10], roundMode(b.mode) ? '#ffda64' : pack ? '#6affb7' : LIME, INK, 2);
     c.restore();
   }
 }
@@ -1630,7 +1631,7 @@ class View {
           b instanceof Dispatch ? 'M 双层地图  ·  B 购买装备  ·  F 传送或长按投递' :
           b.city ? (this.touch ? '点击搬塔' : keyLabel('f') + ' 搬塔') + ' · 送塔到对岸部署 · 夺塔回本岸俘获' :
           this.touch ? '左摇杆移动 · 推远冲刺 · 拖动普攻或技能瞄准' :
-          b.mode === 'bomb'
+          roundMode(b.mode)
             ? keyLabel('b') +
                 ' 购买装备  ·  ' +
                 keyGroup('123') +
@@ -1968,7 +1969,7 @@ class View {
     }
     c.globalAlpha = 1;
     for (const z of b.clouds) circle(c, z.x * unit, z.y * unit, z.r * unit, '#ddddddaa');
-    if (b.mode === 'bomb') {
+    if (roundMode(b.mode)) {
       if (basic(c)) for (const site of b.sites) dots(c, site.x * unit, site.y * unit, b.sites.indexOf(site) + 1, undefined, 6);
       for (const site of b.sites) label(c, site.label, site.x * unit, site.y * unit, 14, '#ffd572', 'center', 3);
       const q = b.bomb;

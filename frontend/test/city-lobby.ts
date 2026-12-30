@@ -58,8 +58,8 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await closeBulletin(page);
     await page.click('#lobby [data-action=help]');
     const guide = page.locator('#settingsPanel.playerHelp');
-    assert.equal(await guide.locator('nav [data-guide]').count(), 10);
-    for (const mode of ['freight', 'tower', 'bomb', 'duel', 'solo', 'gift', 'spy', 'city']) {
+    assert.equal(await guide.locator('nav [data-guide]').count(), 11);
+    for (const mode of ['freight', 'tower', 'bomb', 'duel', 'solo', 'gift', 'spy', 'dispatch', 'city']) {
       await guide.locator('[data-guide=' + mode + ']').click();
       const article = guide.locator('.modeBook article:visible');
       assert.equal(await article.count(), 1);

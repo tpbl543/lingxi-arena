@@ -147,6 +147,14 @@ try {
     await click(a, 'lockRole');
     await click(b, 'lockRole');
     await b.waitForSelector('#game');
+    if (mode === 'dispatch') {
+      await b.locator('#postalMap').waitFor();
+      await b.keyboard.press('m');
+      await b.locator('#postalMap').waitFor({ state: 'hidden' });
+      await b.keyboard.press('b');
+      await b.locator('#store').waitFor();
+      await click(b, 'ready');
+    }
     if (['bomb', 'tower', 'freight'].includes(mode)) {
       if (mode === 'bomb') {
         await b.click('[data-buy="1"]');

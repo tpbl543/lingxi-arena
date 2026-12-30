@@ -1,8 +1,4 @@
-#accountBtn,
-#pickSkin,
-#matchIntro,
-#game [data-action='suggestions'],
-#chatToggle {
+html[data-post-preview] :is(#accountBtn, #pickSkin, #matchIntro, #game [data-action='suggestions'], #chatToggle) {
   display: none !important;
 }
 .postGuide {

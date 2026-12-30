@@ -25,6 +25,7 @@ function spyTarget(kind: 'real' | 'fake') {
   return Math.min(...goals) + '–' + Math.max(...goals);
 }
 const hints: Record<Mode, string[]> = {
+  dispatch: ['15 局抢 8 · 双层转运', '投递真件，守住 15 秒'],
   city: [`先得 ${cityRules.goal} 分获胜`, `${cityRules.duration / 60} 分钟后高分胜`],
   freight: [`送达或销赃 ${freight.goal} 件`, `超市采样 ${freight.samples} 份撤离`],
   tower: ['沿一路拆塔', '摧毁敌方水晶获胜'],
@@ -62,7 +63,7 @@ function choose(id: Mode) {
     </aside>
     <div id="formats" role="group" aria-label="对战模式">
       <button v-for="(id,i) in modes" :key="id" :data-format="id"
-        :class="{ major: i < (layout === 'casual' ? 3 : 2), seeking: matching && activity.get(id)?.waiting }"
+        :class="{ major: i < 3, seeking: matching && activity.get(id)?.waiting }"
         :title="matching ? queueHint(activity.get(id)) : undefined" @click="choose(id)">
         <ModeArt :mode="id" />
         <span class="formatName">{{ id === 'gift' && phase(Date.now()) ? '礼物争夺战' : modeNames[id] }}

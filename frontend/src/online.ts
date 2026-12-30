@@ -38,6 +38,8 @@ import {
 } from './app.ts';
 import {tint as applyInk} from './render/regalia';
 import {validGifts} from '../../shared/gifts';
+import { Dispatch } from '../../shared/dispatch/match';
+import { validDispatch } from '../../shared/dispatch/view';
 import { validCity } from '../../shared/city/objectives';
 import { canSwapTeam } from '../../shared/modes';
 import { factions, freightSide, validFreight } from '../../shared/freight.ts';
@@ -221,6 +223,7 @@ function startBattleChat(online: boolean) {
 }
 function localTip(mode: Mode) {
   return {
+    dispatch: '按 M 查看同号传送门，靠近取件，敌站站定长按 F 投递，收件方可长按 H 拒收。',
     city: '潮汐双港已扩大至推塔同等大小。角色技能和觉醒照常使用。送己方塔到对岸部署圈守 8 秒得 2 分，夺敌塔回己方金圈守 5 秒得 1 分。先得 6 分获胜。',
     gift: '靠近拾取，送回己方基地得分。最后 30 秒双倍，平分加时。阵亡掉落，5 秒复活。',
     duel: '只有一条命。利用掩体躲避攻击，注意缩圈，留好体力再反击。',
@@ -927,6 +930,10 @@ function readWorld(m: Frame) {
     !Array.isArray(m.state.score)
   )
     throw Error();
+  if (b instanceof Dispatch) {
+    if (!validDispatch(m.post,b.fighters.length) || !m.state.bomb) throw Error();
+    b.post=m.post!;
+  } else if (m.post) throw Error();
   if (b.mode === 'city') {
     if (!validCity(m.state.city, b.fighters.length) || m.state.score.length !== 2 ||
         !m.state.score.every(n => Number.isSafeInteger(n) && n >= 0)) throw Error();
@@ -989,7 +996,7 @@ function readWorld(m: Frame) {
       f.story = m.stories[i];
     });
   }
-  if (b.city || b.gifts || b.freight || b.mode === 'duel') b.storyEnabled = false;
+  if (b instanceof Dispatch || b.city || b.gifts || b.freight || b.mode === 'duel') b.storyEnabled = false;
   if (b.mode === 'spy') {
     if (!m.caseFile?.pack || !Array.isArray(m.personal?.partners) || !Array.isArray(m.personal.cds))
       throw Error();

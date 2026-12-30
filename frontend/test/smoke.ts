@@ -283,7 +283,7 @@ async function checkSingleFile(address: string) {
   await offline.getByRole('button', { name: '关闭更新日志' }).click();
   await click(offline,'play');
   assert.equal(await offline.getAttribute('#competitive','aria-pressed'),'true');
-  assert.equal(await offline.locator('#formats button:visible').count(), 5);
+  assert.equal(await offline.locator('#formats button:visible').count(), 6);
   assert.ok(await offline.locator('[data-format=city]').isVisible());
   await offline.click('[data-format=city]');
   await offline.locator('[data-action=quick]:disabled', { hasText:'服务器不可用' }).waitFor();
@@ -405,7 +405,7 @@ async function checkSingleFile(address: string) {
   await offline.locator('#closet').waitFor({state:'hidden'});
   await offline.click('#settingsPanel [data-guide=help]');
   await offline.locator('.help-grid').waitFor();
-  assert.equal(await offline.locator('.playerHelp nav [data-guide]').count(),10);
+  assert.equal(await offline.locator('.playerHelp nav [data-guide]').count(), 11);
   await offline.click('[data-guide=city]');
   const cityGuide = offline.locator('.modeBook article:visible');
   assert.match(await cityGuide.innerText(), /潮汐双港.*先得 6 分.*送塔得 2 分.*夺塔得 1 分/s);
@@ -559,7 +559,7 @@ async function checkAccount() {
   assert.equal(await profile.getAttribute('#competitive','aria-pressed'), 'true');
   for (const casual of [true, false]) {
     await profile.locator('.queueTypes button').nth(Number(casual)).click();
-    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 7 : 5);
+    assert.equal(await profile.locator('#formats button:visible').count(), casual ? 7 : 6);
     assert.ok(await profile.locator('[data-format=city]').isVisible());
     assert.equal(await profile.locator('[data-format=gift]').isVisible(),casual);
     assert.ok(await profile.locator('[data-format=tower]').isVisible());
@@ -1091,6 +1091,13 @@ async function checkGames() {
       await a.click('#refundBuy');
       await a.locator('#balance',{hasText:'850'}).waitFor();
       assert.ok(await a.isDisabled('#refundBuy'));
+    }
+    if (mode === 'dispatch') {
+      await b.locator('#postalMap').waitFor();
+      assert.equal(await b.locator('#postalMap canvas').count(), 2);
+      await b.keyboard.press('b');
+      await b.locator('#store').waitFor();
+      await click(b, 'ready');
     }
     if (mode === 'bomb' || mode === 'tower' || mode === 'freight') await click(b, 'ready');
     await a.locator('#debugButton').waitFor();

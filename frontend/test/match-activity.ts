@@ -43,15 +43,16 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     await play.click();
     assert.ok(await page.locator('#presence').isHidden());
     const modes = () => page.locator('#formats [data-format]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-format')));
-    assert.deepEqual(await modes(), ['city','freight','tower','bomb','duel']);
+    assert.deepEqual(await modes(), ['dispatch','city','freight','tower','bomb','duel']);
     assert.equal(await page.getAttribute('#competitive','aria-pressed'),'true');
     const bomb = page.locator('#formats [data-format=bomb]');
     await bomb.locator('.seekingCount').waitFor();
     assert.equal(await bomb.locator('.seekingCount b').innerText(),'3');
     assert.equal(await bomb.locator('.playingCount b').innerText(),'4');
-    assert.equal(await page.locator('#formats .major').count(), 2);
+    assert.equal(await page.locator('#formats .major').count(), 3);
     assert.equal(await page.locator('[data-action=profileHistory]').count(),0);
     assert.match(await bomb.locator('small').innerText(), /先赢 8 局.*净胜 2 局/s);
+    assert.match(await page.innerText('[data-format=dispatch] small'), /15 局抢 8/);
     assert.match(await page.innerText('[data-format=city] small'), /先得 6 分获胜/);
     const checkFit = async () => {
       for (const [width,height] of [[1360,820],[844,390],[390,844],[320,620],[568,320],[768,1024]]) {
@@ -103,7 +104,7 @@ export async function checkMatchActivity(browser: Browser, url: string) {
     assert.equal(await bomb.locator('.seekingCount').count(),0);
     await page.click('[data-action=single]');
     assert.equal(await page.locator('.matchCount').count(),0);
-    assert.deepEqual(await modes(), ['city','freight','tower','bomb','duel','solo','gift','spy']);
+    assert.deepEqual(await modes(), ['dispatch','city','freight','tower','bomb','duel','solo','gift','spy']);
     await checkFit();
     await page.click('[data-action=multi]');
     assert.ok(await page.locator('.roomBrowser').evaluate(el => el.clientWidth >= innerWidth * .88));

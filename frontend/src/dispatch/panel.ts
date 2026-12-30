@@ -1,5 +1,7 @@
-import { carried, type Dispatch, type DispatchInput } from '../../../shared/dispatch/match';
-import { floor, offices, rules } from '../../../shared/dispatch/map';
+import { carried, type Dispatch } from '../../../shared/dispatch/match';
+import type { Input } from '../../../shared/input';
+import type { Point } from '../../../shared/battle';
+import { floor, offices, rules, offset } from '../../../shared/dispatch/map';
 import { postMap } from '../render/dispatch';
 import { display } from '../render/display';
 import { configure, standard, wire } from '../render/brush';
@@ -15,6 +17,7 @@ export const instructions = `<div class="postGuide">
 <p>拒收后暂停引爆，快递以基础移速的 75% 原路返回。护送方按 <b>F</b> 接管，另一方靠近截获。退回站内重新倒数 15 秒，退回野外缴获点就落地。超时后只完成最后一趟运输或倒数，不能再拒收。</p>
 <p>空手按 <b>V</b> 制造假件，每人整场仅一次。假件能模拟投递。敌方只看到两层重叠的黄色问号，缴获后才能分辨。</p>
 </div>`;
+let sentRefuse = false;
 let pass = false,
   fake = false,
   refuse = false,
@@ -29,12 +32,24 @@ let hud: HTMLElement,
   caption: HTMLElement;
 let maps: CanvasRenderingContext2D[] = [];
 export function resetPost() {
-  pass = fake = refuse = use = open = prep = false;
+  sentRefuse = pass = fake = refuse = use = open = prep = false;
+  if (hud) hud.hidden = true;
 }
-export function postInput(input: DispatchInput): DispatchInput {
-  const data = { ...input, refuse, fake, use, pass };
+export function postInput(input: Input, b: Dispatch) {
+  if (fake) input.keys.push('postFake');
+  if (pass) input.keys.push('postPass');
+  if (use) input.keys.push('postUse');
+  if (refuse && !sentRefuse) input.keys.push('postRefuse');
+  sentRefuse = refuse;
+  input.interact ||= refuse;
+  if (floor(b.me)) {
+    const project = (p: Point | null) => (p ? { x: p.x - offset, y: p.y } : null);
+    input.aim = project(input.aim);
+    input.casts = Object.fromEntries(
+      Object.entries(input.casts).map(([k, p]) => [k, k === 'strike' ? p : project(p)]),
+    );
+  }
   pass = fake = use = false;
-  return data;
 }
 function set(node: HTMLElement, text: string) {
   if (node.textContent !== text) node.textContent = text;
@@ -42,6 +57,7 @@ function set(node: HTMLElement, text: string) {
 export function installPost(active: () => boolean) {
   const style = document.createElement('style');
   style.textContent = styles;
+  if (import.meta.env.MODE === 'dispatch') document.documentElement.dataset.postPreview = '';
   document.head.appendChild(style);
   hud = document.createElement('div');
   hud.id = 'postal';
@@ -83,7 +99,7 @@ export function installPost(active: () => boolean) {
     open = false;
   };
   document.getElementById('interact')!.addEventListener('pointerdown', () => {
-    use = true;
+    if (active()) use = true;
   });
   window.addEventListener('keydown', (e) => {
     if (

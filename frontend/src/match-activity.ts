@@ -6,7 +6,7 @@ type Activity = { waiting: number; playing: number; queues: Map<string, number> 
 // An RTC-assisted draft and a regular draft are distinct matching pools.
 function pool(room: Pick<PublicRoom, 'size' | 'mode' | 'rtc'>) {
   const {mode, size, rtc} = room;
-  const number = mode === 'tower' || mode === 'bomb' || mode === 'city' ? size + 'v' + size :
+  const number = mode === 'tower' || mode === 'bomb' || mode === 'dispatch' || mode === 'city' ? size + 'v' + size :
     mode === 'spy' ? capacity(room) + ' 人局' : '';
   return [number, rtc ? 'RTC' : ''].filter(Boolean).join(' ');
 }

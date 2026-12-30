@@ -116,7 +116,7 @@ export function buildShop(
     group.append(title);
     for (const { id: i, icon } of section.items) {
       const item = equipment[i];
-      if (item.mode && item.mode !== b.mode) continue;
+      if (item.mode && item.mode !== (b.mode==='dispatch'?'bomb':b.mode)) continue;
       const tile = document.createElement('div');
       tile.className = 'gearTile';
       const btn = document.createElement('button');

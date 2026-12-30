@@ -70,7 +70,7 @@ export const navigation = reactive({
   },
 });
 if (import.meta.env.MODE === 'dispatch') {
-  preferences.mode = 'bomb';
+  preferences.mode = 'dispatch';
   navigation.select('single');
   navigation.step = 'ready';
 }

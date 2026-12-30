@@ -55,7 +55,9 @@
   text-align:left;color:white;background:var(--deep);
   clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,calc(var(--cut)*.7) 100%,0 calc(100% - var(--cut)*.7));
 }
-#formats .major,.casual #formats button {grid-column:span 3}
+#formats .major {grid-column:span 2}
+.casual #formats button {grid-column:span 3}
+#formats [data-format=dispatch]{--mid:#067e8d;--light:#46edda;--deep:#092939;--shine:#fff6c7}
 .casual #formats .major {grid-column:span 4}
 #formats [data-format=city] {--mid:#317bc0;--light:#75ebff;--deep:#193973;--shine:#fff1c9}
 #formats [data-format=freight]{--mid:#fc632d;--light:#ffc646;--deep:#9f2831;--shine:#fff0ac}
@@ -167,11 +169,11 @@
   .queueTypes button::before {clip-path:none}
   #formats {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1.12fr) 1fr}
   #formats button,#formats .major {grid-column:span 1}
-  .competitive #formats button:last-child {grid-column:span 2}
+  .practice #formats button:last-child {grid-column:span 2}
   .casual #formats {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr)}
   .casual #formats button,.casual #formats .major {grid-column:span 1}
   .casual #formats button:last-child {grid-column:span 2}
-  .practice #formats {grid-template-rows:1.45fr repeat(3,1fr)}
+  .practice #formats {grid-template-rows:1.32fr repeat(4,1fr)}
   #formats .formatName,#formats .major .formatName,.practice #formats button:not(.major) .formatName {font-size:clamp(16px,4.7vw,34px);bottom:14%}
   #formats small {font-size:clamp(10px,2.7vw,18px)}
   .casual .major .modeArt {left:60%}

@@ -176,6 +176,7 @@ const sides = factions.map((text, value) => ({ value, text }));
       {{ nav.multi && nav.intent === 'quick'
         ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
         : 'AI 难度' }}
+      <small id="tacticsNote" aria-live="polite" :hidden="nav.multi && nav.intent==='quick'"></small>
       <button id="mapPick" data-action="maps" :disabled="prefs.mode === 'city'"
         :title="prefs.mode === 'city' ? '固定地图' : '选择地图'">随机地图</button>
     </h2>
@@ -206,6 +207,9 @@ const sides = factions.map((text, value) => ({ value, text }));
 </template>
 
 <style scoped>
+#tacticsNote {font-size:.72em;font-weight:600;color:#c6daff;white-space:nowrap}
+#tacticsNote:empty {display:none}
+@media(max-width:720px){#tacticsNote{font-size:10px;white-space:normal}}
 .setup h2::before {display:none}
 .rules {position:relative}
 .rules:has(#cityRules) .ruleChoices {padding-inline:min(22%,6.5em)}

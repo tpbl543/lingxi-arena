@@ -15,6 +15,7 @@ function advice(b: Battle, clock: number, use: string) {
   if (b.pauseRound) return '下回合攻守互换，注意自己的阵营。';
   if (clock && hasShop(b.mode)) return '打开商店购买装备，观察小地图上的目标位置。';
   switch (b.mode) {
+    case 'dispatch': return '按 M 看地图，同号门互通，带真件到敌站长按互动投递。';
     case 'city': return '靠近己方塔，按 ' + use + ' 搬塔过桥。';
     case 'gift': return '靠近拾取，送回己方基地得分。';
     case 'solo':

@@ -18,7 +18,20 @@ defineProps<{mode: Mode}>();
       <path opacity=".6" d="M262 64 428-8 315 57 323 47ZM30 192l75-25-25 13-110 37ZM109 86 256 8 137 77l23-17Z"/>
       <path v-for="n in 25" :key="n" d="M0 0 7-4 1 2Z" :transform="'translate('+(n*121%400)+' '+(n*213%233)+')'"/>
     </g>
-    <g v-if="mode==='city'">
+    <g v-if="mode==='dispatch'" stroke-linejoin="round">
+      <ellipse cx="228" cy="224" rx="132" ry="34" fill="var(--deep)" stroke="var(--light)" stroke-width="9"/>
+      <ellipse cx="228" cy="224" rx="105" ry="23" fill="none" stroke="#ecff85" stroke-width="4" stroke-dasharray="26 12"/>
+      <g transform="rotate(12 225 135)" stroke="var(--deep)" stroke-width="6">
+        <path d="M130 77 230 35 333 76 230 124Z" fill="#fff0b0"/>
+        <path d="M130 77V183L230 232V124Z" fill="#ffbc54"/>
+        <path d="M230 124 333 76V183L230 232Z" fill="#e5793f"/>
+        <path d="M169 60 272 105V146L293 136V94L191 51Z" fill="#fffce6" stroke-width="3"/>
+        <path d="M147 122 211 151V198L147 169Z" fill="white" stroke-width="3"/>
+        <path d="M158 139 199 157M158 150 184 162" stroke-width="5"/>
+      </g>
+      <path d="M93 90 42 144 93 196V166Q145 161 164 203Q157 121 93 120Z" fill="#eeff66" stroke="var(--deep)" stroke-width="6"/>
+    </g>
+    <g v-else-if="mode==='city'">
       <path fill="var(--light)" d="M-30 136 98 115l-6 5 133-16L39 142ZM248 94l162-55 9 29-34 7-10-5Z"/>
       <g v-for="n in 18" :key="n" :transform="'translate('+(n*26-58)+' '+(129+Math.sin(n*27)*39)+')'">
         <path d="M0 145V24l5-3V0h23v10l7 6v124Z" fill="var(--deep)" opacity=".6"/>

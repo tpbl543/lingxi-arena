@@ -52,7 +52,8 @@ import { directory } from './directory';
 import { configReady, endpoints } from './config';
 import { recordLocal, localHistory } from './practice';
 import { pref, save } from './preferences';
-import { hasShop, modeNames } from '../../shared/modes';
+import {teamTactics} from '../../shared/objective-ai';
+import { hasShop, modeNames, roundMode } from '../../shared/modes';
 import { bindTouch, toggleScreen } from './mobile';
 import { isHelp, settingsView, bindServerSettings, serverSettings, type SettingsTab } from './settings';
 import { arenas, supportsMap, duel } from '../../shared/maps.ts';
@@ -186,7 +187,7 @@ function openSettings(tab: SettingsTab = 'settings') {
 const savedMap = Number(pref('map', -1));
 let chosenMap = Number.isInteger(savedMap) && arenas[savedMap] ? savedMap : -1;
 const postal = import.meta.env.MODE === 'dispatch';
-const mapLabel = () => postal ? '零点邮区' : format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
+const mapLabel = () => format==='dispatch' ? '零点邮区' : format === 'city' ? '潮汐双港' : format==='gift' ? '雪夜钟城' : supportsMap(format, chosenMap) ? arenas[chosenMap].name : '随机地图';
 const mapChoices = () => arenas.map((_, id) => id).filter((id) => supportsMap(format, id));
 function resolveMap() {
   if (supportsMap(format, chosenMap)) return chosenMap;
@@ -219,6 +220,11 @@ watch(
   { flush: 'sync' },
 );
 function showStats() {
+  const note=document.getElementById('tacticsNote')
+  if(note) {
+    const tips=format==='city'?teamTactics[0]:format==='dispatch'?teamTactics[1]:null
+    note.textContent=tips?tips[difficulty===4?0:difficulty+1]:''
+  }
   $('#selectedStats').innerHTML = rosterStats(selected, format);
 }
 function selectFormat() {
@@ -384,7 +390,7 @@ let queue: string[] = [],
   clock = 0,
   lastTick = 0;
 function clearInput() {
-  if (postal) resetPost();
+  resetPost();
   renderer?.pan.reset();
   closeInspect();
   resetSpeed();
@@ -516,6 +522,7 @@ function mapMenu() {
   if (format === 'city') return;
   state = 'help';
   const rule = {
+    dispatch: '两层同号门互通，真件送到地上敌站。',
     city: '潮汐双港 · 送塔得 2 分，俘获得 1 分，先得 6 分获胜。',
     gift:'4v4 · 靠近自动拾取，送回己方基地得分。最后 30 秒双倍，平分加时。',
     freight: '亡命快递 · 双线取件，北线和南线各有独立签收站，黑市与撤离点在中部。',
@@ -596,7 +603,7 @@ function setupShop() {
   showShop(false);
   $('#gearHud').hidden = !hasShop(match.mode);
   if (!hasShop(match.mode)) return;
-  const bomb = match.mode === 'bomb';
+  const bomb = roundMode(match.mode);
   $('#belt').hidden = !bomb;
   $('#currencyName').textContent = bomb ? '赏金' : '金币';
   shop = buildShop(match, renderer.touch, keyLabel, i => {
@@ -624,7 +631,7 @@ function refreshShop() {
     put(readyButton, title + ' · ' + ready + '/' + total + ' 人 · ' + Math.ceil(clock) + 's');
     if (shoppingRound !== match.round) {
       shoppingRound = match.round;
-      if (!postal && state === 'battle') showShop(true);
+      if (!(match instanceof Dispatch) && state === 'battle') showShop(true);
     }
   } else if (shoppingRound) {
     shoppingRound = 0;
@@ -632,7 +639,7 @@ function refreshShop() {
   }
   put($('#wallet'), keyLabel('b') + ' 商店 · ' + m.gold);
   $('#xpTrack').style.width = (m.level >= levelCap ? 100 : Math.floor(m.xp)) + '%';
-  if (match.mode === 'bomb') {
+  if (roundMode(match.mode)) {
     for (const k of utilityKeys) {
       const i = utilityIndex(k),
         btn = $('#belt [data-input="' + k + '"]') as HTMLButtonElement;
@@ -644,7 +651,7 @@ function refreshShop() {
       if ((btn.dataset.wireTitle ?? btn.title) !== title) btn.title = title;
     }
     $('#dropPack').hidden = (match instanceof Dispatch ? !carried(match, m) : match.bomb.owner !== m.id) || m.dead;
-    put($('#dropPack'), keyLabel('g') + (postal ? ' 丢件' : ' 丢包'));
+    put($('#dropPack'), keyLabel('g') + (match instanceof Dispatch ? ' 丢件' : ' 丢包'));
   }
   if ($('#store').hidden) return;
   put($('#balance'), String(m.gold));
@@ -673,7 +680,7 @@ function storySummary(b: Battle) {
 }
 function refreshStory(reset = false) {
   if (!match) return;
-  if (postal || match.caseFile || match.gifts || match.city || match.freight || match.mode === 'duel') return;
+  if (match instanceof Dispatch || match.caseFile || match.gifts || match.city || match.freight || match.mode === 'duel') return;
   const b = match,
     f = b.me,
     hud = $('#storyHud'),
@@ -752,9 +759,9 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   const opts = config ? { ...config, client: true }
     : trial ? { mode: trial, size: trial === 'duel' ? 2 : trial === 'spy' ? 6 : 3, map: trial === 'freight' ? 8 : 0, firstSide: 0 }
     : practice ? { mode: practice, size: practice==='spy'?6:3, map: practice==='freight'?8:0,firstSide:0,openingCarrier:0 }
-    : { mode: format, size, map: postal ? 0 : resolveMap(), firstSide: preferences.firstSide, loadout:postal ? undefined : equipped(selected) };
+    : { mode: format, size, map: resolveMap(), firstSide: preferences.firstSide, loadout:postal ? undefined : equipped(selected) };
   const hosted = room?.direct?.host?.game;
-  match = hosted ?? new (postal ? Dispatch : Battle)(
+  match = hosted ?? new (opts.mode==='dispatch' ? Dispatch : Battle)(
     config ? config.seats[0]!.p! : practice || trial ? 0 : selected,
     config ? config.level : practice || trial ? 0 : difficulty,
     beep,
@@ -783,9 +790,9 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   setupShop();
   setupCase();
   setupFreight(match);
-  if (postal || match.gifts || match.city || match.mode === 'duel') $('#storyHud').hidden = true;
+  if (match instanceof Dispatch || match.gifts || match.city || match.mode === 'duel') $('#storyHud').hidden = true;
   resetMetrics();
-  $('#interact').hidden = opts.mode !== 'bomb';
+  $('#interact').hidden = !roundMode(opts.mode);
   updateCityHud(match, !!room?.spectator, clock, keyLabel('f'), enqueueCity);
   renderer.draw(match, null, clock);
   refreshStory(true);
@@ -828,7 +835,7 @@ function returnToMode() {
   back();
   preferences.mode = mode;
   if (mode === 'spy') preferences.spy = count;
-  if (mode === 'tower' || mode === 'bomb' || mode === 'city') preferences.team = count;
+  if (mode === 'tower' || roundMode(mode) || mode === 'city') preferences.team = count;
   navigation.multi = previousRoute !== 'single';
   navigation.intent = previousRoute === 'queue' ? 'quick' : 'host';
   if (previousRoute === 'direct') navigation.hosting = 'direct';
@@ -943,7 +950,7 @@ function finish() {
     const m = match;
     const result = m.mode === 'duel' ? (draw ? '单挑平局' : won ? '单挑胜利' : '单挑失利') : m.teamGame ? (draw ? '团队平局' : won ? '团队胜利' : '团队失利') : won ? '对战胜利' : '本局第 ' + m.rank + ' 名';
     const summary = m.city ? m.reason : m.gifts ? '雪夜钟城 · 按送达分排名，同分看送回枚数' : m.mode === 'duel' ? (draw ? '同时出局 · 不计正式战绩' : '1v1 单挑 · ' + arenas[m.map].name) : m.freight ? m.reason + '　' + freightSummary(m) :
-      m.mode === 'bomb'
+      roundMode(m.mode)
         ? m.score[0] + ' ∶ ' + m.score[1] + '　' + m.reason
         : m.mode === 'tower'
           ? '敌我核心攻防 · ' + m.reason
@@ -982,7 +989,7 @@ function finish() {
     }
     $('#summary').textContent =
       summary +
-      (m.mode === 'bomb' && m.fighters[m.roundMvp ?? -1]
+      (roundMode(m.mode) && m.fighters[m.roundMvp ?? -1]
         ? ' · 末局金牌 ' +
           m.fighters[m.roundMvp ?? -1].name +
           (m.fighters[m.roundSilver ?? -1] ? ' · 银牌 ' + m.fighters[m.roundSilver ?? -1].name : '')
@@ -1036,7 +1043,7 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('button');
   if (!el) return;
   const { action = '', power, level } = el.dataset;
-  if (postal && (action === 'maps' || action === 'help')) {
+  if ((format==='dispatch' && action==='maps') || (postal && action==='help')) {
     show('死亡退件 · 零点邮区', instructions + button(match ? 'resume' : 'back', '知道了'));
     return;
   }
@@ -1315,8 +1322,8 @@ function aimPoint() {
 }
 function prepareThrow(key: string, fromBelt = false) {
   if (!match) return false;
-  if (match.mode !== 'bomb') {
-    match.hint('投掷物仅在爆破模式可用');
+  if (!roundMode(match.mode)) {
+    match.hint('投掷物仅在爆破和死亡退件中可用');
     return false;
   }
   if (match.me.dead || match.pauseRound) return false;
@@ -1365,7 +1372,7 @@ function refreshBoard() {
   if (!match) return;
   const b = match,
     tower = b.mode === 'tower',
-    bomb = b.mode === 'bomb';
+    bomb = roundMode(b.mode);
   const kills = (team: number) => b.fighters.reduce((sum, f) => sum + (f.team === team ? f.kills : 0), 0);
   $('#liveScore').textContent = b.city ? '迁城　蓝 ' + b.score.join(' ∶ ') + ' 红' : b.gifts ? '送达　蓝 '+b.score.join(' ∶ ')+' 红' : b.freight ? freightSummary(b) : b.teamGame
     ? (bomb ? '局分 ' : '击败 ') +
@@ -1762,6 +1769,7 @@ function frame(now: number) {
     heading: firing && !single ? shot.angle : undefined,
     aim: firing ? null : aim,
   };
+  if(match instanceof Dispatch && !clock && !match.pauseRound && !room?.spectator) postInput(input,match);
   if (room?.rejoining) {
     match.hint('网络中断 · 自动重连中');
     queue = [];
@@ -1783,7 +1791,7 @@ function frame(now: number) {
     while (dt > 0) {
       const step = Math.min(1 / 60, dt);
       // Local time is controlled by the player. Network simulation owns its spectator policy.
-      match.tick(step, postal ? postInput(input) : input, {});
+      match.tick(step, input, {});
       if (guide) {
         const event = guide.update();
         if (event === 'advance') course?.checkpoint(guide.stage);
@@ -1804,7 +1812,7 @@ function frame(now: number) {
       input.keys = queue = [];
       input.casts = casts = {};
       if (match.rank) break;
-      if (match.mode === 'bomb' && round !== match.round) {
+      if (roundMode(match.mode) && round !== match.round) {
         clock = guide ? 0 : shoppingSeconds;
         clearInput();
         break;
@@ -1814,7 +1822,7 @@ function frame(now: number) {
   if (!clock) dismissLineup();
   if (practiceBefore) tutorialPractice?.track(match, input, practiceBefore, practiceKeys, renderer.touch, renderer.groundY);
   touch.sync();
-  if (match.mode === 'bomb') {
+  if (roundMode(match.mode)) {
     const task = match.bombAction(match.me);
     $('#interact').hidden = !task;
     if (task)
@@ -1900,8 +1908,8 @@ function boot() {
   });
   requestAnimationFrame(frame);
   const lobby = $('#lobby');
+  installPost(() => match instanceof Dispatch && state === 'battle' && !room?.spectator && $('#store').hidden && !display.black);
   if (postal) {
-    installPost(() => state === 'battle' && $('#store').hidden && !display.black);
     lobby.setAttribute('aria-busy', 'false');
     return;
   }
