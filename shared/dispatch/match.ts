@@ -9,7 +9,7 @@ export interface DispatchInput extends Partial<Input> {
   fake?: boolean;
   refuse?: boolean;
   use?: boolean;
-  pick?: number;
+  pass?: boolean;
 }
 export type Parcel = Point & {
   real: boolean;
@@ -18,7 +18,9 @@ export type Parcel = Point & {
   site: number;
   label: string;
   transit: boolean;
+  // While returning, trail is the remaining route, back is the completed leg for a second refusal.
   trail: Point[];
+  back: Point[];
   wait: number;
   blocked: number;
   release: number;
@@ -33,6 +35,7 @@ function parcel(p: Point, team: number, real = true): Parcel {
     label: '',
     transit: false,
     trail: [pos(p)],
+    back: [],
     wait: 0,
     blocked: -1,
     release: 0,
@@ -51,7 +54,6 @@ type Seat = {
   fakeAt: number;
   plan?: Plan;
   manual: boolean;
-  chosen?: number;
   skip: boolean;
   rewarded: boolean;
 };
@@ -160,13 +162,37 @@ export class Dispatch extends Battle {
     const s = this.post.players[f.id];
     s.refuse = !!input.refuse;
     s.manual = !!input.use || (!!input.interact && !f.interact);
-    s.chosen = input.pick;
     s.skip = !!input.keys?.some((k) => 'qert123 '.includes(k));
     if (s.skip && s.protectedUntil > this.time) {
       s.protectedUntil = f.ghost = 0;
     }
     super.control(f, { ...input, interact: !!(input.interact || input.refuse) }, dt);
     if (input.fake) this.fake(f);
+    if (input.pass && !this.pauseRound && !f.dead && !f.stun && !f.windup) {
+      const mate = this.relay(f);
+      if (!mate) return;
+      const [from, to] = carried(this, f) ? [f, mate] : [mate, f];
+      const q = carried(this, from)!;
+      this.dropBomb(from);
+      this.pickup(to, q);
+      if (from === this.me) this.hint('已交给 ' + to.name);
+    }
+  }
+  relay(f: Fighter) {
+    const held = carried(this, f);
+    return this.fighters
+      .filter(
+        (v) =>
+          v !== f &&
+          v.team === f.team &&
+          !v.dead &&
+          !v.action &&
+          !v.stun &&
+          (held ? !carried(this, v) : !v.human && carried(this, v)) &&
+          distance(v, f) <= R.pass &&
+          this.clearLine(f, v, 5),
+      )
+      .sort((a, b) => distance(a, f) - distance(b, f))[0];
   }
   fake(f: Fighter) {
     const s = this.post.players[f.id];
@@ -225,7 +251,8 @@ export class Dispatch extends Battle {
     if (f.dead || carried(this, f) || q.owner !== null || q.site >= 0) return;
     const moving = q.transit;
     if (q.team !== f.team || moving) {
-      q.trail = [pos(q)];
+      q.trail = moving && q.team === f.team ? [...q.back, pos(q)] : [pos(q)];
+      q.back = [];
       q.team = f.team;
     }
     q.owner = f.id;
@@ -258,7 +285,7 @@ export class Dispatch extends Battle {
     if (q.site >= 0 && offices[q.site].team === f.team && distance(f, q) <= R.office) {
       return this.post.players[f.id].refuse && this.post.seconds > 0
         ? { name: '拒收', duration: R.refuse }
-        : { name: '拆除', duration: R.defuse };
+        : { name: '拆除', duration: f.gear[13] ? 2 : R.defuse };
     }
     const held = carried(this, f);
     if (held && this.post.seconds > 0) {
@@ -305,6 +332,7 @@ export class Dispatch extends Battle {
     if (action === '拒收') {
       q.team = f.team;
       q.transit = true;
+      q.back = [pos(q)];
       q.wait = 0;
       this.hint('拒收成功 · 快递正原路返回');
       return;
@@ -334,14 +362,17 @@ export class Dispatch extends Battle {
         }
         budget -= d;
       }
+      q.back.push(pos(goal));
       Object.assign(q, q.trail.pop()!);
     }
     const site = stationAt(q);
     if (site >= 0) {
-      q.trail = [pos(q)];
+      q.trail = q.back;
+      q.back = [];
       this.arm(site);
     } else {
       q.transit = false;
+      q.back = [];
       q.trail = [pos(q)];
       this.hint('退件落地 · 可重新拾取');
     }
@@ -353,7 +384,7 @@ export class Dispatch extends Battle {
     if (!f.interact) s.latch = false;
     if (use) {
       const choices = this.available(f, true);
-      const q = choices.find((p) => this.post.parcels.indexOf(p) === s.chosen) ?? choices[0];
+      const q = choices[0];
       if (q) this.pickup(f, q);
       else if (f.human && this.door(f) >= 0) this.cross(f, this.door(f));
     }

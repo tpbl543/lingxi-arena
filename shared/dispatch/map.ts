@@ -156,6 +156,7 @@ export function terrain(): Entity[] {
 }
 export const rules = {
   gate: 94,
+  pass: 240,
   pickup: 70,
   intercept: 100,
   use: 122,

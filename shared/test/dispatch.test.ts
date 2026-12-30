@@ -9,6 +9,7 @@ import { distance } from '../battle.ts';
 const game = () => new Dispatch(0, 1, undefined, null, { mode: 'bomb', size: 3, openingCarrier: 0, seed: 38 });
 function deliver(b: Dispatch) {
   const f = b.me;
+  Object.assign(f, pos(b.bomb));
   b.pickup(f, b.bomb);
   const gate = offices[3];
   Object.assign(f, pos(gate), { interact: true });
@@ -158,4 +159,51 @@ test('决胜局八胜立即结算', () => {
   b.endRound(1, '终局');
   assert.equal(b.winner, 1);
   assert.equal(b.rank, 2);
+});
+test('传件不改变原寄件地点，可以向身边的 AI 要回', () => {
+  const b = game(),
+    f = b.me,
+    q = b.bomb;
+  Object.assign(f, pos(q));
+  b.pickup(f, q);
+  const start = pos(q);
+  const mate = b.fighters[2];
+  Object.assign(mate, { x: f.x + 30, y: f.y });
+  b.control(f, { pass: true });
+  assert.equal(q.owner, 2);
+  b.control(f, { pass: true });
+  assert.equal(q.owner, 0);
+  assert.deepEqual(q.trail[0], start);
+});
+test('退回寄件站后再次拒收，沿上一段路线返回收件站', () => {
+  const b = game(),
+    q = b.bomb;
+  deliver(b);
+  const dest = offices[b.post.initial];
+  refuse(b);
+  Object.assign(b.fighters[1], pos(starts[1]));
+  for (let i = 0; i < 4000 && q.transit; i++) b.tickBomb(1 / 60);
+  assert.equal(q.site, b.post.initial);
+  Object.assign(b.me, pos(dest), { interact: true });
+  b.post.players[0].refuse = true;
+  for (let i = 0; i < 120; i++) b.tickBomb(1 / 60);
+  assert.equal(q.transit, true);
+  Object.assign(b.me, pos(starts[0]), { interact: false });
+  b.tickBomb(0.01);
+  assert.equal(q.site, -1);
+  for (let i = 0; i < 4000 && q.transit; i++) b.tickBomb(1 / 60);
+  assert.equal(q.site, 3);
+});
+test('长按被打断会清零，拆弹工具只影响拆除', () => {
+  const b = game(),
+    f = b.fighters[1];
+  deliver(b);
+  Object.assign(f, pos(offices[3]), { interact: true });
+  f.gear[13] = 1;
+  assert.equal(b.bombAction(f)?.duration, 2);
+  for (let i = 0; i < 90; i++) b.tickBomb(1 / 60);
+  assert.ok(f.action);
+  f.interrupted = 1;
+  b.tickBomb(1 / 60);
+  assert.equal(f.action, 0);
 });
