@@ -1,4 +1,5 @@
 import { rankedRoster } from '../../../shared/career';
+import { completedDuel, journeySeconds } from '../../../shared/journey';
 import { giftScore } from '../../../shared/gift-score';
 import { cityScore } from '../../../shared/city-score';
 import type { Battle } from '../../../shared/battle';
@@ -53,7 +54,7 @@ export function calculate(
     const rank = game.teamGame ? (game.winner === f.team ? 1 : 2) : f.rank;
     const city = game.city ? cityScore(game, f) : undefined;
     const journey =
-      f.human && seconds >= 45 && (f.total > 0 || f.delivered || city?.points || city?.recovers)
+      f.human && (f.total > 0 || f.delivered || city?.points || city?.recovers)
         ? { ...(f.skin ? { skin: f.skin } : {}), gifts: f.delivered ?? 0, dodges: f.dodges ?? 0, reversals: f.reversals ?? 0 }
         : undefined;
     details.set(id, {
@@ -87,6 +88,12 @@ export function calculate(
         city,
       },
     ]);
+  }
+  if (seconds < journeySeconds) {
+    const finished = session.seconds > 0 && completedDuel(duel, rows, details);
+    for (const [id, row] of rows) {
+      if (!finished || !row.damage) delete details.get(id)!.journey;
+    }
   }
   return { session, rows, details };
 }

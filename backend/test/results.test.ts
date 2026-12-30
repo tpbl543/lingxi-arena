@@ -88,6 +88,39 @@ const pair = new Map([
   [1, 2],
 ]);
 
+test('单挑短局正常击败即可按个人伤害结算，换席、输家、皮肤和闪避均正确', () => {
+  for (const seconds of [12, 44.9, 45]) {
+    const game = duel(1);
+    Object.assign(game.fighters[0], { deaths: 1, total: 20 });
+    Object.assign(game.fighters[1], { kills: 1, total: 120, skin: 2, dodges: 3 });
+    const result = calculate(game, new Map([[0, 2], [1, 1]]), 'short', seconds, false, undefined, true)!;
+    assert.equal(result.session.duel?.result, 1);
+    assert.equal(result.details.get(1)?.journey?.skin, 2);
+    assert.equal(result.details.get(1)?.journey?.dodges, 3);
+    assert.ok(result.details.get(2)?.journey);
+    assert.equal(result.details.get(2)?.win, false);
+  }
+});
+
+test('短局不奖励零伤害本人、未完赛、补位或人机，其他玩法仍需满 45 秒', () => {
+  const game = duel(0);
+  Object.assign(game.me, { kills: 1, total: 140 });
+  game.fighters[1].deaths = 1;
+  const result = calculate(game, pair, 'active', 15)!;
+  assert.ok(result.details.get(1)?.journey);
+  assert.equal(result.details.get(2)?.journey, undefined);
+  assert.equal(result.rows.length, 2);
+  assert.equal(calculate(game, pair, 'sub', 15, false, new Set([1]))!.details.get(1)?.journey, undefined);
+  assert.equal(calculate(game, new Map([[0, 1]]), 'ai', 15)!.details.get(1)?.journey, undefined);
+  game.fighters[1].human = false;
+  assert.equal(calculate(game, pair, 'left', 15)!.details.get(1)?.journey, undefined);
+  const solo = new Battle(0, 1);
+  solo.rank = 1;
+  solo.me.total = 120;
+  assert.equal(calculate(solo, pair, 'early', 44.99)!.details.get(1)?.journey, undefined);
+  assert.ok(calculate(solo, pair, 'normal', 45)!.details.get(1)?.journey);
+});
+
 test('单挑根据账号确定胜负，真人不足、补位、非竞技及平局不计排位', () => {
   const win = duel(0);
   win.me.feat = true;
