@@ -9,6 +9,10 @@ const page = readFileSync('dist/dispatch/index.html', 'utf8').replace(
   '<title>超能力大作战',
   '<title>死亡退件 · 零点邮区',
 );
+if (process.argv.includes('--web')) {
+  writeFileSync('../gh-pages/death-return.html', page);
+  process.exit(0);
+}
 const at = page.indexOf('<script');
 if (at < 0) throw Error('入口丢失');
 const out = 'dist/dispatch.html';

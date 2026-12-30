@@ -137,3 +137,5 @@
 在仓库根目录运行 `npm run dispatch -w frontend` 生成 `frontend/dist/dispatch.html`。该入口为本地 3v3 或 5v5 练习，不写入 gh-pages。构建时按正式角色清单嵌入原皮 GLB、立绘和动作图集。首次可见时，主线程向正式渲染 Worker 发送压缩模型的 Blob，避免文件页面的跨来源读取限制。建议使用支持 WebGL 2、OffscreenCanvas 和 DecompressionStream 的桌面 Chrome。
 
 运行 `npm run test:unit -- dispatch ballistics bot-combat actors-stage projection depth brush`。生成单文件后，运行 `node --import tsx frontend/test/dispatch-preview.ts`，断网检查 3D 帧、准备地图、商店、假件、线稿、观察和黑屏恢复。
+
+在线试玩在 `preview/death-return` 分支执行 `npm run dispatch -w frontend -- --web` 生成 `gh-pages/death-return.html`，使用同目录的正式原皮资源，独立保存设置，不连接账号或联机服务。发布时只同步该静态入口和 Pages 路径，正式大厅不展示试玩模式。

@@ -52,7 +52,7 @@ try {
   await shot('play');
   await p.keyboard.press('m');
   await p.locator('#postalMap').waitFor();
-  await p.evaluate(() => localStorage.setItem('lx.theme', 'wire'));
+  await p.evaluate(() => localStorage.setItem('lx.dispatch.theme', 'wire'));
   await p.reload({ timeout: 60000 });
   await p.locator('html[data-wire]').waitFor({ state: 'attached' });
   await p.getByText('5v5', { exact: true }).click();

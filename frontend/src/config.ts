@@ -14,7 +14,7 @@ const legacyKey = 'lx.backend.' + path;
 const normalize = (value: unknown) => backendOrigin(value, location.protocol === 'https:');
 
 async function defaultServer() {
-  if (location.protocol === 'file:') return '';
+  if (import.meta.env.MODE === 'dispatch' || location.protocol === 'file:') return '';
   if (import.meta.env.DEV) return location.origin;
   if (location.protocol !== 'http:' || !loopback(location.hostname)) return primary;
 
@@ -37,7 +37,7 @@ async function defaultServer() {
 }
 
 function readSelection(fallback: string) {
-  if (location.protocol === 'file:') return '';
+  if (import.meta.env.MODE === 'dispatch' || location.protocol === 'file:') return '';
   try {
     const selected = localStorage.getItem(key);
     const legacy = selected === null ? localStorage.getItem(legacyKey) : null;
