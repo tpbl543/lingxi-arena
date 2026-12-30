@@ -82,7 +82,22 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.goto(url);
   await closeBulletin(page);
   await click('settings');
+  const checkBlackout = async (mode: 'theme3D' | 'theme2D') => {
+    await page.keyboard.press('Backquote');
+    assert.ok(!(await flag('observe')));
+    await page.keyboard.down('F8');
+    await page.keyboard.down('F8');
+    await page.keyboard.up('F8');
+    assert.ok(await flag('black'));
+    assert.equal((await pixels(page)).lit, 0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('F8');
+    assert.ok(!(await flag('black')));
+    await checkSelection(page, mode);
+    assert.ok((await pixels(page)).lit > 1000);
+  };
   await checkSelection(page, 'theme3D');
+  await checkBlackout('theme3D');
   assert.ok(await page.isVisible('#panHint'));
   assert.match(await page.innerText('#panHint'), /鼠标中键/);
   assert.ok(await page.isHidden('#themeRadius'));
@@ -92,6 +107,7 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   assert.notEqual(backgrounds[0], backgrounds[1]);
   await page.click('#theme2D');
   await checkSelection(page, 'theme2D');
+  await checkBlackout('theme2D');
   assert.ok(await page.isHidden('#panHint'));
   assert.ok(await page.isHidden('#wireTone'));
   await page.click('#themeToggle');
@@ -384,8 +400,7 @@ export async function checkWireCarrier(browser: Browser, url: string) {
   page.setDefaultTimeout(7000);
   try {
     // This tutorial route uses two right-click destinations.
-    const controls = defaultKeyboard();
-    controls.movement = 'pointer';
+    const controls = defaultKeyboard('pointer');
     await page.addInitScript(value => {
       localStorage.setItem('lx.theme', 'wire');
       localStorage.setItem('lx.controls.keyboard', JSON.stringify(value));

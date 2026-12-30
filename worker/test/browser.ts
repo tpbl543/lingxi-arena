@@ -160,6 +160,7 @@ async function checkControls(browser: Browser, origin: string, desktop: Page) {
     await page.click('#settingsPanel [data-action=bindings]');
   };
   await openControls(desktop);
+  await desktop.check('[name=movement][value=pointer]');
   await desktop.click('[data-add="j"]');
   await desktop.keyboard.press('k');
   await desktop.click('#saveKeys');
@@ -197,6 +198,10 @@ async function checkControls(browser: Browser, origin: string, desktop: Page) {
   await openControls(desktop);
   const attackKeys = desktop.locator('[data-bind="j"] kbd');
   assert.deepEqual(await attackKeys.allTextContents(), ['鼠标左键', 'K']);
+  assert.ok(await desktop.isChecked('[name=movement][value=pointer]'));
+  await desktop.check('[name=movement][value=wasd]');
+  assert.deepEqual(await attackKeys.allTextContents(), ['鼠标左键']);
+  await desktop.check('[name=movement][value=pointer]');
   await desktop.click('[data-add="stop"]');
   await desktop.keyboard.press('k');
   await desktop.click('[data-reassign]');

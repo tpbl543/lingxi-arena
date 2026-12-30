@@ -48,6 +48,10 @@ export async function checkPointMovement(browser: Browser, url: string) {
         await field.tap({ position: start });
         await moved.first().waitFor();
       } else {
+        await page.keyboard.down('d');
+        await frames(page);
+        await page.keyboard.up('d');
+        assert.equal(await moved.count(), 0, '指针移动不能由 WASD 接管');
         // A single right-button press must steer through all four actual displacements.
         await page.mouse.move(390, 360);
         await page.mouse.down({ button: 'right' });
@@ -104,12 +108,19 @@ export async function checkSharedBindings(browser: Browser, url: string) {
     await closeBulletin(page);
     await settings();
     if (process.env.WIRE_PREVIEW) await page.screenshot({path: process.env.WIRE_PREVIEW + '/bindings.png'});
+    assert.equal(await page.locator('[data-action-key=move], [data-action-key=stop]').count(), 0);
     await page.click('[data-add="arrowright"]');
     await page.keyboard.press('k');
+    await page.check('[name=movement][value=pointer]');
+    for (const action of 'wasd') assert.equal(await page.locator('[data-action-key="' + action + '"]').count(), 0);
+    assert.deepEqual(await page.locator('[data-bind="arrowright"] kbd').allTextContents(), ['>']);
     await page.click('[data-unbind="move"]');
     await page.click('[data-add="move"]');
     await page.click('[data-action-key="move"] b', {button: 'right'});
     assert.equal(await page.innerText('[data-bind="move"] kbd'), '鼠标右键');
+    await page.click('[data-add="stop"]');
+    await page.keyboard.press('k');
+    await page.check('[name=movement][value=wasd]');
     await save();
     await page.click('[data-action=play]');
     await page.click('[data-action=single]');
@@ -130,9 +141,15 @@ export async function checkSharedBindings(browser: Browser, url: string) {
     const keys = page.locator('[data-bind="arrowright"] kbd');
     assert.deepEqual(await keys.allTextContents(), ['>', 'K']);
     await page.check('[name=movement][value=pointer]');
+    assert.equal(await page.innerText('[data-bind="stop"] kbd'), 'K');
+    assert.deepEqual(await keys.allTextContents(), ['>']);
     await save();
     await settings();
     assert.ok(await page.isChecked('[name=movement][value=pointer]'));
+    assert.equal(await page.innerText('[data-bind="stop"] kbd'), 'K');
+    await page.click('#resetKeys');
+    assert.ok(await page.isChecked('[name=movement][value=pointer]'));
+    assert.equal(await page.locator('[data-bind="stop"]').count(), 0);
     await page.check('[name=movement][value=wasd]');
     await save();
     await settings();

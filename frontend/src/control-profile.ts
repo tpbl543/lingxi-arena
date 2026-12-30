@@ -1,10 +1,10 @@
 import {
   defaultKeyboard,
   defaultTouch,
+  keyboardLayouts,
   storedControls,
   validControls,
   type Controls,
-  type KeyboardControls,
   type TouchControls,
 } from '../../shared/controls';
 import { pref } from './preferences';
@@ -25,42 +25,54 @@ function guest() {
   } catch {}
   return touchDevice ? defaultTouch() : defaultKeyboard();
 }
-export let keyboard: KeyboardControls = defaultKeyboard();
+export let keyboard = defaultKeyboard();
 export let mobile: TouchControls = defaultTouch();
 type Sync = (value: Controls) => Promise<void>;
 let upload: Sync | undefined;
 let localProfile: string | undefined;
+let singleLayout = false;
 function apply(value: Controls) {
   if (value.device === 'touch') mobile = value;
-  else keyboard = value;
+  else keyboard = keyboardLayouts(value);
   window.dispatchEvent(new Event('controls-changed'));
 }
 apply(guest());
 
 // Self-hosted services can accept touch profiles independently of multi-key
 // support. Keep device-only overrides isolated by server and player.
-export function loadControls(profiles?: Controls[], sync?: Sync, localKey?: string) {
+export function loadControls(profiles?: Controls[], sync?: Sync, localKey?: string, multiBindings = false) {
   upload = sync;
   localProfile = localKey;
+  singleLayout = !!localKey && multiBindings;
+  const found = Array.isArray(profiles) && profiles.map(storedControls).find((c) => c?.device === device);
   if (localKey) {
     try {
       const local = storedControls(JSON.parse(localStorage.getItem(localKey) || 'null'));
+      // Older services only synchronize the active layout. Keep the other
+      // layout local, including when a different computer switches modes.
+      if (singleLayout && found && found.device === 'keyboard' && local?.device === 'keyboard') {
+        const saved = keyboardLayouts(local);
+        return apply({ ...found, otherKeys: found.movement === saved.movement ? saved.otherKeys : saved.keys });
+      }
       if (local?.device === device) return apply(local);
     } catch {}
   }
-  const found = Array.isArray(profiles) && profiles.map(storedControls).find((c) => c?.device === device);
   apply(found || (sync ? (touchDevice ? defaultTouch() : defaultKeyboard()) : guest()));
 }
 
 export function editControls() {
   const account = upload, local = localProfile;
   return {
-    target: account && !local ? '保存到账号' : '保存到本机',
+    target: singleLayout ? '当前方案同步到账号，另一套保存在本机' : account && !local ? '保存到账号' : '保存到本机',
     async save(value: Controls) {
       if (account !== upload || !validControls(value) || value.device !== device)
         throw Error('账号或配置已变化，请重新打开设置。');
       if (account && !local) await account(value);
       else {
+        if (account && singleLayout && value.device === 'keyboard') {
+          await account({ device: 'keyboard', movement: value.movement, keys: value.keys });
+          if (account !== upload) throw Error('账号已变化，请重新打开设置。');
+        }
         try {
           localStorage.setItem(local ?? guestKey, JSON.stringify(value));
         } catch {

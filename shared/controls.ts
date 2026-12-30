@@ -30,15 +30,34 @@ export type Pad = (typeof pads)[number];
 // control keeps its default anchor, even after changing size or orientation.
 export type Placement = { size: number; x?: number; y?: number };
 export type TouchControls = { device: 'touch'; layout: Partial<Record<Pad, Placement>> };
-export type KeyboardControls = { device: 'keyboard'; movement?: 'wasd' | 'pointer'; keys: Record<string, string[]> };
+export type Movement = 'wasd' | 'pointer';
+type KeyMap = Record<string, string[]>;
+// The active map and the other layout are saved together in the keyboard row.
+export type KeyboardControls = { device: 'keyboard'; movement?: Movement; keys: KeyMap; otherKeys?: KeyMap };
+export type KeyboardLayouts = Required<KeyboardControls>;
 export type Controls = KeyboardControls | TouchControls;
 export const minSize = 75,
   maxSize = 145;
-export const defaultKeyboard = (): KeyboardControls => ({
-  device: 'keyboard',
-  movement: 'wasd',
-  keys: Object.fromEntries(defaults.map(([action, key]) => [action, key ? [key] : []])),
-});
+export function layoutUses(mode: Movement, action: string) {
+  return mode === 'pointer' ? !['w', 'a', 's', 'd'].includes(action) : action !== 'move' && action !== 'stop';
+}
+export const otherMovement = (mode: Movement) => mode === 'wasd' ? 'pointer' : 'wasd';
+const originalKeys = (): KeyMap => Object.fromEntries(defaults.map(([action, key]) => [action, key ? [key] : []]));
+
+// Split the previous shared configuration once. Common bindings must not
+// share their arrays, even while the player is editing both tabs before save.
+export function keyboardLayouts(profile: KeyboardControls): KeyboardLayouts {
+  const movement = profile.movement ?? 'wasd';
+  const select = (mode: Movement, keys: KeyMap): KeyMap =>
+    Object.fromEntries(keyOrder.map(action => [action, layoutUses(mode, action) ? [...keys[action]] : []]));
+  return {
+    device: 'keyboard', movement,
+    keys: select(movement, profile.keys),
+    otherKeys: select(otherMovement(movement), profile.otherKeys ?? profile.keys),
+  };
+}
+export const defaultKeyboard = (movement: Movement = 'wasd') =>
+  keyboardLayouts({ device: 'keyboard', movement, keys: originalKeys() });
 export const defaultTouch = (): TouchControls => ({ device: 'touch', layout: {} });
 
 const record = (o: unknown): o is Record<string, unknown> =>
@@ -46,24 +65,28 @@ const record = (o: unknown): o is Record<string, unknown> =>
 const between = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
+function validKeys(keys: unknown, mode?: Movement) {
+  if (!record(keys) || Object.keys(keys).length !== keyOrder.length) return false;
+  const assigned = new Set<string>();
+  for (const action of keyOrder) {
+    const bindings = keys[action];
+    if (!Array.isArray(bindings) || (mode && !layoutUses(mode, action) && bindings.length)) return false;
+    for (const key of bindings) {
+      if (!acceptsBinding(action, key) || assigned.has(key)) return false;
+      assigned.add(key);
+    }
+  }
+  return true;
+}
 export function validControls(data: unknown): data is Controls {
   if (!record(data)) return false;
   if (data.device === 'keyboard') {
-    const { keys } = data;
-    const hasMode = Object.hasOwn(data, 'movement');
-    if (hasMode && data.movement !== 'wasd' && data.movement !== 'pointer') return false;
-    if (Object.keys(data).length !== (hasMode ? 3 : 2) || !record(keys) || Object.keys(keys).length !== keyOrder.length)
-      return false;
-    const assigned = new Set<string>();
-    for (const action of keyOrder) {
-      const bindings = keys[action];
-      if (!Array.isArray(bindings)) return false;
-      for (const key of bindings) {
-        if (!acceptsBinding(action, key) || assigned.has(key)) return false;
-        assigned.add(key);
-      }
-    }
-    return true;
+    const { movement, keys } = data;
+    const count = Object.keys(data).length;
+    if (!Object.hasOwn(data, 'movement')) return count === 2 && validKeys(keys);
+    if (movement !== 'wasd' && movement !== 'pointer') return false;
+    if (!Object.hasOwn(data, 'otherKeys')) return count === 3 && validKeys(keys);
+    return count === 4 && validKeys(keys, movement) && validKeys(data.otherKeys, otherMovement(movement));
   }
   return (
     data.device === 'touch' &&
@@ -95,7 +118,7 @@ export function storedControls(data: unknown): Controls | undefined {
   const { keys, lens } = data;
   if (!record(keys) || Object.keys(keys).length !== previousKeys.length ||
       typeof lens !== 'string' || !['Backquote', 'Backslash', 'F2', 'F4'].includes(lens)) return;
-  const next = defaultKeyboard();
+  const next: KeyboardControls = { device: 'keyboard', movement: 'wasd', keys: originalKeys() };
   const assigned = new Set<string>();
   for (const action of previousKeys) {
     const physical = keys[action];
@@ -107,5 +130,5 @@ export function storedControls(data: unknown): Controls | undefined {
   }
   for (const key of 'mvxh') if (assigned.has(key)) next.keys[key] = [];
   next.keys.lens = [lens.toLowerCase()];
-  return next;
+  return keyboardLayouts(next);
 }

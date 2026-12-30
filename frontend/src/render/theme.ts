@@ -82,7 +82,7 @@ function keyboard(e: KeyboardEvent) {
     blackout(display.black);
     if (!display.black) repaintField();
   } else if (display.black) block(e);
-  else if (action === 'lens') {
+  else if (desktop && display.wire && action === 'lens') {
     block(e);
     if (!down || e.repeat) return;
     if (toggleLens) observe(!display.observing);
@@ -94,6 +94,18 @@ function keyboard(e: KeyboardEvent) {
 }
 function guard(e: Event) {
   if (display.black) block(e);
+}
+
+// The blackout shortcut and input guard belong to the whole page. Replacing
+// the wire lens during a mode switch must never disable the way back.
+function installBlackout() {
+  window.addEventListener('keydown', keyboard, true);
+  window.addEventListener('keyup', keyboard, true);
+  for (const name of [
+    'beforeinput', 'pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup',
+    'click', 'dblclick', 'contextmenu', 'wheel', 'submit', 'paste', 'cancel', 'drop',
+    'dragstart', 'copy', 'cut',
+  ]) window.addEventListener(name, guard, { capture: true, passive: false });
 }
 
 function enableWire(on: boolean) {
@@ -123,29 +135,6 @@ function enableWire(on: boolean) {
   }
   events = new AbortController();
   const options = { capture: true, signal: events.signal };
-  window.addEventListener('keydown', keyboard, options);
-  window.addEventListener('keyup', keyboard, options);
-  for (const name of [
-    'beforeinput',
-    'pointerdown',
-    'pointerup',
-    'pointermove',
-    'mousedown',
-    'mouseup',
-    'click',
-    'dblclick',
-    'contextmenu',
-    'wheel',
-    'submit',
-    'paste',
-    'cancel',
-    'drop',
-    'dragstart',
-    'copy',
-    'cut',
-  ]) {
-    window.addEventListener(name, guard, { ...options, passive: false });
-  }
   document.addEventListener('fullscreenchange', raiseFilter, options);
   window.addEventListener(
     'pointermove',
@@ -196,6 +185,7 @@ export const battleMode = computed({
 export function installTheme(redraw: () => void, onBlack: (hidden: boolean) => void) {
   repaintField = redraw;
   blackout = onBlack;
+  installBlackout();
   applyMode(pref('theme', 'standard') === 'wire' ? 'wire' : colorMode);
 }
 

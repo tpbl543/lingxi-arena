@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultKeyboard, defaultTouch, keyOrder, storedControls, validControls } from '../controls';
+import { defaultKeyboard, defaultTouch, keyboardLayouts, keyOrder, storedControls, validControls } from '../controls';
 
-test('默认键盘移动，保留实验性右键和自定义方向键', () => {
+test('默认键盘移动，指针方案只绑定右键移动，互不占用键位', () => {
   const config = defaultKeyboard();
   const { keys } = config;
   assert.ok(validControls(config));
-  assert.deepEqual(keys.move, ['mouse2']);
+  assert.deepEqual(keys.move, []);
+  assert.deepEqual(config.otherKeys.move, ['mouse2']);
+  assert.deepEqual(defaultKeyboard('pointer').keys, config.otherKeys);
+  for (const key of 'wasd') assert.deepEqual(config.otherKeys[key], []);
   assert.deepEqual(keys.j, ['mouse0']);
   assert.deepEqual(keys.pan, ['mouse1']);
   assert.deepEqual(keys.arrowright, ['period']);
@@ -22,7 +25,7 @@ test('默认键盘移动，保留实验性右键和自定义方向键', () => {
 
 test('每个动作可留空、换键或追加，多绑定顺序在保存后保留', () => {
   const config = defaultKeyboard();
-  config.keys.move = ['k', 'arrowright', 'mouse2'];
+  config.otherKeys.move = ['k', 'arrowright', 'mouse2'];
   config.keys.j.push('j');
   config.keys.c = [];
   config.keys.lens = ['backslash', 'f4'];
@@ -32,6 +35,29 @@ test('每个动作可留空、换键或追加，多绑定顺序在保存后保�
   assert.deepEqual(storedControls(JSON.parse(JSON.stringify(config))), config);
   assert.deepEqual(defaultKeyboard().keys.j, ['mouse0']);
   assert.deepEqual(storedControls(defaultTouch()), defaultTouch());
+});
+
+test('旧的共用键位保留自定义项，隐藏的方向键和点地绑定不能进入新方案', () => {
+  const { keys } = defaultKeyboard();
+  keys.j.push('k');
+  keys.move = ['mouse2'];
+  keys.w = ['arrowup'];
+  const split = keyboardLayouts({ device: 'keyboard', movement: 'pointer', keys });
+  assert.deepEqual(split.keys.w, []);
+  assert.deepEqual(split.keys.move, ['mouse2']);
+  assert.deepEqual(split.otherKeys.w, ['arrowup']);
+  assert.equal(split.otherKeys.move.length, 0);
+  split.keys.j.pop();
+  assert.deepEqual(split.otherKeys.j, ['mouse0', 'k']);
+  assert.ok(validControls(split));
+  split.keys.a.push('a');
+  assert.equal(validControls(split), false);
+  split.keys.a = [];
+  split.otherKeys.move.push('mouse2');
+  assert.equal(validControls(split), false);
+  split.otherKeys.move = [];
+  split.otherKeys.q.push('k');
+  assert.equal(validControls(split), false);
 });
 
 test('拒绝重复绑定、越界值、伪造动作及不支持的设备', () => {

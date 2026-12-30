@@ -108,6 +108,7 @@ export type HistoryPage = {
   unreadNotifications?: number;
   roomCode?: string;
   multiBindings?: boolean;
+  keyboardLayouts?: boolean;
   controls?: import('./controls').Controls[];
   breakdown?:PerformanceRow[];
   giftTotals?: import('./gift-score').GiftScore & { games: number };

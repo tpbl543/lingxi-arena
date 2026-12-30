@@ -32,9 +32,9 @@ export async function testProfile(endpoint: string, origin: string) {
   assert.ok(second.session);
   const routine = { name: player.name, action: 'history', token: second.session };
   assert.equal((await call(routine)).playerId, 2);
-  const keyboard = defaultKeyboard();
-  keyboard.movement = 'pointer';
+  const keyboard = defaultKeyboard('pointer');
   keyboard.keys.j.push('k');
+  keyboard.otherKeys.w.push('arrowup');
   const touch = {device:'touch',layout:{move:{size:119,x:1800,y:7000}}};
   for(const controls of [touch,keyboard])
     assert.deepEqual(await call({...routine,action:'controls',controls}),{ok:true});
@@ -57,6 +57,7 @@ export async function testProfile(endpoint: string, origin: string) {
   const history = await call({ ...player, action: 'history', login: true });
   assert.ok(history.session);
   assert.equal(history.multiBindings,true);
+  assert.equal(history.keyboardLayouts,true);
   assert.deepEqual(history.controls?.sort((a,b)=>a.device.localeCompare(b.device)),[keyboard,touch]);
   assert.deepEqual(await call({ action: 'pulse', token: history.session, leave: true }), { ok: true });
   assert.deepEqual(await call({ action: 'pulse', token: history.session }), { ok: false });

@@ -136,11 +136,11 @@ function profiles() {
     user = u;
     notificationSession(page.unreadNotifications);
     tracker.newSession();
-    const localKeys = !page.multiBindings && !touchDevice
+    const localKeys = !touchDevice && !page.keyboardLayouts
       ? 'lx.controls.keyboard.' + storageScope.profile + '/' + (playerId ?? u.name.toLowerCase()) : undefined;
     loadControls(page.controls, async controls => {
       if (user !== u || !(await call(u,'controls',{controls})).ok) throw Error('配置保存失败，请重试。');
-    }, localKeys);
+    }, localKeys, !!page.multiBindings);
     look=page.look??plain();
     cacheOutfit(u.name,look,page.crystals);
     cacheHeroes(page.heroes);
