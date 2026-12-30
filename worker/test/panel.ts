@@ -255,7 +255,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
         assert.equal(await page.locator('#pubHistory button').count(),1);
         await page.uncheck('#pubVisible');
         await page.check('#pubPriority [value=T1]');
-        assert.match(await page.innerText('#pubDelivery'),/空闲.*5 秒/);
+        assert.match(await page.innerText('#pubDelivery'),/空闲.*2 秒/);
       }
       await savePublication(2);
       if (kind==='notice') {

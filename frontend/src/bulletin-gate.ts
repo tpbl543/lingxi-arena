@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import type { PublishedArticle } from '../../shared/publications';
 import { bulletins, loadPublications, noticeBody } from './bulletins';
-import { hasRead, localDay, noticeKey, outstanding, ReadingTime, readingMs, type Alert } from './bulletin-policy';
+import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
 import { display } from './render/display';
@@ -151,11 +151,11 @@ export function installBulletinGate(hooks: Hooks) {
     }
     if (!reading.ready) {
       const elapsed = reading.sample(now, visible());
-      const seconds = Math.max(1, Math.ceil((readingMs - elapsed) / 1000));
+      const seconds = Math.max(1, Math.ceil((reading.duration - elapsed) / 1000));
       const label = reading.ready ? '我已阅读' : '请阅读 · ' + seconds + ' 秒';
       if (button.textContent !== label) button.textContent = label;
       button.disabled = !reading.ready;
-      button.style.setProperty('--read', String(Math.min(1, elapsed / readingMs)));
+      button.style.setProperty('--read', String(Math.min(1, elapsed / reading.duration)));
     }
     frame = requestAnimationFrame(update);
   }
@@ -184,7 +184,7 @@ export function installBulletinGate(hooks: Hooks) {
     }
     active = true;
     hooks.interrupt();
-    reading = new ReadingTime();
+    reading = new ReadingTime(current.priority);
     dialog.dataset.priority = current.priority;
     article.querySelector('header')!.textContent = current.priority === 'T0' ? '紧急通知' : '重要通知';
     article.querySelector('h2')!.textContent = current.title;

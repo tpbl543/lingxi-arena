@@ -20,11 +20,14 @@ export function localDay(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
 }
 
-export const readingMs = 5000;
 export class ReadingTime {
+  readonly duration: number;
+  constructor(priority: NoticePriority = 'T0') {
+    this.duration = priority === 'T1' ? 2000 : 5000;
+  }
   private previous?: number;
   private total = 0;
-  get ready() { return this.total > readingMs; }
+  get ready() { return this.total > this.duration; }
   pause() { this.previous = undefined; }
   sample(now: number, visible: boolean) {
     // A suspended tab or a sleeping device can resume without an intervening frame.
