@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Battle, bombRules } from '../../shared/battle';
 import { motion } from '../../models/runtime/motion';
-import { FinalMoments } from '../src/render/finale';
+import { endingText, FinalMoments } from '../src/render/finale';
 
-function sample(mode: 'duel' | 'bomb' | 'tower' = 'duel', hidden = false) {
+function sample(mode: 'duel' | 'bomb' | 'tower' | 'gift' | 'city' | 'freight' | 'spy' = 'duel', hidden = false) {
   const b = new Battle(0, 1, undefined, null, { mode, map: 0, size: mode === 'duel' ? 2 : 3, seed: 9 });
   const track = new FinalMoments();
   const foe = b.fighters[1];
@@ -54,18 +54,57 @@ test('被击败显示被 KO，已隐藏的对手不能被结算包重新带进�
   other.b.hit(other.foe, other.b.me, 9999);
   other.b.winner = 0;
   other.b.rank = 1;
-  assert.equal(other.track.finish(other.b, 60), undefined);
+  const safe = other.track.finish(other.b, 60)!;
+  assert.equal(safe.target.victim, undefined);
+  assert.deepEqual(safe.sample(safe.lead).focus, { x:other.b.me.x, y:other.b.me.y });
+  assert.deepEqual(safe.sample(safe.lead).actors.map(f => f.id), [other.b.me.id]);
 });
 
-test('只在整场决胜爆炸或核心摧毁时播放，普通回合、超时、跨局、掉帧不误播', () => {
-  for (const kind of ['round', 'bomb', 'timeout', 'tower', 'different', 'gap']) {
+test('整场爆炸、核心和守点决胜均慢放，普通回合、跨局和过期画面不回放', () => {
+  for (const kind of ['round', 'bomb', 'timeout', 'tower', 'different', 'gap', 'reconnect']) {
     const { b, track } = sample(kind === 'tower' ? 'tower' : 'bomb');
     b.bomb = { x:100, y:200, site:0, owner:null };
     if (kind !== 'round') b.score[0] = bombRules.wins - 1;
     if (kind === 'tower') b.towers.find(t => t.core)!.hp = 0;
     b.endRound(0, kind === 'tower' ? '摧毁核心' : kind === 'timeout' ? '守住据点' : '引爆成功');
     if (kind === 'different') b.round++;
+    if (kind === 'reconnect') b.time += 10;
     const clip = track.finish(b, kind === 'gap' ? 800 : 60);
-    assert.equal(clip?.target.text, kind === 'tower' ? '核心摧毁' : kind === 'bomb' ? '引爆成功' : undefined);
+    assert.equal(clip?.target.text, kind === 'tower' ? '核心摧毁' : kind === 'bomb' ? '引爆成功' :
+      kind === 'timeout' ? '守住据点' : undefined);
+    if (kind === 'timeout') assert.equal(clip?.target.blast, false);
+    if (kind === 'gap') assert.equal(endingText(b), '引爆成功');
+  }
+});
+
+test('练习快进按模拟时间截取最后 240 毫秒，按实际时间慢放后停留', () => {
+  const { b, track, foe } = sample();
+  const x = foe.x;
+  b.time += .5;
+  foe.x += 50;
+  track.record(b, { viewer: b.me, x: b.me.x, y: b.me.y }, 90, () => true)!(foe, motion(b, foe));
+  b.time += .4;
+  b.hit(foe, b.me, 9999);
+  b.winner = 0;
+  b.rank = 1;
+  const clip = track.finish(b, 130)!;
+  assert.ok(clip.lead >= 700 && clip.duration - clip.lead >= 1000);
+  assert.ok(Math.abs(clip.sample(0).time - .30) < 1e-6);
+  const midway = clip.sample(clip.lead / 2).actors.find(f => f.id === foe.id)!;
+  assert.ok(Math.abs(midway.x - (x + 38)) < 1e-6);
+  assert.equal(clip.sample(clip.lead).impact, 0);
+  assert.equal(clip.target.victim, foe.id);
+});
+
+test('计分决胜和卧底结局沿用可见镜头，不虚构被击败者，平局单独标注', () => {
+  for (const mode of ['gift','city','freight','spy','duel'] as const) {
+    const { b, track } = sample(mode, true);
+    b.winner = mode === 'duel' ? -1 : 0;
+    b.rank = 1;
+    const clip = track.finish(b, 60)!;
+    assert.equal(clip.target.text, mode === 'duel' ? '平局' : 'KO');
+    assert.equal(clip.target.victim, undefined);
+    assert.equal(clip.target.blast, false);
+    assert.deepEqual(clip.sample(clip.lead).actors.map(f => f.id), [b.me.id]);
   }
 });

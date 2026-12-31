@@ -3,30 +3,35 @@ import type { View } from '../draw';
 import { debugEvent } from '../debug';
 import { celebrate } from './victory';
 import { display } from './display';
+import { endingText, holdMs, leadMs } from './finale';
 import './ending.css';
 
 // The result and its controls are already mounted. Only their visual reveal
 // waits for the final exchange, never the game protocol or reward request.
-export function playEnding(dialog: HTMLDialogElement, view: View, battle: Battle, won: boolean) {
-  const clip = view.ending(battle);
-  if (!clip) {
-    if (won) celebrate(dialog, battle);
+export function playEnding(dialog: HTMLDialogElement, ending: ReturnType<View['ending']>, battle: Battle, won: boolean) {
+  if (!ending) {
+    if (won) celebrate(dialog, battle, true);
     return;
   }
+  const { replay, draw: paint } = ending;
   const layer = document.createElement('div');
   layer.className = 'finalCut';
-  layer.dataset.outcome = won ? 'won' : 'lost';
+  const label = replay?.target.text ?? endingText(battle);
+  layer.dataset.outcome = label === '平局' ? 'draw' : won ? 'won' : 'lost';
+  layer.classList.toggle('still', !replay);
   const title = document.createElement('strong');
   title.setAttribute('role', 'status');
+  const caption = document.createElement('span');
+  caption.className = 'cutCaption';
+  if (label !== '平局' && !label.includes('KO')) caption.textContent = label;
   const skip = document.createElement('button');
   skip.className = 'skipCut';
   skip.textContent = '跳过';
-  layer.append(title, skip);
+  layer.append(title, caption, skip);
   dialog.append(layer);
   dialog.classList.add('showCut');
   dialog.focus({ preventScroll: true });
-  const start = performance.now();
-  let frame = 0;
+  let last = performance.now(), elapsed = 0, frame = 0;
 
   function dispose() {
     cancelAnimationFrame(frame);
@@ -44,21 +49,24 @@ export function playEnding(dialog: HTMLDialogElement, view: View, battle: Battle
   skip.onclick = () => reveal(true);
   function draw(now: number) {
     if (!dialog.open || !layer.isConnected) return dispose();
-    const elapsed = Math.max(0, now - start);
-    if (display.black || !clip || elapsed >= clip.duration) return reveal(display.black);
-    try {
-      const cut = clip.sample(elapsed);
-      if (cut.impact >= 0 && !title.textContent) {
-        title.textContent = cut.target.text;
-        layer.classList.add('struck');
-      }
-      view.draw(battle, null, 0, -1, undefined, cut);
-      frame = requestAnimationFrame(draw);
-    } catch {
-      debugEvent('error', { phase: 'ending' });
-      reveal(true);
+    // A long frame must not consume the entire slow motion or KO hold.
+    elapsed += Math.min(100, Math.max(0, now - last));
+    last = now;
+    if (display.black || elapsed >= leadMs + holdMs) return reveal(display.black);
+    if (elapsed >= leadMs && !title.textContent) {
+      title.textContent = caption.textContent ? 'KO' : label;
+      layer.classList.add('struck');
     }
+    if (replay && !layer.classList.contains('still')) {
+      try {
+        paint(replay.sample(elapsed));
+      } catch {
+        debugEvent('error', { phase: 'ending' });
+        layer.classList.add('still');
+      }
+    }
+    frame = requestAnimationFrame(draw);
   }
-  draw(start);
+  draw(last);
   return dispose;
 }

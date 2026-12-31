@@ -1413,8 +1413,10 @@ class View {
     if (this.backdrop) this.backdrop.canvas.width = 0;
   }
   ending(b: Battle) {
-    if (!display.black && !this.reduced.matches && !document.hidden && !this.guest)
-      return this.moments.finish(b, performance.now());
+    if (!display.black && !this.reduced.matches && !document.hidden && !this.guest && b.rank) {
+      const replay = this.moments.finish(b, performance.now());
+      return { replay, draw: (cut: Cut) => this.draw(b, null, 0, -1, undefined, cut) };
+    }
     this.moments.clear();
   }
   private camera(b: Battle, now: number, countdown: number, cut?: Cut) {
@@ -1475,7 +1477,7 @@ class View {
     if (!cut) for (const f of this.actors) this.health.track(f);
     configure(field, display.wire ? wire : standard);
     const capture = !cut && !this.guest && !this.reduced.matches && !countdown && !b.pauseRound && !b.rank &&
-      !b.caseFile && (b.mode === 'duel' || b.mode === 'solo' || b.mode === 'tower' || roundMode(b.mode));
+      !b.caseFile?.poll;
     const record = capture ? this.moments.record(b, this, now, this.inView) : undefined;
     this.paint(b, aim, countdown, preview, dx, dy, now, sight, cut, record);
     if (debugging) debugFrame(now, b.mode, field.canvas, display.wire, use3D());

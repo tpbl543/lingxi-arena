@@ -881,6 +881,7 @@ function finish() {
     return show('旁观结束',button('home','返回主页面'));
   }
   const finished = match;
+  const ending = renderer.ending(finished);
   // Queued matches release the seat before showing results. Keep only the
   // local result data needed for the settlement and the next duel.
   const config = room?.config;
@@ -935,7 +936,7 @@ function finish() {
       stopPanel = () => render(null, panel);
     }
     const disposeRewards = stopPanel;
-    const stopEnding = playEnding(modal, renderer, finished, won && !draw);
+    const stopEnding = playEnding(modal, ending, finished, won && !draw);
     stopPanel = () => {
       stopEnding?.();
       disposeRewards?.();

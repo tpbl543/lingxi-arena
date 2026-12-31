@@ -1,5 +1,8 @@
 #game:has(~ #modal.showCut) > :not(canvas),
 #modal.showCut > :not(.finalCut) {display:none !important}
+#game:has(~ #modal .finalCut.still) > canvas {
+  animation:koHold 1.8s ease-out both;
+}
 body #modal.records.showCut[open],
 body #modal.records.showCut[open]::backdrop {
   background:transparent;
@@ -19,14 +22,21 @@ body #modal.records.showCut[open]::backdrop {
   animation:closeBars .32s ease-out;
 }
 .finalCut[data-outcome=lost] {--tone:#ff9378;--shadow:#8b2437}
+.finalCut[data-outcome=draw] {--tone:#deedff;--shadow:#425d88}
+.finalCut.struck::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse,#0000 28%,#04061766 74%,#040617cb);
+  animation:koShade .22s ease-out both;
+}
 #modal .finalCut strong {
   position:absolute;
   left:0;
   width:100%;
-  top:63%;
+  top:59%;
   text-align:center;
   color:var(--tone);
-  font:italic 1000 min(16dvh,14vw)/1.08 var(--headline);
+  font:italic 1000 min(17dvh,14vw)/1.08 var(--headline);
+  white-space:nowrap;
   letter-spacing:.04em;
   text-shadow:0 .055em var(--shadow),0 .08em .04em #040616,0 0 .5em #070c22cc;
 }
@@ -36,6 +46,18 @@ body #modal.records.showCut[open]::backdrop {
   background:var(--tone);clip-path:polygon(0 50%,100% 0,93% 100%);
 }
 .finalCut.struck strong::after {transform:rotate(180deg)}
+.cutCaption {display:none}
+.finalCut.struck .cutCaption:not(:empty) {
+  position:absolute;
+  display:block;
+  inset:81% 0 auto;
+  text-align:center;
+  font:800 clamp(14px,3.8dvh,32px)/1.25 var(--headline);
+  color:white;
+  text-shadow:0 2px 4px #040617,0 0 .5em #040617;
+  letter-spacing:.2em;
+  animation:koShade .25s .12s both;
+}
 .finalCut .skipCut {
   position:absolute;bottom:2dvh;right:max(3vw,env(safe-area-inset-right));
   width:auto;
@@ -49,6 +71,8 @@ body #modal.records.showCut[open]::backdrop {
 }
 .finalCut .skipCut:hover {border-color:var(--tone)}
 @keyframes closeBars {from {border-block-width:0;opacity:.4}}
+@keyframes koShade {from {opacity:0}}
+@keyframes koHold {to {transform:scale(1.17)}}
 @keyframes koStamp {
   from {opacity:0;transform:scale(1.8) rotate(-4deg)}
   60% {opacity:1;transform:scale(.94) rotate(-1deg)}

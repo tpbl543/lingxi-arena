@@ -231,6 +231,12 @@ try {
     if (mode === 'duel' && !skipRematch) {
       await a.keyboard.down('j');
       const again = (p: Page) => p.locator('#modal.records[open] [data-action=rematch]');
+      await Promise.all([a, b].map(async p => {
+        const word = p.locator('.finalCut.struck strong');
+        await word.waitFor({ timeout: 135000 });
+        assert.match(await word.innerText(), /^(被 )?KO$/);
+        assert.ok(await again(p).isHidden());
+      }));
       await Promise.all([a,b].map(p => again(p).waitFor({ timeout: 135000 })));
       await a.keyboard.up('j');
       for (const page of [a, b]) {

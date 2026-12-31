@@ -17,6 +17,7 @@ import { checkRuleChoices } from './rule-choices.ts';
 import { checkOrientation } from './orientation';
 import { checkTouch } from './touch.ts';
 import { checkTerrain } from './terrain';
+import { checkEnding } from './ending';
 import { checkCityLobby } from './city-lobby';
 import { checkAlerts } from './alerts';
 import { checkPanel } from '../../worker/test/panel';
@@ -1372,6 +1373,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   orientation: () => checkOrientation(browser, url),
   touch: () => checkTouch(browser, url),
   terrain: () => checkTerrain(browser, url),
+  ending: () => checkEnding(browser, url),
   'city-lobby': () => checkCityLobby(browser, url),
   offline: checkOffline,
   links: checkLinks,
