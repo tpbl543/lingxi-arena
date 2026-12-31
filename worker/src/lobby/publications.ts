@@ -1,5 +1,6 @@
 import type { D1Database, DurableObjectState } from '@cloudflare/workers-types';
 import { inWindow, type Article } from '../../../shared/publications';
+import { trackedRelease } from '../publications';
 import { many } from '../profile/sql';
 
 type Window = Pick<Article, 'from' | 'until'> & { version: string };
@@ -30,9 +31,10 @@ export class PublicationSchedule {
     const serial = ++this.serial;
     const windows = await many<Window>(db,
       `SELECT id || ':' || revision AS version, json_extract(content,'$.from') AS "from",
-        json_extract(content,'$.until') AS "until" FROM publications
-        WHERE kind='notice' AND visible=1 AND json_extract(content,'$.priority') IN ('T0','T1')
-        ORDER BY id`);
+        json_extract(content,'$.until') AS "until" FROM publications p
+        WHERE visible=1 AND ((kind='notice' AND json_extract(content,'$.priority') IN ('T0','T1'))
+          OR (${trackedRelease}))
+        ORDER BY kind,id`);
     if (serial === this.serial) this.state.windows = windows;
   }
   advance(now: number, save = false) {

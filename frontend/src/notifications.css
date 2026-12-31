@@ -67,6 +67,10 @@
   padding: 3px;
 }
 #notificationPane .noticeTab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
   padding: 8px 1px;
   font-size: 14px;
   font-weight: bold;
@@ -74,6 +78,21 @@
   border-radius: 4px;
 }
 #notificationPane .noticeTab[aria-pressed=true] { background: #414e7a; color: white; }
+#notificationPane .noticeTab:last-child { flex: 1.6; }
+#notificationPane .noticeTab.pending::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7068;
+}
+@media (min-width:511px) and (max-width:830px) {
+  #notificationPane .readerTools { margin: 6px 4px 0; }
+  #notificationPane .noticeTab { font-size: 13px; }
+}
 #notificationPane .readerItem[data-priority=T0] em { color: #ffa186; }
 #notificationPane .readerItem[data-priority=T1] em { color: #ffe180; }
 #notificationPane .noticePreview {
@@ -103,5 +122,32 @@
   #notificationPane .noticeFooter:not(:empty) { gap: 5px; padding: 6px; }
   #notificationPane .noticeFooter button { padding-inline: 11px; font-size: 14px; }
   #notificationPane .readerTools, .notificationBody .groupInvite { flex-direction: column; }
+  #notificationPane .noticeTab { flex: none; }
   .notificationBody .groupInvite strong { font-size: 18px; }
+}
+
+.releaseLog ol {
+  margin: 0 0 10px;
+  padding-left: 1.65em;
+}
+.releaseLog li::marker {
+  font-weight: bold;
+  color: #a3e8ff;
+}
+.releaseLog .readerDetail p {
+  margin: 0;
+  padding: 12px 0 12px 4px;
+  line-height: 1.7;
+  font-size: 15px;
+  color: #d2daf0;
+  user-select: text;
+}
+.releaseLog li + li {
+  border-top: 1px solid #949dc52b;
+}
+.releaseLog li:first-child p {
+  padding-top: 0;
+}
+.releaseLog .readerDetail strong {
+  color: white;
 }

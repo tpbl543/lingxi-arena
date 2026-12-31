@@ -29,3 +29,15 @@ test('新版日志使用原生段落和编号，旧版转入正文后保留顺�
   assert.doesNotMatch(publicationBody('release', '甲\n\n乙'), /<ol>/);
   assert.match(publicationBody('release', '- 甲\n- 乙'), /^<ul/);
 });
+
+test('通知和日志表格共用列对齐、转义和安全链接，兼容管理台 CSP', () => {
+  const source = '| 模式 | 调整 | 数量 |\n| :--- | :---: | ---: |\n| **迁城** | <b>调整</b> | 12 |';
+  const html = publicationBody('notice', source);
+  assert.equal(html, articleMarkup('release', { format: 'markdown', body: source }));
+  assert.match(html, /class="articleTable".*<table data-line="0">/);
+  assert.match(html, /<th data-align="left">模式/);
+  assert.match(html, /<td data-align="center">&lt;b&gt;调整/);
+  assert.match(html, /<td data-align="right">12/);
+  assert.match(html, /<strong>迁城<\/strong>/);
+  assert.doesNotMatch(html, / style=|<b>/);
+});

@@ -1,8 +1,9 @@
 import { computed, ref } from 'vue';
 import type { NotificationPage, PersonalNotice } from '../../shared/accounts';
 import type { PublishedArticle } from '../../shared/publications';
-import { markNoticeRead, noticeRead, publicUnread } from './bulletin-gate';
-import { bulletins, noticeBody } from './bulletins';
+import { articleMarkup } from '../../shared/publication-markdown';
+import { markNoticeRead, noticeRead, publicUnread, releaseUnread } from './bulletin-gate';
+import { bulletins, loadPublications, noticeBody, releases, releaseVersions } from './bulletins';
 import { reader, readerItem, selectItem } from './reader';
 import './notifications.css';
 
@@ -13,7 +14,7 @@ type Inbox = {
 };
 
 export const personalUnread = ref(0);
-export const unreadCount = computed(() => personalUnread.value + publicUnread.value);
+export const unreadCount = computed(() => personalUnread.value + publicUnread.value + releaseUnread.value);
 window.addEventListener('notification-count', event => {
   personalUnread.value = (event as CustomEvent<number>).detail;
 });
@@ -39,7 +40,7 @@ function label(article: PublishedArticle) {
   return undefined;
 }
 
-function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn: boolean) {
+function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn: boolean, openLog: () => void) {
   const { action, group, body } = article;
   const text = document.createElement('div');
   text.className = 'notificationBody';
@@ -48,7 +49,11 @@ function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn:
   const actions = document.createElement('div');
   actions.className = 'notificationActions';
   if (action === 'presence') actions.append(control('在线人数', 'presence'));
-  if (action === 'changelog') actions.append(control('查看更新日志', 'changelog'));
+  if (action === 'changelog') {
+    const link = control('查看更新日志');
+    link.onclick = openLog;
+    actions.append(link);
+  }
   if (action === 'account' && !signedIn)
     actions.append(control('注册账号', 'register'), control('已有账号，登录', 'signIn'));
   detail.append(text, actions);
@@ -58,17 +63,22 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   const { list, tools, detail } = reader(root);
   const all = control('全服', undefined, 'noticeTab');
   const personal = control('个人', undefined, 'noticeTab');
-  tools.append(all, personal);
+  const log = control('更新日志', undefined, 'noticeTab');
+  tools.append(all, personal, log);
   const footer = document.createElement('footer');
   footer.className = 'noticeFooter';
   root.append(footer);
   const open = () => root.isConnected && !!root.closest('[open]');
-  let privateTab = false;
+  let tab = all;
+  let selectedRelease: PublishedArticle | undefined;
+  let loadedVersions: string | undefined;
   let selected = target;
   let request = 0;
   function count() {
-    all.textContent = publicUnread.value ? '全服 · ' + publicUnread.value : '全服';
-    personal.textContent = personalUnread.value ? '个人 · ' + personalUnread.value : '个人';
+    for (const [button, unread] of [[all, publicUnread], [personal, personalUnread], [log, releaseUnread]] as const) {
+      button.classList.toggle('pending', unread.value > 0);
+      button.setAttribute('aria-description', unread.value ? unread.value + ' 条未读' : '暂无未读');
+    }
   }
   // Each item owns its button so changing the selection during an in-flight
   // confirmation cannot accidentally mark the next item or lose a failed retry.
@@ -101,11 +111,12 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     };
     return () => footer.replaceChildren(error, mark);
   }
-  function switchTab(target: boolean) {
+  function switchTab(target: HTMLButtonElement) {
     request++;
-    privateTab = target;
-    all.setAttribute('aria-pressed', String(!target));
-    personal.setAttribute('aria-pressed', String(target));
+    tab = target;
+    for (const button of [all, personal, log]) button.setAttribute('aria-pressed', String(button === tab));
+    root.classList.toggle('releaseLog', tab === log);
+    detail.classList.toggle('releaseBody', tab === log);
     count();
     list.replaceChildren();
     detail.replaceChildren();
@@ -113,7 +124,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     detail.scrollTop = 0;
   }
   function globalNotices() {
-    switchTab(false);
+    switchTab(all);
     // Newest first. Even a confirmed T0 or T1 remains available until withdrawn or expired.
     const notices = bulletins().reverse();
     if (!notices.length) {
@@ -133,7 +144,39 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       const select = () => {
         selected = article;
         selectItem(item, detail, article.title);
-        publicContent(detail, article, signedIn);
+        publicContent(detail, article, signedIn, showLog);
+        footer.replaceChildren();
+        mark?.();
+      };
+      item.onclick = select;
+      list.append(item);
+      if (article === initial) select();
+    }
+  }
+
+  async function showLog() {
+    switchTab(log);
+    const key = request;
+    const versions = releaseVersions().join(',');
+    if (versions !== loadedVersions) {
+      detail.textContent = '正在读取更新日志…';
+      const fresh = await loadPublications('release');
+      if (!open() || key !== request) return;
+      if (fresh) loadedVersions = versions;
+    }
+    const entries = releases();
+    const previous = selectedRelease && entries.find(a => a.id ? a.id === selectedRelease?.id : a.title === selectedRelease?.title);
+    const initial = previous ?? entries.find(a => a.id && !noticeRead(a)) ?? entries[0];
+    detail.replaceChildren();
+    if (!initial) detail.textContent = '暂无更新日志';
+    for (const article of entries) {
+      const item = readerItem(article.title, article === entries[0] ? '最新' : undefined);
+      const mark = article.id === undefined ? undefined
+        : readAction(item, noticeRead(article), () => markNoticeRead(article));
+      const select = () => {
+        selectedRelease = article;
+        selectItem(item, detail, article.title);
+        detail.insertAdjacentHTML('beforeend', articleMarkup('release', article));
         footer.replaceChildren();
         mark?.();
       };
@@ -209,7 +252,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     }
   }
   function personalNotices() {
-    switchTab(true);
+    switchTab(personal);
     if (!profile.loggedIn()) {
       detail.append('登录后即可查看个人通知和建议回复。');
       detail.append(document.createElement('br'), control('登录 / 注册账号', 'signIn'));
@@ -219,11 +262,14 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   }
   all.onclick = globalNotices;
   personal.onclick = personalNotices;
+  log.onclick = showLog;
   root.addEventListener('publications', () => {
     if (!open()) return;
-    if (!privateTab) globalNotices();
+    if (tab === all) globalNotices();
+    else if (tab === log) void showLog();
     else count();
   });
   if (!target && profile.loggedIn() && personalUnread.value) personalNotices();
+  else if (!target && releaseUnread.value && !publicUnread.value) void showLog();
   else globalNotices();
 }

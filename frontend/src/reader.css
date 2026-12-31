@@ -126,3 +126,34 @@
 :is(.notificationBody,.releaseBody,.priorityBody) :is(pre,code) { white-space:pre-wrap; background:#0003; padding:.1em .35em; }
 :is(.notificationBody,.releaseBody,.priorityBody) pre { padding:.75em; }
 :is(.notificationBody,.releaseBody,.priorityBody) pre code { background:none; }
+
+.readerDetail:has(.articleTable) { touch-action: pan-x pan-y; }
+
+.articleTable {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  margin: 1em 0;
+}
+.articleTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: normal;
+  font-size: .95em;
+  line-height: 1.55;
+  color: #dce4f9;
+}
+.articleTable :is(th,td) {
+  min-width: 5.5em;
+  padding: .5em .75em;
+  border: 1px solid #bacaff42;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.articleTable th { background: #334168; color: #fff; font-weight: 800; }
+.articleTable tbody tr:nth-child(even) { background: #bacaff0d; }
+.articleTable [data-align=center] { text-align: center; }
+.articleTable [data-align=right] { text-align: right; }

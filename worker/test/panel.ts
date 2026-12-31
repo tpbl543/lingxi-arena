@@ -281,8 +281,12 @@ export async function checkPanel(browser: Browser, address: string, token: strin
         await page.locator('#pubMarkdown ol li').nth(1).waitFor();
         assert.equal(await page.inputValue('#pubBody'),'1. 调整一\n2. 调整二');
       }
+      await page.fill('#pubBody','测试表格');
+      await page.locator('#pubBody').selectText();
+      await page.click('#pubFormats [aria-label=插入表格]');
+      await page.locator('#pubMarkdown td', { hasText: '测试表格' }).waitFor();
       await page.fill('#pubBody','**回归测试**<em>纯文本</em>' +
-        (kind === 'release' ? '\n\n1. 调整一\n2. 调整二\n\n下次见' : ''));
+        (kind === 'release' ? '\n\n1. 调整一\n2. 调整二\n\n下次见\n\n| 项目 | 数量 |\n| --- | ---: |\n| 调整 | 12 |' : ''));
       assert.equal(await page.isVisible('#pubPriority'),kind==='notice');
       await savePublication(1);
       await page.fill('#pubTitle','改后标题');

@@ -6,7 +6,7 @@ import { allowsSession } from '../accounts.ts';
 const basic = { title: '维护', body: '即将更新', action: 'none' } as const;
 const key = { id: 7, revision: 2 };
 
-test('基础通知可携带已读版本，更新日志和管理端正文不能写入标识', () => {
+test('全服通知和 Markdown 日志可携带已读版本，历史存档和管理端正文不写入标识', () => {
   const release = { title: '更新', body: '修正问题' };
   assert.ok(validPublished('notice', basic));
   assert.ok(validPublished('release', release));
@@ -16,6 +16,8 @@ test('基础通知可携带已读版本，更新日志和管理端正文不能�
     assert.equal(validPublished('notice', { ...basic, ...version }), false);
   }
   assert.equal(validPublished('release', { ...release, ...key }), false);
+  assert.ok(validPublished('release', { ...release, format: 'markdown', ...key }));
+  assert.equal(validArticle('release', { ...release, format: 'markdown', ...key }), false);
   assert.equal(validArticle('release', { ...release, priority: 'T0' }), false);
   assert.equal(validArticle('notice', { ...basic, priority: 'T0', ...key }), false);
 });

@@ -1,6 +1,6 @@
 import { $ } from './app.ts';
 import { refreshAlerts } from './bulletin-gate';
-import { bulletins } from './bulletins';
+import { bulletins, releaseVersions } from './bulletins';
 import { joinPresence } from './presence.ts';
 import { pref, save } from './preferences';
 import { endpoints, configReady } from './config';
@@ -17,7 +17,8 @@ function publications(active: string) {
   // A fresh socket also sends the current set, closing the gap across reconnects.
   const before = previous;
   previous = active;
-  const known = bulletins().flatMap(a => a.priority ? [a.id + ':' + a.revision] : []).join(',');
+  const known = bulletins().flatMap(a => a.priority ? [a.id + ':' + a.revision] : [])
+    .concat(releaseVersions()).join(',');
   if (active !== known || (before !== undefined && before !== active)) void refreshAlerts();
 }
 function disablePresence() {

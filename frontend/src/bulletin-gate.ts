@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import type { PublishedArticle } from '../../shared/publications';
-import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt } from './bulletins';
+import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt, releaseVersions } from './bulletins';
 import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
@@ -26,22 +26,33 @@ type Hooks = {
 let reader: Reader | null = null;
 let read = new Set<string>();
 export const publicUnread = ref(0);
+export const releaseUnread = ref(0);
+let scope = '';
+
+function remember() {
+  if (scope) save(scope, Array.from(read).slice(-128).join(','));
+}
 
 export function noticeRead(article: PublishedArticle) {
   return hasRead(article, read);
 }
 
 function countUnread() {
+  releaseUnread.value = releaseVersions().filter(version => !read.has(version)).length;
   publicUnread.value = reader ? bulletins().filter(a => a.id !== undefined && !noticeRead(a)).length : 0;
 }
 
 // Only T0 must be confirmed in the blocking dialog.
 export async function markNoticeRead(article: PublishedArticle) {
   const owner = reader;
-  if (!owner || article.priority === 'T0' || article.id === undefined) throw Error('请重新打开通知');
-  await owner.acknowledge(article.id, article.revision);
-  if (owner.id !== reader?.id) throw Error('账号已变更');
+  if (article.priority === 'T0' || article.id === undefined || (!owner && article.format !== 'markdown'))
+    throw Error('请重新打开通知');
+  if (owner) {
+    await owner.acknowledge(article.id, article.revision);
+    if (owner.id !== reader?.id) throw Error('账号已变更');
+  }
   read.add(noticeKey(article));
+  remember();
   countUnread();
 }
 
@@ -131,7 +142,6 @@ export function installBulletinGate(hooks: Hooks) {
     article.scrollTop = 0;
   }
   expand.onclick = () => expanded(!dialog.classList.contains('expanded'));
-  let scope = '';
   let shown = new Set<string>();
   let current: Alert | undefined;
   let reading = new ReadingTime();
@@ -241,9 +251,6 @@ export function installBulletinGate(hooks: Hooks) {
     update(performance.now());
   }
 
-  function remember() {
-    save(scope, Array.from(read).slice(-128).join(','));
-  }
   button.onclick = () => {
     if (current?.priority !== 'T0' || !reading.ready || !visible()) return;
     read.add(noticeKey(current));
@@ -260,7 +267,7 @@ export function installBulletinGate(hooks: Hooks) {
       starting = false;
       window.addEventListener('card-access', () => {
         if (hooks.reader()?.id !== reader?.id) {
-          publicUnread.value = 0;
+          publicUnread.value = releaseUnread.value = 0;
           reader = null;
           read.clear();
           shown.clear();
@@ -290,7 +297,7 @@ export function installBulletinGate(hooks: Hooks) {
         shown = new Set(String(pref(scope + '.shown', '')).split(',').filter(v => /^\d+:\d+$/.test(v)));
       }
       reader = account;
-      if (account && notices.some(a => a.id !== undefined)) {
+      if (account && (notices.some(a => a.id !== undefined) || releaseVersions().length)) {
         const remote = await briefly(account.reads(), 1500);
         if (changed || account.id !== hooks.reader()?.id) return;
         if (remote) {

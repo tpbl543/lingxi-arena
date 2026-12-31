@@ -2,7 +2,11 @@ import MarkdownIt from 'markdown-it';
 import type { Article, PublicationKind } from './publications';
 
 // Only this renderer produces article HTML. No raw HTML, embedded media or relative navigation.
-const md = new MarkdownIt({ html: false, breaks: true, maxNesting: 20 }).disable('table');
+const md = new MarkdownIt({ html: false, breaks: true, maxNesting: 20 });
+// The admin CSP blocks inline styles. Keep Markdown's column alignment in CSS.
+md.renderer.rules.table_open = (tokens, i, options, _env, renderer) =>
+  '<div class="articleTable" tabindex="0">' + renderer.renderToken(tokens, i, options);
+md.renderer.rules.table_close = () => '</table></div>\n';
 md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content);
 md.validateLink = url => /^https:\/\//i.test(url);
 md.renderer.rules.link_open = (tokens, i, options, _env, renderer) => {
@@ -35,6 +39,10 @@ export function publicationBody(kind: PublicationKind, text: string) {
       ? '<p data-line="' + i + '">' + md.renderInline(line) + '</p>' : '').join('');
   }
   for (const token of tokens) {
+    if (token.type === 'th_open' || token.type === 'td_open') {
+      const align = String(token.attrGet('style')).match(/^text-align:(left|center|right)$/)?.[1];
+      if (align) token.attrs = [['data-align', align]];
+    }
     if (token.map && token.nesting !== -1) token.attrSet('data-line', String(token.map[0]));
   }
   return md.renderer.render(tokens, md.options, env);

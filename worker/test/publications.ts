@@ -72,5 +72,24 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   await confirm(hidden, 409);
   assert.deepEqual(await reads(session), []);
   assert.deepEqual(await live(), original);
+  const inbox = () => request('/profile?publications=notice&inbox');
+  assert.deepEqual(await inbox(), { notices: original, releases: [] });
+  const log = { kind: 'release', visible: true, content: { title: '日志', body: '详情', format: 'markdown' } };
+  const entry = await request(adminPath, log);
+  const versionKey = entry.id + ':' + entry.revision;
+  assert.deepEqual(await inbox(), { notices: original, releases: [versionKey] });
+  assert.deepEqual((await request('/profile?publications=release'))[0], { ...log.content, ...entry });
+  await confirm(entry);
+  await confirm(entry);
+  assert.deepEqual(await reads(user), [versionKey]);
+  assert.deepEqual(await reads(other), []);
+  const revision = await request(adminPath, { ...log, ...entry });
+  await confirm(entry, 409);
+  assert.deepEqual(await reads(session), []);
+  await confirm(revision);
+  const withdrawn = await request(adminPath, { ...log, ...revision, visible: false });
+  await confirm(withdrawn, 409);
+  assert.deepEqual(await reads(session), []);
+  assert.deepEqual((await inbox()).releases, []);
   await request('/profile', { token: session.token, leave: true, action: 'pulse' });
 }

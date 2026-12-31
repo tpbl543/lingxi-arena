@@ -36,7 +36,7 @@ import { dismissLineup, resetLineup, updateLineup } from './render/lineup';
 import { bindInspect, closeInspect } from './hero-inspect';
 import { rosterStats, schoolHint } from './handbook';
 import type { PublishedArticle } from '../../shared/publications';
-import { loadPublications, noticeCard } from './bulletins';
+import { noticeCard } from './bulletins';
 import { groupInvite, renderNotifications } from './notifications';
 import { renderFeedback } from './feedback';
 import { installOrientationGuide } from './orientation-guide';
@@ -44,7 +44,6 @@ import { alertActive, dailyBulletin, installBulletinGate, refreshAlerts } from '
 import { Course } from './course';
 import { Scenario } from './scenarios';
 import { GuidePanel } from './guide-panel';
-import { renderChangelog } from './changelog';
 import type { Mode } from '../../shared/protocol';
 import { installTheme, themeSettings, bindTheme } from './render/theme';
 import { display } from './render/display';
@@ -1090,17 +1089,6 @@ document.addEventListener('click', async (e) => {
     case 'notice':
       showNotifications();
       break;
-    case 'changelog': {
-      setState('help');
-      show('更新日志', button('back', icon('cross') + '<span class="sr">关闭更新日志</span>', 'close') +
-        '<div class="readerPane releaseLog"></div>');
-      const log = $('.releaseLog');
-      log.textContent = '正在读取更新日志…';
-      await configReady;
-      await loadPublications('release');
-      if (log.isConnected && modal.open) renderChangelog(log);
-      break;
-    }
     case 'copyGroup':
       copyGroup(el);
       break;

@@ -9,7 +9,7 @@ const indexEntry = (row: Record<string, unknown>) => ({
   priority: row.priority ?? undefined,
 });
 
-export async function publications(req: Request, db: D1Database, onNotice: () => Promise<boolean>) {
+export async function publications(req: Request, db: D1Database, onPublication: () => Promise<boolean>) {
   if (req.method === 'POST') {
     const body = await req.json();
     if (!body || typeof body !== 'object') return fail('无效请求');
@@ -38,7 +38,7 @@ export async function publications(req: Request, db: D1Database, onNotice: () =>
         .first();
     }
     if (!saved) return fail('该内容已更新，请保留你的修改，重新加载最新版本后再编辑。', 409);
-    if (kind === 'notice' && !(await onNotice())) return json({ ...saved, deliveryPending: true });
+    if (!(await onPublication())) return json({ ...saved, deliveryPending: true });
     return json(saved);
   }
   if (req.method !== 'GET') return fail('无效请求', 405);

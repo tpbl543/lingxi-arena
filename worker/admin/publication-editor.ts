@@ -10,6 +10,7 @@ const formats = [
   ['引用', '引用', '> ', ''],
   ['链接', 'HTTPS 链接', '[', '](https://)'],
   ['代码', '行内代码', '`', '`'],
+  ['表格', '插入表格', '| 项目 | 说明 |\n| --- | --- |\n| ', ' | 内容 |'],
 ];
 
 // Source and preview wrap differently. Measure the real source lines only on the first
@@ -103,11 +104,13 @@ export function publicationEditor(form: HTMLFormElement, kind: () => Publication
   function insert([, label, before, after]: string[]) {
     if (body.readOnly) return;
     const start = body.selectionStart, end = body.selectionEnd;
-    const selected = body.value.slice(start, end) || label;
-    const prefix = !after && start && body.value[start - 1] !== '\n' ? '\n' + before : before;
-    const content = after ? selected : selected.split('\n').map((line, i) =>
+    const table = before.startsWith('|');
+    const selected = body.value.slice(start, end) || (table ? '示例' : label);
+    const prefix = table ? (start ? '\n\n' : '') + before
+      : !after && start && body.value[start - 1] !== '\n' ? '\n' + before : before;
+    const content = table ? selected.replace(/\n/g, ' ').replace(/\|/g, '\\|') : after ? selected : selected.split('\n').map((line, i) =>
       !i ? line : (before === '1. ' ? (i + 1) + '. ' : before) + line).join('\n');
-    const result = prefix + content + after;
+    const result = prefix + content + after + (table ? '\n\n' : '');
     const next = body.value.slice(0, start) + result + body.value.slice(end);
     if (measureArticle({ ...draft(), body: next }).over) {
       el('Status').textContent = '格式标记会超出行数或容量限制';

@@ -44,7 +44,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     return json({ enabled, sitekey: enabled.length ? env.TURNSTILE_SITE_KEY : undefined });
   }
   if (request.method === 'GET' && url.searchParams.has('publications'))
-    return published(db, url.searchParams.get('publications'));
+    return published(db, url.searchParams.get('publications'), url.searchParams.has('inbox'));
   if (request.method !== 'POST') return fail('无效请求', 405);
   const body = (await request.json().catch(() => null)) as Action | null;
   if (!body || typeof body !== 'object' || cardRoute !== (body.action === 'publish')) return fail('无效请求');

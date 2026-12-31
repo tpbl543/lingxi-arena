@@ -209,7 +209,8 @@ export async function checkTheme(browser: Browser, url: string, loginUrl?: strin
   await page.keyboard.press('Escape');
   await page.locator('#modal').waitFor({ state: 'hidden' });
   await mono();
-  await click('changelog');
+  await click('notice');
+  await page.locator('.noticeTab', { hasText:'更新日志' }).click();
   await page.locator('.releaseLog li').first().waitFor();
   await mono();
   await lens('Backslash', 200);

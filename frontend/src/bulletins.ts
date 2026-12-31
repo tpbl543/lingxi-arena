@@ -5,6 +5,9 @@ import { current, endpoints } from './config';
 const fallback: Record<PublicationKind, PublishedArticle[]> = import.meta.env.ARENA_OFFLINE;
 const latest: Partial<Record<PublicationKind, PublishedArticle[]>> = {};
 
+let versions: string[] = [];
+export function releaseVersions(): readonly string[] { return versions; }
+
 function checked(kind: PublicationKind, raw: unknown): PublishedArticle[] {
   if (!Array.isArray(raw) || !raw.every((a) => validPublished(kind, a))) throw Error('内容不完整');
   return raw;
@@ -27,7 +30,8 @@ async function refresh(kind: PublicationKind) {
   // Keep the offline fallback fast but allow large responses to finish downloading.
   let timer = window.setTimeout(() => controller.abort(), 2800);
   try {
-    const response = await fetch(url + '?publications=' + kind, {
+    const query = kind === 'notice' ? 'notice&inbox' : 'release';
+    const response = await fetch(url + '?publications=' + query, {
       credentials: 'omit',
       redirect: 'error',
       cache: 'no-store',
@@ -36,7 +40,13 @@ async function refresh(kind: PublicationKind) {
     if (!response.ok) throw Error();
     clearTimeout(timer);
     timer = window.setTimeout(() => controller.abort(), 30000);
-    const data = checked(kind, await response.json());
+    const raw = await response.json();
+    const data = checked(kind, kind === 'notice' ? raw.notices : raw);
+    if (kind === 'notice') {
+      if (!Array.isArray(raw.releases) || !raw.releases.every((id: unknown) =>
+        typeof id === 'string' && /^[1-9]\d*:[1-9]\d*$/.test(id))) throw Error('更新日志版本无效');
+      versions = raw.releases;
+    }
     latest[kind] = data;
     try {
       localStorage.setItem(key, JSON.stringify(data));

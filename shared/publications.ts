@@ -20,8 +20,8 @@ export type Article = {
   intro?: string;
   closing?: string;
 };
-// Public notices carry the exact version acknowledged by a player. Static
-// offline content and release notes have no server-side read marker.
+// Public notices and Markdown releases share a versioned receipt. The static
+// offline copy and original, pre-Markdown release archive have no receipt.
 export type NoticeVersion = { id: number; revision: number };
 export type PublishedArticle = Article & (
   | NoticeVersion
@@ -102,7 +102,7 @@ export function validPublished(kind: PublicationKind, input: unknown): input is 
   if (!('id' in article) && !('revision' in article)) return article.priority === undefined && validArticle(kind, input);
   const { id, revision, ...content } = article;
   return (
-    kind === 'notice' &&
+    (kind === 'notice' || content.format === 'markdown') &&
     typeof id === 'number' && Number.isSafeInteger(id) && id > 0 &&
     typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 &&
     validArticle(kind, content)
