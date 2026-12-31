@@ -8,7 +8,7 @@ import { FinalMoments, paintImpact, type Cut } from './render/finale';
 import { Finisher, finishingPower, finishRibbon, latestFinish, rupture } from './render/finisher';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
 import { blockDamage, raisedBlock, releaseWalls, wallFootprint, wallLayers } from './render/depth';
-import { rooftop, steel, timber } from './render/materials';
+import { crateLid, rooftop, steel } from './render/materials';
 import { grassMask, raisedGrass, releaseGrass } from './render/foliage';
 import { roundMode } from '../../shared/modes';
 import { Dispatch } from '../../shared/dispatch/match';
@@ -466,7 +466,7 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
     return;
   }
   if (raised && b.type !== 'ice') {
-    if (b.type === 'box') timber(c, w, h, true);
+    if (b.type === 'box') crateLid(c, w, h);
     else if (b.type === 'barricade') steel(c, w, h);
     else if (b.type === 'building' && !id) rooftop(c, w, h, b.style);
     else if (b.type === 'building') {

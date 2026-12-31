@@ -1,7 +1,8 @@
-import { raisedBlock } from '../src/render/depth';
+import { raisedBlock, wallLift } from '../src/render/depth';
+import { crateLid } from '../src/render/materials';
 import { grassMask, raisedGrass } from '../src/render/foliage';
 import { captureBody } from '../src/render/occlusion';
-import { groundScale, skewGround, upright } from '../src/render/projection';
+import { groundScale, projectGround, skewGround, upright } from '../src/render/projection';
 
 export { captureBody, foreground } from '../src/render/occlusion';
 
@@ -90,4 +91,35 @@ export function sampleVehicle(w: number, h: number) {
     if (!normal[i + 3] && hit[i + 3] > 128) spill++;
   }
   return { brighter, spill, restored: again.every((value, index) => normal[index] === value) };
+}
+
+// Sample the three projected planes away from their metal edges. A dark side
+// must remain distinguishable from the front even on the smallest crates.
+export function sampleCrate(size: number, scale: number) {
+  const surface = document.createElement('canvas');
+  surface.width = surface.height = 240;
+  const c = surface.getContext('2d', { willReadFrequently: true })!;
+  const crate = { type: 'box', x: 0, y: 0, w: size, h: size, hp: 1, max: 1 };
+  const half = size / 2, lift = wallLift(crate);
+  c.translate(120, 120);
+  c.scale(scale, scale * groundScale);
+  skewGround(c);
+  raisedBlock(c, crate, [], target => {
+    target.save();
+    target.translate(-half, -half);
+    crateLid(target, size, size);
+    target.restore();
+  });
+  const light = (x: number, y: number, z: number) => {
+    const p = projectGround(x, y);
+    const [r, g, b] = c.getImageData(120 + p.x * scale, 120 + (p.y - z) * scale * groundScale, 1, 1).data;
+    return (r + 2 * g + b) / 4;
+  };
+  let lid = 0, front = 0, side = 0;
+  for (let i = -12; i <= 12; i++) {
+    lid += light(i, -6, lift);
+    front += light(i, half, lift * .7);
+    side += light(half, i, lift * .5);
+  }
+  return { lid: lid / 25, front: front / 25, side: side / 25 };
 }

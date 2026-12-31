@@ -70,6 +70,12 @@ export async function checkOcclusion(browser: Browser) {
     assert.deepEqual(moved.edge, first.covered);
     assert.deepEqual(hidden.edge, first.covered);
     console.log('前景保持实色，缝隙、动作变化和隐藏角色不残留轮廓');
+    const crates = await page.evaluate(() => [56, 78].flatMap(size =>
+      [.64, 1, 2].map(scale => window.testCover.sampleCrate(size, scale))));
+    for (const { lid, front, side } of crates) {
+      assert.ok(lid > front + 15 && front > side + 10, '箱盖、正面和背光侧面应有清晰的明暗层次');
+    }
+    console.log('不同尺寸和缩放下木箱三个面保持明暗区分');
     const cars = await page.evaluate(() => [
       window.testCover.sampleVehicle(110, 56), window.testCover.sampleVehicle(58, 98),
     ]);

@@ -1,7 +1,7 @@
 import type { Entity, Point } from '../../../shared/battle';
 import { arenas } from '../../../shared/maps';
 import { basic, configure, INK, options, path, rect, type RenderOptions } from './brush';
-import { fracture, rubble, timber } from './materials';
+import { crateWall, fracture, rubble } from './materials';
 import { vehicle } from './vehicle';
 import { foreground } from './occlusion';
 import { groundSkew, projectHeight } from './projection';
@@ -44,7 +44,7 @@ function facade(c: Brush, wall: Entity, lift: number, map: number) {
   const w = wall.w;
   const tint = arenas[map].color;
   const ice = wall.type === 'ice';
-  if (wall.type === 'box') return timber(c, w, lift, false);
+  if (wall.type === 'box') return crateWall(c, w, lift, 'front');
   const face = c.createLinearGradient(0, 0, 0, lift);
   face.addColorStop(0, ice ? '#277ca8' : '#12162c');
   face.addColorStop(.34, ice ? '#67d5ec' : '#485570');
@@ -83,11 +83,12 @@ function facade(c: Brush, wall: Entity, lift: number, map: number) {
 
 // The receding face is narrow, so only the large panels and edge lighting survive.
 function side(c: Brush, wall: Entity, lift: number, map: number) {
-  const ice = wall.type === 'ice', wood = wall.type === 'box';
   const h = wall.h;
-  rect(c, 0, 0, h, lift, ice ? '#24709b' : wood ? '#67352c' : '#191f36');
-  rect(c, 0, 2, h, lift * .32, ice ? '#a2fcff99' : wood ? '#ff97563d' : arenas[map].color + '24');
-  const panels = Math.max(1, Math.round(h / (wood ? 22 : 48)));
+  if (wall.type === 'box') return crateWall(c, h, lift, 'side');
+  const ice = wall.type === 'ice';
+  rect(c, 0, 0, h, lift, ice ? '#24709b' : '#191f36');
+  rect(c, 0, 2, h, lift * .32, ice ? '#a2fcff99' : arenas[map].color + '24');
+  const panels = Math.max(1, Math.round(h / 48));
   for (let i = 0; i < panels; i++)
     rect(c, i * h / panels, 1, 4, lift - 2, '#050a2070');
   rect(c, 0, lift - 3, h, 3, '#06091d88');

@@ -14,13 +14,12 @@ function stud(c: Brush, x: number, y: number, r: number) {
   circle(c, x - r * .25, y - r * .35, .55 * r, '#e4ebef');
 }
 
-// A crate panel is built in its own face coordinates, including the short
-// vertical sides. Fit whole planks even on the long postal freight boxes.
-export function timber(c: Brush, w: number, h: number, lid: boolean) {
-  if (lid && h > w * 1.5) {
+// The lit lid keeps the crossed braces, even on long postal freight boxes.
+export function crateLid(c: Brush, w: number, h: number) {
+  if (h > w * 1.5) {
     c.save();
     c.transform(0, 1, -1, 0, w, 0);
-    timber(c, h, w, true);
+    crateLid(c, h, w);
     c.restore();
     return;
   }
@@ -43,22 +42,18 @@ export function timber(c: Brush, w: number, h: number, lid: boolean) {
   }
   rect(c, edge, edge, span, 3, '#4420205e');
   rect(c, edge, edge + length, span, 1.2, '#ffcb72');
-  if (lid) {
-    const y = edge * .65;
-    const tiles = Math.max(1, Math.round(span / h));
-    for (let i = 0; i < tiles; i++) {
-      const x = edge + i * span / tiles, right = x + span / tiles;
-      for (const [a,b] of [[y,h-y],[h-y,y]]) {
-        path(c, [x,a+1.8,right,b+1.8], null, '#4c231db5', edge + 1.5);
-        path(c, [x,a,right,b], null, '#eaa153', edge);
-        path(c, [x,a-edge*.32,right,b-edge*.32], null, '#ffda8d', 1.55);
-      }
-      const mid = (x + right) / 2;
-      rect(c, mid-4, h/2-4, 8, 8, '#443439');
-      stud(c, mid, h/2, 2.1);
+  const y = edge * .65;
+  const tiles = Math.max(1, Math.round(span / h));
+  for (let i = 0; i < tiles; i++) {
+    const x = edge + i * span / tiles, right = x + span / tiles;
+    for (const [a,b] of [[y,h-y],[h-y,y]]) {
+      path(c, [x,a+1.8,right,b+1.8], null, '#4c231db5', edge + 1.5);
+      path(c, [x,a,right,b], null, '#eaa153', edge);
+      path(c, [x,a-edge*.32,right,b-edge*.32], null, '#ffda8d', 1.55);
     }
-  } else {
-    rect(c, 0, 0, w, h, ramp(c, 0, h, '#321916a6', '#55251e35', '#220e2096'));
+    const mid = (x + right) / 2;
+    rect(c, mid-4, h/2-4, 8, 8, '#443439');
+    stud(c, mid, h/2, 2.1);
   }
   rect(c, 0, 0, w, edge - 1, varnish);
   rect(c, 0, 0, w, 1.4, '#ffe4a3');
@@ -70,6 +65,58 @@ export function timber(c: Brush, w: number, h: number, lid: boolean) {
     rect(c, x+.75, y+.5, size-1.5, size-1.7, '#5d5b62');
     rect(c, x, y, size, 1.25, '#b6a99b');
     stud(c, x+size/2, y+size/2-.3, size*.16);
+  }
+}
+
+// Both upright faces share the corner irons. The receding side projects to
+// just a few pixels, so use broad vertical boards and keep the hardware simple.
+export function crateWall(c: Brush, w: number, h: number, face: 'front' | 'side') {
+  const front = face === 'front';
+  const strap = Math.min(8, w * .14);
+  rect(c, 0, 0, w, h, '#291a21');
+  if (front) {
+    // Horizontal boards sit in the shade of the lid. A recessed handhold
+    // breaks up the grain on each section of the longer freight crates.
+    const row = h / 2;
+    for (const y of [0, row]) {
+      rect(c, 0, y + 1, w, row - 1, y ? '#7e4025' : '#a2572d');
+      rect(c, 0, y + 1, w, 1.3, y ? '#bd7540' : '#f6b961');
+      for (let x = 5; x < w - 12; x += 23) {
+        const grain = y + row * (.45 + (x % 5) * .06);
+        path(c, [x, grain, x + 8, grain - 1, Math.min(w, x + 19), grain], '#4e221c80');
+      }
+    }
+    rect(c, 0, 0, w, h, ramp(c, 0, h, '#2f101bb0', '#4a201500', '#190e1e99'));
+    const count = Math.max(1, Math.round(w / 84));
+    const slot = Math.min(16, w / count * .28);
+    for (let i = 0; i < count; i++) {
+      const left = (i + .5) * w / count - slot / 2;
+      rect(c, left - 1, row - 2, slot + 2, 6, '#d68948');
+      rect(c, left - 1, row - 3, slot + 2, 6, '#4e291f');
+      rect(c, left, row - 2, slot, 4, '#1a111b');
+    }
+  } else {
+    const boards = Math.max(2, Math.round(w / 16));
+    const span = w / boards;
+    for (let i = 0; i < boards; i++) {
+      rect(c, i * span, 0, span - 1.5, h, i % 2 ? '#713724' : '#53272a');
+      rect(c, i * span, 0, 1, h, '#a45f3d');
+    }
+    rect(c, 0, 0, w, h, ramp(c, 0, h, '#21101e99', '#40242e18', '#120f1f99'));
+  }
+  rect(c, 0, 0, w, 2, '#25131c');
+  rect(c, 0, h - 3, w, 3, front ? '#432320' : '#211523');
+  rect(c, 0, h - 4, w, 1, front ? '#b87239' : '#663830');
+  for (const x of [0, w - strap]) {
+    rect(c, x, 0, strap, h, front ? '#25202a' : '#141324');
+    if (!front) {
+      rect(c, x + 1, 2, strap - 2, h - 4, '#383140');
+      rect(c, x + 1, 2, strap - 2, 3, '#6f6877');
+      continue;
+    }
+    rect(c, x + 1, 1, strap - 2, h - 2, ramp(c, 0, h, '#373441', '#635864', '#363442'));
+    rect(c, x + 1, 1, 1, h - 2, '#bca38a');
+    for (const y of [5, h - 5]) stud(c, x + strap / 2, y, 1.4);
   }
 }
 
