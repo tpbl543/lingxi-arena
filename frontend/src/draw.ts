@@ -7,7 +7,9 @@ import { Awakening } from './render/awakening';
 import { FinalMoments, paintImpact, type Cut } from './render/finale';
 import { Finisher, finishingPower, finishRibbon, latestFinish, rupture } from './render/finisher';
 import { bodyHeight, fieldCamera, followSubject, groundPosition, groundScale, groundSkew, projectGround, skewGround, screenDirection, screenOffset, upright } from './render/projection';
-import { grassMask, raisedBlock, raisedGrass, wallLayers } from './render/depth';
+import { blockDamage, raisedBlock, releaseWalls, wallFootprint, wallLayers } from './render/depth';
+import { rooftop, steel, timber } from './render/materials';
+import { grassMask, raisedGrass, releaseGrass } from './render/foliage';
 import { roundMode } from '../../shared/modes';
 import { Dispatch } from '../../shared/dispatch/match';
 import { floor, local, offset as layerSpan } from '../../shared/dispatch/map';
@@ -463,6 +465,24 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
     c.restore();
     return;
   }
+  if (raised && b.type !== 'ice') {
+    if (b.type === 'box') timber(c, w, h, true);
+    else if (b.type === 'barricade') steel(c, w, h);
+    else if (b.type === 'building' && !id) rooftop(c, w, h, b.style);
+    else if (b.type === 'building') {
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      c.clip();
+      themedBlock(c, b, id);
+      const light = c.createLinearGradient(0, 0, w * .6, h);
+      light.addColorStop(0, '#d4e5ff33');
+      light.addColorStop(.52, '#7ea3e400');
+      light.addColorStop(1, '#040a285e');
+      rect(c, 0, 0, w, h, light);
+    }
+    c.restore();
+    return;
+  }
   if (!raised) rect(c, 5, 7, w + 1, h + 3, '#090d245e');
   rect(c, -2, -2, w + 4, h + 4, '#10172d');
   if (b.type === 'ice') {
@@ -544,11 +564,9 @@ function block(c: CanvasRenderingContext2D, b: Entity, id: number, raised = fals
     c.save();
     c.translate(b.x - w / 2, b.y - h / 2);
   }
-  if (b.flash) rect(c, 0, 0, w, h, '#ffffff70');
-  if (b.hp < b.max) {
-    rect(c, w / 2 - 18, h - 6, 36, 4, INK);
-    rect(c, w / 2 - 18, h - 6, (36 * b.hp) / b.max, 3, '#ffb565');
-    if (b.hp < b.max * 0.55) path(c, [w * 0.54, 0, w * 0.49, 12, w * 0.6, 21, w * 0.45, 28], null, INK, 3);
+  if (!raised) {
+    if (b.flash) rect(c, 0, 0, w, h, '#ffffff70');
+    blockDamage(c, b);
   }
   c.restore();
 }
@@ -1385,6 +1403,8 @@ class View {
     this.pan.reset();
     this.awakening.reset();
     clearModels();
+    releaseWalls(standard);
+    releaseGrass(standard);
     this.surfaces.release();
     this.nextSample = 0;
     this.canvas.width = 0;
@@ -1513,8 +1533,16 @@ class View {
     c.translate(-x, -y);
     const depth = use3D() && !basic(c) && lesson !== Lesson.Map;
     if (b instanceof Dispatch) postalFloor(c, floor(cut?.focus ?? this.viewer));
-    else this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor);
+    else this.surfaces.ground(c, b.map, b.mode, this.touch, now, paintFloor, depth);
     if (b.city) harborField(c, b.city, t, this.viewer.team, depth);
+    // Cast onto the ground before the grass, pickups and players. Only intact
+    // solids participate in the later, depth-sorted foreground pass.
+    const walls: Entity[] = [];
+    for (const wall of b.blocks) {
+      if (!this.inView(wall.x, wall.y, Math.max(wall.w, wall.h) / 2 + 72)) continue;
+      if (depth) wallFootprint(c, wall);
+      if (!depth || wall.hp) walls.push(wall);
+    }
     drawGrass(c, b, depth, this.inView);
     if (!cut) drawCamps(c, b, t);
     if (b.gifts) town(c, b, this.actors, this.reduced.matches || this.surfaces.limited, this.inView);
@@ -1543,12 +1571,7 @@ class View {
         label(c, '剧情联络站', p.x, p.y + 39, 15, '#a3f9ff', 'center', 4);
       }
     }
-    const walls: Entity[] = [];
-    for (const wall of b.blocks) {
-      if (!this.inView(wall.x, wall.y, Math.max(wall.w, wall.h) / 2 + 72)) continue;
-      if (depth && wall.hp) walls.push(wall);
-      else block(c, wall, b.map);
-    }
+    if (!depth) for (const wall of walls) block(c, wall, b.map);
     if (lesson === Lesson.Map) {
       c.restore();
       return;
@@ -1592,7 +1615,7 @@ class View {
     }
     // Only the already visible actors may influence foreground occlusion.
     const visible = depth ? this.actors.filter(f => !f.beast && this.inView(f.x, f.y, 200)) : [];
-    const layers = wallLayers(walls, visible);
+    const layers = depth ? wallLayers(walls, visible) : [];
     let wallIndex = 0;
     const paintThrough = (y: number) => {
       while (wallIndex < layers.length && layers[wallIndex].depth < y) {

@@ -70,6 +70,15 @@ export async function checkOcclusion(browser: Browser) {
     assert.deepEqual(moved.edge, first.covered);
     assert.deepEqual(hidden.edge, first.covered);
     console.log('前景保持实色，缝隙、动作变化和隐藏角色不残留轮廓');
+    const cars = await page.evaluate(() => [
+      window.testCover.sampleVehicle(110, 56), window.testCover.sampleVehicle(58, 98),
+    ]);
+    for (const car of cars) {
+      assert.ok(car.brighter > 2000, '受击时车身高亮');
+      assert.equal(car.spill, 0, '车身外不出现白色矩形');
+      assert.ok(car.restored, '受击高亮不能污染静态缓存');
+    }
+    console.log('横竖两种车身的受击高亮仅覆盖实体，下一帧恢复');
     const patches = await page.evaluate(() => {
       const { sampleGrass } = window.testCover;
       return [[78, .84], [91, 1.36], [92, 1], [95, 1.5]].map(([r, zoom]) => sampleGrass(r, zoom));

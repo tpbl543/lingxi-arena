@@ -99,9 +99,9 @@ type Bounds = { x: number; y: number; w: number; h: number };
 // roof details, including gaps between them. The scratch buffer is reused
 // across walls and bounded independently of the map.
 export function foreground(
-  c: Layer, bounds: Bounds, actors: readonly Point[], paint: (target: Layer) => void,
+  c: Layer, bounds: Bounds, actors: readonly Point[], paint: (target: Layer) => void, flash = false,
 ) {
-  if (basic(c) || !actors.some(actor => outlines.has(actor))) return paint(c);
+  if (basic(c) || (!flash && !actors.some(actor => outlines.has(actor)))) return paint(c);
   const { x, y, w, h } = bounds;
   const scale = Math.min(density, 1024 / Math.max(w, h));
   const width = Math.ceil(w * scale), height = Math.ceil(h * scale);
@@ -116,6 +116,11 @@ export function foreground(
   cover.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
   paint(cover);
   cover.globalCompositeOperation = 'source-atop';
+  if (flash) {
+    // A car has open wheel wells and a sloping hood. Flash its silhouette only.
+    cover.fillStyle = '#ffffff78';
+    cover.fillRect(x, y, w, h);
+  }
   cover.shadowColor = '#081427';
   cover.shadowBlur = 2 * scale;
   for (const actor of actors) {

@@ -1,4 +1,5 @@
-import { grassMask, raisedGrass } from '../src/render/depth';
+import { raisedBlock } from '../src/render/depth';
+import { grassMask, raisedGrass } from '../src/render/foliage';
 import { captureBody } from '../src/render/occlusion';
 import { groundScale, skewGround, upright } from '../src/render/projection';
 
@@ -67,4 +68,26 @@ export function sampleGrass(radius: number, zoom: number) {
   draw(first);
   draw(second, 1);
   return { results, restored: pixels().every((value, index) => value === baseline[index]) };
+}
+
+// Flash only the projected bodywork, leaving the air around the cabin clear.
+export function sampleVehicle(w: number, h: number) {
+  const surface = document.createElement('canvas');
+  surface.width = surface.height = 240;
+  const c = surface.getContext('2d', { willReadFrequently: true })!;
+  const draw = (flash: number) => {
+    c.reset();
+    c.translate(120, 120);
+    c.scale(1, groundScale);
+    skewGround(c);
+    raisedBlock(c, { type: 'car', x: 0, y: 0, w, h, hp: 30, max: 30, style: 2, flash }, [], () => {});
+    return c.getImageData(0, 0, 240, 240).data;
+  };
+  const normal = draw(0), hit = draw(1), again = draw(0);
+  let brighter = 0, spill = 0;
+  for (let i = 0; i < hit.length; i += 4) {
+    if (normal[i + 3] > 240 && hit[i] > normal[i] + 30) brighter++;
+    if (!normal[i + 3] && hit[i + 3] > 128) spill++;
+  }
+  return { brighter, spill, restored: again.every((value, index) => normal[index] === value) };
 }

@@ -1,4 +1,5 @@
 import { debugEvent } from '../debug';
+import { daylight } from './materials';
 import { WORLD } from '../../../shared/maps';
 import type { Mode } from '../../../shared/protocol';
 import { basic, configure, options, rect, type RenderOptions } from './brush';
@@ -132,10 +133,11 @@ export class BattleSurfaces {
     this.invalidate();
   }
 
-  ground(c: Context, map: number, mode: Mode, touch: boolean, now: number, paint: PaintFloor) {
+  ground(c: Context, map: number, mode: Mode, touch: boolean, now: number, paint: PaintFloor, depth = false) {
     const policy = options(c);
     const size = basic(c) ? 1536 : this.limited ? (touch ? 1280 : 1536) : (touch ? 1920 : 2560);
-    const key = map + '/' + mode;
+    const lit = depth && !basic(c) && !this.limited;
+    const key = map + '/' + mode + '/' + lit;
     let floor = this.floors.get(policy);
     if (!floor && now >= this.retryAt) {
       floor = this.create(policy, size);
@@ -148,6 +150,7 @@ export class BattleSurfaces {
         ctx.setTransform(size / WORLD, 0, 0, size / WORLD, 0, 0);
         paint(ctx, map, mode);
         if (!basic(ctx)) rect(ctx, 0, 0, WORLD, WORLD, '#060c202b');
+        if (lit) daylight(ctx, WORLD);
         ctx.restore();
         floor.key = key;
       }
