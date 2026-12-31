@@ -109,6 +109,8 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   assert.equal(await important.count(), 0);
   assert.equal(await page.locator('#modal.bulletin[open]').count(), 0);
   await click('notice');
+  // The admin test can leave an unread release as the default inbox tab.
+  await page.getByRole('button', { name: '全服', exact: true }).click();
   for (const article of [urgent, deferred]) {
     const row = page.locator('#notificationPane .readerItem[data-priority=' + article.priority + ']');
     await row.click();
@@ -152,6 +154,7 @@ export async function checkAlerts(browser: Browser, url: string, endpoint: strin
   await page.reload();
   await closeBulletin(page);
   await click('notice');
+  await page.getByRole('button', { name: '全服', exact: true }).click();
   await page.locator('#notificationPane [data-priority=T1]').click();
   await confirm.filter({hasText:/^已读$/}).waitFor();
   await page.keyboard.press('Escape');
