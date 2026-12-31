@@ -23,7 +23,9 @@ const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 85;
 const maxGap = 240;
 const replaySeconds = .24;
 export const leadMs = 780;
-export const holdMs = 1050;
+export const holdMs = 2000;
+// Keep the impact flash short even while the KO title holds on screen.
+const impactMs = 1050;
 
 function recent(b: Battle, last: Snapshot, now: number) {
   // A catch-up or a reconnect may jump the simulation clock in a single draw.
@@ -120,7 +122,7 @@ export class FinalMoments {
     const distant = target.blast && Math.hypot(last.x - target.x, last.y - target.y) > viewWidth;
     const sample = (elapsed: number): Cut => {
       const approach = Math.min(1, elapsed / lead);
-      const impact = (elapsed - lead) / (duration - lead);
+      const impact = Math.min(1, (elapsed - lead) / impactMs);
       const at = mix(from, last.at, approach);
       let i = 0;
       while (i + 1 < frames.length && frames[i + 1].at <= at) ++i;

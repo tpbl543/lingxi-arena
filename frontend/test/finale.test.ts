@@ -88,7 +88,10 @@ test('练习快进按模拟时间截取最后 240 毫秒，按实际时间慢放
   b.winner = 0;
   b.rank = 1;
   const clip = track.finish(b, 130)!;
-  assert.ok(clip.lead >= 700 && clip.duration - clip.lead >= 1000);
+  assert.ok(clip.lead >= 700);
+  assert.equal(clip.duration - clip.lead, 2000);
+  assert.equal(clip.sample(clip.lead + 1100).impact, 1);
+  assert.equal(clip.sample(clip.duration).zoom, clip.sample(clip.lead + 1100).zoom);
   assert.ok(Math.abs(clip.sample(0).time - .30) < 1e-6);
   const midway = clip.sample(clip.lead / 2).actors.find(f => f.id === foe.id)!;
   assert.ok(Math.abs(midway.x - (x + 38)) < 1e-6);

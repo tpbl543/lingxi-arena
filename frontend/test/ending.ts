@@ -58,6 +58,11 @@ export async function checkEnding(browser: Browser, url: string) {
           await page.screenshot({ path: process.env.ENDING_PREVIEW + '-' + mode + '.png' });
         }
         if (touch) await page.tap('.skipCut');
+        else {
+          await page.waitForTimeout(1250);
+          assert.ok(await cut.isVisible(), 'KO 出现一秒后仍应停留在决胜画面');
+          assert.ok(await actions.isHidden());
+        }
       }
       await actions.waitFor();
       assert.equal(await page.locator('.finalCut, .victorySeal').count(), 0);
