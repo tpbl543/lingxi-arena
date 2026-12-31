@@ -266,9 +266,9 @@ async function quickRematch(draftsOnly: boolean) {
   await a.waitForTimeout(2150);
   await a.keyboard.up('d');
   await a.keyboard.down('j');
-  await Promise.all(players.map(p => p.locator('.resultActions [data-action=requeue]').waitFor({timeout:135000})));
+  await Promise.all(players.map(p => p.locator('.resultActions [data-action=rematch]').waitFor({timeout:135000})));
   await a.keyboard.up('j');
-  await Promise.all(players.map(p => click(p,'requeue')));
+  await Promise.all(players.map(p => click(p,'rematch')));
   for (const [i,p] of players.entries()) {
     await p.locator('#queueStatus').waitFor();
     await p.click('[data-pick="' + i + '"]');

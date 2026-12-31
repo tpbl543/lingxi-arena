@@ -45,7 +45,8 @@ async function round(a: Page, b: Page) {
       await p.waitForTimeout(235);
       await p.screenshot({path:process.env.CAREER_PREVIEW.replace('.png', p === a ? '-ko.png' : '-knocked-out.png')});
     }
-    if (p === b) await p.keyboard.press('Escape');
+    // Capturing the preview can take longer than the KO hold on a slow GPU.
+    if (p === b && (!process.env.CAREER_PREVIEW || await word.isVisible())) await p.keyboard.press('Escape');
   }));
   await a.locator('.resultActions').waitFor({timeout:32000});
   await a.keyboard.up('j');
@@ -210,10 +211,16 @@ try {
     return values;
   }, rankProgressMarkup(rankProgress(105, 70), true));
   assert.ok(full === 1 && reset === 0 && Math.abs(final - .05) < .001);
+  assert.equal(await a.locator('.resultActions [data-action=requeue], .resultActions [data-action=rotate]').count(), 0);
   await a.click('[data-action=rematch]');
+  await a.locator('#queueStatus').waitFor();
+  assert.match(await a.innerText('#menuTitle'), /^竞技匹配\s+搜索范围/);
+  assert.equal(await a.locator('.draftDuel').count(), 0);
+  assert.ok(await b.locator('.resultActions').isVisible());
   await b.click('[data-action=rematch]');
   for (const [page, score] of [[a, '1 ∶ 0'], [b, '0 ∶ 1']] as const) {
     assert.equal(await page.innerText('.seats .draftDuel b'), score);
+    assert.match(await page.innerText('#menuTitle'), /^竞技匹配(?:\s|$)/);
     assert.ok(await page.locator('.seats .seat').first().evaluate(el => el.classList.contains('current')));
   }
   if (process.env.CAREER_PREVIEW) await b.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-draft.png')});
@@ -226,15 +233,15 @@ try {
     await a.waitForTimeout(970);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-streak.png')});
   }
-  assert.match(await a.innerText('#earned'),/不计排位/);
-  assert.equal(await a.locator('#earned .rankDelta').count(), 0);
+  assert.match(await a.innerText('#earned'),/距离白银还差 20 分/);
+  assert.equal(await a.locator('#earned .rankDelta[data-change=gain]').count(), 1);
   await b.click('[data-action=rematch]');
   await a.click('[data-action=rematch]');
   await a.click('[data-pick="0"]');
   await b.click('[data-pick="23"]');
   await a.locator('#myPick',{hasText:'HP'}).waitFor();
-  await a.locator('.picker [data-action=back]').click();
-  await b.locator('.picker [data-action=back]').click();
+  await a.getByRole('button', { name: '取消匹配' }).click();
+  await b.getByRole('button', { name: '取消匹配' }).click();
   await Promise.all([a,b].map(async p => {
     // A reload may still offer the last seat while the two draft exits sync.
     // Defer recovery to open the career page, even if the seat already expired.
@@ -262,8 +269,8 @@ try {
   assert.equal(await a.locator('.careerBody .standing[data-place]').first().evaluate(el =>
     getComputedStyle(el).animationName), 'standingsArrival');
   await a.click('[data-tab="4"]');
-  assert.match(await account.innerText(), /Lv\.1[\s\S]*还差 90 经验/);
-  assert.equal(await account.locator('[role=progressbar]').getAttribute('aria-valuenow'),'10');
+  assert.match(await account.innerText(), /Lv\.1[\s\S]*还差 80 经验/);
+  assert.equal(await account.locator('[role=progressbar]').getAttribute('aria-valuenow'),'20');
   await a.click('#career [data-ladder=city]');
   assert.match(await season.innerText(), /迁城之战[\s\S]*青铜[\s\S]*0 分/);
   assert.equal(await a.locator('.duelRivals').count(), 0);
@@ -273,7 +280,7 @@ try {
     await a.waitForTimeout(700);
     await a.locator('#modal').screenshot({path:process.env.CAREER_PREVIEW.replace('.png','-season.png')});
   }
-  assert.match(await season.innerText(), /40 分[\s\S]*排位场次\s*1 场/);
+  assert.match(await season.innerText(), /80 分[\s\S]*排位场次\s*2 场/);
   assert.match(await a.innerText('.rival'),/白露[\s\S]*2 胜\s*0 负\s*0 平/);
   await a.click('[data-versus="0"]');
   await a.locator('.invite strong').waitFor();
@@ -298,7 +305,7 @@ try {
   assert.ok(log.entries.some(e => e.traffic?.ws?.rxBytes));
   assert.doesNotMatch(raw, /小满|白露|admission|ticket|token|https?:|wss?:|test-career/i);
   assert.deepEqual(errors,[]);
-  console.log('career, ranked duel, unranked rematch, draft, history and invitation ok');
+  console.log('career, ranked duel, independent ranked requeue, draft, history and invitation ok');
 } catch (e) {
   for (const p of browser.contexts().flatMap(ctx => ctx.pages()))
     console.error((await p.locator('#modal').textContent())?.slice(0,260), errors);

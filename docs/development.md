@@ -44,6 +44,7 @@
 | 金币统计、观战逻辑 | `npm run test:unit -- gift spectate` |
 | 家庭服开局集合和重连 | `npm run test:unit -- game-server recovery` |
 | 某一层全部单测 | `npm run test:unit -- frontend`、`backend` 或 `shared` |
+| 双人竞技独立重排、连续单挑比分与两局入账 | `node --import tsx frontend/test/career.ts` |
 | 地图底图丢失、暂停时主画布切换与恢复 | `npm run smoke -- terrain` |
 | 手机摇杆、人数和阵营点选 | `npm run smoke -- touch slider` |
 | 手机横屏和全屏引导、跳过与兼容处理 | `npm run smoke -- orientation` |

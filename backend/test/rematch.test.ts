@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { BattleRoom as Room } from '../src/rooms/host';
 import { Receiver } from '../../shared/lockstep/receiver';
 
-function duel(quick = false) {
-  const room = new Room('ABCDEFGH', { mode: 'duel', size: 2, level: 1, map: 0 }, quick);
+function twoPlayers(mode: 'duel' | 'bomb' = 'duel', quick = false, casual = false) {
+  const room = new Room('ABCDEFGH', { mode, size: mode === 'duel' ? 2 : 3, level: 1, map: 0, casual }, quick);
+  const votes: unknown[] = [];
   const join = (p: number) => {
-    const seat = room.join({ readyState: 1, bufferedAmount: 0, send() {}, close() {}, terminate() {} }, p);
+    const seat = room.join({ readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
+      send(data) {
+        if (typeof data === 'string' && JSON.parse(data).type === 'votes') votes.push(data);
+      },
+    }, p);
     seat.playerId = p + 1;
     return seat;
   };
@@ -15,11 +20,11 @@ function duel(quick = false) {
   for (const seat of [a, b]) room.command(seat, { type: 'lock' }, performance.now());
   room.launch();
   const vote = (s: typeof a, ready = true) => room.command(s, { type: 'rematch', ready }, performance.now());
-  return { room, a, b, vote };
+  return { room, a, b, vote, votes };
 }
 
 test('rematch requires fresh unanimous votes and resets settlement and reconnect state', () => {
-  const { room, a, b, vote } = duel();
+  const { room, a, b, vote } = twoPlayers();
   const { matchId, game, timeline } = room;
   const ticket = a.ticket;
   vote(a);
@@ -54,7 +59,7 @@ test('rematch requires fresh unanimous votes and resets settlement and reconnect
 });
 
 test('a departing host invalidates votes and the remaining player can start again', () => {
-  const { room, a, b, vote } = duel();
+  const { room, a, b, vote } = twoPlayers();
   room.finished = 1;
   vote(b);
   room.drop(a, true);
@@ -68,24 +73,33 @@ test('a departing host invalidates votes and the remaining player can start agai
   assert.equal(room.config.seats[1], null);
 });
 
-test('unanimous competitive rematches return to draft without ranked queue privileges', () => {
-  const { room, a, b, vote } = duel(true);
-  room.finished = 1;
-  vote(a);
-  vote(b);
-  assert.equal(room.finished, 0);
-  assert.equal(room.started, false);
-  assert.equal(room.quick, false);
-  assert.equal(room.rated, false);
-  assert.equal(room.listed, false);
-});
+for (const kind of ['duel', 'competitive', 'casual', 'queuedMatch'] as const)
+  test(kind + ' 匹配结束后拒绝原房再战，不能转成自建房', () => {
+    const { room, a, b, vote, votes } = twoPlayers(kind === 'duel' ? 'duel' : 'bomb', kind !== 'queuedMatch', kind === 'casual');
+    if (kind === 'queuedMatch') room.config.queuedMatch = room.matchId;
+    const { matchId, quick, rated } = room;
+    const ticket = a.ticket;
+    room.finished = 1;
+    room.command(a, { type: 'rematch', ready: true, swap: true }, performance.now());
+    vote(b);
+    room.drop(a, true);
+    vote(b);
+    assert.deepEqual(votes, []);
+    assert.equal(room.config.rotation, undefined);
+    assert.equal(room.finished, 1);
+    assert.equal(room.started, true);
+    assert.equal(room.quick, quick);
+    assert.equal(room.rated, rated);
+    assert.equal(room.matchId, matchId);
+    assert.equal(a.ticket, ticket);
+  });
 
 for (const mode of ['tower', 'freight', 'bomb', 'duel'] as const)
   test(mode + ' 再战重置房间、重新发种子，阵营与客户端一致', () => {
     const r = new Room(
       'ABCD2345',
       { mode, size: mode === 'duel' ? 2 : mode === 'freight' ? 5 : 3, level: 1, map: 0 },
-      mode === 'duel',
+      false,
     );
     const boot: Uint8Array[] = [];
     const seats = [0, 1].map((i) =>
@@ -107,7 +121,7 @@ for (const mode of ['tower', 'freight', 'bomb', 'duel'] as const)
     r.launch();
     const old = r.matchId,
       previous = r.game!.fighters.map((f) => f.team);
-    assert.equal(r.rated, mode === 'duel');
+    assert.equal(r.rated, false);
     r.finished = 10;
     r.tick = 122;
     r.command(seats[0], { type: 'rematch', ready: true, swap: mode !== 'duel' }, 12);

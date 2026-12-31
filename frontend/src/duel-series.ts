@@ -30,7 +30,7 @@ export class DuelRound {
 
   constructor(config: Config | undefined, readonly slot: number, previous?: DuelRound) {
     this.names = duelNames(config, slot);
-    const same = previous && this.names.every((name, i) => name === previous.names[i]);
+    const same = previous && previous.matches(this.names);
     const prior = config?.duelScore;
     const local = !previous && prior?.local ? facing(prior, slot) : undefined;
     this.score = same ? previous.score : local ?? { wins: [0, 0], draws: 0 };
@@ -38,6 +38,10 @@ export class DuelRound {
     this.number = games(this.score) + 1;
     if (prior && !prior.local && !config?.directId && games(prior) > games(this.score))
       this.history = facing(prior, slot);
+  }
+
+  matches(names: string[]) {
+    return names.every((name, i) => name === this.names[i]);
   }
 
   finish(winner: number | null) {

@@ -77,15 +77,18 @@ export class ArenaRoom {
     if (this.config.directId) this.config.directId = crypto.randomUUID();
   }
 
+  private get canRematch() {
+    return !!this.finished && !this.quick && !this.config.queuedMatch;
+  }
+
   private rematch(s: Seat, ready: boolean, swap = false) {
-    if (!this.finished || (this.quick && this.config.casual) || !s.ws || this.members.get(s.slot)!==s || typeof ready !== 'boolean' || this.votes.has(s) === ready) return;
+    if (!this.canRematch || !s.ws || this.members.get(s.slot)!==s || typeof ready !== 'boolean' || this.votes.has(s) === ready) return;
     if (ready && swap === true && this.game?.teamGame) this.swaps.add(s);
     else this.swaps.delete(s);
     if (ready) this.votes.add(s);
     else this.votes.delete(s);
     const peers = this.publishVotes();
     if (peers.length < this.minimumPlayers || !peers.every(p => this.votes.has(p))) return;
-    this.quick = false;
     if (this.swaps.size) this.config.rotation = ((this.config.rotation ?? 0) + 1) % (this.config.mode === 'freight' ? 5 : 2);
     this.votes.clear();
     this.swaps.clear();
@@ -117,7 +120,7 @@ export class ArenaRoom {
   constructor(
     readonly code: string,
     o: Options,
-    public quick: boolean,
+    readonly quick: boolean,
   ) {
     const { mode, size, map, level } = o;
     this.config = { mode, size, map, level: quick ? quickLevel : level, online: true, seats: Array(capacity(o)).fill(null) };
@@ -258,7 +261,7 @@ export class ArenaRoom {
     draft.away = true;
     if (leave) this.remove(s);
     else if (!this.started) this.roster();
-    if (this.finished && !this.config.casual) this.publishVotes();
+    if (this.canRematch) this.publishVotes();
   }
   remove(s: Seat) {
     this.members.delete(s.slot);

@@ -204,9 +204,9 @@ function setClock(value: number) {
 function setState(value: string) {
   state = value;
 }
-let practiceDuel: DuelRound | undefined;
+let currentDuel: DuelRound | undefined;
 function clearMatch() {
-  practiceDuel = undefined;
+  currentDuel = undefined;
   renderer?.release();
   gameProfiles.reportGame(null);
   match = null;
@@ -783,10 +783,12 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   if (hosted) hosted.play = beep;
   if (config) match.me = match.fighters[room!.slot];
   if (config && room) {
-    room.duel = !room.spectator && paired(config) ? new DuelRound(config, room.slot, room.duel) : undefined;
+    currentDuel = !room.spectator && paired(config) ? new DuelRound(config, room.slot, room.duel) : undefined;
+    room.duel = currentDuel;
+  } else {
+    currentDuel = !practice && !trial && match.mode === 'duel'
+      ? new DuelRound(undefined, match.me.id, currentDuel) : undefined;
   }
-  practiceDuel = !config && !practice && !trial && match.mode === 'duel'
-    ? new DuelRound(undefined, match.me.id, practiceDuel) : undefined;
   gameProfiles.reportGame(playing(match.mode, match.me.p, config ? room : null));
   dress(match, config ?? undefined);
   if (trial) $('#game').dataset.trial = trial;
@@ -796,7 +798,7 @@ function start(config: (Config & { openingCarrier?: number }) | null = null, pra
   $('#spectatorHud').hidden = true;
   startBattleChat(!!config);
   resetLineup();
-  if (!practice && (!config || hosted)) updateLineup(match,config || undefined,room?.duel ?? practiceDuel);
+  if (!practice && (!config || hosted)) updateLineup(match,config || undefined,currentDuel);
   clock = practice ? 0 : hasShop(match.mode) ? shoppingSeconds : 3;
   setupShop();
   setupCase();
@@ -857,12 +859,11 @@ function returnToMode() {
 function hasRematchGroup() {
   // A reserved fighter without a player is AI until the owner actually joins.
   const config = room?.config;
-  return !!config && !config.casual && config.seats.filter(s => s && (!s.away || s.name)).length > 1;
+  return !!config && !room?.quick && config.seats.filter(s => s && (!s.away || s.name)).length > 1;
 }
 function resultActions() {
   const group = match?.online && hasRematchGroup();
   const again = button('rematch', '再来一局') +
-    (group && room?.quick ? button('requeue','重新匹配','secondary') : '') +
     (group && match?.teamGame ? button('rotate','交换阵营再战','secondary') : '');
   const leave = trial ? button('courseTree', '返回教程章节', 'secondary') :
     button('returnMode', '返回' + modeNames[match!.mode] + '准备页', 'secondary') +
@@ -880,9 +881,11 @@ function finish() {
     return show('旁观结束',button('home','返回主页面'));
   }
   const finished = match;
-  // A one-player queue closes its transport before the result panel opens.
-  const resultId = room && !room.direct ? room.config?.resultId : undefined;
-  const seats = room?.config?.seats;
+  // Queued matches release the seat before showing results. Keep only the
+  // local result data needed for the settlement and the next duel.
+  const config = room?.config;
+  const resultId = room && !room.direct ? config?.resultId : undefined;
+  const seats = config?.seats;
   const takeover = room && seats?.[room.slot]?.takeover;
   const resultName = (player: Fighter) => {
     const name = outfit(finished, player.id)?.name || player.name;
@@ -914,8 +917,8 @@ function finish() {
   }
   previousRoute = room?.direct ? 'direct' : room?.quick ? 'queue' : room ? 'server' : 'single';
   if (previousRoute === 'queue') {
-    navigation.casual = !!room?.config?.casual;
-    if (!hasRematchGroup()) closeRoom();
+    navigation.casual = !!config?.casual;
+    closeRoom();
   }
   const draw = (finished.mode === 'duel' || finished.mode === 'city') && finished.winner === -1;
   const present = () => {
@@ -976,7 +979,6 @@ function finish() {
         : m.mode === 'tower'
           ? '敌我核心攻防 · ' + m.reason
           : '个人乱斗';
-    const online = m.online;
     show(
       result,
       '<p class="matchCaption"><strong id="summary"></strong>　' +
@@ -986,10 +988,9 @@ function finish() {
     );
     showMedal();
     showStandings(modal, m, resultName);
-    const round = online ? room?.duel : practiceDuel;
-    if (round && m.mode === 'duel' && !seats?.some(s => s?.takeover)) {
-      round.finish(m.winner);
-      $('#medal').prepend(series(room?.config, f.id, round));
+    if (currentDuel && m.mode === 'duel' && !seats?.some(s => s?.takeover)) {
+      currentDuel.finish(m.winner);
+      $('#medal').prepend(series(config, f.id, currentDuel));
     }
     $('#summary').textContent = summary;
     present();
@@ -1227,18 +1228,16 @@ document.addEventListener('click', async (e) => {
       if (v) editor(v);
       break;
     }
-    case 'requeue':
-      if (state === 'end') { returnToMode(); repeatQueue(); }
-      break;
     case 'rotate':
-      if (state === 'end') room?.server.send({type:'rematch',ready:true,swap:true});
+      if (state === 'end' && hasRematchGroup()) room?.server.send({type:'rematch',ready:true,swap:true});
       break;
     case 'rematch':
       if (state !== 'end') break;
       if (previousRoute === 'single') start();
-      else if (previousRoute === 'queue' && !room) {
+      else if (previousRoute === 'queue') {
+        const previous = currentDuel;
         returnToMode();
-        repeatQueue();
+        repeatQueue(previous);
       } else room?.server.send({ type: 'rematch', ready: el.dataset.ready !== 'true' });
       break;
     case 'returnMode':
@@ -1628,7 +1627,7 @@ function updateMetrics(now: number) {
   const elapsed = now - sampleStart;
   frameCount++;
   if (elapsed < 500) return;
-  if (match && !tutorialPractice && !guide && (!room || room.direct?.host || room.motionAt != null)) updateLineup(match,room?.config,room?.duel ?? practiceDuel);
+  if (match && !tutorialPractice && !guide && (!room || room.direct?.host || room.motionAt != null)) updateLineup(match,room?.config,currentDuel);
   if (!$('#liveBoard').hidden) refreshBoard();
   const fps = Math.round((frameCount * 1000) / elapsed);
   fpsNode.textContent = 'FPS ' + fps;

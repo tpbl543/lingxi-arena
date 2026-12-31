@@ -59,7 +59,7 @@ function seasonBoard(page: Career, mode: RankedMode) {
   ${previous.map(row => `<div class="standing"><b>${escape(row.season)}</b>
     <span>${row.games} 场</span><strong>${tier(row.peak)} · ${row.peak} 分</strong></div>`).join('') || '<p>这个模式暂无往季战绩。</p>'}
   <details><summary>赛季与计分规则</summary>
-    <p>北京时间每季度开启新赛季。各竞技模式独立计分，开局补 AI 不影响真人。胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI 和原房再战不计排位。</p>
+    <p>北京时间每季度开启新赛季。各竞技模式独立计分，开局补 AI 不影响真人。胜 +${rankPoints.win}，负 ${rankPoints.loss}，最低 0 分。金牌 MVP 额外 +${rankPoints.gold}，银牌 MVP 额外 +${rankPoints.silver}。掉线后由 AI 接手，即使重连，本局个人也不加分、不扣分。中途接管 AI 不计排位。竞技点「再来一局」会重新匹配。</p>
     <p>官方竞技每局 +${accountXP.competitive} 经验，官方休闲 +${accountXP.casual}。失利不扣账号经验，每 ${accountXP.step} 点升一级，跨赛季保留。练习、自建房和玩家主持的直连不加。</p>
   </details>`;
 }

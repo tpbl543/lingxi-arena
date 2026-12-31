@@ -5,7 +5,7 @@ import { selectedTrait } from '../../shared/traits';
 import { validName } from '../../shared/accounts';
 import { dress } from './render/mastery';
 import { portrait, updateLineup } from './render/lineup';
-import { paired, scoreText, type DuelRound } from './duel-series';
+import { duelNames, paired, scoreText, type DuelRound } from './duel-series';
 import { rosterStats } from './handbook';
 import './draft.css';
 import { readPack } from '../../shared/beasts.ts';
@@ -671,8 +671,9 @@ function connectRoom(
     queueing === 'again',
   );
 }
-export function repeatQueue() {
+export function repeatQueue(previous?: DuelRound) {
   connectRoom('', 'again');
+  if (room?.quick) room.duel = previous;
 }
 function resumeGame() {
   const code = heldRoom;
@@ -840,8 +841,9 @@ function showSeats() {
     }
     seats.append(face);
   });
-  if (r.duel && !paired(conf)) r.duel = undefined;
-  if (r.duel && r.duel.result !== undefined) {
+  // A new duel queue may show one empty seat before the opponent arrives.
+  if (r.duel && !r.quick && !paired(conf)) r.duel = undefined;
+  if (r.duel?.result !== undefined && paired(conf) && r.duel.matches(duelNames(conf, r.slot))) {
     // The left seat always corresponds to the local score, including for P2.
     if (r.slot === 1) seats.prepend(seats.lastElementChild!);
     const badge = document.createElement('div');
