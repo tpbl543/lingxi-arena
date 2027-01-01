@@ -56,7 +56,8 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.route('**/admin/api/servers', async route => {
       const payload = await (await route.fetch()).json();
       Object.assign(payload.servers[0], { managed, target:active });
-      payload.servers[1].lastVersion = { managed, rules:17, received:at };
+      const history = Array.from({ length:200 }, (_, i) => ({ ...managed.history[0], at:at - i * 1000 }));
+      payload.servers[1].lastVersion = { managed: { ...managed, history }, rules:17, received:at };
       await route.fulfill({ json:payload });
     }, {times: 2});
     await page.click('#refreshVersions');
@@ -74,6 +75,8 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('[data-server="2"]');
     await page.locator('#currentLabel',{hasText:'上次在线版本'}).waitFor();
     assert.equal(await page.innerText('#gameRules'), '规则版本 17');
+    assert.equal(await page.locator('#gameHistory tr').count(), 200);
+    assert.ok(await page.locator('#gameUpdates .scroll').evaluate(node => node.scrollHeight > node.clientHeight));
     assert.equal(await page.innerText('#versionSync'), '暂无法确认');
     assert.ok(await page.isDisabled('#rollbackGame'));
     await page.click('#showNetwork');

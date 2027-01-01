@@ -1,5 +1,5 @@
 import { rules } from '../../../shared/simulation/version';
-import type { HomeStatus, UpdatePolicy } from '../../../shared/releases';
+import { versionHistoryLimit, type HomeStatus, type UpdatePolicy } from '../../../shared/releases';
 import type { SyncKvStorage } from '@cloudflare/workers-types';
 import type { GameHeartbeat } from '../../../shared/cloud';
 import { routes } from '../../../shared/routes';
@@ -48,6 +48,7 @@ export class Fleet {
   private servers = new Map<number, Registered>();
   private samples = new Map<number, Sample>();
   private charts = new Map<number, ResourceHistory>();
+  private versions = new Map<string, HomeStatus['history']>();
   private previous = 0;
   constructor(
     private kv: SyncKvStorage,
@@ -87,10 +88,38 @@ export class Fleet {
     const { managed, rules } = sample.value;
     return { managed, rules, received: sample.expires - lifetime, manualHistory: sample.manualHistory };
   }
+  // Keep the journal out of frequently rewritten heartbeat samples and matchmaking responses.
+  private journal(id: number, manual: boolean, recent: HomeStatus['history'] = []) {
+    const k = key(manual ? 'manualVersions' : 'managedVersions', id);
+    let saved = this.versions.get(k);
+    if (!saved) {
+      const previous = this.lastVersion(id);
+      const legacy = manual ? previous?.manualHistory : previous?.managed?.history;
+      saved = this.kv.get<HomeStatus['history']>(k) ?? legacy ?? [];
+      this.versions.set(k, saved);
+      if (legacy?.length && saved === legacy) this.kv.put(k, saved);
+    }
+    const head = recent[0], last = saved[0];
+    if (!head || (recent.length <= saved.length && last && head.at === last.at &&
+        head.id === last.id && head.state === last.state && head.from === last.from)) return saved;
+    // Older managers send overlapping snapshots. Preserve distinct stages of the same update.
+    const events = new Map<string, typeof head>();
+    for (const e of [...recent, ...saved]) {
+      const token = [e.at, e.id, e.state].join(':');
+      if (!events.has(token)) events.set(token, { at: e.at, id: e.id, state: e.state, from: e.from });
+    }
+    const history = [...events.values()].slice(0, versionHistoryLimit);
+    this.kv.put(k, history);
+    this.versions.set(k, history);
+    return history;
+  }
   list(includeVersions = false): ServerInfo[] {
     const counts = this.leases.reservations();
     return [...this.servers.values()].map(({ id, name, url, enabled, limit }) => {
       const beat = this.live(id);
+      const report = includeVersions ? this.lastVersion(id) : undefined;
+      if (report?.managed) report.managed = { ...report.managed, history: this.journal(id, false) };
+      if (report?.manualHistory) report.manualHistory = this.journal(id, true);
       return {
         id,
         name,
@@ -98,9 +127,9 @@ export class Fleet {
         enabled,
         limit,
         rules: beat?.rules,
-        managed: beat?.managed,
-        lastVersion: includeVersions && !beat ? this.lastVersion(id) : undefined,
-        manualHistory: includeVersions && beat ? this.samples.get(id)?.manualHistory : undefined,
+        managed: beat && (report?.managed ?? beat.managed),
+        lastVersion: !beat ? report : undefined,
+        manualHistory: beat && report?.manualHistory,
         target: this.target,
         paused: this.servers.get(id)?.updates?.paused,
         online: !!beat,
@@ -124,6 +153,10 @@ export class Fleet {
     const snapshot = expired && this.lastVersion(id);
     if (snapshot) this.kv.put(key('lastVersion', id), snapshot);
     else this.kv.delete(key('lastVersion', id));
+    if (!expired) for (const name of ['managedVersions', 'manualVersions']) {
+      this.versions.delete(key(name, id));
+      this.kv.delete(key(name, id));
+    }
     this.samples.delete(id);
     this.kv.delete(key('heartbeat', id));
     this.kv.delete(key('kick', id));
@@ -186,7 +219,7 @@ export class Fleet {
       this.servers.set(id, { id, name, url, hash, limit: body.limit, enabled: body.enabled, updates: server?.updates });
     } else return fail('无效操作');
     this.kv.put('servers', [...this.servers.values()]);
-    return json({ id, secret, servers: this.list() });
+    return json({ id, secret, servers: this.list(true) });
   }
   beat(id: number, value: GameHeartbeat) {
     if (!this.servers.has(id)) return fail('服务器不存在', 403);
@@ -210,13 +243,14 @@ export class Fleet {
     }
     const wasOnline = !!this.live(id);
     const sample: Sample = { value, expires: now + lifetime };
-    if (value.manualBuild) {
+    if (value.managed) {
+      value.managed.history = this.journal(id, false, value.managed.history).slice(0, 1);
+    } else if (value.manualBuild) {
       const previous = this.lastVersion(id);
-      const history = previous?.manualHistory ?? [];
-      const from = previous?.managed?.active ?? history[0]?.id;
-      if (value.manualBuild !== history[0]?.id)
-        history.unshift({ id: value.manualBuild, from, state: 'ready', at: now });
-      sample.manualHistory = history.slice(0, 8);
+      const from = previous?.managed?.active ?? this.journal(id, true)[0]?.id;
+      const recent = value.manualBuild === previous?.manualHistory?.[0]?.id ? [] :
+        [{ id: value.manualBuild, from, state: 'ready' as const, at: now }];
+      sample.manualHistory = this.journal(id, true, recent).slice(0, 1);
     }
     this.samples.set(id, sample);
     this.kv.put(key('heartbeat', id), sample);

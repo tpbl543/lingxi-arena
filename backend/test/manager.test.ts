@@ -75,6 +75,9 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   writeFileSync(initial, source);
   const old = programID(source);
   const file = signed(Buffer.concat([source, Buffer.from('\n// release B\n')]));
+  const seed = releaseStore(dir, initial, key);
+  seed.journal.history = Array.from({ length: 200 }, (_, i) => ({ id: old, state: 'ready', at: 200 - i }));
+  seed.save();
   const releases = { file, policy: { paused: true } as UpdatePolicy, redeemed: [] as string[] };
   const { api, secret, url, beats, passes, deliveries } = await localControl(releases);
   const service = manager({ url, secret, key, initial, dir, outbox: join(dir, 'retry.sqlite'), env: { GAME_RTC:'0' } });
@@ -89,6 +92,8 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   await until(async () => (await fetch(address + '/healthz')).ok);
   const status = () => beats.at(-1)?.managed;
   assert.equal(status()?.active, old);
+  assert.equal(beats[0].managed?.history.length, 200);
+  assert.equal(beats[0].managed?.history.at(-1)?.at, 1);
   async function connect(id: string, pass: GamePass) {
     const token = crypto.randomUUID();
     passes.set(token, pass);
@@ -108,7 +113,11 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   releases.policy = { check: 1 };
   const a = await connect(old, { type: 'start', code, player, launch: plan });
   await until(() => status()?.active === file.id);
-  assert.deepEqual(status()?.history.slice(0, 3).map(e => [e.from, e.id, e.state]), [
+  assert.ok(status()!.history.length < 4);
+  const saved = releaseStore(dir, initial, key).journal.history;
+  assert.equal(saved.length, 200);
+  assert.ok(saved.at(-1)!.at >= 4);
+  assert.deepEqual(saved.slice(0, 3).map(e => [e.from, e.id, e.state]), [
     [old, file.id, 'ready'], [old, file.id, 'starting'], [old, file.id, 'downloading'],
   ]);
   assert.equal(status()?.draining, 1);

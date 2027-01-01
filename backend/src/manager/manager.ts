@@ -1,6 +1,6 @@
 import { fork, type ChildProcess } from 'node:child_process';
 import type { GameHeartbeat } from '../../../shared/cloud';
-import { validBuild, type HeartbeatReply, type HomeStatus, type Release } from '../../../shared/releases';
+import { validBuild, versionHistoryLimit, type HeartbeatReply, type HomeStatus, type Release } from '../../../shared/releases';
 import { control, type GameOptions } from '../game/control';
 import { aggregate } from './aggregate';
 import { gateway } from './gateway';
@@ -38,11 +38,12 @@ export function manager(options: Options) {
   let state: HomeStatus['state'] = 'starting';
   let candidate: Candidate | undefined;
   let stopped = false, sending = false, dirty = true, probing = false, retry = 0, check = 0;
+  let acknowledged: HomeStatus['history'][number] | undefined;
   let lastReport = 0, restartAt = 0;
   function record(code: HomeStatus['state'], id: string, from = journal.active) {
     state = code;
     journal.history.unshift({ state, from, id, at: Date.now() });
-    journal.history.length = Math.min(8, journal.history.length);
+    journal.history.length = Math.min(versionHistoryLimit, journal.history.length);
     try { files.save(); }
     catch { console.warn('无法保存更新记录，请检查目录权限和可用空间'); }
     dirty = true;
@@ -186,15 +187,20 @@ export function manager(options: Options) {
     const live = [...slots.values()].filter((s): s is Sample => !!s.beat);
     const sent = new Map(live.filter(s => s.serial).map(s => [s.id, s.serial!]));
     const others = live.filter(s => s !== active);
+    // Bootstrap once, then include only unacknowledged events and at least the latest status.
+    const latest = journal.history[0];
+    const cursor = acknowledged ? journal.history.indexOf(acknowledged) : -1;
+    const history = journal.history.slice(0, cursor < 0 ? undefined : Math.max(1, cursor));
     const managed: HomeStatus = {
       active: active.id, accepting: active.ready && Date.now() - active.last < 90000, previous: journal.previous, state, pending: remote.pending(),
-      draining: others.reduce((n, s) => n + s.beat.rooms.length, 0), history: journal.history,
+      draining: others.reduce((n, s) => n + s.beat.rooms.length, 0), history,
     };
     const data = aggregate(active, others, new Set(sent.keys()), managed);
     let reply: HeartbeatReply | undefined;
     try {
       reply = await remote.heartbeat(data);
       if (stopped) return;
+      acknowledged = latest;
       lastReport = Date.now();
       for (const s of live) {
         for (const id of reply.kick) s.kick.add(id);

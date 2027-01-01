@@ -64,6 +64,17 @@ export async function testRolling() {
     assert.equal(manual.manualHistory.length, 2);
     assert.equal(manual.manualHistory[0].from, a);
     assert.equal(manual.manualHistory[0].id, b);
+    const events = Array.from({ length: 201 }, (_, i) =>
+      ({ id: b, from: a, state: 'ready', at: 201 - i }));
+    const snapshot = (history: typeof events, status = 200) =>
+      post('/internal/heartbeat', { ...beat, managed: { ...beat.managed, history } }, secret, status);
+    await snapshot(events, 400);
+    await snapshot(events.slice(1));
+    await snapshot(events.slice(0, 8));
+    await snapshot(events.slice(0, 8));
+    await snapshot(events.slice(0, 1));
+    const updated = await fetch(site.endpoint + '/admin/api/servers', { headers: { authorization: 'Bearer ' + admin } });
+    assert.deepEqual((await updated.json()).servers[0].managed.history, events.slice(0, 200));
     await post('/internal/heartbeat', beat);
     await post('/profile', { action: 'register', ...account }, '');
     const first = await enter({ type:'create', options: { mode:'solo', map: 0, size: 3, level: 1 } });

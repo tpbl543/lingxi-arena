@@ -1016,6 +1016,8 @@ body:has(#pubEditor.expanded) { overflow:hidden; visibility:hidden; }
 #gameUpdates [data-state=ready] { background:#dcf5ea; color:#067553 }
 #gameUpdates [data-state=failed] { background:#ffe0e3; color:#b52037 }
 #gameUpdates [data-state=rollback] { background:#fff1ce; color:#945b00 }
+#gameUpdates .scroll { max-height:48vh }
+#gameUpdates th { position:sticky; top:0; z-index:1 }
 #gameHistory td { font-variant-numeric:tabular-nums; height:35px }
 #gameHistory td:first-child { width:192px }
 #gameHistory td:last-child { width:180px }
