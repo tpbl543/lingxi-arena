@@ -19,11 +19,23 @@ import { programID, unpack } from '../src/manager/release';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
 const key = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
-function signed(source: Buffer) {
+function signed(source: Buffer, signer = privateKey) {
   const info = { id: programID(source), rules, issued: Date.now() };
-  return { ...info, signature: sign(null, Buffer.from(releaseMessage(info)), privateKey).toString('base64'),
+  return { ...info, signature: sign(null, Buffer.from(releaseMessage(info)), signer).toString('base64'),
     payload: gzipSync(source).toString('base64') };
 }
+
+test('原发布机与 Actions 可分别签发，撤销第二把公钥后拒绝其签名', () => {
+  const ci = generateKeyPairSync('ed25519');
+  const both = key + ',' + ci.publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const game = Buffer.from('game');
+  const current = signed(game, ci.privateKey);
+  assert.deepEqual(unpack(signed(game), both), game);
+  assert.deepEqual(unpack(current, both), game);
+  assert.throws(() => unpack(current, key));
+  assert.throws(() => unpack(signed(game, generateKeyPairSync('ed25519').privateKey), both));
+  assert.throws(() => unpack(signed(game), key + ',bad'));
+});
 
 test('发布包绑定版本、规则和实际程序内容', () => {
   const file = signed(Buffer.from('test'));

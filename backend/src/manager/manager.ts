@@ -1,11 +1,10 @@
 import { fork, type ChildProcess } from 'node:child_process';
-import { createPublicKey } from 'node:crypto';
 import type { GameHeartbeat } from '../../../shared/cloud';
 import { validBuild, type HeartbeatReply, type HomeStatus, type Release } from '../../../shared/releases';
 import { control, type GameOptions } from '../game/control';
 import { aggregate } from './aggregate';
 import { gateway } from './gateway';
-import { verifyTarget } from './release';
+import { trustedKeys, verifyTarget } from './release';
 import { releaseStore } from './store';
 
 type Options = Pick<GameOptions, 'url' | 'secret' | 'outbox'> & {
@@ -31,8 +30,7 @@ type Sample = Slot & { beat: GameHeartbeat };
 type Candidate = { id: string; rollback: boolean; release?: Release };
 
 export function manager(options: Options) {
-  if (createPublicKey({ key: Buffer.from(options.key, 'base64'), type: 'spki', format: 'der' }).asymmetricKeyType !== 'ed25519')
-    throw Error('请配置受信任的 GAME_UPDATE_KEY');
+  trustedKeys(options.key);
   const files = releaseStore(options.dir, options.initial, options.key);
   const { journal } = files;
   const remote = control(options);
@@ -71,7 +69,7 @@ export function manager(options: Options) {
       execArgv: [],
       env: {
         ...options.env, GAME_GENERATION: id, GAME_OUTBOX: options.outbox, GAME_SECRET: options.secret,
-        CONTROL_URL: options.url, HOST: '127.0.0.1', PORT: '0', ARENA_SIGNING_KEY: undefined,
+        CONTROL_URL: options.url, HOST: '127.0.0.1', PORT: '0', ARENA_SIGNING_KEY: undefined, ARENA_CI_SIGNING_KEY: undefined,
       },
     });
     const slot: Slot = { id, child, port: 0, ready: false, served: id === journal.active, started: Date.now(), last: Date.now(), kick: new Set() };
