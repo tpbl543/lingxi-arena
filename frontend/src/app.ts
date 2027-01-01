@@ -1,3 +1,4 @@
+import { checkAtSettlement, updateBeforePlay, watchPage } from './page-update';
 import { BlankProbe } from './render/blank-probe';
 import { initDebug, debugging, debugPing, resetDebugFrame } from './debug';
 import { cityScore } from '../../shared/city-score';
@@ -751,6 +752,7 @@ function refreshStory(reset = false) {
   }
 }
 function start(config: (Config & { openingCarrier?: number }) | null = null, practice?: Mode, checkpoint?: number) {
+  if (!config && updateBeforePlay()) return;
   if (config) clearInterval(room!.countdown);
   closeMenu();
   // 关闭对话框会把焦点还给主页面按钮，避免回车再次打开匹配。
@@ -874,6 +876,7 @@ function resultActions() {
 function finish() {
   if (tutorialPractice) return course?.menu();
   if (!match || match.rank == null) return;
+  checkAtSettlement();
   gameProfiles.reportGame(null);
   resetSpeed();
   if (room?.spectator) {
@@ -1231,10 +1234,11 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'rotate':
+      if (state === 'end' && updateBeforePlay()) break;
       if (state === 'end' && hasRematchGroup()) room?.server.send({type:'rematch',ready:true,swap:true});
       break;
     case 'rematch':
-      if (state !== 'end') break;
+      if (state !== 'end' || updateBeforePlay()) break;
       if (previousRoute === 'single') start();
       else if (previousRoute === 'queue') {
         const previous = currentDuel;
@@ -1962,6 +1966,12 @@ function boot() {
     return;
   }
   lobby.setAttribute('aria-busy', 'true');
+  watchPage(() => {
+    if (display.black || alertActive() || document.querySelector('dialog[open]:not(#modal, #pageUpdate)')) return 'busy';
+    if (state === 'end' && modal.open && !modal.querySelector('.finalCut, .victorySeal')) return 'result';
+    return state === 'lobby' && !room && !modal.open && !navigation.connected && navigation.atHome &&
+      lobby.getAttribute('aria-busy') !== 'true' ? 'home' : 'busy';
+  });
   const direct = location.hash.startsWith('#rtc=');
   if (direct) {
     const offer = location.hash;

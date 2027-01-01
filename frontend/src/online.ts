@@ -1,3 +1,4 @@
+import { updateBeforePlay } from './page-update';
 import { shooterWarning, towerConflict } from '../../shared/tower-draft';
 import { equipped } from './loadout';
 import { skinFor, traitText } from '../../shared/skins';
@@ -474,6 +475,7 @@ function connectRoom(
   opponent?: string,
   recovery?: 'resume'|'leave',
 ) {
+  if (!saved && !recovery && updateBeforePlay()) return;
   if (!direct && !requireLogin()) return;
   const ice = direct ? readIceSettings() : null;
   if (direct && !ice) return;

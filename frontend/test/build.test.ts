@@ -92,8 +92,11 @@ test('Pages 静态目录与当前构建一致，排除预览、私有文件和�
   }
   assert.equal(hashes.length, CAST.length * grades.length);
   for (const hash of hashes) assert.ok(hash && page.source.includes(hash), '模型版本应随内容更新');
+  const { id } = JSON.parse(fs.readFileSync(new URL("version.json", siteDir), "utf8"));
+  assert.match(id, /^[a-f0-9]{24}$/);
+  assert.ok(release().includes('name="arena-release" content="' + id + '"'));
   const copies = ['config.json'];
-  assert.deepEqual(fs.readdirSync(siteDir).sort(), ['index.html', 'looks', 'models', ...copies].sort());
+  assert.deepEqual(fs.readdirSync(siteDir).sort(), ['index.html', 'looks', 'models', 'version.json', ...copies].sort());
   for (const dir of ['looks/', 'models/']) {
     for (const name of fs.readdirSync(new URL(dir, siteDir))) {
       assert.ok(art.has('/' + dir + name), '发布目录包含模型制作文件或未登记资源 ' + name);

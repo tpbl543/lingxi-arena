@@ -1,0 +1,17 @@
+#pageUpdate {
+  box-sizing: border-box;
+  width: min(400px, 92vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(16px, 3vw, 28px);
+  color: #fff;
+  background: #15192c;
+  border: 1px solid #495069;
+  border-top: 3px solid #d9ff45;
+  text-align: left;
+}
+#pageUpdate::backdrop { background: #06081a99; backdrop-filter: blur(3px); }
+#pageUpdate h2 { font-size: 22px; margin: 0; }
+#pageUpdate p { font-size: 16px; margin: 12px 0 22px; color: #d7dced; }
+#pageUpdate footer { display: flex; gap: 10px; }
+#pageUpdate button { flex: 1; min-height: 42px; font-size: 16px; }

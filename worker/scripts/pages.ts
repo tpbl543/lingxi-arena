@@ -8,7 +8,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 for (const dir of ['looks/', 'models/']) await mkdir(new URL(dir, out));
 const publicArt = Array.from(gameArt().keys(), (path) => path.slice(1));
-for (const name of ['index.html', 'config.json', ...publicArt]) {
+for (const name of ['index.html', 'config.json', 'version.json', ...publicArt]) {
   await copyFile(new URL(name, site), new URL(name, out));
 }
 await build({

@@ -20,6 +20,7 @@ export async function testPages() {
   assert.equal(await (await pages.fetch(new Request(base), env)).text(), 'game');
   assert.equal(await (await pages.fetch(new Request(base+'/looks/32.webp'), env)).text(), 'game');
   assert.equal((await pages.fetch(new Request(base+'/looks/secret.json'), env)).status, 404);
+  assert.equal(await (await pages.fetch(new Request(base+"/version.json?check=1"), env)).text(), "game");
   const glb = base + '/models/a24-4.glb?v=0a1b2c3d4e5f6789';
   const model = await pages.fetch(new Request(glb), env);
   assert.equal(model.headers.get('Content-Type'), 'model/gltf-binary');

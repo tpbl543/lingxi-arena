@@ -1,3 +1,4 @@
+import { pageRelease } from './scripts/release';
 import { offlinePublications } from './scripts/offline-publications';
 import { modelAssets } from './scripts/model-assets';
 import { siteDir } from './scripts/site';
@@ -36,6 +37,7 @@ export default defineConfig({
   plugins: [
     vue(),
     viteSingleFile(),
+    pageRelease(),
     modelAssets(),
     {
       name: 'font-license',
