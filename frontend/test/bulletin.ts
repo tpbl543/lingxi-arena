@@ -1,9 +1,12 @@
 import type { Page } from 'playwright-core';
 
+// Keep the New Year store out of lobby flows. festival.ts tests the celebration.
+export function markCelebrationSeen() {
+  localStorage.setItem('lx.midnight2027', 'seen');
+}
+
 export async function closeBulletin(page: Page) {
-  // Keep the scheduled New Year store takeover out of unrelated lobby flows.
-  // The celebration itself is exercised from the event page in festival.ts.
-  await page.evaluate(() => localStorage.setItem('lx.midnight2027', 'seen'));
+  await page.evaluate(markCelebrationSeen);
   // A fresh browser sees the daily bulletin. A reload can go directly to the lobby.
   await page.locator('#lobby[aria-busy=false]').waitFor({ state: 'attached' });
   const celebration = page.locator('#modal[open] .trainShow button');

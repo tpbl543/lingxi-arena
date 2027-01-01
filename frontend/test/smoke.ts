@@ -11,7 +11,7 @@ import { basicReach } from '../../shared/ballistics';
 import { checkDefaultServer } from './default-server';
 import { checkMatchActivity } from './match-activity';
 import { checkTheme, checkWireCarrier, checkWireStore } from './theme.ts';
-import { closeBulletin } from './bulletin.ts';
+import { closeBulletin, markCelebrationSeen } from './bulletin.ts';
 import { checkTraining } from './training.ts';
 import { checkRuleChoices } from './rule-choices.ts';
 import { checkOrientation } from './orientation';
@@ -62,6 +62,7 @@ const notices = ['最新动态', '尽量保持在线', '游客不能进行快速
 
 async function checkStartup() {
   const startup = await browser.newPage();
+  await startup.addInitScript(markCelebrationSeen);
   await startup.goto(url);
   const preview = startup.locator('#modal.bulletin[open]:has(#dailyNotice)');
   await preview.waitFor();
