@@ -46,7 +46,7 @@ export function canonical(root: unknown) {
   return JSON.stringify(visit(root));
 }
 export function logicalState(game: Battle) {
-  const { play, fx, shake, news, notice, noticeTime, castList, grid, rng, giftDrops, ...world } = game;
+  const { play, fx, shake, news, notice, noticeTime, castList, rng, giftDrops, ...world } = game;
   return { ...world, random: [rng.world, rng.bot] };
 }
 export function checksum(text: string) {

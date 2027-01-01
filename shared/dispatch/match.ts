@@ -1,6 +1,6 @@
 import { Battle, bombRules, distance, type Point, type Fighter, type Entity } from '../battle.ts';
 import type { Input } from '../input.ts';
-import { floor, offset, gates, offices, pos, presets, rules as R, starts, terrain } from './map.ts';
+import { floor, local, offset, gates, offices, pos, presets, rules as R, starts, terrain } from './map.ts';
 import { path } from './path.ts';
 import { runCourier, type Plan } from './runners.ts';
 
@@ -132,23 +132,15 @@ export class Dispatch extends Battle {
   override visible(v: Entity, f: Fighter) {
     return floor(v) === floor(f) && super.visible(v, f);
   }
-  override waypoint(f: Fighter, goal: Point) {
-    if (floor(f) !== floor(goal)) return f;
-    if (this.clearLine(f, goal, 17)) return goal;
-    if (f.route && f.route.until > this.time && distance(f, f.route) > 14 && distance(goal, f.route.goal) < 140)
-      return f.route;
-    const points = path(f, goal);
-    let next = points.find((p) => distance(p, f) > 16) ?? goal;
-    for (let i = points.length - 1; i >= 0; i--)
-      if (this.clearLine(f, points[i], 18)) {
-        next = points[i];
-        break;
-      }
-    f.route = { ...pos(next), goal: pos(goal), until: this.time + 0.3 };
-    return next;
-  }
   override carriesObjective(id: number) {
     return this.post.parcels.some((p) => p.owner === id);
+  }
+  override priorityCarrier(f: Fighter, v: Fighter) {
+    // A visible figure near a planar signal is only a suspect, even if it is a decoy.
+    if (v.beast || v.dead || v.team === f.team) return false;
+    return this.post.parcels.some((p) =>
+      p.team !== f.team && p.site < 0 && (local(p) - local(v)) ** 2 + (p.y - v.y) ** 2 < 32 ** 2,
+    );
   }
   override teamAI(f: Fighter) {
     runCourier(this, f);

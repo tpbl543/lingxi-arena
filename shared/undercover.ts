@@ -1,8 +1,9 @@
 import * as sim from './simulation/math.ts';
-import { tryCombatSkill } from './bot-combat.ts';
+import { inCombatView } from './combat-movement.ts';
+import { adversary, engage, evidence, guardPost, moveTo, observeCase, rescue, seat, type CaseView } from './undercover-ai.ts';
 import type { Battle, Point, Fighter, Entity } from './battle.ts';
 import { clearPack } from './beasts.ts';
-import { CHARLOTTE, basicRange, basicInterval } from './powers.ts';
+import { CHARLOTTE } from './powers.ts';
 import { dismiss, UDON } from './doubles.ts';
 import type { Input } from './protocol.ts';
 // 所有模拟都维护 secret。正常界面仅使用本席 brief，密聊仍由主持方校验。
@@ -173,7 +174,9 @@ const undercover = (() => {
   function hit(b: Battle, v: Fighter, f: Fighter | null) {
     if (!f || f.id == null || v.id === f.id) return;
     const s = b.secret!;
-    if (v.hp < v.max * 0.8) s.anger[v.id] = { id: f.id, until: b.time + 3 };
+    // 只能记住自己看见的袭击者。全局监控记录仍按原规则公开。
+    if (v.hp < v.max * 0.8 && inCombatView(b, v, f) && b.visible(f, v))
+      s.anger[v.id] = { id: f.id, until: b.time + 3 };
     if (monitored(b, v) && b.time >= (s.camera || 0)) {
       s.camera = b.time + 4;
       note(b, '监控 · ' + tag(f.id) + ' 攻击了 ' + tag(v.id));
@@ -246,14 +249,6 @@ const undercover = (() => {
     c.progress.fill(0);
     log(b, tag(f.id) + ' 召集会议');
   }
-  // 只用本人调查结果、亲历攻击和公开线索判断。卧底知道同伴，快递员不读身份表。
-  function evidence(b: Battle, me: Fighter, other: Fighter) {
-    const s = b.secret!;
-    const known = s.investigated[me.id]?.[other.id];
-    if (known !== undefined) return known ? 10 : -10;
-    const danger = s.anger[me.id];
-    return s.suspicion[other.id] + (danger?.id === other.id && danger.until > b.time ? 1.6 : 0);
-  }
   function meetingStep(b: Battle, dt: number, input: Partial<Input>, remote: Record<number, Partial<Input>>) {
     const c = b.caseFile!,
       s = b.secret!,
@@ -267,9 +262,9 @@ const undercover = (() => {
       } else if (s.votes[f.id] == null) {
         if (!f.human && m.left < 12) {
           const suspects = players.filter((o) => o !== f && (!spy(b, f.id) || !spy(b, o.id)));
-          suspects.sort((a, d) => evidence(b, f, d) - evidence(b, f, a) || d.kills - a.kills);
+          suspects.sort((a, d) => evidence(b, f, d.id) - evidence(b, f, a.id) || d.kills - a.kills);
           const pick = suspects[0];
-          s.votes[f.id] = pick && (spy(b, f.id) || evidence(b, f, pick) >= 1.5) ? pick.id : -1;
+          s.votes[f.id] = pick && (spy(b, f.id) || evidence(b, f, pick.id) >= 1.5) ? pick.id : -1;
         } else if (f.human) {
           const key = keys.find((k) => /^vote[0-9]$|^abstain$/.test(k));
           if (key === 'abstain') s.votes[f.id] = -1;
@@ -295,13 +290,14 @@ const undercover = (() => {
     s.suspicion = s.suspicion.map((n: number) => n * 0.4);
     check(b);
   }
+  const interrupted = (b: Battle, f: Fighter) => (f.lastHurt ?? -10) > b.time - 0.25;
   function interact(b: Battle, f: Fighter, dt: number) {
     const s = b.secret!,
       c = b.caseFile!,
       q = c.pack,
       a = task(b, f);
     if (!f.interact) delete s.release[f.id];
-    if (!a || !f.interact || s.release[f.id] || f.stun || f.windup || (f.lastHurt ?? -10) > b.time - 0.25) {
+    if (!a || !f.interact || s.release[f.id] || f.stun || f.windup || interrupted(b, f)) {
       c.progress[f.id] = 0;
       s.held[f.id] = null;
       return;
@@ -392,7 +388,6 @@ const undercover = (() => {
       )
         return tell(b, f.id, '这里无法封锁，请调整朝向');
       b.blocks.push(wall);
-      b.grid = null;
     } else if (i === 5)
       c.alert = { ...choose<Point>(b, c.nodes.filter((o: Entity) => dist(o, q) > 500)), until: b.time + 16 };
     else return;
@@ -406,139 +401,91 @@ const undercover = (() => {
       s.suspicion[f.id] += 2;
     }
   }
+  function trick(v: CaseView) {
+    const { b, f, ground, holding, checked, altered, partner, visible, to, station, smart } = v;
+    const s = b.secret!, c = b.caseFile!, cds = s.cds[f.id], t = b.time;
+    const people = visible.filter(o => !o.beast);
+    // 不知道谁在运送。身旁有人经过时才尝试调包，由正常破坏判定检查真实距离。
+    const near = (p: Point) => dist(f, p) <= 135 && b.clearLine(f, p);
+    if (!checked && !altered && cds[0] <= t && (holding || (ground ? near(ground) : people.some(near)))) {
+      if (monitored(b, f) && cds[2] <= t) sabotage(b, f, 2, f);
+      if (!monitored(b, f) || dist(f, to) < 240) sabotage(b, f, 0, f);
+    }
+    if (t <= (s.nextTrick[f.id] ?? 18 + f.id) || f.stun || f.windup) return;
+    const rivals = people.filter(o => !partner(seat(o)));
+    const suspect = rivals.sort((a, d) => s.suspicion[seat(d)] - s.suspicion[seat(a)])[0];
+    const approaching = rivals.find(o => dist(o, to) < 490 && dist(f, o) > 210 && b.clearLine(f, o));
+    if (smart && !ground && !holding && cds[2] <= t && c.black <= t &&
+        rivals.some(o => dist(o, f) < 195 && dist(o, checked ? to : station) < 310)) {
+      sabotage(b, f, 2, f);
+    } else if (!monitored(b, f)) {
+      if (checked && !holding && approaching && dist(f, to) < 300 && cds[4] <= t)
+        sabotage(b, f, 4, approaching);
+      else if (suspect && cds[3] <= t) sabotage(b, f, 3, suspect);
+      else if (c.jam <= t && cds[1] <= t) sabotage(b, f, 1, f);
+      else if (!c.alert && cds[5] <= t) sabotage(b, f, 5, f);
+      else return;
+    } else return;
+    s.nextTrick[f.id] = t + 14 + b.rng.next('bot') * 18;
+  }
+
   function bot(b: Battle, f: Fighter) {
-    const s = b.secret!,
-      c = b.caseFile!,
-      q = c.pack,
-      t = b.time,
-      id = f.id;
+    const s = b.secret!, c = b.caseFile!, t = b.time, id = f.id;
     if (s.think[id] > t) return;
     s.think[id] = t + Math.max(0.12, b.ai.think * 0.7);
-    const agent = spy(b, id),
-      holding = q.owner === id;
-    const urgent = c.urgent === c.serial;
-    const atRisk = b.score[1] + 1 >= rooms[b.size].fake;
-    const checkFirst = !agent && !q.checked &&
-      (atRisk || urgent || rooms[b.size].spies === 1 || dist(f, c.meeting) + dist(c.meeting, c.to) < dist(f, c.to) * 1.55);
-    let goal = holding ? (checkFirst ? c.meeting : c.to) : q;
-    const nearest = <T extends Point>(list: T[]) => list.sort((a, d) => dist(f, a) - dist(f, d))[0];
-    const live = alive(b);
-    const aid = nearest(Object.entries<Entity>(c.down)
-      .filter(([key, p]) => (!agent || spy(b, +key)) && p.until - t > 2 + dist(f, p) / 290)
-      .map(([, p]) => p)
-      .filter((p) => dist(f, p) < 700 && !live.some(o => o !== f && dist(o, p) + 85 < dist(f, p))));
-    // 一人靠近接应，其余提前探路，避免全部挤在投递员身上。
-    if (!agent && !holding && q.owner != null && q.checked && dist(q, c.to) > 440 &&
-        live.some(o => o.id !== q.owner && dist(o, q) + 80 < dist(f, q))) {
-      const k = Math.min(0.65, 490 / dist(q, c.to));
-      goal = { x: q.x + (c.to.x - q.x) * k, y: q.y + (c.to.y - q.y) * k };
+    let v = observeCase(b, f);
+    if (v.agent) {
+      const black = c.black;
+      trick(v);
+      if (black !== c.black || v.altered !== s.fake) v = observeCase(b, f);
     }
-    // 证据属于席位，瞄准时只认视野中同名的角色，不能根据内部编号锁定真身。
-    const visible = b.targets(f);
-    const seat = (v: Fighter): Fighter => b.fighters[v.owner ?? v.id];
-    const danger = s.anger[id];
-    let target: Entity | null = danger?.until > t ? nearest(visible.filter(o => seat(o).id === danger.id)) : null;
-    if (target?.dead || (agent && target && spy(b, target.owner ?? target.id))) target = null;
-    if (!agent && !target)
-      target = nearest(visible.filter((o) => evidence(b, f, seat(o)) >= 3 && dist(f, o) < 440));
-    if (
-      agent &&
-      !holding &&
-      !target &&
-      t > (b.size <= 7 ? 48 : 30) &&
-      (c.black > t || q.checked || (s.fake === false && dist(f, q) > 500))
-    ) {
-      target = nearest(
-        visible.filter(
-          (o) =>
-            !spy(b, seat(o).id) &&
-            dist(f, o) < 380 &&
-            b.visible(o, f) && b.clearLine(f, o) &&
-            (c.black > t || live.filter((v) => dist(o, v) < 430).length < 3),
-        ),
-      );
-    }
-    if (agent) {
-      const cds = s.cds[id];
-      if (!q.checked && !s.fake && cds[0] <= t && dist(f, q) < 135 && b.clearLine(f, q)) {
-        if (monitored(b, f) && cds[2] <= t) sabotage(b, f, 2, q);
-        if (!monitored(b, f) || dist(q, c.to) < 240) sabotage(b, f, 0, q);
-      }
-      if (t > (s.nextTrick[id] ?? 18 + id) && !monitored(b, f)) {
-        const options = [1, 2, 3, 4, 5].filter(i => cds[i] <= t &&
-          (i !== 1 || c.jam <= t) && (i !== 2 || c.black <= t) &&
-          (i !== 4 || (q.checked && !holding && dist(f, q) < 400)) && (i !== 5 || !c.alert));
-        if (options.length) {
-          const skill = choose(b, options);
-          const suspect = live.filter(o => !spy(b, o.id)).sort((a, d) => s.suspicion[d.id] - s.suspicion[a.id])[0];
-          sabotage(b, f, skill, skill === 3 ? suspect : goal);
-        }
-        s.nextTrick[id] = t + 14 + b.rng.next('bot') * 18;
-      }
-    }
-    if (
-      !agent &&
-      !holding &&
-      !target &&
-      t > 28 &&
-      t >= c.lock &&
-      !c.called.includes(id) &&
-      live.some(o => o !== f && evidence(b, f, o) >= 2) &&
-      (id % 3 === 0 || live.some(o => evidence(b, f, o) === 10))
-    )
-      goal = c.meeting;
-    const investigate = !agent && !holding && c.event === '身份调查' &&
-      !s.scanned.includes(id) && dist(f, c.meeting) < 620;
-    if (investigate) goal = c.meeting;
-    if (!agent && !holding && c.alert && id % 2 && q.owner == null && dist(f, c.alert) < dist(f, q))
+    const { agent, holding, smart, altered, checked, to, station, ground } = v;
+    const rules = rooms[b.size];
+    const urgent = c.urgent === c.serial, atRisk = b.score[1] + 1 >= rules.fake;
+    const via = dist(f, station) + dist(station, to);
+    // 估算两段路和验货、交付读条。最后一趟来不及绕行时，给直送留出机会。
+    const timeToCheck = 2.2 + Math.max(0, via - 260) / Math.max(1, b.walkSpeed(f));
+    const checkFirst = !agent && !checked && (!smart || b.timer > timeToCheck) &&
+      (atRisk || urgent || rules.spies === 1 || via < dist(f, to) * 1.55 ||
+        (smart && b.score[1] > 0 && via < dist(f, to) * 2));
+    const enemy = adversary(v, b.score[0] + (urgent ? 2 : 1) >= rules.real);
+    const aid = rescue(v);
+    const investigate = !agent && !holding && c.event === '身份调查' && !s.scanned.includes(id) &&
+      (smart ? c.until - t > 1 + Math.max(0, dist(f, station) - 150) / Math.max(1, b.walkSpeed(f)) :
+        dist(f, station) < 620);
+    // 只在有足够证据时开会。快递员不替别人读取调查结果，卧底也不能读取快递员的投票。
+    const canMeet = !agent && !holding && !enemy && t >= c.lock;
+    const proof = canMeet ? Math.max(0, ...alive(b).filter(o => o !== f).map(o => evidence(b, f, o.id))) : 0;
+    const call = canMeet && t > 28 && !c.called.includes(id) &&
+      proof >= (id % 3 === 0 ? 2 : smart ? 3 : 10);
+    const report = canMeet && (!smart || proof >= 1.5) && v.bodies.find(o => dist(f, o) < 510);
+    let goal = holding ? (checkFirst ? station : to) : ground ?? guardPost(v);
+    if (investigate || call) goal = station;
+    else if (report) goal = report;
+    else if (!smart && !holding && !agent && c.alert && id % 2 && ground && dist(f, c.alert) < dist(f, ground))
       goal = c.alert;
-    if (!holding && !target && !agent && c.bodies.length && t >= c.lock && dist(f, c.bodies[0]) < 510)
-      goal = c.bodies[0];
-    if (aid && !holding && (!target || (!agent && dist(f, aid) < 320))) {
-      target = null;
-      goal = aid;
-    }
+    if (aid && !holding) goal = aid;
     const a = task(b, f);
-    const use =
-      a &&
-      (a[0] === '取件' ||
-        a[0] === '交付' ||
-        (a[0] === '调查' && investigate) ||
-        (a[0].startsWith('救援') && (agent ? spy(b, a[2]!) || holding : true)) ||
-        (!agent &&
-          (a[0] === '验货' ||
-            (a[0] === '紧急会议' && goal === c.meeting) ||
-            a[0] === '报告遗体')));
+    // 封签件无法再调包。卧底没有换件机会时让出取件点，避免代替对手送真件。
+    const canTake = !agent || !smart || altered || (!checked && s.cds[id][0] <= t + 5);
+    const waitSwap = agent && smart && !checked && !altered && s.cds[id][0] <= t + 6;
+    const use = a && !(smart && enemy && interrupted(b, f)) && (
+      (a[0] === '取件' && canTake && !aid) ||
+      (a[0] === '交付' && !waitSwap && !checkFirst) ||
+      (a[0] === '调查' && investigate && !aid) ||
+      (a[0].startsWith('救援') && a[2] === aid?.id) ||
+      (!agent && (a[0] === '验货' || (a[0] === '紧急会议' && call) ||
+        (a[0] === '报告遗体' && report && !aid))));
     f.interact = !!use;
     if (use) {
       f.mx = f.my = 0;
+      f.sprint = false;
       return;
     }
-    if (!target && f.p === UDON && !f.cd[0] && f.energy >= 40 &&
-        (dist(f, goal) < 480 || (agent && dist(f, c.meeting) < 450))) b.cast(f, 0, goal);
-    if (target && !holding && dist(f, target) < 590) goal = target;
-    if (!target) target = nearest(c.monsters.filter((o: Entity) => o.hp && dist(o, f) < 320));
-    if (target && dist(f, target) < Math.max(455, basicRange(f.p)) && b.visible(target, f) && b.clearLine(f, target)) {
-      f.aim = target.neutral ? spot(target) : spot(b.intercept(f, target as Fighter));
-      const dir = sim.atan2(f.aim.y - f.y, f.aim.x - f.x);
-      f.angle = dir;
-      if (!(s.nextShoot[id] > t) && dist(f, target) <= basicRange(f.p)) {
-        b.fire(f, dir + ((b.rng.next('bot') - 0.5) * b.ai.error) / 180);
-        s.nextShoot[id] = t + basicInterval(f.p) / 0.3 * (0.63 - 0.21 * b.combatAI.offense) / b.ai.rate;
-      }
-      if (!(s.nextAttack[id] > t) && !target.neutral) {
-        const used = tryCombatSkill(b, f, f.aim);
-        s.nextAttack[id] = t + (used ? 3 - b.combatAI.offense : 0.5) / b.ai.rate;
-      }
-    }
-    const evade = target && !holding ? b.evade(f, goal) : null;
-    const point = evade || b.waypoint(f, goal) || goal;
-    const ang = sim.atan2(point.y - f.y, point.x - f.x);
-    const stop = goal === q && q.owner != null ? (agent ? 88 : 150 + id * 12) : 35;
-    const move = evade || dist(f, goal) > stop ? 0.88 : 0;
-    f.mx = sim.cos(ang) * move;
-    f.my = sim.sin(ang) * move;
-    f.sprint = !!move && dist(f, goal) > 650 && f.energy > 55;
+    if (!enemy && f.p === UDON && !f.cd[0] && f.energy >= 40 &&
+        (dist(f, goal) < 480 || (agent && dist(f, station) < 450))) b.cast(f, 0, goal);
+    const target = engage(v, enemy);
+    moveTo(v, goal, target, !!aid || (holding && (urgent || atRisk)) || (!!ground && canTake && dist(f, ground) < 220));
   }
   function eventStep(b: Battle, dt: number) {
     const c = b.caseFile!,

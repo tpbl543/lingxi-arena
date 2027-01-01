@@ -55,13 +55,11 @@ function tacticalRules({
   angle,
   offset,
   clamp,
-  touchRect,
-  WORLD,
+  waypoint,
   baseHealth,
-}: Pick<typeof import('./battle.ts'), 'distance' | 'angle' | 'offset' | 'clamp' | 'touchRect' | 'baseHealth'> & {
-  WORLD: number;
-}) {
-  // 对线段按两轴裁剪。用于绕路、视线和闪光遮挡。
+}: Pick<typeof import('./battle.ts'), 'distance' | 'angle' | 'offset' | 'clamp' | 'baseHealth'> &
+    Pick<typeof import('./navigation.ts'), 'waypoint'>) {
+  // 对线段按两轴裁剪。用于视线和闪光遮挡，步行贴墙使用独立的碰撞半径。
   function crosses(a: Point, b: Point, box: Entity, pad: number) {
     let near = 0,
       far = 1;
@@ -81,10 +79,6 @@ function tacticalRules({
     }
     return true;
   }
-  const cell = 54,
-    side = WORLD / cell;
-  const index = (p: Point) => Math.floor(p.y / cell) * side + Math.floor(p.x / cell);
-  const point = (i: number) => ({ x: ((i % side) + 0.5) * cell, y: (Math.floor(i / side) + 0.5) * cell });
   function insideRay(a: Point, b: Point, p: Entity) {
     const x = b.x - a.x,
       y = b.y - a.y;
@@ -95,69 +89,8 @@ function tacticalRules({
     clearLine(this: Battle, a: Point, b: Point, pad = 0) {
       return !this.blocks.some((o) => o.hp && crosses(a, b, o, pad));
     }
-    // 直路不通才在通行网格上寻路。掩体被击毁或冰墙出现时重建。
     waypoint(this: Battle, f: Fighter, goal: Point) {
-      if (!goal || this.clearLine(f, goal, 16)) return goal;
-      if (
-        f.route &&
-        this.time < f.route.until &&
-        distance(f, f.route) > 25 &&
-        distance(f.route.goal, goal) < 230 &&
-        this.clearLine(f, f.route, 16)
-      )
-        return f.route;
-      if (!this.grid || this.topology !== this.blocks.length) {
-        this.topology = this.blocks.length;
-        this.grid = new Uint8Array(side * side);
-        for (const b of this.blocks)
-          if (b.hp) {
-            for (
-              let y = Math.max(0, Math.floor((b.y - b.h / 2 - 20) / cell));
-              y < side && y * cell < b.y + b.h / 2 + 20;
-              y++
-            )
-              for (
-                let x = Math.max(0, Math.floor((b.x - b.w / 2 - 20) / cell));
-                x < side && x * cell < b.x + b.w / 2 + 20;
-                x++
-              )
-                if (touchRect(point(y * side + x), b, 20)) this.grid[y * side + x] = 1;
-          }
-      }
-      const start = index(f),
-        target = index(goal);
-      const parent = new Int16Array(side * side).fill(-1),
-        open = new Uint16Array(side * side);
-      open[0] = start;
-      parent[start] = start;
-      let best = start,
-        min = Infinity;
-      for (let n = 0, end = 1; n < end; n++) {
-        const i = open[n],
-          dx = ((i % side) + 0.5) * cell - goal.x,
-          dy = (Math.floor(i / side) + 0.5) * cell - goal.y,
-          d = dx * dx + dy * dy;
-        if (d < min) {
-          min = d;
-          best = i;
-        }
-        if (i === target) break;
-        for (const j of [i + 1, i - 1, i + side, i - side]) {
-          if (
-            j < 0 ||
-            j >= parent.length ||
-            parent[j] !== -1 ||
-            this.grid[j] ||
-            Math.abs((i % side) - (j % side)) > 1
-          )
-            continue;
-          parent[j] = i;
-          open[end++] = j;
-        }
-      }
-      while (best !== start && !this.clearLine(f, point(best), 16)) best = parent[best];
-      f.route = { ...point(best), goal: { x: goal.x, y: goal.y }, until: this.time + 0.48 };
-      return f.route;
+      return waypoint(this, f, goal);
     }
     concealed(this: Battle, v: Entity, f: Fighter, revealed = !!f.scan) {
       if (distance(v, f) < 90) return false;

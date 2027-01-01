@@ -1,5 +1,6 @@
 import { distance, type Battle, type Fighter, type Point } from './battle.ts';
 import { basicRange } from './powers.ts';
+import { inCombatView, inTeamView } from './combat-movement.ts';
 
 // Difficulty numbers are persistent room IDs. The last ID is the introductory tier.
 export const objectiveTier = (b: Battle) => (b.level === 4 ? 0 : b.level + 1);
@@ -13,11 +14,14 @@ export const teamTactics = [
 export function teammateFocus(b: Battle, f: Fighter, v: Fighter, radius: number) {
   return b.fighters.some((a) => {
     if (a.team !== f.team || a === f || a.dead) return false;
-    if (!a.human) return a.focus === v.id && distance(a, v) < radius;
     // Human input has no bot focus ID. Use a recent confirmed hit, never the player's cursor.
-    if (v.owner != null || b.doubles.some((copy) => !copy.dead && copy.owner === v.id)) return false;
-    const hit = v.contributors?.[a.id];
-    return hit != null && b.time - hit <= 1 && distance(a, v) < radius &&
+    if (a.human) {
+      const hit = v.contributors?.[a.id];
+      if (v.owner != null || hit == null || b.time - hit > 1) return false;
+      if (b.doubles.some(copy => !copy.dead && copy.owner === v.id &&
+        b.visible(copy, a) && inTeamView(b, a, copy))) return false;
+    } else if (a.focus !== v.id) return false;
+    return distance(a, v) < radius && inCombatView(b, a, v) &&
       b.visible(v, a) && b.targetable(v, a) && b.clearLine(a, v) && b.clearLine(f, v);
   });
 }
@@ -30,7 +34,7 @@ export function focusTarget(b: Battle, f: Fighter, protect: Point, priority: (v:
   const reach = basicRange(f.p);
   for (const v of b.targets(f)) {
     const d = distance(f, v);
-    if (d > reach || !b.clearLine(f, v)) continue;
+    if (d > reach || !inTeamView(b, f, v) || !b.clearLine(f, v)) continue;
     const pressure = distance(v, protect) < 250;
     const marked = tier >= 3 && teammateFocus(b, f, v, 460);
     const score =

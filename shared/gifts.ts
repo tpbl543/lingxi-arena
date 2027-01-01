@@ -1,10 +1,12 @@
 import type {Battle,Fighter,Point} from './battle.ts';
 import {HALF,CENTER} from './maps.ts';
 import * as math from './simulation/math.ts';
+import {runGiftPlan} from './gift-bot.ts';
 
 type Parcel=Point & {value:number;count:number};
 export type Gifts={ground:Parcel[];bags:number[];counts:number[];next:number;wave:number};
 export const giftDuration = 300;
+export const depotRadius = 140;
 export const depot=(team:number)=>({x:HALF+(team?1020:-1020),y:HALF});
 const dist=(a:Point,b:Point)=>math.hypot(a.x-b.x,a.y-b.y);
 const nodes=[[0,0],[-430,-345],[430,345],[-430,345],[430,-345],[0,525],[0,-525],[-360,0],[360,0]];
@@ -20,6 +22,7 @@ export function initGifts(b:Battle) {
   b.giftDrops=b.fighters.map(()=>0);
 }
 export function dropGifts(b:Battle,f:Fighter) {
+  delete f.giftPlan;
   const g=b.gifts!;
   if(!g.bags[f.id])return;
   const dropped = b.giftDrops ??= b.fighters.map(()=>0);
@@ -28,6 +31,7 @@ export function dropGifts(b:Battle,f:Fighter) {
   g.bags[f.id]=g.counts[f.id]=0;
 }
 export function giftBot(b:Battle,f:Fighter) {
+  if (b.strategy > 0) return runGiftPlan(b, f);
   const g=b.gifts!;
   let goal:Point=CENTER;
   if(g.bags[f.id]) goal=depot(f.team);
@@ -66,7 +70,7 @@ export function tickGifts(b:Battle,dt:number) {
     g.ground.splice(i,1);
   }
   for(const f of b.fighters) {
-    if(f.dead || !g.bags[f.id] || dist(f,depot(f.team))>140)continue;
+    if(f.dead || !g.bags[f.id] || dist(f,depot(f.team))>depotRadius)continue;
     const points=g.bags[f.id]*(b.timer<=30?2:1);
     b.score[f.team]+=points;
     f.objectives+=points;

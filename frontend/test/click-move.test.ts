@@ -41,7 +41,7 @@ function walk(b: Battle, move: ClickMove, online: boolean, visit?: () => void) {
 test('点地、改点和取消不改变战局、瞄准或随机流，也不查询其他角色', () => {
   const b = field(), move = new ClickMove();
   b.blocks.push({ x: 640, y: 500, w: 60, h: 160, hp: 1 });
-  const before = { ...b.rng }, me = { ...b.me }, grid = b.grid;
+  const before = { ...b.rng }, me = { ...b.me }, blocks = structuredClone(b.blocks);
   const target = Object.freeze({ x: 820, y: 500 });
   Object.defineProperty(b, 'fighters', { get() { throw Error('寻路不得查询角色列表'); } });
   move.set(b, target);
@@ -49,7 +49,8 @@ test('点地、改点和取消不改变战局、瞄准或随机流，也不查�
   assert.notEqual(heading.y, 0);
   assert.deepEqual({ ...b.rng }, before);
   assert.deepEqual({ ...b.me }, me);
-  assert.equal(b.grid, grid);
+  assert.deepEqual(b.blocks, blocks);
+  assert.equal(b.me.route, me.route);
   move.set(b, { x: 500, y: 340 });
   assert.deepEqual(move.direction(b, 5), { x: 0, y: -1 });
   move.clear();

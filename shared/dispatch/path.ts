@@ -1,4 +1,5 @@
 import type { Point } from '../battle.ts';
+import { hypot } from '../simulation/math.ts';
 import { worldSize } from '../world.ts';
 import { terrain, offset, local, floor, pos } from './map.ts';
 
@@ -83,6 +84,25 @@ function tree(l: number, id: number) {
   cache.set(key, prev);
   return prev;
 }
+
+// Estimate the walk between two points without allocating a second polyline. Portals and
+// offices make good roots for the existing cached trees. Keep the actual return trail intact.
+export function streetDistance(from: Point, to: Point) {
+  const direct = hypot(from.x - to.x, from.y - to.y);
+  const l = floor(from), end = snap(to);
+  let i = snap(from);
+  if (l !== floor(to) || end < 0 || i < 0) return Infinity;
+  const prev = tree(l, end);
+  if (!prev[i]) return direct;
+  let length = 0;
+  while (i !== end) {
+    const d = Math.abs(prev[i] - i);
+    length += d === 1 || d === n ? step : step * Math.SQRT2;
+    i = prev[i];
+  }
+  return Math.max(direct, length);
+}
+
 export function path(from: Point, to: Point): Point[] {
   if (floor(from) !== floor(to)) return [];
   const l = floor(from),

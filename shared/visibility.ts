@@ -1,6 +1,5 @@
-import { arenaLeft } from './world.ts';
-import { type Battle, type Entity, type Point, clamp } from './battle';
-import { WORLD, viewWidth, viewHeight } from './maps';
+import type { Battle, Entity, Point } from './battle';
+import { inFrame, viewCenter } from './sight.ts';
 import { worldView, recentEffects, fighterFields, type WorldFrame } from './snapshot';
 import { eligiblePlayers, finalCamera } from './simulation/pace';
 
@@ -13,17 +12,11 @@ function interest(game: Battle, slot: number) {
     const target = finalCamera(game, slot);
     if (target) observers.push(target);
   }
-  const eyes = observers
-    .map((f) => ({
-      f,
-      x: arenaLeft(f.x) + clamp(f.x - arenaLeft(f.x), viewWidth / 2, WORLD - viewWidth / 2),
-      y: clamp(f.y, viewHeight / 2, WORLD - viewHeight / 2),
-    }));
+  const eyes = observers.map((f) => ({ f, center: viewCenter(f) }));
   const nearby = (p: Point, entity?: Entity) =>
     eyes.some(
-      ({ x, y, f }) =>
-        Math.abs(p.x - x) <= viewWidth / 2 &&
-        Math.abs(p.y - y) <= viewHeight / 2 &&
+      ({ center, f }) =>
+        inFrame(center, p) &&
         (!game.caseFile || game.caseFile.black <= game.time || Math.hypot(f.x - p.x, f.y - p.y) <= 200) &&
         (!entity || game.visible(entity, f)),
     );

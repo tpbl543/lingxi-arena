@@ -14,7 +14,6 @@ function lane(b: Battle, from: Point, to: Point) {
   b.blocks = b.blocks.filter(
     (o) => o.x + o.w / 2 < from.x - 75 || o.x - o.w / 2 > to.x + 75 || o.y + o.h / 2 < top || o.y - o.h / 2 > bottom,
   );
-  b.grid = null;
 }
 
 // Only local, scripted matches enter this class. The regular trial keeps the original rules and AI.
