@@ -605,7 +605,7 @@ function profiles() {
         '<button id="revealPass" type="button" aria-controls="gamePass" aria-pressed="false">显示密码</button></div></div>' +
         '<button id="forgotPass" type="button">找回密码</button>' +
         '<p id="accountError" role="alert"></p><button type="submit" class="primary"></button></form>' +
-        '<small>为保护账号，服务器记录登录与申请凭据的 IP 和大致属地，管理员可查看近 30 天的记录。</small>' +
+        '<small>登录和申请凭据时会记录 IP 和大致属地。管理员可查看最近 200 条及近 30 天的全部记录。</small>' +
         '<p id="accountNote"></p>' +
         (returnToSettings && !saved ? button('accountSettings', '返回账号设置', 'secondary') : ''),
     );

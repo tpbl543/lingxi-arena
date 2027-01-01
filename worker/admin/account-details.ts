@@ -46,7 +46,7 @@ export function openAccountDetails(id: number, request: <T>(route: string) => Pr
       if (!rows.rows.length) {
         const cell = rows.insertRow().insertCell();
         cell.colSpan = 4;
-        cell.textContent = '近 30 天暂无凭据记录';
+        cell.textContent = '暂无登录与凭据记录';
       }
       more.hidden = !page.more;
       more.textContent = '加载更早记录';

@@ -2,6 +2,7 @@ import type { D1Database, IncomingRequestCfProperties } from '@cloudflare/worker
 import { query } from './sql';
 
 export const auditLifetime = 30 * 86400000;
+export const auditMinimum = 200;
 export type AuditEvent =
   | 'register' | 'login' | 'change' | 'reset' | 'recovery' | 'admit'
   | 'adminReset' | 'adminRename';
@@ -32,9 +33,19 @@ export async function auditCredential(db: D1Database, request: Request, player: 
     await db.batch([
       query(db, `INSERT INTO ip_audit(player,created,event,ip,country,region,city)
         VALUES(?,?,?,?,?,?,?)`, player, now, event, ip, country, region, city),
-      query(db, `DELETE FROM ip_audit WHERE id IN (
-        SELECT id FROM ip_audit WHERE created < ? ORDER BY created LIMIT 32
-      )`, now - auditLifetime),
+      // Sweep the writer and rotate through idle accounts using the new log ID.
+      // Check the oldest entry first so recent-only accounts need no 200-row scan.
+      query(db, `WITH targets(player) AS (
+        SELECT ?1 UNION SELECT 1 + max(id) % (SELECT max(id) FROM players) FROM ip_audit
+      ), boundaries AS MATERIALIZED (
+        SELECT t.player, (SELECT id FROM ip_audit WHERE player=t.player
+          ORDER BY id DESC LIMIT 1 OFFSET ?3) AS oldest_kept
+        FROM targets t WHERE (SELECT created FROM ip_audit WHERE player=t.player ORDER BY id LIMIT 1) < ?2
+      )
+      DELETE FROM ip_audit WHERE id IN (
+        SELECT a.id FROM boundaries b CROSS JOIN ip_audit a
+        WHERE a.player=b.player AND a.id<b.oldest_kept AND a.created<?2 LIMIT 32
+      )`, player, now - auditLifetime, auditMinimum - 1),
     ]);
   } catch {
     // The credential has already been issued. Never lose a one-time code to a failed log write.

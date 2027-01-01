@@ -80,7 +80,40 @@ try {
   }
   assert.deepEqual((await get('2/details')).entries.map(e => e.event),
     ['adminRename', 'adminReset', 'adminReset', 'register']);
-  console.log('IP metadata, credential events, protected accounts, permissions, paging and privacy OK');
+  async function history(id: number) {
+    const entries: AuditPage['entries'] = [];
+    for (;;) {
+      const cursor = entries.at(-1)?.id;
+      const page = await get(id + '/details' + (cursor ? '?before=' + cursor : ''));
+      assert.ok(page.entries.every(e => !cursor || e.id < cursor));
+      entries.push(...page.entries);
+      if (!page.more) return entries;
+      assert.equal(page.entries.length, 30);
+    }
+  }
+  const now = Date.now();
+  const old = now - 31 * 86400000;
+  const recent = now - 29 * 86400000;
+  // Interleave two accounts and use equal timestamps across page boundaries.
+  local.seed(`UPDATE ip_audit SET created=${old}`);
+  assert.equal((await history(2)).length, 4);
+  local.seed(`WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<220)
+    INSERT INTO ip_audit(player,created,event)
+    SELECT id,CASE WHEN (id=1 AND n<=214) OR (id=2 AND n<=9) THEN ${old} ELSE ${recent} END,'login'
+    FROM seq CROSS JOIN players ORDER BY n,id`);
+  const quiet = await history(1), busy = await history(2);
+  assert.equal(quiet.length, 200);
+  assert.equal(quiet.filter(e => e.created === old).length, 194);
+  assert.equal(busy.length, 211);
+  assert.ok(busy.every(e => e.created === recent));
+  // More than two 32-row cleanup batches are pending. Keep the second account idle.
+  const renewed = await profile({ ...player, action: 'history', login: true });
+  for (let i = 0; i < 3; i++) await profile({ ...token, token: renewed.session });
+  // Re-date survivors so the read filter cannot conceal incorrect physical cleanup.
+  local.seed(`UPDATE ip_audit SET created=${now}`);
+  assert.deepEqual((await history(1)).slice(4).map(e => e.id), quiet.slice(0, -4).map(e => e.id));
+  assert.deepEqual((await history(2)).map(e => e.id), busy.map(e => e.id));
+  console.log('IP metadata, credential events, permissions, paging, per-account retention and cleanup OK');
 } finally {
   await local.stop();
 }

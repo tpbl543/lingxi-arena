@@ -415,6 +415,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.ok(await page.isDisabled('[data-op=reset]'));
     await page.click('[data-op=details]');
     await page.locator('#accountDetails h2', { hasText: '本地管理' }).waitFor();
+    assert.match(await page.innerText('#accountDetails h3'), /最近 200 条.*近 30 天/);
     await page.locator('#accountDetails tbody tr').first().waitFor();
     await page.keyboard.press('Escape');
     await page.waitForSelector('#accountDetails tbody tr', { state: 'detached' });
