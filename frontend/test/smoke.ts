@@ -832,8 +832,13 @@ async function checkAccount() {
   await profile.fill('#gamePass', 'another-test-' + Date.now());
   const registration = profile.waitForResponse(res => res.url() === other + '/profile' &&
     res.request().postDataJSON()?.action === 'register');
-  await profile.click('#accountForm [type=submit]');
-  await profile.locator('#recoveryCode').waitFor();
+  // The recovery code can appear before the bulletin fetch triggers noticeReads.
+  await Promise.all([
+    ...['collection', 'noticeReads'].map(action => profile.waitForRequest(request =>
+      request.url() === other + '/profile' && request.postDataJSON()?.action === action)),
+    profile.locator('#recoveryCode').waitFor(),
+    profile.click('#accountForm [type=submit]'),
+  ]);
   const {session} = await (await registration).json();
   assert.deepEqual(requests, [other + '/profile']);
   assert.deepEqual(background.map(r => r.action).sort(), ['collection','noticeReads']);
