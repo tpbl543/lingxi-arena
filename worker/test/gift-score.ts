@@ -3,6 +3,56 @@ import type { HistoryPage } from '../../shared/accounts';
 import type { Settlement } from '../../shared/cloud';
 import { pickedCoins } from '../../shared/gift-score';
 import { routes } from '../../shared/routes';
+import { closing, second } from '../../shared/festival';
+import { createAccountClient } from '../../frontend/src/account-client';
+
+export async function testCasualFestival(endpoint: string, origin: string, secret: string, seed: (sql: string) => void) {
+  const api = createAccountClient(endpoint + routes.profile, (url, init) => fetch(url, { ...init, headers: { origin } }));
+  const user = { name: '钟城休闲测试', key: 'd'.repeat(64) };
+  const { playerId } = await api.call(user, 'register');
+  assert(playerId);
+  const initial = await api.call(user, 'festival');
+  const gift = { delivered: 27, dropped: 3, carried: 2, points: 42 };
+  const game: Settlement = {
+    uuid: crypto.randomUUID(), played: second, mode: 'gift', seconds: 303, participants: 1,
+    roster: { room: 'GIFTTEST', capacity: 8, source: 'casual', arena: 9, reason: null,
+      members: [{ player: playerId, power: 1, slot: 0, takeover: 0 }] },
+    rows: [], details: [], festivalGifts: [[playerId, gift]],
+  };
+  const submit = async (s: Settlement, status = 200) => {
+    const response = await fetch(endpoint + '/internal/settle', {
+      method: 'POST', headers: { authorization: 'Bearer ' + secret }, body: JSON.stringify(s),
+    });
+    assert.equal(response.status, status, await response.text());
+  };
+  await submit({ ...game, seconds: 44 }, 400);
+  await submit({ ...game, played: closing }, 400);
+  await submit({ ...game, roster: { ...game.roster, source: 'room' } }, 400);
+  await submit({ ...game, festivalGifts: [[playerId, { ...gift, points: 26 }]] }, 400);
+  await submit({ ...game, festivalGifts: [[playerId + 1, gift]] }, 400);
+  await submit({ ...game, roster: { ...game.roster, members: [{ ...game.roster.members[0], takeover: 1 }] } }, 400);
+  await Promise.all([submit(game), submit(game)]);
+  const page = await api.call(user, 'festival');
+  assert.deepEqual(page.stats, { ...initial.stats, snow: 1, newYear: 1, gifts: 27 });
+  assert.equal(page.points, initial.points + 40 + 60 + 60);
+  assert.equal(page.coins, initial.coins);
+  const result = await api.call(user, 'rewards', { resultId: game.uuid });
+  assert.equal(result.receipt?.festivalGifts, 27);
+  assert.equal(result.experience, 3);
+  assert.equal(result.last, undefined);
+  assert.deepEqual(result.heroes, []);
+  assert.deepEqual((await api.call(user, 'history')).history, []);
+  const correction = `INSERT INTO festival_deliveries(player,played,gifts,adjustment)
+    VALUES(${playerId},${second},3,'test-correction') ON CONFLICT(player,adjustment) DO NOTHING`;
+  seed(correction + ';' + correction);
+  const after = await api.call(user, 'festival');
+  assert.deepEqual(after.stats, { ...page.stats, gifts: 30 });
+  assert.equal(after.points, page.points);
+  await submit({ ...game, uuid: crypto.randomUUID(), played: second - 1,
+    festivalGifts: [[playerId, { ...gift, delivered: 0, points: 0 }]] });
+  await submit({ ...game, uuid: crypto.randomUUID(), festivalGifts: undefined });
+  assert.deepEqual((await api.call(user, 'festival')).stats, { ...after.stats, snow: 2 });
+}
 
 export async function testGiftScore(endpoint: string, origin: string, admin: string, secret: string) {
   const profile = async (extra: object, status = 200): Promise<HistoryPage> => {

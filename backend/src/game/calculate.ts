@@ -1,6 +1,7 @@
 import { rankedRoster } from '../../../shared/career';
 import { completedDuel, journeySeconds } from '../../../shared/journey';
 import { giftScore } from '../../../shared/gift-score';
+import { phase } from '../../../shared/festival';
 import { cityScore } from '../../../shared/city-score';
 import type { Battle } from '../../../shared/battle';
 import type { Score } from '../../../shared/accounts';
@@ -30,7 +31,7 @@ export function calculate(
           result: game.winner === -1 ? 0 : players.get(game.winner) === Math.min(a, b) ? 1 : -1,
         }
       : undefined;
-  const session = {
+  const session: Omit<Settlement, 'rows' | 'details' | 'roster'> = {
     duel,
     city: game.city ? { blue: game.score[0], red: game.score[1] } : undefined,
     uuid,
@@ -39,6 +40,14 @@ export function calculate(
     participants: new Set(players.values()).size,
     seconds: Math.round(seconds),
   };
+  if (casual && game.mode === 'gift' && game.gifts && seconds >= journeySeconds && phase(played)) {
+    session.festivalGifts = [];
+    for (const [slot, id] of players) {
+      const f = game.fighters[slot];
+      if (takeovers?.has(slot) || aiPlayed?.has(slot) || !f.human || !(f.total > 0 || f.delivered)) continue;
+      session.festivalGifts.push([id, giftScore(game, f)]);
+    }
+  }
   if (casual || game.mode === 'spy' || ((game.mode === 'duel' || game.mode === 'city') && game.winner === -1)) {
     return { session, rows: [], details: new Map<number, Detail>() };
   }

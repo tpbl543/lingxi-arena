@@ -33,4 +33,10 @@ test('账号升级和段位晋级分别计算。只有经验的休闲局不沿�
   assert.equal(casual.rank, undefined);
   assert.equal(casual.xp.gain, 3);
   assert.equal(casual.details.length, 0);
+  for (const festivalGifts of [0, 3]) {
+    const delivery = progressOf({ ...match, last: undefined, income: undefined,
+      receipt: { uuid: 'g', mode: 'gift', gain: 3, festivalGifts } });
+    assert.deepEqual(delivery.details, ['钟城对局已计入活动，个人送回 ' + festivalGifts + ' 件礼物']);
+    assert.equal(delivery.rank, undefined);
+  }
 });

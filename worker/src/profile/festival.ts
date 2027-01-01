@@ -23,9 +23,15 @@ export async function progress(db: D1Database, id: number) {
   const [stats, pairs] = await db.batch<Partial<Stats>>([
     query(
       db,
-      `SELECT count(*) games,total(won) wins,total(kills) kills,total(mvp) mvp,total(snow) snow,
-      total(gifts) gifts,total(dodges) dodges,total(reversals) reversals,count(DISTINCT power) roles,
-      count(DISTINCT (played+28800000)/86400000) days,total(snow AND played>=?1) newYear,
+      `WITH extra AS (
+        SELECT count(uuid) snow,total(gifts) gifts,count(uuid) FILTER (WHERE played>=?1) newYear
+        FROM festival_deliveries WHERE player=?2 AND played>=?3 AND played<?4
+      )
+      SELECT count(*) games,total(won) wins,total(kills) kills,total(mvp) mvp,
+      total(snow)+(SELECT snow FROM extra) snow,total(gifts)+(SELECT gifts FROM extra) gifts,
+      total(dodges) dodges,total(reversals) reversals,count(DISTINCT power) roles,
+      count(DISTINCT (played+28800000)/86400000) days,
+      total(snow AND played>=?1)+(SELECT newYear FROM extra) newYear,
       (SELECT total(${receiptCrystals}) FROM reward_receipts r ${receiptSources} WHERE r.player=?2) grantedCrystals
       FROM journeys WHERE player=?2 AND played>=?3 AND played<?4`,
       second,

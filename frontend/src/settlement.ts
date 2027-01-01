@@ -44,6 +44,8 @@ export function progressOf({ experience, receipt, current, last, income, old, he
   };
   const rank = last?.rated ? rankResult(current.points, last) : undefined;
   const details: string[] = [];
+  if (receipt.festivalGifts != null)
+    details.push('钟城对局已计入活动，个人送回 ' + receipt.festivalGifts + ' 件礼物');
   if (last) {
     const level = levelOf(heroes.find(h => h.power === last.power)?.xp ?? 0);
     const previous = levelOf(old?.xp ?? 0);

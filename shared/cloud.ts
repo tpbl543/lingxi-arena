@@ -77,6 +77,8 @@ export type GameHeartbeat = {
 };
 export type Settlement = {
   city?: import('./city-score').CityFinal;
+  // Authenticated home-server settlement only. Never accepted from a browser host.
+  festivalGifts?: [player: number, score: import('./gift-score').GiftScore][];
   uuid: string;
   mode: string;
   played: number;

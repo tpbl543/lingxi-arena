@@ -47,7 +47,7 @@ export type Career = {
   income?: {coins:number;diamonds:number;points:number;details?:import('./collection').EarningDetail};
   invites?: { name: string; code: string }[];
   experience: number;
-  receipt?: { uuid: string; mode: Mode; gain: number };
+  receipt?: { uuid: string; mode: Mode; gain: number; festivalGifts?: number | null };
   current: Season; seasons: Season[]; heroes: Mastery[]; rivals: Rival[];
   friends: { name: string; points: number; ratings: Partial<Record<RankedMode,number>> }[];
   leaders: (Mastery & { name: string })[];

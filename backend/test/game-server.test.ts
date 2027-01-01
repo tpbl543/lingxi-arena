@@ -11,10 +11,46 @@ import { session } from '../src/game/session';
 import { assemblyMs, holdMs, probeByte, type Notice } from '../../shared/protocol';
 import { Instance, validatePass } from '../src/game/instance';
 import { batchID } from '../../shared/lockstep/batch';
+import { closing, second } from '../../shared/festival';
 
 import { origin, profile, launch, listen, until, localControl } from './control-fixture';
 const code = 'ABCDEFGH';
 const rankedOptions = { mode: 'tower', map: 0, level: 1, size: 3 } as const;
+test('休闲钟城在活动中复算个人送达，接管、AI 代打和挂机不计，活动结束恢复转发', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: second });
+  function start() {
+    const plan = launch(4, { mode: 'gift', map: 9, level: 1, size: 4, casual: true });
+    plan.quick = true;
+    const room = new Instance(code, plan);
+    const link = () => ({ readyState: 1, bufferedAmount: 0, send() {}, close() {}, terminate() {} });
+    const seats = plan.members.map(({ player }) => room.enter(link(), { type: 'start', code, player, launch: plan }));
+    return { room, seats, link };
+  }
+  const { room, seats, link } = start();
+  assert.equal(room.timeline?.relay, false);
+  assert(room.game);
+  assert.equal(room.result()?.festivalGifts, undefined);
+  const late = room.takeover(link(), profile(5), 4);
+  room.drop(seats[2], false);
+  const { fighters } = room.game;
+  Object.assign(fighters[0], { delivered: 3, objectives: 12 });
+  fighters[1].total = 10;
+  Object.assign(fighters[2], { human: true, delivered: 5, objectives: 5 });
+  Object.assign(fighters[late.slot], { delivered: 1, objectives: 1 });
+  room.game.rank = 1;
+  room.finished = performance.now();
+  room.tick = 60 * 44;
+  assert.equal(room.result()?.festivalGifts, undefined);
+  room.tick = 60 * 303;
+  const result = room.result()!;
+  assert.deepEqual(result.festivalGifts?.map(([id, score]) => [id, score.delivered]), [[1, 3], [2, 0]]);
+  assert.equal(result.roster.source, 'casual');
+  assert.deepEqual(result.rows, []);
+  assert.deepEqual(result.details, []);
+  t.mock.timers.setTime(closing);
+  assert.equal(room.result()?.festivalGifts, undefined);
+  assert.equal(start().room.timeline?.relay, true);
+});
 test('家庭服只受理大厅预留的席位，全部到齐才启动，临时断开不能改写席位', () => {
   const plan = launch(6, rankedOptions);
   const r = new Instance(code, plan);

@@ -870,9 +870,11 @@ function profiles() {
         // The match receipt contains earnings, not the balances after credit.
         // Do not add them again to a collection already refreshed by a notification.
         let balance = previous;
-        if (income) {
-          cacheOutfit(u.name, look, income.points);
+        if (income || data.receipt.festivalGifts != null) {
           balance = await refreshCollection() ? book.value : undefined;
+          if (u !== user) return;
+          const points = balance?.crystals ?? income?.points;
+          if (points != null) cacheOutfit(u.name, look, points);
         }
         if (u !== user || !panel.isConnected) return;
         return { ...data, receipt: data.receipt, last, income, balance, previous, old };

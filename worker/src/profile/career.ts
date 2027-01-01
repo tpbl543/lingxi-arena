@@ -135,8 +135,9 @@ async function experience(db: D1Database, id: number) {
 
 export async function rewards(db: D1Database, id: number, now: number, resultId?: string) {
   const receipt = resultId ? await query(db,
-    `SELECT gm.uuid,h.mode,coalesce(e.gain,0) gain,h.ended FROM game_members gm
+    `SELECT gm.uuid,h.mode,coalesce(e.gain,0) gain,h.ended,f.gifts AS festivalGifts FROM game_members gm
      JOIN game_history h USING(uuid) LEFT JOIN experience_log e USING(uuid,player)
+     LEFT JOIN festival_deliveries f ON f.player=gm.player AND f.uuid=gm.uuid
      WHERE gm.player=? AND gm.uuid=?`, id, resultId).first<NonNullable<Career['receipt']> & {ended:number}>() : null;
   const last = !resultId || receipt ? (await query(db,
     `SELECT uuid,mode,power,rated,delta,played,${xp} xp,feat FROM matches m

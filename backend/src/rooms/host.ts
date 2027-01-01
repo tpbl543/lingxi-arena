@@ -3,11 +3,17 @@ import { hasShop } from '../../../shared/modes.ts';
 import type { Input } from '../../../shared/input.ts';
 import { Witnesses } from './relay';
 import { rankedRoster } from '../../../shared/career';
+import { phase } from '../../../shared/festival';
 import type { Command } from '../../../shared/protocol.ts';
 import { ArenaRoom, type RoomLink, type Seat } from '../../../shared/room.ts';
 
 export class BattleRoom extends ArenaRoom {
   protected override dedicated = true;
+  // Choose once at launch. Only a simulated match can attest personal deliveries.
+  protected override get relayOnly() {
+    const { casual, mode } = this.config;
+    return this.quick && !!casual && mode !== 'spy' && !(mode === 'gift' && phase(Date.now()));
+  }
   private witnesses = new Witnesses();
   private connected() {
     return [...this.members.values()].filter((s) => s.ws?.readyState === 1);
@@ -86,7 +92,8 @@ export class BattleRoom extends ArenaRoom {
   }
   override drop(s: Seat, leave: boolean) {
     this.witnesses.reset();
-    if (this.rated && this.started && !this.finished && this.game?.fighters[s.slot]?.human)
+    if ((this.rated || (this.config.casual && this.config.mode === 'gift')) &&
+        this.started && !this.finished && this.game?.fighters[s.slot]?.human)
       this.aiPlayed.add(s.slot);
     super.drop(s, leave);
   }

@@ -5,6 +5,7 @@ import { supportsMap } from '../../shared/maps';
 import { power } from '../../shared/validation/config';
 import { skinFor } from '../../shared/skins';
 import { validGiftScore } from '../../shared/gift-score';
+import { phase } from '../../shared/festival';
 import { cityRank, validCityFinal, validCityScore } from '../../shared/city-score';
 import { cityColumns, cityBindings } from './profile/city-score';
 import { giftColumns, giftBindings } from './profile/gift-score';
@@ -66,6 +67,14 @@ function valid(s: Settlement) {
   )
     return false;
   const members = new Map(r.members.map((m) => [m.player, m]));
+  const gifts = s.festivalGifts;
+  if (gifts !== undefined && (
+    r.source !== 'casual' || s.mode !== 'gift' || r.capacity !== 8 ||
+    s.seconds < journeySeconds || !phase(s.played) || !Array.isArray(gifts) ||
+    gifts.length > members.size || new Set(gifts.map(([id]) => id)).size !== gifts.length ||
+    gifts.some(entry => !Array.isArray(entry) || entry.length !== 2 || members.get(entry[0])?.takeover !== 0 ||
+      !entry[1] || !validGiftScore(s.mode, entry[1]))
+  )) return false;
   if (
     members.size !== s.participants ||
     new Set(r.members.map((m) => m.slot)).size !== members.size ||
@@ -168,6 +177,10 @@ export async function settle(db: D1Database, s: Settlement, openingPlayers: (id:
     batch.push(
       sql('INSERT INTO game_members VALUES(?,?,?,?,?)', s.uuid, m.player, m.slot, m.power, m.takeover),
     );
+  for (const [id, score] of s.festivalGifts ?? []) {
+    batch.push(sql('INSERT INTO festival_deliveries(player,played,gifts,uuid) VALUES(?,?,?,?)',
+      id, t, score.delivered, s.uuid));
+  }
   if (s.duel)
     batch.push(
       sql(

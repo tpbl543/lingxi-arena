@@ -2,7 +2,7 @@ import { testRolling } from './rolling';
 import { testRewardUpgrade } from './reward-upgrade';
 import { testGrowth, testReplay, testShortDuel } from './growth';
 import { testFleet } from './fleet';
-import { testGiftScore } from './gift-score';
+import { testCasualFestival, testGiftScore } from './gift-score';
 import { testTurnstile } from './turnstile';
 import { serveLook } from '../../frontend/test/looks';
 import { siteEntry } from '../../frontend/scripts/site';
@@ -66,6 +66,8 @@ try {
   await testProfileTotals(endpoint, origin);
   await testGiftScore(endpoint, origin, admin, secret);
   await testGrowth(endpoint, origin, secret);
+  await testCasualFestival(endpoint, origin, secret, instance.seed);
+  console.log('Verified casual festival deliveries, correction isolation and duplicate settlement OK');
   console.log('Gift history, verified averages, legacy delivery and direct reports OK');
   console.log('Wrangler admin, announcements, private messages, grants and idempotent settlement OK');
   await instance.startGame();

@@ -49,6 +49,7 @@ export class ArenaRoom {
   game?: Battle;
   timeline?: Timeline;
   protected dedicated = false;
+  protected get relayOnly() { return false; }
   listed = false;
   metrics?: RoomMetrics;
   get started() { return !!this.game || !!this.timeline; }
@@ -198,7 +199,7 @@ export class ArenaRoom {
     if (this.config.directId && this.config.mode === 'duel')
       this.config.duelScore ??= { wins: [0,0], draws: 0, local: true };
     const seed = randomInt(4294967296);
-    const relay = this.dedicated && this.quick && !!this.config.casual && this.config.mode!=='spy';
+    const relay = this.relayOnly;
     this.timeline = new Timeline(this.config, seed, relay, this.dedicated);
     if (!relay) {
       this.game = createGame(this.config,seed);
