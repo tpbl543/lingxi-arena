@@ -8,6 +8,36 @@ import type { CollectionPage } from '../../shared/collection';
 import type { AdminRewardsPage } from '../src/admin/rewards';
 import type { Settlement } from '../../shared/cloud';
 
+export async function testSuggestionOrder(endpoint: string, admin: string, seed: (sql: string) => void) {
+  // Cross a page boundary within an equal timestamp and another within the undated rows.
+  seed(`WITH RECURSIVE rows(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM rows WHERE n<75)
+    INSERT INTO suggestions(category,title,content,mode,arena,created,status,status_updated)
+    SELECT '玩法建议','排序 '||n,'测试状态更新时间','lobby',-1,n,'ignored',
+      CASE WHEN n<=31 THEN 2000 WHEN n<=37 THEN 1000 END FROM rows ORDER BY n`);
+  type Row = { id: number; title: string; statusUpdated: number | null };
+  for (const order of ['asc', 'desc']) {
+    const found: Row[] = [];
+    const query = new URLSearchParams({ order, status: 'ignored' });
+    for (let page = 0; page < 3; page++) {
+      const res = await fetch(endpoint + '/admin/api/suggestions?' + query, {
+        headers: { authorization: 'Bearer ' + admin },
+      });
+      assert.equal(res.status, 200);
+      const { suggestions, more }: { suggestions: Row[]; more: boolean } = await res.json();
+      assert.equal(more, page < 2);
+      found.push(...suggestions);
+      const last = suggestions.at(-1)!;
+      query.set('before', String(last.id));
+      query.set('updated', String(last.statusUpdated ?? 0));
+    }
+    const range = (from: number, to: number) => Array.from({length: to - from + 1},
+      (_, i) => '排序 ' + (order === 'asc' ? from + i : to - i));
+    const early = range(32, 37), late = range(1, 31);
+    const dated = order === 'asc' ? [...early, ...late] : [...late, ...early];
+    assert.deepEqual(found.map(r => r.title), [...dated, ...range(38, 75)]);
+  }
+}
+
 export async function testAdmin(endpoint: string, admin: string, secret: string) {
   async function call(path: string, body?: object, status = 200, key = admin) {
     const r = await fetch(endpoint + path, {
@@ -64,6 +94,7 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   const inbox = api + 'suggestions';
   const [suggestion] = (await call(inbox + '?status=new')).suggestions;
   assert.equal(suggestion.status, 'new');
+  assert.equal(suggestion.statusUpdated, null);
   const { id } = suggestion;
   await call(inbox, { id, status: 'ignored' }, 401, secret);
   await call(inbox, { id: 0, status: 'ignored' }, 400);
@@ -73,11 +104,20 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
     await call(inbox, { id, status }, 400);
   }
   await call(inbox + '?status=constructor', undefined, 400);
+  for (const invalid of ['order=other', 'updated=1', 'order=asc&before=1', 'order=desc&before=2&updated=-1'])
+    await call(inbox + '?' + invalid, undefined, 400);
   assert.deepEqual((await call(inbox + '?status=new&before=' + id)).suggestions, []);
+  assert.deepEqual(await call(inbox, { id, status: 'new' }), { id, status: 'new', statusUpdated: null });
+  let previous = 0;
   for (const status of ['planned', 'completed', 'ignored', 'new']) {
-    assert.deepEqual(await call(inbox, { id, status }), { id, status });
+    const saved = await call(inbox, { id, status, statusUpdated: 1 });
+    const { statusUpdated } = saved;
+    assert.ok(Number.isSafeInteger(statusUpdated) && statusUpdated >= suggestion.created && statusUpdated > previous);
+    previous = statusUpdated;
+    assert.deepEqual(saved, { id, status, statusUpdated });
     const page = await call(inbox + '?status=' + status + '&before=' + (id + 1));
-    assert.deepEqual(page.suggestions, [{ ...suggestion, status }]);
+    assert.deepEqual(page.suggestions, [{ ...suggestion, status, statusUpdated }]);
+    assert.deepEqual(await call(inbox, { id, status }), saved);
     if (status !== 'new') assert.deepEqual((await call(inbox + '?status=new')).suggestions, []);
   }
   const draft = { category:'平衡性', title:' 调整奖励 ', content:'增加胜利奖励。', status:'planned', player:1 };
@@ -86,6 +126,7 @@ export async function testAdmin(endpoint: string, admin: string, secret: string)
   await call(inbox + '/create', {...draft, title:'   '}, 400);
   const added = await call(inbox + '/create', draft);
   const [note] = (await call(inbox + '?status=planned')).suggestions;
+  assert.equal(note.statusUpdated, null);
   assert.deepEqual([note.id,note.player,note.name,note.title,note.context],[added.id,null,'管理员','调整奖励','管理台']);
   assert.equal((await call(inbox + '?before=' + added.id)).suggestions[0].id, id);
   assert.equal((await call(api + 'overview')).serverOnline, false);

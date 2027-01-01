@@ -52,7 +52,11 @@ export function loadControls(profiles?: Controls[], sync?: Sync, localKey?: stri
       // layout local, including when a different computer switches modes.
       if (singleLayout && found && found.device === 'keyboard' && local?.device === 'keyboard') {
         const saved = keyboardLayouts(local);
-        return apply({ ...found, otherKeys: found.movement === saved.movement ? saved.otherKeys : saved.keys });
+        const same = found.movement === saved.movement;
+        const active = same ? saved.keys : saved.otherKeys;
+        const occupied = new Set(Object.values(found.keys).flat());
+        const keys = { ...found.keys, cancelCast: active.cancelCast.filter(k => !occupied.has(k)) };
+        return apply({ ...found, keys, castMode: saved.castMode, otherKeys: same ? saved.otherKeys : saved.keys });
       }
       if (local?.device === device) return apply(local);
     } catch {}
@@ -70,7 +74,10 @@ export function editControls() {
       if (account && !local) await account(value);
       else {
         if (account && singleLayout && value.device === 'keyboard') {
-          await account({ device: 'keyboard', movement: value.movement, keys: value.keys });
+          // Single-layout servers predate cast preferences. Keep those on this device.
+          const keys = { ...value.keys };
+          delete keys.cancelCast;
+          await account({ device: 'keyboard', movement: value.movement, keys });
           if (account !== upload) throw Error('账号已变化，请重新打开设置。');
         }
         try {

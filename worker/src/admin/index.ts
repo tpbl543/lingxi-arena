@@ -86,8 +86,12 @@ async function api(req: Request, env: Env) {
       const { id, status } = body;
       if (!Number.isSafeInteger(id) || id < 1) return fail('无效的建议编号');
       if (!isSuggestionStatus(status)) return fail('无效的处理状态');
-      const saved = await env.DB.prepare('UPDATE suggestions SET status=? WHERE id=? RETURNING id,status')
-        .bind(status, id)
+      const saved = await env.DB.prepare(
+        `UPDATE suggestions SET status=?1,
+           status_updated=CASE WHEN status<>?1 THEN ?2 ELSE status_updated END
+         WHERE id=?3 RETURNING id,status,status_updated AS statusUpdated`,
+      )
+        .bind(status, now, id)
         .first();
       return saved ? json(saved) : fail('找不到这条建议', 404);
     }
@@ -191,10 +195,16 @@ async function api(req: Request, env: Env) {
     case 'suggestions': {
       if (q.before !== undefined && (!Number.isSafeInteger(+q.before) || +q.before < 1))
         return fail('无效的建议编号');
+      const order = q.order;
+      if (order !== undefined && order !== 'asc' && order !== 'desc') return fail('无效的排序方式');
+      if ((q.updated !== undefined) !== !!(order && q.before) ||
+          (q.updated !== undefined && (!/^\d+$/.test(q.updated) || !Number.isSafeInteger(+q.updated))))
+        return fail('无效的状态时间游标');
       const statuses = [...new Set(url.searchParams.getAll('status'))];
       if (!statuses.every(isSuggestionStatus)) return fail('无效的处理状态');
       const rows = await readSuggestions(env.DB, {
         limit: 31, before: q.before ? +q.before : undefined, statuses, awaiting: q.awaiting === '1',
+        order, updated: q.updated !== undefined ? +q.updated : undefined,
       });
       return json({
         suggestions: rows

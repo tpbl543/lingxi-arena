@@ -103,6 +103,8 @@ npx wrangler d1 export DB --config "$cfg" --remote --output "$HOME/lingxi-backup
 
 从 0035 升级时，按 [0036 奖励流水和个人通知](deployment.md#0036-奖励流水和个人通知) 先在备份副本核对余额、已读状态和一对一的通知关联，再安排数据库、Worker 与前端的联合切换。
 
+从 0036 升级时，依次核对 [0037 死亡退件独立排位](deployment.md#0037-死亡退件独立排位) 和 [0038 建议状态更新时间](deployment.md#0038-建议状态更新时间)。备份并在本地副本演练后，按实际未应用的脚本升级。
+
 从 0031 升级时，先备份并验证 D1，应用 [0032 玩家补充建议](../worker/migrations/0032_suggestion_followups.sql)，再发布 Worker 和 Pages。新表与索引不改动原建议及私人通知。回退应用时保留新表。
 
 从 0030 升级时，先备份并验证 D1，应用 [0031 段位分调整](../worker/migrations/0031_rank_adjustments.sql)，再发布 Worker。只新增调整流水、索引和写入触发器，迁移本身不更改赛季积分或对局记录。无需更新家庭服或静态网页。回退 Worker 时保留已入账的调整和流水。

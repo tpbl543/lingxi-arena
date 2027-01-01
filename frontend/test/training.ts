@@ -34,6 +34,11 @@ export async function checkTraining(browser: Browser, url: string) {
     await next();
     await hold('j');
     await next();
+    await page.keyboard.down('q');
+    await page.keyboard.press('z');
+    await page.keyboard.up('q');
+    await page.waitForTimeout(190);
+    assert.ok(await coach.locator('[data-action=tutorialPracticeNext]').isDisabled(), '取消后松手不能释放技能');
     await page.keyboard.press('q');
     await next();
     await page.keyboard.press('e');

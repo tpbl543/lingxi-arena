@@ -4,7 +4,7 @@
 const defaults: [string, string?][] = [
   ['move', 'mouse2'], ['j', 'mouse0'], ['pan', 'mouse1'], ['stop'],
   ['shift', 'shift'], [' ', ' '], ['c', 'c'],
-  ['q', 'q'], ['e', 'e'], ['r', 'r'], ['t', 't'],
+  ['q', 'q'], ['e', 'e'], ['r', 'r'], ['t', 't'], ['cancelCast', 'z'],
   ['f', 'f'], ['g', 'g'], ['b', 'b'], ['1', '1'], ['2', '2'], ['3', '3'],
   ['arrowright', 'period'],
   ['m', 'm'], ['v', 'v'], ['x', 'x'], ['h', 'h'],
@@ -31,9 +31,10 @@ export type Pad = (typeof pads)[number];
 export type Placement = { size: number; x?: number; y?: number };
 export type TouchControls = { device: 'touch'; layout: Partial<Record<Pad, Placement>> };
 export type Movement = 'wasd' | 'pointer';
+export type CastMode = 'release' | 'click';
 type KeyMap = Record<string, string[]>;
-// The active map and the other layout are saved together in the keyboard row.
-export type KeyboardControls = { device: 'keyboard'; movement?: Movement; keys: KeyMap; otherKeys?: KeyMap };
+// Both movement layouts share a cast mode but can bind different physical keys.
+export type KeyboardControls = { device: 'keyboard'; movement?: Movement; castMode?: CastMode; keys: KeyMap; otherKeys?: KeyMap };
 export type KeyboardLayouts = Required<KeyboardControls>;
 export type Controls = KeyboardControls | TouchControls;
 export const minSize = 75,
@@ -48,10 +49,16 @@ const originalKeys = (): KeyMap => Object.fromEntries(defaults.map(([action, key
 // share their arrays, even while the player is editing both tabs before save.
 export function keyboardLayouts(profile: KeyboardControls): KeyboardLayouts {
   const movement = profile.movement ?? 'wasd';
-  const select = (mode: Movement, keys: KeyMap): KeyMap =>
-    Object.fromEntries(keyOrder.map(action => [action, layoutUses(mode, action) ? [...keys[action]] : []]));
+  const select = (mode: Movement, keys: KeyMap): KeyMap => {
+    const selected: KeyMap = Object.fromEntries(keyOrder.map(action =>
+      [action, layoutUses(mode, action) ? [...(keys[action] ?? [])] : []]));
+    // Never take Z from an old binding or restore a deliberately cleared shortcut.
+    if (!Object.hasOwn(keys, 'cancelCast') && !Object.values(selected).some(list => list.includes('z')))
+      selected.cancelCast = ['z'];
+    return selected;
+  };
   return {
-    device: 'keyboard', movement,
+    device: 'keyboard', movement, castMode: profile.castMode ?? 'release',
     keys: select(movement, profile.keys),
     otherKeys: select(otherMovement(movement), profile.otherKeys ?? profile.keys),
   };
@@ -65,10 +72,11 @@ const record = (o: unknown): o is Record<string, unknown> =>
 const between = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-function validKeys(keys: unknown, mode?: Movement) {
-  if (!record(keys) || Object.keys(keys).length !== keyOrder.length) return false;
+function validKeys(keys: unknown, legacy: boolean, mode?: Movement) {
+  if (!record(keys) || Object.keys(keys).length !== keyOrder.length - Number(legacy)) return false;
   const assigned = new Set<string>();
   for (const action of keyOrder) {
+    if (legacy && action === 'cancelCast') continue;
     const bindings = keys[action];
     if (!Array.isArray(bindings) || (mode && !layoutUses(mode, action) && bindings.length)) return false;
     for (const key of bindings) {
@@ -81,12 +89,15 @@ function validKeys(keys: unknown, mode?: Movement) {
 export function validControls(data: unknown): data is Controls {
   if (!record(data)) return false;
   if (data.device === 'keyboard') {
-    const { movement, keys } = data;
-    const count = Object.keys(data).length;
-    if (!Object.hasOwn(data, 'movement')) return count === 2 && validKeys(keys);
+    const { movement, keys, castMode } = data;
+    const hasMode = Object.hasOwn(data, 'castMode');
+    if (hasMode && castMode !== 'release' && castMode !== 'click') return false;
+    const legacy = !hasMode && record(keys) && !Object.hasOwn(keys, 'cancelCast');
+    const count = Object.keys(data).length - Number(hasMode);
+    if (!Object.hasOwn(data, 'movement')) return count === 2 && validKeys(keys, legacy);
     if (movement !== 'wasd' && movement !== 'pointer') return false;
-    if (!Object.hasOwn(data, 'otherKeys')) return count === 3 && validKeys(keys);
-    return count === 4 && validKeys(keys, movement) && validKeys(data.otherKeys, otherMovement(movement));
+    if (!Object.hasOwn(data, 'otherKeys')) return count === 3 && validKeys(keys, legacy);
+    return count === 4 && validKeys(keys, legacy, movement) && validKeys(data.otherKeys, legacy, otherMovement(movement));
   }
   return (
     data.device === 'touch' &&
@@ -129,6 +140,7 @@ export function storedControls(data: unknown): Controls | undefined {
       next.keys[action] = action === 'j' ? ['mouse0', physical] : [physical];
   }
   for (const key of 'mvxh') if (assigned.has(key)) next.keys[key] = [];
+  if (assigned.has('z')) next.keys.cancelCast = [];
   next.keys.lens = [lens.toLowerCase()];
   return keyboardLayouts(next);
 }

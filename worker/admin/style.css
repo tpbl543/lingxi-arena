@@ -261,7 +261,9 @@ button:disabled {
 #suggestions th:nth-child(2) { width:160px; }
 #suggestions th:nth-child(3) { width:124px; }
 #suggestions th:nth-child(4) { width:78px; }
-#suggestions th:nth-child(6) { width:118px; }
+#suggestions th:nth-child(6) { width:160px; }
+#suggestions th[aria-sort='none'] button::after { content:' ↕'; }
+#suggestions th:not([aria-sort='none']) #statusOrder { color:#4149d9; }
 #suggestions th:nth-child(7) { width:110px; }
 #suggestions th:nth-child(8) { width:128px; }
 #suggestions th, #suggestionRows td:not([colspan]) { padding-inline:8px; }
@@ -350,7 +352,7 @@ button:disabled {
   vertical-align: middle;
   accent-color: #4149d9;
 }
-[data-sort] {
+[data-sort], #statusOrder {
   font: inherit;
   font-weight: 700;
   border: 0;

@@ -59,9 +59,9 @@ import { undercover } from '../../shared/undercover.ts';
 import { paintPortrait, players, skinCard } from './portraits.ts';
 import { finishStars } from './render/mastery';
 import { windupSeconds, equipment } from '../../shared/tactics.ts';
-import { movementLabel } from './key-settings';
+import { castPrompt, movementLabel } from './key-settings';
 import { keyLabel, $, keyGroup } from './app.ts';
-import { POWERS, LEVELS } from '../../shared/powers.ts';
+import { POWERS, LEVELS, MIRROR, needsEnemyTarget, skillTargetRange } from '../../shared/powers.ts';
 import { paintFreight, freightHud } from './freight-ui.ts';
 import { route, marketAt, garageAt } from '../../shared/freight.ts';
 import { paintCase, caseHud } from './case-ui.ts';
@@ -1180,7 +1180,7 @@ function teamHints(this: View, c: CanvasRenderingContext2D, b: Battle, w: number
   }
 }
 // 键位对应的作用区。定点、直线、扇形、位移和锁定显示不同的轨迹。
-function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim: Point) {
+function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim: Point, mirror?: ReturnType<Battle['aimInfo']>) {
   const f = b.me;
   if (!aim || f.dead || index < 0) return;
   if (index >= 3) {
@@ -1194,9 +1194,8 @@ function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim
     label(c, item.name + (f.gear[i] ? '' : ' · 请先购买'), p.x, p.y, 17, col, 'center', 4);
     return;
   }
-  const { a, point, target } = b.aimInfo(f, aim);
-  const copy = f.p === 7;
-  const code = (copy ? (target?.p === 7 ? 0 : (target?.p ?? 7)) : f.p) * 3 + index;
+  const { a, point, target, source, power } = mirror ?? b.aimInfo(f, aim);
+  const code = power * 3 + index;
   const radius = {
     0: 126,
     2: 186,
@@ -1248,12 +1247,13 @@ function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim
           b.items.filter((o) => distance(f, o) < 700),
         )
       : null;
-  const locked = [42, 44, 51, 52, 57].includes(code) || copy;
+  const locked = needsEnemyTarget(code);
   const unavailable =
     f.over ||
     f.stun ||
     f.cd[index] ||
     f.energy < POWERS[f.p].skills[index][2] * (f.awake ? 0.65 : 1) ||
+    (f.p === MIRROR && !source) ||
     (locked && !target) ||
     ([63, 70, 71].includes(code) && f.root) ||
     (code === 69 && copies(b, f).length >= 2) ||
@@ -1274,8 +1274,13 @@ function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim
     path(c, [f.x, f.y, p.x, p.y], null, col + '55', width);
     path(c, [f.x, f.y, p.x, p.y], null, col, 2);
   };
+  if (f.p === MIRROR || locked) range(skillTargetRange);
+  if (source && (!locked || source !== target)) {
+    line(source);
+    circle(c, source.x, source.y, 36, null, col, 2.5);
+  }
   if (locked || code === 43) {
-    range(code === 43 ? 700 : 600);
+    if (code === 43) range(700);
     const v = code === 43 ? supply : target;
     if (v) {
       line(v);
@@ -1349,7 +1354,7 @@ function previewSkill(c: CanvasRenderingContext2D, b: Battle, index: number, aim
   }
   label(
     c,
-    keyLabel('qer'[index]) + ' · ' + POWERS[f.p].skills[index][0] + (unavailable ? ' · 暂不可用' : ''),
+    keyLabel('qer'[index]) + ' · ' + POWERS[power].skills[index][0] + (unavailable ? ' · 暂不可用' : ''),
     f.x,
     f.y + 67,
     16,
@@ -1667,7 +1672,12 @@ class View {
       }
       effect(c, e, now, depth, caster && battleSkin(b, caster));
     }
-    if (preview >= 0 && countdown <= 0 && !b.pauseRound) previewSkill(c, b, preview, aim || b.autoAim(b.me));
+    const previewing = preview >= 0 && countdown <= 0 && !b.pauseRound;
+    const copying = b.me.p === MIRROR && !this.guest && !b.me.dead && !b.pauseRound && !b.rank;
+    // Use this frame's cursor even when no aim update was sent to the host.
+    const cursor = previewing || copying ? aim ?? b.autoAim(b.me) : null;
+    const mirror = copying && cursor ? b.aimInfo(b.me, cursor) : undefined;
+    if (previewing && cursor) previewSkill(c, b, preview, cursor, mirror);
 
     c.restore();
     this.awakening.paint(c, w, h);
@@ -1719,7 +1729,7 @@ class View {
         skin && skin.image.naturalWidth ? () => paintPortrait(c, skin, -155, -49, 143, 104, true) : undefined);
     } else if (!b.rank && !b.pauseRound && !countdown && b.me.ultTime != null)
       ultimateFrame(c, b.me, t - b.me.ultTime, w, h, this.reduced.matches);
-    this.hud(b, preview, now);
+    this.hud(b, preview, now, mirror);
     if (countdown > 0 && (w >= 1150 || !b.teamGame || $('#store').hidden)) {
       if (basic(c)) {
         dial(c, w / 2, h / 2 - 99, 24, countdown % 1);
@@ -1787,7 +1797,7 @@ class View {
     c.strokeStyle = edge;
     c.stroke();
   };
-  hud(b: Battle, preview: number, now: number) {
+  hud(b: Battle, preview: number, now: number, mirror?: ReturnType<Battle['aimInfo']>) {
     const { c, w, h, touch } = this,
       m = b.me,
       p = POWERS[m.p],
@@ -1943,6 +1953,11 @@ class View {
         btns[i].style.color = display.wire ? '#fff' : v[2] ? '#c1c1cf' : v[4];
       }
     } else if (!m.dead && !this.guest) {
+      if (preview >= 0 && preview < 3) {
+        const prompt = castPrompt('qer'[preview]);
+        if (basic(c)) wireTag(c, prompt, width / 2, row - 24);
+        else label(c, prompt, width / 2, row - 24, 15, WHITE, 'center', 4);
+      }
       kit.forEach(([key, name, cd, cost, col], i) => {
         if (lesson !== null && lesson < [Lesson.Aim, Lesson.Skills, Lesson.Skills, Lesson.Dash, Lesson.Awake][i]) return;
         const x = width / 2 + skillWidth * (i - 2.5);
@@ -2000,22 +2015,13 @@ class View {
     }
     if (m.stock && !basic(c) && !this.guest && !m.dead && !b.pauseRound)
       label(c, '储能 ×' + m.stock, 105, b.teamGame ? (small ? 268 : 205) : 128, 14, '#ff96df', 'center', 4);
-    if (m.p === 7) {
-      const v = closest(
-        m.aim,
-        b.targets(m).filter((f) => distance(m, f) <= 600),
-      );
-      if (v)
-        label(
-          c,
-          '复制目标 · ' + (v.profile?.ability || POWERS[v.p].name),
-          115,
-          b.teamGame ? (small ? 268 : 205) : 147,
-          15,
-          v.color,
-          'center',
-          4,
-        );
+    if (mirror?.source && !m.windup) {
+      const v = mirror.source;
+      const ability = preview >= 0 && preview < 3 ? POWERS[mirror.power].skills[preview][0] : v.profile?.ability || POWERS[v.p].name;
+      const text = (v.team === m.team ? '复制队友' : '复制对手') + ' · ' + ability;
+      const y = b.teamGame ? (small ? 268 : short ? 226 : 190) : 147;
+      if (basic(c)) wireTag(c, text, 131, y);
+      else label(c, text, 131, y, 15, v.color, 'center', 4);
     }
     c.restore();
   }

@@ -99,7 +99,10 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.match(await suggestion.innerText(), /本地测试.*玩法建议/s);
     const originalText = '希望能直接查看地图。\n保留 <b>原文</b>';
     assert.equal(await suggestion.locator('.suggestionPreview span').textContent(), originalText);
-    assert.match(await suggestion.innerText(), /主页面/);
+    assert.doesNotMatch(await suggestion.innerText(), /主页面/);
+    const order = page.locator('#statusOrder');
+    assert.equal(await order.innerText(), '状态更新时间');
+    assert.equal(await suggestion.locator('td').nth(5).innerText(), '—');
     assert.equal(await suggestion.locator('b').count(), 0);
     const composer = page.locator('#notificationComposer');
     const recipients = composer.locator('#notificationRecipients li');
@@ -112,6 +115,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.locator('#awaitingFollowUp:enabled').waitFor();
     const detail = page.locator('#suggestionDetail');
     await suggestion.locator('.suggestionPreview').click();
+    assert.match(await detail.locator('p').innerText(), /主页面/);
     assert.equal(await detail.locator('.suggestionBody').innerText(), originalText);
     assert.equal(await detail.locator('b').count(), 0);
     await detail.getByRole('button', { name: '查看对话并回复' }).click();
@@ -144,7 +148,9 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#suggestionEditor button');
     const note = page.locator('#suggestionRows tr', { hasText: '后台录入' });
     await note.waitFor();
-    assert.match(await note.innerText(), /管理员.*管理台/s);
+    assert.match(await note.innerText(), /管理员/);
+    assert.doesNotMatch(await note.innerText(), /管理台/);
+    assert.equal(await note.locator('td').nth(5).innerText(), '—');
     assert.equal(await note.getByRole('button', {name:/回复建议/}).count(), 0);
     const heights = await page.locator('#suggestionRows tr').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
     assert.equal(heights.length, 2);
@@ -175,6 +181,16 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#suggestionFilter [value=completed]');
     await note.waitFor();
     assert.equal(await note.locator('select').inputValue(),'completed');
+    assert.match(await note.locator('td').nth(5).innerText(), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+    await suggestion.locator('select').selectOption('planned');
+    await page.locator('#refreshSuggestions:enabled').waitFor();
+    const first = page.locator('#suggestionRows tr').first();
+    for (const [direction, author] of [['descending','本地测试'], ['ascending','管理员'], ['none','管理员']]) {
+      await order.click();
+      await page.locator('#refreshSuggestions:enabled').waitFor();
+      assert.equal(await page.locator('#suggestions th[aria-sort]').getAttribute('aria-sort'), direction);
+      assert.ok((await first.locator('td').nth(2).innerText()).includes(author));
+    }
     await page.click('[data-tab=stats]');
     await page.waitForSelector('#modeRows tr');
     assert.equal(await page.locator('#modeRows tr').count(), Object.keys(modeNames).length);

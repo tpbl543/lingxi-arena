@@ -35,6 +35,9 @@ export function testBackup(file: string) {
     [[1,1,'planned']]);
   assert.equal(db.prepare(`INSERT INTO suggestions(category,title,content,mode,arena,created)
     VALUES('其他','新增记录','由管理员创建','lobby',-1,2)`).run().lastInsertRowid, 2);
+  db.exec(readFileSync(new URL('0038_suggestion_status_time.sql', dir), 'utf8'));
+  assert.deepEqual(db.prepare('SELECT id,status,mode,arena,status_updated FROM suggestions ORDER BY id')
+    .all().map(row => Object.values(row)), [[1,'planned','lobby',-1,null], [2,'new','lobby',-1,null]]);
   assert.equal(db.prepare('PRAGMA foreign_key_check').get(), undefined);
   db.exec('ROLLBACK');
   db.close();

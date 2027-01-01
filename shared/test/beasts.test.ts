@@ -33,7 +33,9 @@ test('猎眼识破草丛、隐身和分身，烟雾、致盲和停电仍优先',
   b.clouds.push({ x: f.x+80, y: f.y, r: 50 });
   assert.equal(b.visible(v, f), false);
   b.clouds = [];
-  b.time += 3.01;
+  b.time += 3.49;
+  assert.ok(b.visible(v, f));
+  b.time += 0.01;
   assert.equal(b.visible(v, f), false);
   const spy = arena('spy');
   Object.assign(spy.fighters[1], offset(spy.me, 0, 260));
@@ -41,11 +43,29 @@ test('猎眼识破草丛、隐身和分身，烟雾、致盲和停电仍优先',
   spy.caseFile!.black = spy.time + 5;
   assert.equal(spy.visible(spy.fighters[1], spy.me), false);
 });
+test('猎眼首次命中和刷新都是 3.5 秒，本体生命和基础伤害不变', t => {
+  const b = arena(), f = b.me, v = b.fighters[1];
+  assert.equal(f.max, 168);
+  const hit = t.mock.method(b, 'hit');
+  const hp = v.hp;
+  assert.ok(b.cast(f, 0, v));
+  assert.equal(hit.mock.calls[0].arguments[2], 27);
+  assert.ok(v.hp < hp);
+  assert.equal(b.hunts[0].until, 3.5);
+  b.time = 2;
+  f.cd[0] = 0;
+  assert.ok(b.cast(f, 0, v));
+  assert.equal(b.hunts.length, 1);
+  assert.equal(b.hunts[0].until, 5.5);
+  b.time = 5.5;
+  assert.equal(marked(b, v.id, f.team), false);
+});
 test('狼王扑击只击晕一次，刷新替换、到时退场，阵亡不给战绩', () => {
   const b = arena(), f = b.me, target = b.fighters[1];
   b.cast(f, 0, target);
   b.cast(f, 1, target);
   const wolf = b.beasts[0];
+  assert.deepEqual([wolf.hp, wolf.max], [38, 38]);
   tickBeasts(b, 1/60);
   assert.ok(target.stun && wolf.pounced && distance(wolf, target) < 58);
   target.stun = 0;
@@ -97,6 +117,7 @@ test('普通野怪不反击夏萝可，驯服有上限，增益野怪除外，�
   assert.equal(b.beasts.length, 0);
   for (const camp of normal) b.damageUnit(camp, 999, f);
   assert.equal(b.beasts.length, 2);
+  assert.ok(b.beasts.every(v => v.beast === 'tame' && v.hp === 32 && v.max === 32));
   b.cast(f, 1, f);
   assert.equal(b.beasts.length, 3);
   b.hit(f, null, 999);

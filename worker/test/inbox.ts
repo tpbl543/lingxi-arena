@@ -44,7 +44,7 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
   assert.deepEqual((await a.mine()).suggestions.map(s => s.id), [newer.id, id]);
   assert.deepEqual((await a.mine({ cursor: newer.id })).suggestions.map(s => s.id), [id]);
   assert.deepEqual((await b.mine({ id, player: a.id })).suggestions, []);
-  await request(inbox, { id, status: 'planned' });
+  const { statusUpdated } = await request(inbox, { id, status: 'planned' });
   for (const body of [' ', 'x'.repeat(1201), 123]) await request(inbox + '/reply', { id, body }, 400);
   const replies = [];
   for (const body of ['已记录 <b>建议</b>。', '正在处理。']) {
@@ -53,9 +53,11 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
     replies.push(sent.reply);
   }
   const [own] = (await a.mine({ id })).suggestions;
+  assert.ok(!Object.hasOwn(own, 'statusUpdated'));
   assert.equal(own.status, 'planned');
   assert.deepEqual(own.replies, replies);
   const managed = (await request(inbox + '?status=planned&before=' + newer.id)).suggestions;
+  assert.equal(managed[0].statusUpdated, statusUpdated);
   assert.deepEqual(managed[0].replies, replies);
   assert.deepEqual((await b.mail()).notifications, []);
 
@@ -118,7 +120,7 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
   const { mode, arena, ...common } = thread;
   assert.equal(mode, 'lobby');
   assert.equal(arena, -1);
-  assert.deepEqual((await request(pending)).suggestions, [{ ...common, context: '主页面' }]);
+  assert.deepEqual((await request(pending)).suggestions, [{ ...common, context: '主页面', statusUpdated }]);
   await request(inbox + '/reply', {id, body:'收到补充。'});
   assert.deepEqual((await request(pending)).suggestions, []);
   for (const token of [a.session.token, b.session.token, login.session])

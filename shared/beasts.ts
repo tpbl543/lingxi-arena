@@ -1,7 +1,7 @@
 import { summonHealth } from './traits.ts';
 import * as sim from './simulation/math.ts';
 import { type Battle, type Fighter, type Point, angle, closest, distance, offset, timers, touchRect } from './battle.ts';
-import { CHARLOTTE, POWERS } from './powers.ts';
+import { CHARLOTTE, packStats, POWERS } from './powers.ts';
 
 // 负编号只参加战斗。扑击次数、路线和锁定目标留在模拟端，绝不作为玩家席位。
 export type Beast = Fighter & {
@@ -14,7 +14,7 @@ export type Beast = Fighter & {
 export type Hunt = { target: number; team: number; until: number };
 export const pack = {
   radius: 145, reach: 750, width: 280, summon: 42, chase: 540,
-  wolf: 32, tame: 28, wolfLife: 7, tameLife: 15, gold: POWERS[CHARLOTTE].color, green: '#38d799',
+  ...packStats, gold: POWERS[CHARLOTTE].color, green: '#38d799',
 };
 export function marked(b: Battle, target: number, team: number) {
   return b.hunts.some(m => m.target === target && m.team === team && m.until > b.time);
@@ -51,11 +51,12 @@ export function tame(b: Battle, f: Fighter, at: Point) {
 }
 export function scout(b: Battle, f: Fighter, at: Point) {
   b.effect('eagle', at, pack.gold, pack.radius, 0.62);
+  const until = b.time + pack.markSeconds;
   for (const v of b.enemies(f)) {
     if (distance(v, at) > pack.radius || !b.hit(v, f, 27, 0, f, true) || v.dead) continue;
     const old = b.hunts.find(m => m.target === v.id && m.team === f.team);
-    if (old) old.until = b.time + 3;
-    else b.hunts.push({ target: v.id, team: f.team, until: b.time + 3 });
+    if (old) old.until = until;
+    else b.hunts.push({ target: v.id, team: f.team, until });
   }
   for (const u of b.units(f)) if (distance(u, at) <= pack.radius) b.damageUnit(u, 27, f);
 }

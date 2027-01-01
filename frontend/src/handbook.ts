@@ -2,7 +2,7 @@ import { basicReach } from '../../shared/ballistics';
 import type { Mode } from '../../shared/protocol';
 import { baseHealth } from '../../shared/battle';
 import { UDON } from '../../shared/doubles';
-import { CHARLOTTE, schoolGuide, POWERS, basicInterval, basicDamage, baseMoveSpeed } from '../../shared/powers';
+import { CHARLOTTE, packStats, schoolGuide, POWERS, basicInterval, basicDamage, baseMoveSpeed } from '../../shared/powers';
 import { players, fillCanvas } from './portraits';
 import './handbook.css';
 
@@ -42,7 +42,7 @@ export function rosterStats(p: number, mode: Mode) {
 
 export function schoolHint(p: number) {
   if (p === UDON) return '★★★★☆　「你怎么确定，刚才打中的那个是我？」青色◇标记友方分身。留在草丛里，让分身先引开追兵，再瞄准它换位。';
-  if (p === CHARLOTTE) return '★★★★☆　万兽亲和 · 普通野怪不会攻击你。击败它们有一半机会驯服 15 秒，最多两只。增益野怪除外。先标记猎物，再放狼王。';
+  if (p === CHARLOTTE) return `★★★★☆　万兽亲和 · 普通野怪不会攻击你。击败它们有一半机会驯服 ${packStats.tameLife} 秒，最多两只，每只 ${packStats.tame} 生命。增益野怪除外。先标记猎物，再放狼王。`;
   return schoolGuide[POWERS[p].type as keyof typeof schoolGuide];
 }
 

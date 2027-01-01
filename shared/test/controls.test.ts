@@ -11,6 +11,9 @@ test('默认键盘移动，指针方案只绑定右键移动，互不占用键�
   assert.deepEqual(defaultKeyboard('pointer').keys, config.otherKeys);
   for (const key of 'wasd') assert.deepEqual(config.otherKeys[key], []);
   assert.deepEqual(keys.j, ['mouse0']);
+  assert.equal(config.castMode, 'release');
+  assert.deepEqual(keys.cancelCast, ['z']);
+  assert.deepEqual(config.otherKeys.cancelCast, ['z']);
   assert.deepEqual(keys.pan, ['mouse1']);
   assert.deepEqual(keys.arrowright, ['period']);
   assert.deepEqual(keys.lens, ['backquote']);
@@ -21,6 +24,30 @@ test('默认键盘移动，指针方案只绑定右键移动，互不占用键�
   assert.deepEqual(keys.stop, []);
   for (const binding of ['j', 'arrowright']) assert.ok(!Object.values(keys).flat().includes(binding));
   assert.ok(Object.values(keys).every((bindings) => bindings.length <= 1));
+});
+
+test('旧键位补打断键时避开已占用的 Z，共用释放方式不覆盖各自的打断键', () => {
+  const {keys, otherKeys} = defaultKeyboard();
+  delete keys.cancelCast;
+  delete otherKeys.cancelCast;
+  keys.r.push('z');
+  const saved = storedControls({device:'keyboard', movement:'wasd', keys, otherKeys});
+  assert.ok(saved?.device === 'keyboard');
+  const current = keyboardLayouts(saved);
+  assert.equal(current.castMode, 'release');
+  assert.deepEqual(current.keys.r, ['r', 'z']);
+  assert.deepEqual(current.keys.cancelCast, []);
+  assert.deepEqual(current.otherKeys.cancelCast, ['z']);
+  current.castMode = 'click';
+  current.keys.r.pop();
+  current.otherKeys.cancelCast = ['k', 'mouse2'];
+  assert.equal(validControls(current), false);
+  current.otherKeys.cancelCast = ['k', 'l'];
+  assert.ok(validControls(current));
+  assert.deepEqual(keyboardLayouts(current), current);
+  for (const castMode of ['invalid', null, true, 1])
+    assert.equal(validControls({...current, castMode}), false);
+  assert.equal(validControls({...current, keys}), false);
 });
 
 test('每个动作可留空、换键或追加，多绑定顺序在保存后保留', () => {
@@ -96,6 +123,12 @@ test('仅在读取时升级旧配置，旧默认值升级为新默认，保留�
   assert.deepEqual(migrated.keys.arrowright, ['h']);
   assert.deepEqual(migrated.keys.h, []);
   assert.deepEqual(migrated.keys.lens, ['f4']);
+  const assigned = legacy();
+  assigned.keys.q = 'z';
+  const converted = storedControls(assigned);
+  assert.ok(converted?.device === 'keyboard');
+  assert.deepEqual(converted.keys.cancelCast, []);
+  assert.deepEqual(converted.keys.q, ['z']);
   old.keys.e = 'k';
   assert.equal(storedControls(old), undefined);
   assert.equal(storedControls({ ...legacy(), lens: 'F8' }), undefined);

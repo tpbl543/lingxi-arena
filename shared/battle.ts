@@ -109,7 +109,7 @@ type MatchOptions = Partial<Omit<Config, 'online'>> & {
 
 import { WORLD, HALF, CENTER, arenas, spawns, laneY, gate, layout, duel } from './maps.ts';
 import { type Beast, type Hunt, callWolf, clearPack, marked, removeBeast, scout, stampede, tame, tickBeasts } from './beasts.ts';
-import { CHARLOTTE, baseMoveSpeed, basicRange, basicInterval, basicDamage, POWERS, LEVELS, UPGRADES } from './powers.ts';
+import { CHARLOTTE, MIRROR, needsEnemyTarget, skillTargetRange, baseMoveSpeed, basicRange, basicInterval, basicDamage, POWERS, LEVELS, UPGRADES } from './powers.ts';
 import { initGifts, dropGifts, tickGifts, giftBot, type Gifts } from './gifts.ts';
 import { citySpawn, constrainCity } from './city/arena.ts';
 import { cityBot } from './city/bot.ts';
@@ -1838,25 +1838,31 @@ class Battle extends combat.tacticalRules({
   }
   aimInfo(f: Fighter, aim: Entity) {
     const a = angle(f, aim);
+    const candidates = this.targets(f).filter(v => distance(f, v) <= skillTargetRange);
+    const target = closest(aim, candidates);
+    // Borrow from a teammate without ever putting them in the hostile target pool.
+    // A tie keeps the original enemy lock. Allied summons are not player seats.
+    let source = null;
+    if (f.p === MIRROR) {
+      const allies = this.fighters.filter(v => v.id !== f.id && v.team === f.team && !v.dead &&
+        distance(f, v) <= skillTargetRange && this.visible(v, f));
+      source = closest(aim, allies, target ? distance(aim, target) : Infinity) ?? target;
+    }
     return {
       a,
       point: offset(f, a, Math.min(placementRange, distance(f, aim))),
-      target: closest(
-        aim,
-        this.targets(f).filter((v) => distance(f, v) <= 600),
-      ),
+      target,
+      source,
+      power: source?.p === MIRROR ? 0 : source?.p ?? f.p,
     };
   }
   cast(f: Fighter, i: number, aim: Entity, released: number | null = null) {
     if (f.owner != null || f.dead || f.windup || f.stun || (released === null && (f.cd[i] || f.over))) return false;
-    const { target, point, a } = this.aimInfo(f, aim);
-    let p = released ?? f.p;
-    if (p === 7) {
-      if (!target) {
-        if (f === this.me) this.hint('复制需要靠近对手');
-        return false;
-      }
-      p = target.p === 7 ? 0 : target.p;
+    const { target, source, power, point, a } = this.aimInfo(f, aim);
+    const p = released ?? power;
+    if (p === MIRROR) {
+      if (f === this.me) this.hint('靠近可见的队友或敌人才能复制');
+      return false;
     }
     const code = p * 3 + i,
       skill = POWERS[f.p].skills[i];
@@ -1872,7 +1878,7 @@ class Battle extends combat.tacticalRules({
         return false;
       }
     }
-    if ([42, 44, 51, 52, 57].includes(code) && !target) {
+    if (needsEnemyTarget(code) && !target) {
       if (f === this.me) this.hint('请靠近可见的对手');
       return false;
     }
@@ -1905,8 +1911,8 @@ class Battle extends combat.tacticalRules({
       this.special = { profile: f.profile, title: f.profile.ability, time: this.time };
     }
     if (f === this.me) this.play('skill');
-    if (f.p === 7) {
-      this.effect('line', f, c, 4, 0.2, { to: target || aim });
+    if (f.p === MIRROR) {
+      this.effect('line', f, c, 4, 0.2, { to: released === null && source ? source : aim });
       this.text(f, '复制 · ' + POWERS[p].skills[i][0], c);
     }
     const startCast = beginCast(this, f);
@@ -2720,7 +2726,7 @@ class Battle extends combat.tacticalRules({
     return speed;
   }
   walk(f: Fighter, dt: number) {
-    if (f.p === 16 || f.p === 7) {
+    if (f.p === 16 || f.p === MIRROR) {
       const last = f.history[f.history.length - 1];
       if (!last || this.time - last.time > 0.09) f.history.push({ time: this.time, x: f.x, y: f.y, hp: f.hp });
       while (f.history[0] && this.time - f.history[0].time > 3) f.history.shift();

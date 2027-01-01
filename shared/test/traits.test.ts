@@ -111,10 +111,10 @@ test('驭兽只增强分身和狼王，分席视图按主人装配校验生命',
   const c = duel(24,2);
   callWolf(c,c.me,0);
   const pack = c.beasts.map(beastView);
-  assert.equal(pack[0].hp,34);
+  assert.equal(pack[0].hp,40);
   readPack(c,pack,[],false);
-  assert.equal(c.beasts[0].max,34);
-  assert.throws(()=>readPack(c,[{...pack[0],hp:35}],[],false));
+  assert.equal(c.beasts[0].max,40);
+  assert.throws(()=>readPack(c,[{...pack[0],hp:41}],[],false));
 });
 
 test('手动直连在锁定时读取选择，锁定后拒绝覆盖', () => {

@@ -24,6 +24,7 @@ const keyActions: Record<string, string> = {
   e: '技能二',
   r: '大招',
   t: '觉醒',
+  cancelCast: '打断技能预览',
   f: '互动 / 安放 / 拆除',
   g: '交接 / 揽客 / 丢包',
   b: '装备商店',
@@ -62,6 +63,12 @@ export function keyLabel(action: string) {
   return first ? label(first) : '未绑定';
 }
 export const keyGroup = (keys: string) => Array.from(keys, keyLabel).join(' ');
+export const clickToCast = () => keyboard.castMode === 'click';
+export const cancelKey = () => keyboard.keys.cancelCast.length ? keyLabel('cancelCast') : 'Esc';
+export function castPrompt(action: string) {
+  const confirm = clickToCast() ? keyLabel(action) + ' · ' + keyLabel('j') + '确认' : '松开 ' + keyLabel(action) + ' 施放';
+  return confirm + ' · ' + cancelKey() + ' 取消';
+}
 function owner(profile: KeyboardLayouts, binding: string) {
   return keyOrder.find((k) => profile.keys[k].includes(binding)) ?? '';
 }
@@ -89,6 +96,12 @@ export const keySettings = `<div class="controlBar">
   <button id="resetKeys">恢复默认</button><button id="discardKeys">舍弃</button>
   <button id="saveKeys">保存</button>
 </div>
+<fieldset class="castMode">
+  <legend>技能释放 · 两套移动方式共用</legend>
+  <label><input type="radio" name="castMode" value="release">松开放技能 <small>默认</small></label>
+  <label><input type="radio" name="castMode" value="click">点击放技能</label>
+  <p id="castHint"></p>
+</fieldset>
 <fieldset class="movementMode">
   <legend>移动方式 · 两套键位独立保存</legend>
   <label><input type="radio" name="movement" value="wasd">键盘移动 <small>经典</small></label>
@@ -109,6 +122,13 @@ export function bindKeyboard(exit: (saved: boolean) => void) {
   const draft = structuredClone(keyboard);
   let dirty = false;
 
+  const casting = panel.querySelectorAll<HTMLInputElement>('input[name=castMode]');
+  for (const input of casting) input.onchange = () => {
+    if (!input.checked) return;
+    draft.castMode = input.value === 'click' ? 'click' : 'release';
+    dirty = true;
+    render();
+  };
   const modes = panel.querySelectorAll<HTMLInputElement>('input[name=movement]');
   for (const input of modes) input.onchange = () => {
     if (!input.checked || input.value === draft.movement) return;
@@ -120,11 +140,21 @@ export function bindKeyboard(exit: (saved: boolean) => void) {
 
   function render(message = dirty ? '更改尚未保存' : editor.target + ' · 点击按键修改，点击 + 添加') {
     $('#keyNote').textContent = message;
+    for (const input of casting) {
+      input.checked = input.value === draft.castMode;
+      input.disabled = !!recording;
+    }
     for (const input of modes) {
       input.checked = input.value === draft.movement;
       input.disabled = !!recording;
     }
     const keyName = (action: string) => draft.keys[action][0] ? label(draft.keys[action][0]) : '未绑定';
+    const cancel = draft.keys.cancelCast.length ? keyName('cancelCast') + ' 或 Esc' : 'Esc';
+    $('#castHint').textContent = draft.castMode === 'click'
+      ? draft.keys.j.length
+        ? '按技能键预览，按' + keyName('j') + '确认。再按同一技能键或按 ' + cancel + ' 取消。'
+        : '点击放技能需要绑定普攻键。'
+      : '按住技能键预览，松开施放。松开前按 ' + cancel + ' 取消。';
     $('#movementHint').textContent = draft.movement === 'pointer'
       ? draft.keys.move.length
         ? keyName('move') + '单击定点，按住跟随指针转向，长按后松开停步。'
@@ -190,12 +220,16 @@ export function bindKeyboard(exit: (saved: boolean) => void) {
     assign(binding);
   };
   $('#resetKeys').onclick = () => {
-    draft.keys = defaultKeyboard(draft.movement).keys;
+    const defaults = defaultKeyboard(draft.movement);
+    draft.keys = defaults.keys;
+    draft.castMode = defaults.castMode;
     dirty = true;
-    render('保存后仅重置当前方案');
+    render('将重置当前键位和共用的技能释放方式');
   };
   $('#discardKeys').onclick = () => exit(false);
   $('#saveKeys').onclick = async () => {
+    if (draft.castMode === 'click' && !draft.keys.j.length)
+      return render('请先为「普攻」绑定确认键。');
     panel.inert = true;
     render('保存中…');
     try {

@@ -33,12 +33,15 @@ export async function testProfile(endpoint: string, origin: string) {
   const routine = { name: player.name, action: 'history', token: second.session };
   assert.equal((await call(routine)).playerId, 2);
   const keyboard = defaultKeyboard('pointer');
+  keyboard.castMode = 'click';
+  keyboard.keys.cancelCast = ['l', 'z'];
+  keyboard.otherKeys.cancelCast = [];
   keyboard.keys.j.push('k');
   keyboard.otherKeys.w.push('arrowup');
   const touch = {device:'touch',layout:{move:{size:119,x:1800,y:7000}}};
   for(const controls of [touch,keyboard])
     assert.deepEqual(await call({...routine,action:'controls',controls}),{ok:true});
-  for(const controls of [{...keyboard,movement:'unknown'},{device:'touch',layout:{q:{size:90,x:-1,y:2}}},{...keyboard,keys:{...keyboard.keys,j:['mouse0','q']}}])
+  for(const controls of [{...keyboard,castMode:'unknown'},{...keyboard,movement:'unknown'},{device:'touch',layout:{q:{size:90,x:-1,y:2}}},{...keyboard,keys:{...keyboard.keys,j:['mouse0','q']}}])
     await call({...routine,action:'controls',controls},400);
   await call({ ...routine, name: manager.name }, 401);
   await call({ ...routine, action: 'recovery' }, 400);

@@ -16,7 +16,7 @@ import { testModes } from './modes';
 import { testBrowser, testAssisted } from './browser';
 import { testRankAdjustments } from './rank-adjustments';
 import { testRating } from './rating';
-import { testAdmin } from './admin';
+import { testAdmin, testSuggestionOrder } from './admin';
 import { testPublicationReads } from './publications';
 import { testInbox } from './inbox';
 import { testBackup } from './backup';
@@ -74,6 +74,8 @@ try {
   await testRankAdjustments(endpoint, origin, admin, secret);
   instance.seed('DELETE FROM throttle');
   await testShortDuel(endpoint, origin, secret);
+  await testSuggestionOrder(endpoint, admin, instance.seed);
+  console.log('Suggestion status timestamps and bidirectional pagination OK');
   console.log('Short duel rewards, legacy hosts, idle players and duplicate settlement OK');
   console.log('Manual rank adjustments, concurrent retries, zero floor and audit history OK');
   console.log('Per-player rating with AI fill, substitutes and idempotent settlement OK');

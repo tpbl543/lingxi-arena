@@ -1,4 +1,4 @@
-import { pointMovement } from './key-settings';
+import { clickToCast, pointMovement } from './key-settings';
 import { chapterSteps } from '../../shared/training';
 import type { Input } from '../../shared/protocol';
 import type { View } from './draw';
@@ -81,12 +81,15 @@ export class Training {
       ],
       [
         '瞄准与施放',
-        touch ? '拖动「重压」瞄准，松开施放。' : '按住 ' + k('q') + ' 预览范围，移动鼠标瞄准，松开施放。',
+        touch ? '拖动「重压」瞄准，松开施放。' : clickToCast()
+          ? '按 ' + k('q') + ' 预览范围，移动鼠标瞄准，按' + k('j') + '确认施放。'
+          : '按住 ' + k('q') + ' 预览范围，移动鼠标瞄准，松开施放。',
       ],
       [
         '连用技能',
         touch
           ? '分别施放「失重」和大招「引力核心」。'
+          : clickToCast() ? '依次选择 ' + k('e') + ' 和 ' + k('r') + '，每次都按' + k('j') + '确认。'
           : '分别按下并松开 ' + k('e') + ' 和 ' + k('r') + '，施放第二技能和大招。',
       ],
       [

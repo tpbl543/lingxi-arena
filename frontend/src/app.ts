@@ -15,7 +15,8 @@ import { updateSpectator } from './render/spectator-hud';
 import { readSpeed, resetSpeed } from './fast-forward';
 import {keyLabel,keyGroup,physicalKey,keySettings,bindKeyboard,boundAction} from './key-settings';
 import {initPads} from './pad-layout';
-import {touchDevice} from './control-profile';
+import {keyboard, touchDevice} from './control-profile';
+import { SkillPreview } from './skill-preview';
 import { ClickMove } from './click-move';
 import { keyboardMove } from './keyboard-move';
 import {touchSettings,bindPads} from './touch-settings';
@@ -384,10 +385,10 @@ showSound();
 const held = new Set<string>();
 const sources = new Map<string, string>();
 const clickMove = new ClickMove();
-window.addEventListener('controls-changed', () => clickMove.clear());
+const preview = new SkillPreview();
+window.addEventListener('controls-changed', clearInput);
 let attackSight = new AttackSight();
-let casts: Input['casts'] = {},
-  previewKey = '';
+let casts: Input['casts'] = {};
 let queue: string[] = [],
   mouse: Point | null = null,
   clickPending = false,
@@ -404,7 +405,7 @@ function clearInput() {
   held.clear();
   sources.clear();
   attackSight = new AttackSight();
-  previewKey = '';
+  preview.reset();
   casts = {};
   queue = [];
   clickPending = false;
@@ -1301,7 +1302,7 @@ function aimPoint() {
   const fingerAim = touch.aim;
   if (fingerAim) {
     const { x, y } = fingerAim;
-    if (Math.hypot(x, y) < 6) return previewKey === '1' ? { x: match.me.x, y: match.me.y } : null;
+    if (Math.hypot(x, y) < 6) return preview.key === '1' ? { x: match.me.x, y: match.me.y } : null;
     // A thumb starting next to a screen edge must still be able to reach the maximum range.
     const { startX, startY } = fingerAim;
     const reachX = x < 0 ? startX : innerWidth - startX;
@@ -1335,10 +1336,13 @@ function prepareThrow(key: string, fromBelt = false) {
   match.noticeTime = 0;
   return true;
 }
+function cancelPreview() {
+  preview.cancel();
+  touch.resetCast();
+}
 function releaseSkill(key: string) {
-  if (!match) return;
-  if (!key || previewKey !== key) return;
-  if (state === 'battle' && !match.me.dead && !match.pauseRound) {
+  if (!key || preview.key !== key) return;
+  if (match && fieldActive()) {
     const f = match.me;
     if (clock) match.hint('倒计时结束后才能投掷');
     else if (utilityKeys.includes(key) && f.toss) match.hint('投掷冷却中 · ' + f.toss.toFixed(1) + ' 秒');
@@ -1350,8 +1354,7 @@ function releaseSkill(key: string) {
       queue.push(key);
     }
   }
-  previewKey = '';
-  touch.resetCast();
+  cancelPreview();
 }
 // Mouse and keyboard share the same logical actions. A second binding for
 // an already held action neither repeats the press nor ends it on first release.
@@ -1371,20 +1374,27 @@ function pressBinding(key: string, source: string) {
     return;
   }
   if (key === 'stop') return clickMove.clear();
+  if (key === 'cancelCast') return cancelPreview();
   if (key === 'pan' || key === 'lens' || key === 'blackout') return;
   sources.set(source, key);
   if (held.has(key)) return;
   held.add(key);
   if (match instanceof Dispatch) postKey(key, true);
   if (['w', 'a', 's', 'd'].includes(key)) clickMove.clear();
-  if (key === 'j') clickPending = true;
+  if (key === 'j') {
+    if (preview.confirmAttack()) return releaseSkill(preview.key);
+    clickPending = true;
+  }
   if (utilityKeys.includes(key) && match.freight) {
     if (!clock) queue.push(key);
   } else if (utilityKeys.includes(key)) {
-    if (prepareThrow(key)) previewKey = key;
+    if (prepareThrow(key)) preview.select(key);
   } else if (!clock) {
     if (['q', 'e', 'r'].includes(key)) {
-      if (!match.me.dead && !match.pauseRound) previewKey = key;
+      if (fieldActive() && !touch.aim) {
+        preview.select(key, keyboard.castMode);
+        if (preview.blocksAttack) clickPending = false;
+      }
     } else if (['t', ' ', 'g'].includes(key)) queue.push(key);
     else if (key === 'f' && match.city && !match.me.dead) queue.push('cityUse');
   }
@@ -1397,7 +1407,7 @@ function releaseBinding(source: string) {
   if (key === 'move') return clickMove.release(performance.now());
   held.delete(key);
   if (match instanceof Dispatch) postKey(key, false);
-  releaseSkill(key);
+  if (preview.release(key)) releaseSkill(key);
 }
 function refreshBoard() {
   if (!match) return;
@@ -1510,14 +1520,13 @@ window.addEventListener('keydown', (e) => {
   if (state !== 'battle') return;
   if (key === 'escape') {
     e.preventDefault();
+    if (e.repeat) return;
     if (!$('#store').hidden) {
       showShop(false);
       return;
     }
-    if (previewKey) {
-      previewKey = '';
-      touch.resetCast();
-    } else pause();
+    if (preview.key) cancelPreview();
+    else pause();
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
@@ -1590,13 +1599,13 @@ const touch = bindTouch({
   playing: () => !!match && state === 'battle',
   blocked: () => !!(match?.me.dead || match?.pauseRound || room?.spectator),
   prepare(key) {
-    if (!match || previewKey) return false;
+    if (!match || preview.key) return false;
     if (utilityKeys.includes(key) ? !prepareThrow(key, true) : clock || match.me.dead || match.pauseRound) return false;
-    previewKey = key;
+    preview.select(key);
     return true;
   },
   release: releaseSkill,
-  cancel: () => { previewKey = ''; },
+  cancel: () => preview.cancel(),
   city: () => !!match?.city,
   press: key => { if (!clock) queue.push(key); },
 });
@@ -1756,6 +1765,7 @@ function frame(now: number) {
   const { fast, speed } = readSpeed(now, enabled, held.has('arrowright'), room ? match.speedRate : undefined);
   if (!room) dt *= speed;
   touch.sync();
+  if (preview.key && !fieldActive()) cancelPreview();
   const aim = aimPoint();
   if (tutorialPractice) {
     if (tutorialPractice.step < Lesson.Move) {
@@ -1772,7 +1782,7 @@ function frame(now: number) {
   if (gesture.angle != null && renderer.groundY !== 1)
     gesture.angle = groundDirection(Math.cos(gesture.angle), Math.sin(gesture.angle), renderer.groundY);
   const synchronized = !room || !!room.direct?.host || room.motionAt != null;
-  const shooting = held.has('j');
+  const shooting = held.has('j') && !preview.blocksAttack;
   const shot = resolveAttack(match, gesture, mouse && !touch.aim ? aim : null, shooting || clickPending, synchronized);
   const single = shot.tap || (clickPending && !shooting);
   clickPending = false;
@@ -1875,7 +1885,7 @@ function frame(now: number) {
   if (match.rank) return finish();
   renderer.destination = match.me.dead ? undefined : clickMove.target;
   renderer.firing = firing;
-  renderer.draw(match, aim, clock, !match.me.dead && previewKey ? 'qer123'.indexOf(previewKey) : -1, sight);
+  renderer.draw(match, aim, clock, !match.me.dead && preview.key ? 'qer123'.indexOf(preview.key) : -1, sight);
   updateSpectator(match, renderer.viewer, !!room?.spectator, enabled, players, keyLabel('arrowright'));
   tutorialPractice?.spotlight(renderer, match);
   guidePanel?.draw(match, renderer, guide, clock);
@@ -1932,7 +1942,7 @@ function boot() {
   $('#lobby').hidden = false;
   installTheme(() => {
     if (match && !match.rank && !$('#game').hidden) {
-      renderer.draw(match, aimPoint(), clock, previewKey ? 'qer123'.indexOf(previewKey) : -1);
+      renderer.draw(match, aimPoint(), clock, preview.key ? 'qer123'.indexOf(preview.key) : -1);
     }
   }, (hidden) => {
     clearInput();

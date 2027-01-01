@@ -2,8 +2,9 @@ import { suggestionCategories, suggestionStatuses, type InboxItem } from '../../
 import { stamp } from './trend';
 import { openNotification } from './notifications';
 
-type Item = Omit<InboxItem, 'mode' | 'arena'> & { context: string };
+type Item = Omit<InboxItem, 'mode' | 'arena'> & { context: string; statusUpdated: number | null };
 type Page = { suggestions: Item[]; more: boolean };
+const changedAt = (item: Item) => item.statusUpdated === null ? '—' : stamp(item.statusUpdated);
 
 function addStatuses(select: HTMLSelectElement) {
   for (const [status, label] of Object.entries(suggestionStatuses)) select.add(new Option(label, status));
@@ -19,12 +20,21 @@ export function suggestionPanel(
   const selected = new Set<string>();
   const refresh = panel.querySelector<HTMLButtonElement>('#refreshSuggestions')!;
   const more = panel.querySelector<HTMLButtonElement>('#moreSuggestions')!;
+  const orderButton = panel.querySelector<HTMLButtonElement>('#statusOrder')!;
   const message = panel.querySelector<HTMLElement>('#suggestionStatus')!;
   const list = panel.querySelector<HTMLTableSectionElement>('#suggestionRows')!;
   const detail = document.querySelector<HTMLDialogElement>('#suggestionDetail')!;
   const respond = detail.querySelector<HTMLButtonElement>('.primary')!;
   detail.onclose = () => { respond.onclick = null; };
-  let before = 0;
+  let order: 'asc' | 'desc' | undefined;
+  let last: Item | undefined;
+  orderButton.onclick = () => {
+    order = !order ? 'desc' : order === 'desc' ? 'asc' : undefined;
+    orderButton.closest('th')!.setAttribute('aria-sort', !order ? 'none' : order === 'asc' ? 'ascending' : 'descending');
+    orderButton.title = !order ? '按状态更新时间从新到旧（北京时间）' :
+      order === 'desc' ? '按状态更新时间从旧到新（北京时间）' : '恢复按提交时间排序';
+    run(load);
+  };
   for (const [value, label] of Object.entries(suggestionStatuses)) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -82,7 +92,8 @@ export function suggestionPanel(
   }
 
   function summary(note = '') {
-    message.textContent = note + '已显示 ' + list.rows.length + ' 条 · 最新在前';
+    const sort = !order ? '最新提交在前' : order === 'asc' ? '最早变更在前' : '最新变更在前';
+    message.textContent = note + '已显示 ' + list.rows.length + ' 条 · ' + sort;
     if (list.rows.length) return;
     const empty = list.insertRow().insertCell();
     empty.colSpan = 8;
@@ -107,8 +118,8 @@ export function suggestionPanel(
     excerpt.textContent = item.content;
     preview.append(title, excerpt);
     row.insertCell().append(preview);
-    const context = row.insertCell();
-    context.textContent = context.title = item.context;
+    const updated = row.insertCell();
+    updated.textContent = changedAt(item);
     const select = document.createElement('select');
     select.setAttribute('aria-label', '建议 #' + item.id + ' 的处理状态');
     addStatuses(select);
@@ -160,8 +171,11 @@ export function suggestionPanel(
       busy(true);
       message.textContent = '正在保存…';
       try {
-        const saved = await request<Pick<InboxItem, 'status'>>('suggestions', { id: item.id, status: select.value });
+        const saved = await request<Pick<Item, 'status' | 'statusUpdated'>>('suggestions', { id: item.id, status: select.value });
         select.dataset.status = item.status = saved.status;
+        item.statusUpdated = saved.statusUpdated;
+        updated.textContent = changedAt(item);
+        if (order) return await load();
         if (selected.size && !selected.has(saved.status)) row.remove();
         if (!list.rows.length && !more.hidden) return await load();
         summary('#' + item.id + ' 已保存 · ');
@@ -177,7 +191,7 @@ export function suggestionPanel(
 
   async function load(append = false) {
     if (!append) {
-      before = 0;
+      last = undefined;
       more.hidden = true;
       list.replaceChildren();
       list.closest('.scroll')!.scrollTop = 0;
@@ -188,11 +202,15 @@ export function suggestionPanel(
       const params = new URLSearchParams();
       for (const status of selected) params.append('status', status);
       if (awaiting.checked) params.set('awaiting', '1');
-      if (append) params.set('before', String(before));
+      if (order) params.set('order', order);
+      if (append && last) {
+        params.set('before', String(last.id));
+        if (order) params.set('updated', String(last.statusUpdated ?? 0));
+      }
       const page = await request<Page>('suggestions?' + params);
       for (const item of page.suggestions) {
         render(item);
-        before = item.id;
+        last = item;
       }
       summary();
       more.hidden = !page.more;

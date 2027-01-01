@@ -51,19 +51,35 @@ export async function addFollowUp(db: D1Database, player: number, input: FollowU
 type SuggestionQuery = {
   limit: number;
   before?: number;
+  order?: 'asc' | 'desc';
+  updated?: number;
   statuses?: SuggestionStatus[];
   awaiting?: boolean;
   player?: number;
   id?: number;
 };
 
-export async function readSuggestions(db: D1Database, { limit, before, statuses, awaiting, player, id }: SuggestionQuery) {
+export async function readSuggestions(db: D1Database, { limit, before, order, updated, statuses, awaiting, player, id }: SuggestionQuery) {
+  // A timestamp and id form a stable cursor even when several rows change in
+  // one millisecond. Never-changed rows follow all dated rows in either order.
+  const direction = order === 'asc' ? 'ASC' : 'DESC';
+  const after = order === 'asc' ? '>' : '<';
+  const sort = order ? `s.status_updated ${direction} NULLS LAST, s.id ${direction}` : 's.id DESC';
+  let cursor = 's.id < ?';
+  const args = [before || Number.MAX_SAFE_INTEGER];
+  if (order && before) {
+    if (updated) {
+      cursor = `((s.status_updated, s.id) ${after} (?, ?) OR s.status_updated IS NULL)`;
+      args.unshift(updated);
+    } else cursor = `s.status_updated IS NULL AND s.id ${after} ?`;
+  }
   // Limit by suggestion, not reply count. The indexed subquery keeps each
   // conversation together and does not require per-row requests to D1.
-  const rows = await many<InboxItem & { repliesJson: string }>(
+  const rows = await many<InboxItem & { statusUpdated?: number | null; repliesJson: string }>(
     db,
     `SELECT s.id,s.player,coalesce(p.name,'管理员') AS name,s.category,s.title,s.content,
       s.mode,s.arena,s.created,s.status,
+      ${player === undefined ? 's.status_updated AS statusUpdated,' : ''}
       (SELECT json_group_array(json_object('body',body,'created',created,'author',author)) FROM (
         SELECT body,created,'admin' author,id FROM personal_notifications
         WHERE suggestion=s.id AND player=s.player
@@ -73,17 +89,17 @@ export async function readSuggestions(db: D1Database, { limit, before, statuses,
         ORDER BY created,author,id
       )) AS repliesJson
      FROM suggestions s LEFT JOIN players p ON p.id=s.player
-     WHERE s.id<? ${statuses?.length ? 'AND s.status IN (SELECT value FROM json_each(?))' : ''}
+     WHERE ${cursor} ${statuses?.length ? 'AND s.status IN (SELECT value FROM json_each(?))' : ''}
        ${awaiting ? `AND (SELECT max(created) FROM suggestion_followups WHERE suggestion=s.id)
          >= coalesce((SELECT max(created) FROM personal_notifications WHERE suggestion=s.id),0)` : ''} ${player !== undefined ? 'AND s.player=?' : ''} ${id ? 'AND s.id=?' : ''}
-     ORDER BY s.id DESC LIMIT ?`,
-    before || Number.MAX_SAFE_INTEGER,
+     ORDER BY ${sort} LIMIT ?`,
+    ...args,
     ...(statuses?.length ? [JSON.stringify(statuses)] : []),
     ...(player !== undefined ? [player] : []),
     ...(id ? [id] : []),
     limit,
   );
-  return rows.map(({ repliesJson, ...row }): InboxItem => ({
+  return rows.map(({ repliesJson, ...row }) => ({
     ...row,
     replies: JSON.parse(repliesJson) as SuggestionReply[],
   }));

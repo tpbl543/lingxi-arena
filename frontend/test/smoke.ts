@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { isProbe } from '../../shared/protocol.ts';
+import { isProbe, readInput, type Input } from '../../shared/protocol.ts';
 import { basicReach } from '../../shared/ballistics';
 import { checkDefaultServer } from './default-server';
 import { checkMatchActivity } from './match-activity';
@@ -1123,8 +1123,10 @@ async function checkGames() {
       restored = false,
       latest: import('../../shared/protocol').Frame | undefined;
     const transfers = new Set<string>();
+    const sent: Input[] = [];
     b.on('websocket', (ws) => {
       const isGame = ws.url() === site.game;
+      let serial = 0;
       if (isGame) ws.once('framesent', ({payload}) => {
         const hello = JSON.parse(payload.toString());
         assert.deepEqual(Object.keys(hello).sort(), ['serverRTC', 'ticket', 'type']);
@@ -1136,6 +1138,11 @@ async function checkGames() {
       const decoder = new Receiver();
       ws.on('framesent', ({ payload }) => {
         if (typeof payload === 'string' && !payload.startsWith('~') && JSON.parse(payload).type === 'resume') restored = true;
+        if (mode === 'solo' && isGame && typeof payload !== 'string' && !isProbe(payload)) {
+          const input = readInput(payload, ++serial);
+          assert.ok(input);
+          sent.push(input);
+        }
       });
       ws.on('framereceived', ({ payload }) => {
         if (typeof payload === 'string' || isProbe(payload)) return;
@@ -1155,6 +1162,12 @@ async function checkGames() {
       await page.locator('#modal [data-action=back]').last().click();
     }
     if (mode === 'solo') {
+      await click(b, 'settings');
+      await click(b, 'bindings');
+      await b.check('[name=castMode][value=click]');
+      await b.click('#saveKeys');
+      await b.locator('#saveKeys').waitFor({state:'detached'});
+      await click(b, 'closeSettings');
       // 延迟超过心跳间隔，验证首包始终带入场票，刷新返房同样适用。
       for (const page of [a, b]) {
         await page.route('**/profile', async route => {
@@ -1350,14 +1363,30 @@ async function checkGames() {
       await checkArmorRefund(b);
       await b.keyboard.press('b');
     }
-    await b.keyboard.press(mode === 'solo' ? 'e' : 'q');
+    if (mode === 'solo') {
+      sent.length = 0;
+      await b.keyboard.press('q');
+      await b.keyboard.press('z');
+      await b.keyboard.press('e');
+      await b.waitForTimeout(160);
+      assert.deepEqual(sent.flatMap(input => input.keys), [], '账号重连后点击模式的预览和取消都不发技能');
+      await b.mouse.down();
+      await b.waitForTimeout(350);
+      await b.mouse.up();
+    } else await b.keyboard.press('q');
     const seen = () => latest && isWorldFrame(latest) && (mode === 'solo'
       ? latest.beasts.some(v => v.owner === 1 && v.beast === 'wolf')
       : latest.doubles.some(v => v.owner === 1));
     const deadline = Date.now() + 3000;
     while (!seen() && Date.now() < deadline) await b.waitForTimeout(50);
     assert.ok(seen(), mode + ' 同步狼王或分身');
+    if (mode === 'solo') {
+      assert.deepEqual(sent.flatMap(input => input.keys), ['e']);
+      assert.ok(sent.find(input => input.casts.e));
+      assert.ok(sent.every(input => !input.attack), '按住确认键不应附带普攻');
+    }
     await b.keyboard.press(mode === 'solo' ? 'q' : 'e');
+    if (mode === 'solo') await b.mouse.click(790, 340);
     await b.waitForTimeout(200);
     assert.deepEqual(errors, []);
     console.timeEnd(mode);
