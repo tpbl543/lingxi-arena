@@ -243,7 +243,7 @@ export function useCombatSkills(b: Battle, f: Fighter, v: Fighter): boolean {
         if (after < 200) offer(2, crowded ? 94 : 72, future);
         break;
       case 14: {
-        if (canHit && d <= skillTargetRange && !crowded && safe(b, f, v)) offer(0, finish ? 92 : 66);
+        if (canHit && d <= skillTargetRange && !crowded && safe(b, f, v)) offer(0, 66);
         if (danger) {
           const supply = closest(f, b.items.filter(o => inCombatView(b, f, o) && distance(o, v) > d + 90 && safe(b, f, o)), 700);
           if (supply) offer(1, 94, supply);

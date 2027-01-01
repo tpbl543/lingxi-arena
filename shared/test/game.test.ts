@@ -62,6 +62,38 @@ test('25 种能力的 75 个技能均可释放，扣除体力并进入冷却', (
     }
   }
 });
+for (const awakened of [false, true]) {
+  test(`灵响${awakened ? '觉醒后' : '普通状态下'}移形交换位置并减速 1 秒，不造成伤害或触发受击`, () => {
+    const { b, me, target } = duel(14);
+    if (awakened) {
+      me.charge = 100;
+      b.awaken(me);
+      assert.ok(me.awake);
+    }
+    target.y += 50;
+    const pos = [me.x, me.y], dest = [target.x, target.y];
+    const { hp, lastHurt } = target;
+    assert.ok(b.cast(me, 0, target));
+    assert.deepEqual([me.x, me.y], dest);
+    assert.deepEqual([target.x, target.y], pos);
+    assert.equal(me.ghost, 0.33);
+    assert.equal(target.slow, 1);
+    assert.equal(target.hp, hp);
+    assert.equal(target.lastHurt, lastHurt);
+    assert.equal(target.flash, 0);
+    assert.equal(me.total, 0);
+    assert.equal(me.charge, 0);
+    assert.equal(target.charge, 0);
+  });
+}
+test('灵响大招错位仍会对目标造成伤害', () => {
+  const { b, me, target } = duel(14);
+  const hp = target.hp;
+  assert.ok(b.cast(me, 2, target));
+  advance(b, 35);
+  assert.ok(target.hp < hp);
+  assert.ok(me.total > 0);
+});
 test('镜花水月可以从各类对手借用三个技能', () => {
   for (let p = 0; p < POWERS.length; p++)
     for (let k = 0; k < 3; k++) {

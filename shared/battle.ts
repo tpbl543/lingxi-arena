@@ -2098,10 +2098,7 @@ class Battle extends combat.tacticalRules({
         this.effect('lightning', f, c, 6, 0.38, { to: { x: t.x, y: t.y } });
         [t.x, f.x] = [f.x, t.x];
         [t.y, f.y] = [f.y, t.y];
-        if (code === 42) {
-          this.hit(target!, f, 41);
-          t.slow = 1;
-        }
+        if (code === 42) t.slow = 1;
         f.ghost = 0.33;
         this.ring(f, c, 82);
         break;

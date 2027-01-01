@@ -82,9 +82,14 @@ test('借队友锁敌技时不能转控、伤害或交换队友，没有可见�
     assert.equal(me.energy, 100);
     enemy.invis = 0;
     const before = enemy.hp;
+    const start = me.x, end = enemy.x;
     assert.ok(b.cast(me, slot, ally));
     if (slot === 2) for (let i = 0; i < 35; i++) stepGame(b, 0, {});
-    assert.ok(enemy.hp < before);
+    if (ability === 14 && slot === 0) {
+      assert.deepEqual([me.x, enemy.x], [end, start]);
+      assert.equal(enemy.slow, 1);
+      assert.equal(enemy.hp, before);
+    } else assert.ok(enemy.hp < before);
     assert.deepEqual([ally.x, ally.y, ally.hp, ally.slow, ally.root], [x, y, hp, slow, root]);
   }
 });

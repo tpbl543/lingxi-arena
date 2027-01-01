@@ -170,7 +170,15 @@ test('卧底中自动锁定会误选其他人时保留技能，不因隐身路�
   assert.ok(b.shots[0].vx > 0);
 });
 
-test('镜花水月可主动借队友回春，保留借敌人的攻击，换位招式不把持件者带离路线', () => {
+test('灵响对残血目标优先用错位收尾，不用无伤的移形抢先换位', () => {
+  const { b, f, v } = scene(14, 200);
+  v.hp = 1;
+  assert.ok(useCombatSkills(b, f, v));
+  assert.equal(f.windup?.power, 14);
+  assert.equal(f.cd[0], 0);
+});
+
+test('镜花水月可向队友借回春，向敌人借移形，持件时不换位', () => {
   const b = createGame(setup('gift', true), 14);
   const [f, v, ally] = b.fighters;
   for (const o of b.fighters) Object.assign(o, { x: 800, y: 800, ghost: 0 });
@@ -187,9 +195,12 @@ test('镜花水月可主动借队友回春，保留借敌人的攻击，换位�
   assert.equal(useCombatSkills(b, f, v), false);
   assert.equal(f.x, CENTER.x);
   b.gifts!.bags[f.id] = 0;
+  const hp = v.hp;
   assert.ok(useCombatSkills(b, f, v));
   assert.equal(f.x, CENTER.x + 170);
-  assert.ok(v.hp < v.max);
+  assert.equal(v.x, CENTER.x);
+  assert.equal(v.slow, 1);
+  assert.equal(v.hp, hp);
 });
 
 test('夏萝可先标记再召唤，狼王受伤后发动冲锋；检查点恢复能复现后续连招', () => {

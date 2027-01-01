@@ -1,3 +1,3 @@
-// Mirror targeting, summoned beasts and bot decisions must agree on all simulation peers.
-export const rules = 20;
-export const clientRules = 20;
+// All peers must resolve 移形 as a non-damaging swap, including copied casts.
+export const rules = 21;
+export const clientRules = 21;
