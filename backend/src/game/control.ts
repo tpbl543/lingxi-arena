@@ -6,6 +6,7 @@ import type { GameHeartbeat, GamePass, Settlement } from '../../../shared/cloud'
 import type { ServerRTC } from '../rooms/game-rtc';
 
 export interface GameOptions {
+  manualBuild?: string;
   serverRTC?: ServerRTC | false;
   url: string;
   secret: string;

@@ -55,6 +55,7 @@ export function createGameServer(options: GameOptions) {
     const waiting = releases.splice(0);
     dirty = false;
     const beat: GameHeartbeat = {
+      manualBuild: options.manualBuild,
       competitiveFill: true,
       individualRating: true,
       resources,

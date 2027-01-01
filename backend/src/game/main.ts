@@ -1,5 +1,6 @@
 import { childChannel } from './channel';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { programID } from '../manager/release';
 import { createGameServer } from './server';
 import { serverRTCConfig } from '../rooms/game-rtc';
 
@@ -7,6 +8,7 @@ const child = process.send && process.env.GAME_GENERATION ? childChannel(process
 if (!child && existsSync('.env')) process.loadEnvFile('.env');
 const server = createGameServer({
   child,
+  manualBuild: !child && import.meta.url.endsWith('.mjs') ? programID(readFileSync(new URL(import.meta.url))) : undefined,
   serverRTC: serverRTCConfig(process.env),
   url: process.env.CONTROL_URL ?? '',
   secret: process.env.GAME_SECRET ?? '',

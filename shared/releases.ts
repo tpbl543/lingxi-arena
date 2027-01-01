@@ -10,7 +10,8 @@ export type HomeStatus = {
   state: 'ready' | 'downloading' | 'starting' | 'failed' | 'rollback';
   draining: number;
   pending: number;
-  history: { at: number; state: HomeStatus['state']; id: string }[];
+  // Newest first. The target of a failed attempt never becomes the next source.
+  history: { at: number; state: HomeStatus['state']; id: string; from?: string }[];
 };
 export type HeartbeatReply = {
   kick: number[];
@@ -29,5 +30,6 @@ export function validHome(h: HomeStatus) {
   return h && typeof h.accepting === 'boolean' && validBuild(h.active) && (h.previous === undefined || validBuild(h.previous)) &&
     states.includes(h.state) && Number.isSafeInteger(h.draining) && h.draining >= 0 &&
     Number.isSafeInteger(h.pending) && h.pending >= 0 && Array.isArray(h.history) && h.history.length <= 8 &&
-    h.history.every(e => e && validBuild(e.id) && Number.isSafeInteger(e.at) && states.includes(e.state));
+    h.history.every(e => e && validBuild(e.id) && (e.from === undefined || validBuild(e.from)) &&
+      Number.isSafeInteger(e.at) && e.at >= 0 && e.at <= 8640000000000000 - 28800000 && states.includes(e.state));
 }

@@ -1000,9 +1000,25 @@ body:has(#pubEditor.expanded) { overflow:hidden; visibility:hidden; }
 #pubMarkdown .articleTable [data-align=center] { text-align: center; }
 #pubMarkdown .articleTable [data-align=right] { text-align: right; }
 
-#gameUpdates { padding: 10px 14px; margin: 0 0 12px; background: white; border: 1px solid #d8dfeb; }
-#gameUpdates .bar { gap: 9px; flex-wrap: wrap; }
-#gameVersion, #gameHistory { font-variant-numeric: tabular-nums; }
-#gameRollout { flex: 1; color: #44506a; }
-#gameUpdates summary { cursor: pointer; color: #3459ac; }
-#gameHistory { margin: 5px 0; }
+#gameUpdates .bar { gap:10px; margin:12px 0; color:#536380 }
+#gameUpdates h2 { color:#18223a }
+.versionGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.versionGrid article { color:#536380; font-size:13px }
+.versionGrid article:first-child { border-top:3px solid #4653cd; padding-top:10px }
+.versionGrid code { display:block; color:#17244a; font:bold 21px/1.9 ui-monospace,monospace; user-select:all }
+.versionActions { padding-bottom:14px; border-bottom:1px solid #dce2f0 }
+#versionMessage { color:#3344b0 }
+#gameRollout, #gameHistory strong, #versionSync { padding:3px 9px; border-radius:3px; font-size:12px;
+  background:#e5ebf7; color:#42547d }
+#versionSync { margin-left:10px }
+#gameUpdates [data-state=available] { background:#e8eaff; color:#353fbb }
+#gameUpdates .versionActions b { font-size:14px }
+#gameUpdates [data-state=ready] { background:#dcf5ea; color:#067553 }
+#gameUpdates [data-state=failed] { background:#ffe0e3; color:#b52037 }
+#gameUpdates [data-state=rollback] { background:#fff1ce; color:#945b00 }
+#gameHistory td { font-variant-numeric:tabular-nums; height:35px }
+#gameHistory td:first-child { width:192px }
+#gameHistory td:last-child { width:180px }
+#gameHistory code { color:#33416a; user-select:all; white-space:normal }
+#gameHistory code:first-child:not(:only-child) { color:#687995 }
+#gameHistory .transition { margin:0 14px; color:#4752c6 }

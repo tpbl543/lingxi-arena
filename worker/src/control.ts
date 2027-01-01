@@ -35,6 +35,7 @@ export async function origins(env: Env): Promise<string[]> {
 export async function heartbeat(env: Env, data: GameHeartbeat, server: number, target?: Release) {
   if (
     !data ||
+    (data.manualBuild !== undefined && (data.managed !== undefined || !validBuild(data.manualBuild))) ||
     (data.managed === undefined ? data.rules !== rules :
       !validHome(data.managed) || !Number.isSafeInteger(data.rules) || data.rules < 1) ||
     !Array.isArray(data.rooms) ||

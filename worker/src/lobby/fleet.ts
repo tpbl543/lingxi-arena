@@ -1,5 +1,5 @@
 import { rules } from '../../../shared/simulation/version';
-import type { UpdatePolicy } from '../../../shared/releases';
+import type { HomeStatus, UpdatePolicy } from '../../../shared/releases';
 import type { SyncKvStorage } from '@cloudflare/workers-types';
 import type { GameHeartbeat } from '../../../shared/cloud';
 import { routes } from '../../../shared/routes';
@@ -10,8 +10,14 @@ import { ResourceHistory } from './monitor';
 const lifetime = 90000;
 type Config = { id: number; name: string; url: string; limit: number; enabled: boolean };
 type Registered = Config & { hash?: string; updates?: UpdatePolicy };
-type Sample = { expires: number; value: GameHeartbeat };
+type Sample = { expires: number; value: GameHeartbeat; manualHistory?: HomeStatus['history'] };
+type LastVersion = Pick<GameHeartbeat, 'managed' | 'rules'> & {
+  received: number;
+  manualHistory?: HomeStatus['history'];
+};
 export type ServerInfo = Config & {
+  lastVersion?: LastVersion;
+  manualHistory?: HomeStatus['history'];
   managed?: GameHeartbeat['managed'];
   target?: string;
   paused?: boolean;
@@ -75,7 +81,13 @@ export class Fleet {
     const sample = this.samples.get(id);
     return sample ? sample.expires - lifetime : null;
   }
-  list(): ServerInfo[] {
+  private lastVersion(id: number): LastVersion | undefined {
+    const sample = this.samples.get(id);
+    if (!sample) return this.kv.get<LastVersion>(key('lastVersion', id));
+    const { managed, rules } = sample.value;
+    return { managed, rules, received: sample.expires - lifetime, manualHistory: sample.manualHistory };
+  }
+  list(includeVersions = false): ServerInfo[] {
     const counts = this.leases.reservations();
     return [...this.servers.values()].map(({ id, name, url, enabled, limit }) => {
       const beat = this.live(id);
@@ -87,6 +99,8 @@ export class Fleet {
         limit,
         rules: beat?.rules,
         managed: beat?.managed,
+        lastVersion: includeVersions && !beat ? this.lastVersion(id) : undefined,
+        manualHistory: includeVersions && beat ? this.samples.get(id)?.manualHistory : undefined,
         target: this.target,
         paused: this.servers.get(id)?.updates?.paused,
         online: !!beat,
@@ -105,7 +119,11 @@ export class Fleet {
       : this.history(id).report(beat, this.received(id), Date.now());
     return json({ ...data, servers: this.list() });
   }
-  private clear(id: number) {
+  private clear(id: number, expired = false) {
+    // Keep only the last version report on timeout. Never retain it across host replacement.
+    const snapshot = expired && this.lastVersion(id);
+    if (snapshot) this.kv.put(key('lastVersion', id), snapshot);
+    else this.kv.delete(key('lastVersion', id));
     this.samples.delete(id);
     this.kv.delete(key('heartbeat', id));
     this.kv.delete(key('kick', id));
@@ -191,7 +209,15 @@ export class Fleet {
       if (entry) entry.kind = 'competitive';
     }
     const wasOnline = !!this.live(id);
-    const sample = { value, expires: now + lifetime };
+    const sample: Sample = { value, expires: now + lifetime };
+    if (value.manualBuild) {
+      const previous = this.lastVersion(id);
+      const history = previous?.manualHistory ?? [];
+      const from = previous?.managed?.active ?? history[0]?.id;
+      if (value.manualBuild !== history[0]?.id)
+        history.unshift({ id: value.manualBuild, from, state: 'ready', at: now });
+      sample.manualHistory = history.slice(0, 8);
+    }
     this.samples.set(id, sample);
     this.kv.put(key('heartbeat', id), sample);
     this.history(id).record(value, now);
@@ -250,7 +276,7 @@ export class Fleet {
     return at;
   }
   cleanup() {
-    for (const [id, sample] of this.samples) if (sample.expires <= Date.now()) this.clear(id);
+    for (const [id, sample] of this.samples) if (sample.expires <= Date.now()) this.clear(id, true);
   }
 }
 

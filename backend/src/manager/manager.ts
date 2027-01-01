@@ -41,9 +41,9 @@ export function manager(options: Options) {
   let candidate: Candidate | undefined;
   let stopped = false, sending = false, dirty = true, probing = false, retry = 0, check = 0;
   let lastReport = 0, restartAt = 0;
-  function record(code: HomeStatus['state'], id: string) {
+  function record(code: HomeStatus['state'], id: string, from = journal.active) {
     state = code;
-    journal.history.unshift({ state, id, at: Date.now() });
+    journal.history.unshift({ state, from, id, at: Date.now() });
     journal.history.length = Math.min(8, journal.history.length);
     try { files.save(); }
     catch { console.warn('无法保存更新记录，请检查目录权限和可用空间'); }
@@ -110,7 +110,7 @@ export function manager(options: Options) {
       other.retireAt = undefined;
       send(other, { retiring: other !== slot });
     }
-    record(rollback ? 'rollback' : 'ready', slot.id);
+    record(rollback ? 'rollback' : 'ready', slot.id, old);
   }
   async function inspect(slot: Sample) {
     if (probing || !slot.port || slot.ready) return;

@@ -168,7 +168,7 @@ export class Lobby {
       return this.fleet.report(id,path === '/network');
     }
     if (path === '/servers') {
-      if (request.method === 'GET') return Response.json({servers:this.fleet.list()});
+      if (request.method === 'GET') return Response.json({servers:this.fleet.list(true)});
       const data: Parameters<Fleet['edit']>[0] = await request.json();
       return this.ctx.blockConcurrencyWhile(async () => {
         const result = await this.fleet.edit(data);

@@ -53,6 +53,17 @@ export async function testRolling() {
   try {
     await post('/internal/release', { id: a }, admin, 403);
     await post('/internal/heartbeat', { ...beat, managed: { ...beat.managed, active: '../x' } }, secret, 400);
+    await post('/internal/heartbeat', { ...beat, managed: { ...beat.managed,
+      history: [{ id: b, state: 'ready', from: 'invalid', at: 1 }] } }, secret, 400);
+    await post('/internal/heartbeat', { ...beat, manualBuild: b }, secret, 400);
+    for (const manualBuild of [a, a, b])
+      await post('/internal/heartbeat', { ...beat, managed: undefined, manualBuild });
+    const report = await fetch(site.endpoint + '/admin/api/servers', { headers: { authorization: 'Bearer ' + admin } });
+    const manual = (await report.json()).servers[0];
+    assert.equal(manual.managed, undefined);
+    assert.equal(manual.manualHistory.length, 2);
+    assert.equal(manual.manualHistory[0].from, a);
+    assert.equal(manual.manualHistory[0].id, b);
     await post('/internal/heartbeat', beat);
     await post('/profile', { action: 'register', ...account }, '');
     const first = await enter({ type:'create', options: { mode:'solo', map: 0, size: 3, level: 1 } });

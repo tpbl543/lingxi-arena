@@ -1,5 +1,6 @@
 import type { MonitorReport } from '../../shared/monitor';
 import type { ServerInfo } from '../src/lobby/fleet';
+import { renderVersions } from './versions';
 import { monitorPanel } from './monitor';
 import { renderTraffic, renderRates, type Data } from './traffic';
 
@@ -108,43 +109,21 @@ export function serverPanel(
 ) {
   const health = monitorPanel();
   const budget = el('budget') as HTMLInputElement;
-  let id = 1,
-    network = false,
-    version = 0;
+  type View = 'resources' | 'network' | 'versions';
+  let view: View = 'resources';
+  let id = 1, version = 0;
   let selected: ServerInfo | undefined;
   let report: Data | undefined;
-  const phases = { ready: '运行中', starting: '启动检查中', downloading: '正在下载', failed: '更新失败，等待重试', rollback: '已回退' };
-  function versions(server?: ServerInfo) {
-    const home = server?.managed;
-    el('gameUpdates').hidden = !server;
-    if (!server) return;
-    el('gameVersion').textContent = home
-      ? '规则 ' + server.rules + ' · ' + home.active.slice(0, 10) + ' → ' + (server.target?.slice(0, 10) ?? '未发布')
-      : server.online ? '手动更新 · 规则 ' + server.rules : '未连接';
-    el('gameRollout').textContent = home ? [
-      phases[home.state], server.paused ? '自动更新已暂停' : '自动更新已开启',
-      '旧版 ' + home.draining + ' 局', '待交结算 ' + home.pending,
-    ].join('　') : '';
-    btn('toggleUpdates').textContent = server.paused ? '开启自动更新' : '暂停自动更新';
-    btn('toggleUpdates').disabled = !home;
-    btn('checkUpdate').disabled = !home || !!server.paused || !server.target;
-    btn('rollbackGame').disabled = !home?.previous;
-    el('gameHistory').parentElement!.hidden = !home;
-    el('gameHistory').replaceChildren(...(home?.history ?? []).map(event => {
-      const line = document.createElement('li');
-      line.textContent = new Date(event.at).toLocaleString() + '　' + event.id.slice(0, 10) + '　' + phases[event.state];
-      return line;
-    }));
-  }
   function update(action: string) {
     const server = selected;
-    if (!server?.managed) return;
+    if (view !== 'versions' || !server?.online || !server.managed) return;
     if (action === 'rollback' && !confirm('将暂停自动更新并尝试切回上一版。只允许规则相同的版本回退，当前对局继续。')) return;
     run(async () => {
+      const v = ++version;
       const result = await request<Servers>('servers', { action, id: server.id });
-      if (id !== server.id) return;
+      if (v !== version) return;
       list(result.servers);
-      el('gameRollout').textContent = '已保存，等待游戏服心跳确认';
+      el('versionMessage').textContent = '已保存，等待游戏服确认';
     });
   }
   btn('toggleUpdates').onclick = () => update(selected?.paused ? 'resumeUpdates' : 'pauseUpdates');
@@ -152,7 +131,10 @@ export function serverPanel(
   btn('rollbackGame').onclick = () => update('rollback');
   function list(servers: ServerInfo[]) {
     selected = servers.find((s) => s.id === id);
-    versions(selected);
+    if (view === 'versions' && selected) {
+      renderVersions(selected);
+      el('gameUpdates').hidden = false;
+    }
     btn('editServer').disabled = !selected;
     el('instanceUrl').textContent = selected?.url ?? '';
     el('fleetCount').textContent = servers.filter((s) => s.online).length + ' / ' + servers.length + ' 在线';
@@ -191,49 +173,59 @@ export function serverPanel(
           (s.reserved ? ' · ' + s.reserved + ' 局转入中' : '') +
           (!s.online && !s.enabled ? ' · 已暂停' : '');
         card.append(title, state, details);
-        card.onclick = () => choose(s.id, network);
+        card.onclick = () => choose(s.id, view);
         return card;
       }),
     );
     container.scrollLeft = scroll;
   }
-  function choose(next: number, traffic: boolean, servers?: ServerInfo[]) {
+  function choose(next: number, nextView: View, servers?: ServerInfo[]) {
     id = next;
-    network = traffic;
+    view = nextView;
+    selected = undefined;
+    el('versionMessage').textContent = '';
     report = undefined;
     budget.value = '';
     btn('saveBudget').disabled = true;
-    el('resourcePanel').hidden = el('network').hidden = true;
+    el('gameUpdates').hidden = el('resourcePanel').hidden = el('network').hidden = true;
     if (servers) list(servers);
     else {
-      versions();
       btn('editServer').disabled = true;
       el('instanceUrl').textContent = '正在读取…';
     }
-    btn('showResources').setAttribute('aria-pressed', String(!network));
-    btn('showNetwork').setAttribute('aria-pressed', String(network));
+    btn('showResources').setAttribute('aria-pressed', String(view === 'resources'));
+    btn('showNetwork').setAttribute('aria-pressed', String(view === 'network'));
+    btn('showVersions').setAttribute('aria-pressed', String(view === 'versions'));
     run(refresh);
   }
-  const editor = serverEditor(request, (next, servers) => choose(next, network, servers));
+  const editor = serverEditor(request, (next, servers) => choose(next, view, servers));
   btn('editServer').onclick = () => {
     if (selected) editor(selected);
   };
   btn('addServer').onclick = () => editor();
-  btn('showResources').onclick = () => choose(id, false);
-  btn('showNetwork').onclick = () => choose(id, true);
-  btn('refreshTraffic').onclick = btn('healthRefresh').onclick = () => run(refresh);
+  btn('showResources').onclick = () => choose(id, 'resources');
+  btn('showNetwork').onclick = () => choose(id, 'network');
+  btn('showVersions').onclick = () => choose(id, 'versions');
+  btn('refreshVersions').onclick = btn('refreshTraffic').onclick = btn('healthRefresh').onclick = () => run(refresh);
   btn('saveBudget').onclick = () => {
     if (budget.reportValidity()) run(() => refresh(false, { mb: budget.valueAsNumber }));
   };
 
   async function refresh(live = false, body?: { mb: number }) {
     const v = ++version;
+    const network = view === 'network';
     const params = new URLSearchParams();
     if (id !== 1) params.set('server', String(id));
     if (network && live && report) params.set('live', '1');
     const path = (network ? 'network' : 'monitor') + (params.size ? '?' + params : '');
     try {
-      if (network) {
+      if (view === 'versions') {
+        const result = await request<Servers>('servers');
+        if (v !== version) return;
+        if (id !== 1 && !result.servers.some(s => s.id === id)) return choose(1, view, result.servers);
+        el('versionMessage').textContent = '';
+        list(result.servers);
+      } else if (network) {
         const result = await request<Servers & Data>(path, body);
         if (v !== version) return;
         list(result.servers);
@@ -254,8 +246,12 @@ export function serverPanel(
     } catch (error) {
       if (v !== version) return;
       if (id !== 1 && error instanceof Error && 'status' in error && error.status === 404)
-        return choose(1, network);
-      if (!network) {
+        return choose(1, view);
+      if (view === 'versions') {
+        selected = undefined;
+        btn('editServer').disabled = true;
+        el('gameUpdates').hidden = true;
+      } else if (!network) {
         el('resourcePanel').hidden = false;
         health();
       } else {

@@ -96,6 +96,9 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   releases.policy = { check: 1 };
   const a = await connect(old, { type: 'start', code, player, launch: plan });
   await until(() => status()?.active === file.id);
+  assert.deepEqual(status()?.history.slice(0, 3).map(e => [e.from, e.id, e.state]), [
+    [old, file.id, 'ready'], [old, file.id, 'starting'], [old, file.id, 'downloading'],
+  ]);
   assert.equal(status()?.draining, 1);
   const before = a.frames();
   const next = launch(1, undefined, 1);
@@ -105,6 +108,8 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   releases.policy = { paused: true, rollback: old, check: 2 };
   const previous = await connect(old, { type: 'resume', code, player, ticket });
   await until(() => status()?.active === old && status()?.state === 'rollback');
+  assert.equal(status()?.history[0].from, file.id);
+  assert.equal(status()?.history[0].id, old);
   assert.deepEqual(releases.redeemed, [old, file.id, old]);
   const frame = b.frames();
   await until(() => b.frames() > frame);

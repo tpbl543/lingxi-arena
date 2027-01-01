@@ -28,6 +28,8 @@ export type GamePass = { code: string; player: CloudPlayer } & (
 export type TrafficTotals = { up: number; down: number; rx: number; tx: number };
 export type GameHeartbeat = {
   managed?: import('./releases').HomeStatus;
+  // Standalone builds identify their running game file without enabling remote updates.
+  manualBuild?: string;
   // Only a game server can advertise that it accepts partial competitive launches.
   competitiveFill?: true;
   individualRating?: true;

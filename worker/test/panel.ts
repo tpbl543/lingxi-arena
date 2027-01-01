@@ -38,8 +38,47 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.ok(!(await page.inputValue('#serverSecret')));
     await page.locator('#healthState',{hasText:'离线'}).waitFor();
     assert.equal(await page.innerText('#instanceUrl'),'wss://node.example.org/rooms');
+    assert.ok(await page.isHidden('#gameUpdates'));
+    await page.click('#showVersions');
+    await page.locator('#gameRollout', { hasText:'离线' }).waitFor();
+    assert.ok(await page.isHidden('#resourcePanel') && await page.isHidden('#network'));
+    assert.ok(await page.isDisabled('#checkUpdate'));
+    await page.click('[data-server="1"]');
+    await page.locator('#gameRules', { hasText:'规则版本' }).waitFor();
+    assert.ok(await page.isDisabled('#toggleUpdates'));
+    const active = 'a45c71d8e6f3'.padEnd(64, 'a'), previous = 'b179e35d87ce'.padEnd(64, 'b');
+    const failed = 'c0628d7f54a1'.padEnd(64, 'c');
+    const at = Date.UTC(2027, 0, 1, 7, 12, 13);
+    const managed = { active, previous, state:'ready', accepting:true, draining:1, pending:2,
+      history:[{at, id:active, from:previous, state:'ready'},
+        {at:at-2500, id:active, state:'starting'}, {at:at-5000, id:failed, state:'failed'},
+        {at:at-12000, id:previous, from:active, state:'rollback'}] };
+    await page.route('**/admin/api/servers', async route => {
+      const payload = await (await route.fetch()).json();
+      Object.assign(payload.servers[0], { managed, target:active });
+      payload.servers[1].lastVersion = { managed, rules:17, received:at };
+      await route.fulfill({ json:payload });
+    }, {times: 2});
+    await page.click('#refreshVersions');
+    await page.locator('#versionSync', {hasText:'已是最新'}).waitFor();
+    assert.doesNotMatch(await page.innerText('#gameUpdates'), /目标版本/);
+    assert.equal(await page.getAttribute('#gameVersion','title'), active);
+    assert.equal(await page.getAttribute('#previousVersion','title'), previous);
+    assert.match(await page.innerText('#gameHistory'), /2027-01-01 15:12:13.*更新成功[\s\S]*更新失败/);
+    assert.deepEqual(await page.locator('#gameHistory td:nth-child(2)').allTextContents(), [
+      'b179e35d87ce→a45c71d8e6f3','b179e35d87ce→a45c71d8e6f3',
+      'b179e35d87ce→c0628d7f54a1','a45c71d8e6f3→b179e35d87ce',
+    ]);
+    assert.ok(await page.isEnabled('#rollbackGame'));
+    if (process.env.ADMIN_PREVIEW) await page.screenshot({ animations:'disabled', path:process.env.ADMIN_PREVIEW + '/versions.png' });
+    await page.click('[data-server="2"]');
+    await page.locator('#currentLabel',{hasText:'上次在线版本'}).waitFor();
+    assert.equal(await page.innerText('#gameRules'), '规则版本 17');
+    assert.equal(await page.innerText('#versionSync'), '暂无法确认');
+    assert.ok(await page.isDisabled('#rollbackGame'));
     await page.click('#showNetwork');
     await page.waitForSelector('#rates article');
+    assert.ok(await page.isHidden('#gameUpdates'));
     await page.fill('#budget','2424');
     await Promise.all([page.waitForResponse(res=>res.url().includes('/api/network?server=') && res.request().method()==='POST'),
       page.click('#saveBudget')]);
