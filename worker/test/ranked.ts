@@ -100,8 +100,8 @@ export async function testRanked(factory = createGameServer) {
     const paired = Date.now();
     const b = await queue(2, true);
     assert.notEqual(a.first.code, b.first.code);
-    const merged = await b.link.next('roster');
-    assert(Date.now() - paired >= 5000);
+    const merged = await b.link.next('roster', 4500);
+    assert(Date.now() - paired >= 2000);
     assert.equal(merged.code, a.first.code);
     assert.equal(merged.ticket, b.first.ticket);
     assert.equal(merged.slot, 1);
@@ -116,8 +116,8 @@ export async function testRanked(factory = createGameServer) {
       }),
     );
     assert(begins.every((n) => n.config.mode === 'duel' && n.quick));
-    const last = await solo.link.next('roster', 31000);
-    assert(Date.now() - start >= 30000);
+    const last = await solo.link.next('roster', 13000);
+    assert(Date.now() - start >= 12000);
     assert(last.remaining > 0 && last.search?.fillIn === 0);
     const transfer = await solo.link.next('transfer');
     const client = await open(transfer.url);

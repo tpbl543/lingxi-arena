@@ -80,7 +80,7 @@ export function matchWaiting(drafts: Iterable<Draft>, now: number) {
         for (let j = i + 1; j < group.length; j++) {
           const source = group[j];
           for (const member of source.members) {
-            // Bronze and king both reach each other at 30s. Let the second
+            // Opposite tiers meet at the AI fill threshold. Let the second
             // timer catch up during the first room's five-second countdown.
             if (member.queuedAt > cutoff) continue;
             const tier = tierIndex(member.player.points);

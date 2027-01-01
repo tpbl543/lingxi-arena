@@ -2,7 +2,7 @@ import type { Mode } from './protocol.ts';
 import { tierIndex, tiers } from './career.ts';
 import { rankedMode } from './modes.ts';
 
-export const rangeStepMs = 5000;
+export const rangeStepMs = 2000;
 export const fillAfterMs = (tiers.length - 1) * rangeStepMs;
 export const searchRadius = (elapsed: number) =>
   Math.max(0, Math.min(tiers.length - 1, Math.floor(elapsed / rangeStepMs)));

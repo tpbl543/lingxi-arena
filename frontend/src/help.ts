@@ -11,6 +11,7 @@ import { rules as freight } from '../../shared/freight';
 import { giftDuration } from '../../shared/gifts';
 import { undercover } from '../../shared/undercover';
 import { accountXP } from '../../shared/career';
+import { fillAfterMs, rangeStepMs } from '../../shared/matchmaking';
 import { outlines } from './render/icons';
 import type { Mode } from '../../shared/protocol';
 
@@ -37,7 +38,7 @@ function basics(keyLabel: (key: string) => string, keyGroup: (keys: string) => s
       .map(([a, b]) => '<span><kbd>' + a + '</kbd>' + b + '</span>')
       .join('') +
     '</div>' +
-    `<h3>选择玩法</h3><p>竞技有死亡退件、迁城之战、亡命快递、推塔、爆破、单挑，优先匹配当前玩法的同段位玩家，每 5 秒往上、往下各扩一档。<strong>单挑只匹配真人</strong>，其他竞技模式等候 30 秒仍缺人时可由 AI 补位。满员或可补位时，全员锁定后倒计时 5 秒。「休闲」开放死亡退件和单挑以外的七种玩法，锁定后倒计时 5 秒，不计排位。官方休闲对局可获得少量账号经验。</p><p><strong>AI 难度</strong>按房内真人在该玩法的段位中位数调整，开战后固定。死亡退件、迁城之战和推塔最高为极限，爆破和亡命快递最高为困难。个人乱斗、金币争夺战和卧底固定为新手。「练习」可离线对战 AI，建房和好友直连在「服务器房间」。</p>
+    `<h3>选择玩法</h3><p>竞技有死亡退件、迁城之战、亡命快递、推塔、爆破、单挑，优先匹配当前玩法的同段位玩家，每 ${rangeStepMs / 1000} 秒往上、往下各扩一档。<strong>单挑只匹配真人</strong>，其他竞技模式等候 ${fillAfterMs / 1000} 秒仍缺人时可由 AI 补位。满员或可补位时，全员锁定后倒计时 5 秒。「休闲」开放死亡退件和单挑以外的七种玩法，锁定后倒计时 5 秒，不计排位。官方休闲对局可获得少量账号经验。</p><p><strong>AI 难度</strong>按房内真人在该玩法的段位中位数调整，开战后固定。死亡退件、迁城之战和推塔最高为极限，爆破和亡命快递最高为困难。个人乱斗、金币争夺战和卧底固定为新手。「练习」可离线对战 AI，建房和好友直连在「服务器房间」。</p>
 <p><strong>与 AI 集火</strong>　在死亡退件、迁城之战、亡命快递、推塔、爆破和金币争夺战中，普通及以上难度的 AI 队友更倾向于跟打你刚命中的敌人。尽量让队友也能看见目标，避开墙壁遮挡。</p>
 <h3>瞄准与释放</h3><p>${pointMovement() ? `用 <kbd>${keyLabel('move')}</kbd> 单击定点，按住跟随指针转向，长按后松开停步。` : `用 <kbd>${keyGroup('wasd')}</kbd> 移动。普攻时沿射击方向前进保持原速，横移保留 60% 移速，后退保留 20%。松开普攻恢复原速。`}移动时仍可用鼠标独立瞄准，按住 <kbd>${keyLabel('j')}</kbd> 连射。普攻穿过光标继续飞行，沿射程线判断墙壁与射程。</p>
 <p><strong>技能</strong>　${clickToCast() ? `按一下技能键预览，瞄准后按 <kbd>${keyLabel('j')}</kbd> 确认。再按同一技能键取消，按其他技能键切换。` : '按住技能键预览，移动鼠标瞄准，松开施放。'}施放前按 <kbd>${cancelKey()}</kbd> 取消预览，不消耗体力和冷却。在「键位设置」切换释放方式。</p>

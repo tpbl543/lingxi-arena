@@ -36,7 +36,21 @@ export function testMatching() {
     matchWaiting([group, second], 20);
     assert.equal(group.config.seats[3]?.p, 22);
   }
-  assert.deepEqual([0, 4999, 5000, 9999, 10000, 30000, 60000].map(searchRadius), [0, 0, 1, 1, 2, 6, 6]);
+  assert.equal(fillAfterMs, 12000);
+  assert.deepEqual(
+    [0, 1999, 2000, 3999, 4000, 11999, 12000, 60000].map(searchRadius),
+    [0, 0, 1, 1, 2, 5, 6, 6],
+  );
+  {
+    // Even after the search widens, take the same-tier candidate over an older, adjacent one.
+    const room = begin(40, 100, 0);
+    for (let i = 1; i < 5; i++) addMember(room, player(40 + i, 100), false, i, 0);
+    const adjacent = begin(45, 200, 5, 10);
+    const same = begin(46, 150, 6, 20);
+    matchWaiting([room, adjacent, same], 2010);
+    assert.equal(room.members.at(-1)?.player.id, 46);
+    assert.equal(adjacent.members.length, 1);
+  }
   assert.deepEqual(
     [0, 100, 200, 300, 400, 500, 600, 9999].map((p) => LEVELS[competitiveLevel([p])].name),
     ['入门', '新手', '新手', '普通', '普通', '普通', '困难', '困难'],
@@ -62,11 +76,11 @@ export function testMatching() {
     second = b.members[0];
   assert.equal(pickRoom([a, b], options, false, player(3, 499)), b);
   assert.equal(pickRoom([a, b], options, false, player(3, 500)), undefined);
-  assert(!accepts(a, 410, 4999));
-  assert(accepts(a, 410, 5000));
-  assert.equal(matchWaiting([a, b], 5499).at, 5500);
+  assert(!accepts(a, 410, 1999));
+  assert(accepts(a, 410, 2000));
+  assert.equal(matchWaiting([a, b], 2499).at, 2500);
   assert.equal(b.members.length, 1);
-  const { changed, at } = matchWaiting([b, a], 5500);
+  const { changed, at } = matchWaiting([b, a], 2500);
   assert.equal(at, fillAfterMs);
   assert.equal(changed.size, 2);
   assert.equal(b.members.length, 0);
@@ -85,29 +99,30 @@ export function testMatching() {
   assert.equal(matchWaiting([a], fillAfterMs + 1).at, fillAfterMs + 500);
   const c = begin(3, 600, 2),
     d = begin(4, 1, 2, 10);
-  assert.equal(matchWaiting([c, d], 30000).at, 30010);
-  countdown(c, 30000);
-  assert.equal(c.deadline, 35000);
-  matchWaiting([c, d], 30010);
+  assert.equal(matchWaiting([c, d], 11999).at, 12000);
+  assert.equal(matchWaiting([c, d], 12000).at, 12010);
+  countdown(c, 12000);
+  assert.equal(c.deadline, 17000);
+  matchWaiting([c, d], 12010);
   assert.equal(c.deadline, 0);
   assert.equal(c.config.seats[0]?.locked, true);
   assert.equal(c.members[1].reselect, true);
-  assert.equal(c.members[1].lockUntil, 90010);
+  assert.equal(c.members[1].lockUntil, 72010);
   assert.equal(c.config.seats[1]?.p, null);
-  countdown(c, 30010);
+  countdown(c, 12010);
   assert.equal(c.config.level, 1);
   c.members[1].awayUntil = 55500;
-  countdown(c, 30011);
+  countdown(c, 12011);
   assert.equal(c.config.level, 3);
   delete c.members[1].awayUntil;
   removeMember(c, c.members[0]);
-  countdown(c, 30012);
+  countdown(c, 12012);
   assert.equal(c.config.level, 4);
   const ready = begin(31, 100, 0),
-    waiting = begin(32, 100, 1, 20000),
-    late = begin(33, 100, 2, 30001);
-  countdown(ready, 30000);
-  matchWaiting([ready, waiting, late], 30002);
+    waiting = begin(32, 100, 1, 10000),
+    late = begin(33, 100, 2, 12001);
+  countdown(ready, 12000);
+  matchWaiting([ready, waiting, late], 12002);
   assert.deepEqual(ready.members.map(m => m.player.id), [31, 32]);
   assert.equal(late.members.length, 1);
   const x = begin(5, 210, 3),
