@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { plain } from '../../shared/festival';
+import { fillAfterMs } from '../../shared/matchmaking';
+import { competitiveModes } from '../../shared/modes';
 import { addMember, countdown, draft, removeMember } from '../src/lobby/draft';
 import { clientRules as rules } from '../../shared/simulation/version';
 import { routes } from '../../shared/routes';
@@ -12,9 +14,8 @@ import type { Command, Hello, Notice } from '../../shared/protocol';
 function testCountdown() {
   const player = (id: number) => ({ id, name: '玩家' + id, mastery: [], points: 0, crystals: 0, look: plain() });
   const options = { mode: 'tower', size: 3, map: 0, level: 1 } as const;
-  for (const mode of ['solo','duel','bomb','tower','freight','gift'] as const) {
-    const r = draft('ABCDEFGH', { ...options, mode, size: mode === 'gift' ? 4 : mode === 'duel' ? 2 : 3,
-      map: mode === 'gift' ? 9 : 0 }, true, false);
+  for (const mode of competitiveModes) {
+    const r = draft('ABCDEFGH', { ...options, mode, size: mode === 'duel' ? 2 : 3 }, true, false);
     for (let i=0; i<r.config.seats.length; i++) {
       const m = addMember(r, player(i+1), false, i);
       countdown(r, 1000);
@@ -26,10 +27,11 @@ function testCountdown() {
     const single = draft('ABCDEFGK', { ...r.config }, true, false);
     addMember(single, player(42), false, 0, 100);
     single.config.seats[0]!.locked = true;
-    countdown(single, 30099);
+    const eligible = 100 + fillAfterMs;
+    countdown(single, eligible - 1);
     assert.equal(single.deadline, 0);
-    countdown(single, 30100);
-    assert.equal(single.deadline, mode === 'duel' ? 0 : 35100);
+    countdown(single, eligible);
+    assert.equal(single.deadline, mode === 'duel' ? 0 : eligible + 5000);
     const first = r.members[0];
     first.awayUntil = 8000;
     countdown(r, 2000);
