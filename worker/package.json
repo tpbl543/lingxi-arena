@@ -11,7 +11,7 @@
     "preview": "npm run build && wrangler deploy --dry-run --outdir dist/bundle",
     "rehearse": "npm run build && tsx scripts/rehearse.ts",
     "release": "npm run build -w @arena/backend && npm run sign -w @arena/backend && tsx scripts/prepare.ts --release",
-    "deploy:control": "npm run release && wrangler deploy --config wrangler.production.jsonc --keep-vars"
+    "deploy:control": "tsx scripts/deploy-control.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
