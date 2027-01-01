@@ -3,7 +3,7 @@ import { competitiveLevel, fillAfterMs, searchRadius } from '../../shared/matchm
 import { LEVELS } from '../../shared/powers';
 import { plain } from '../../shared/festival';
 import { accepts, matchWaiting } from '../src/lobby/matching';
-import { addMember, countdown, draft, pickRoom, removeMember, swap } from '../src/lobby/draft';
+import { addMember, countdown, directory, draft, launch, pickRoom, removeMember, swap, type Member } from '../src/lobby/draft';
 
 export function testMatching() {
   const options = { mode: 'tower', size: 3, map: 0, level: 3 } as const;
@@ -51,6 +51,11 @@ export function testMatching() {
   }
   assert.equal(competitiveLevel([600, 599]), 1);
   assert.equal(competitiveLevel([100, 110, 9000]), 0);
+  for (const mode of ['solo', 'gift', 'spy'] as const) {
+    for (const points of [[0], [900], [0, 600, 800]]) {
+      assert.equal(LEVELS[competitiveLevel(points, mode)].name, '新手');
+    }
+  }
   const a = begin(1, 310, 0),
     b = begin(2, 420, 1, 500);
   const first = a.members[0],
@@ -118,12 +123,33 @@ export function testMatching() {
     assert.equal(new Set(room.members.map((m) => m.slot)).size, room.members.length);
     for (const m of room.members) assert.equal(room.config.seats[m.slot]?.name, m.player.name);
   }
-  const casual = draft('TEST7', { ...options, casual: true }, true, false);
-  addMember(casual, player(7, 900), false, 10, 0);
   const custom = draft('TEST8', options, false, false);
-  addMember(custom, player(8, 900), false, 11, 0);
-  matchWaiting([c, casual, custom], 45000);
-  assert.equal(c.members.length, 1);
+  addMember(custom, player(8), false, 11, 0);
+  countdown(custom, 1000);
   assert.equal(custom.config.level, 3);
-  assert.equal(casual.config.level, 1);
+  for (const assisted of [false, true]) {
+    const casual = draft('TEST7', { ...options, level: 0, casual: true }, true, assisted);
+    addMember(casual, player(7, 900), assisted, 10, 0);
+    countdown(casual, 500);
+    assert.equal(casual.config.level, 3);
+    assert.equal(directory(casual)[0].level, 3);
+    matchWaiting([c, casual, custom], 45000);
+    assert.equal(c.members.length, 1);
+    const low: Member = addMember(casual, player(9), assisted, 11, 500);
+    for (const seat of casual.config.seats) if (seat) seat.locked = true;
+    countdown(casual, 1000);
+    assert.equal(casual.config.level, 1);
+    assert.equal(casual.deadline, 6000);
+    assert.equal(launch(casual, 'test').config.level, 1);
+    low.awayUntil = 10000;
+    countdown(casual, 1500);
+    assert.equal(casual.deadline, 0);
+    assert.equal(casual.config.level, 3);
+    delete low.awayUntil;
+    countdown(casual, 2000);
+    assert.equal(casual.config.level, 1);
+    removeMember(casual, casual.members[0]);
+    countdown(casual, 2500);
+    assert.equal(casual.config.level, 4);
+  }
 }

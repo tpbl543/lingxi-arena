@@ -150,7 +150,8 @@ export function fillAt(r: Draft) {
 
 export function countdown(r: Draft, now: number) {
   const competitive = competitiveQueue(r.quick, r.config);
-  if (competitive) {
+  // Both queues use the same difficulty ladder. Only ranked rooms wait for peers.
+  if (r.quick) {
     const points = r.members.filter((m) => !m.awayUntil).map((m) => m.player.points);
     if (points.length) r.config.level = competitiveLevel(points, r.config.mode);
   }

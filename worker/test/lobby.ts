@@ -136,9 +136,11 @@ export async function testLobby(endpoint: string, origin: string) {
     const admission = (await call(0, 'admit')).admission;
     host.send({ type: 'queue', options, admission, rules, rtcOptIn: true, p: 0 });
     const first = await host.next('roster');
+    assert.equal(first.config.level, 0);
     const delta = await directory.next('directoryDelta');
     assert.equal(delta.version, initial.version + 1);
     assert.equal(delta.rooms[0].code, first.code);
+    assert.equal(delta.rooms[0].level, 0);
     assert.equal(delta.rooms[0].rtc, true);
     assert.ok(!('ticket' in delta.rooms[0]));
     const replay = await open();
@@ -182,8 +184,11 @@ export async function testLobby(endpoint: string, origin: string) {
     guest.send({ type: 'lock' });
     assert.ok((await guest.next('roster')).remaining > 0);
     await host.next('roster');
-    const { id } = await host.next('prepare');
-    assert.equal((await guest.next('prepare')).id, id);
+    const { id, config } = await host.next('prepare');
+    const guestPlan = await guest.next('prepare');
+    assert.equal(guestPlan.id, id);
+    assert.equal(config.level, 0);
+    assert.equal(guestPlan.config.level, config.level);
     host.send({ type: 'rtc', id, step: 'signal', to: 1, data: 'offer' });
     assert.deepEqual(await guest.next('signal'), { type: 'signal', id, from: 0, data: 'offer' });
     guest.send({ type: 'rtc', id, step: 'signal', to: 0, data: 'answer' });

@@ -173,7 +173,7 @@ export class Instance extends BattleRoom {
       return false;
     }
     this.progress(waiting.length ? 'timeout' : 'ready');
-    if (competitiveQueue(this.quick, this.config)) {
+    if (this.quick) {
       const points = [...this.members.values()].map(s => this.profiles.get(s.playerId!)!.points);
       this.config.level = competitiveLevel(points, this.config.mode);
     }

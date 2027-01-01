@@ -13,13 +13,18 @@ import RuleChoices from './RuleChoices.vue';
 import './entry.css';
 import './roster.css';
 import { LEVELS } from '../../shared/powers';
-import { capacity, quickLevel } from '../../shared/protocol';
+import { fixedMatchLevel } from '../../shared/matchmaking';
+import { capacity } from '../../shared/protocol';
 import ModeSelect from './ModeSelect.vue';
 import { navigation as nav, preferences as prefs, modeTitle, fixedMap } from './lobby';
 const postal = import.meta.env.MODE === 'dispatch';
 const matching = computed(() => nav.multi && nav.atHome);
 const front = computed(() => nav.step !== 'ready');
 const activity = computed(() => matchActivity(directory.online ? directory.rooms : [], nav.casual));
+const casualDifficulty = computed(() => {
+  const level = fixedMatchLevel(prefs.mode);
+  return level === undefined ? '自动' : LEVELS[level].name;
+});
 const entry = ref<HTMLElement>();
 const shown = ref(false);
 const visible = ref(!document.hidden);
@@ -157,7 +162,7 @@ const sides = factions.map((text, value) => ({ value, text }));
       class="queueHint">{{ queueHint(activity.get(prefs.mode)) }}</div>
     <h2 class="small">
       {{ nav.multi && nav.intent === 'quick'
-        ? (nav.casual ? 'AI 难度 · ' + LEVELS[quickLevel].name : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
+        ? (nav.casual ? 'AI 难度 · ' + casualDifficulty : prefs.mode === 'duel' ? '单挑 · 仅限真人' : '同段优先 · AI 补位')
         : 'AI 难度' }}
       <small id="tacticsNote" aria-live="polite" :hidden="nav.multi && nav.intent==='quick'"></small>
       <span class="mapActions">

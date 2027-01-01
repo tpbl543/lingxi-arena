@@ -341,6 +341,27 @@ test('竞技以集合到场者的段位中位数开局，超时玩家退场后�
   assert.equal(r.game?.level,3);
 });
 
+test('休闲转发房按到场真人重算补位难度，开战重连不再调整，自建房保留房主选择', () => {
+  for (const quick of [true, false]) {
+    const plan = launch(2, { ...rankedOptions, casual: quick });
+    plan.quick = quick;
+    const [low, high] = plan.members;
+    high.player.points = 650;
+    const r = new Instance(code, plan);
+    const messages: Notice[] = [];
+    const link = { readyState: 1, bufferedAmount: 0, close() {}, terminate() {},
+      send(data: string | Uint8Array) { if (typeof data === 'string') messages.push(JSON.parse(data)); } };
+    r.enter(link, { type: 'start', code, player: high.player, launch: plan });
+    assert(r.advance(performance.now() + assemblyMs));
+    assert(r.started && !r.rated);
+    const expected = quick ? 3 : rankedOptions.level;
+    assert.equal(messages.find(m => m.type === 'begin')?.config.level, expected);
+    assert.equal(r.config.level, expected);
+    r.enter({ ...link }, { type: 'resume', code, player: low.player, ticket: low.ticket });
+    assert.equal(r.config.level, expected);
+  }
+});
+
 test('同局有人掉线后重连、有人接管 AI，只有全程自己打的开局真人计分', () => {
   const plan = launch(2, rankedOptions);
   plan.quick = true;

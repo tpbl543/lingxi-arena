@@ -72,12 +72,28 @@ export async function testRanked(factory = createGameServer) {
   }
   try {
     await listen(game, Number(new URL(site.game).port));
-    for (const id of [1, 2, 3]) await profile(id, 'register');
+    for (const id of [1, 2, 3, 4, 5]) await profile(id, 'register');
     site.seed(
       "INSERT OR REPLACE INTO mode_seasons SELECT id, '" +
         seasonAt(Date.now()) +
-        "', (CASE id WHEN 2 THEN 'duel' ELSE 'tower' END), (CASE id WHEN 2 THEN 100 ELSE 500 END),500,1 FROM players WHERE id IN (2,3)",
+        "', (CASE id WHEN 2 THEN 'duel' ELSE 'tower' END), (CASE id WHEN 2 THEN 100 ELSE 500 END),500,1 FROM players WHERE id IN (2,3,4)",
     );
+    // Casual rooms admit both ranks immediately and ignore the client's difficulty.
+    const host = await open(site.endpoint.replace('http:', 'ws:') + '/rooms');
+    const guest = await open(site.endpoint.replace('http:', 'ws:') + '/rooms');
+    host.send({ type: 'queue', admission: (await profile(4, 'admit')).admission, rules, p: 4,
+      options: { mode: 'tower', size: 3, map: 0, level: 4, casual: true } });
+    const room = await host.next('roster');
+    assert.equal(room.config.level, 2);
+    assert.equal(room.search, undefined);
+    guest.send({ type: 'join', admission: (await profile(5, 'admit')).admission, rules, code: room.code });
+    const joined = await guest.next('roster');
+    assert.equal(joined.config.level, 1);
+    assert.equal((await host.next('roster')).config.level, 1);
+    guest.send({ type: 'leave' });
+    assert.equal((await host.next('roster')).config.level, 2);
+    host.send({ type: 'leave' });
+    console.log('Casual level follows current tower ranks on queue, join and leave');
     const start = Date.now();
     const solo = await queue(3, false);
     const a = await queue(1, true);
