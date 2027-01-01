@@ -1,3 +1,4 @@
+import type { ReleaseFile, UpdatePolicy } from '../../shared/releases';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
@@ -53,7 +54,7 @@ export async function until(fn: () => unknown) {
 
 // Simulate control replies on localhost to isolate the real game transport.
 // The Worker integration suite runs with Wrangler separately.
-export async function localControl() {
+export async function localControl(updates?: { file?: ReleaseFile; policy?: UpdatePolicy; redeemed?: string[] }) {
   const passes = new Map<string, GamePass>();
   const beats: GameHeartbeat[] = [],
     deliveries: Settlement[] = [];
@@ -68,11 +69,17 @@ export async function localControl() {
     const body = JSON.parse(data);
     if (req.url === '/internal/heartbeat') {
       beats.push(body);
-      res.end(JSON.stringify({ kick: [], origins: [origin] }));
+      const file = updates?.file;
+      const target = file && { id: file.id, rules: file.rules, issued: file.issued, signature: file.signature };
+      res.end(JSON.stringify({ kick: [], origins: [origin], target, policy: updates?.policy }));
+    } else if (req.url === '/internal/release') {
+      if (body.id !== updates?.file?.id) return res.writeHead(404).end();
+      res.end(JSON.stringify(updates?.file));
     } else if (req.url === '/internal/loadouts') {
       assert.ok(Number.isSafeInteger(body) && body > 0);
       res.end('{}');
     } else if (req.url === '/internal/redeem') {
+      updates?.redeemed?.push(body.generation);
       const pass = passes.get(body.ticket);
       passes.delete(body.ticket);
       if (!pass) return res.writeHead(403).end();

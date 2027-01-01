@@ -1,3 +1,4 @@
+import { download, target } from './release';
 import { digest } from './profile/auth';
 import { loadouts } from './profile/collection';
 import { articleBytes } from '../../shared/publications';
@@ -50,8 +51,9 @@ async function route(req: Request, env: Env) {
     const length = req.headers.get('content-length');
     if (!length || +length > 1048576) return error(413);
     const data = await req.json();
-    if (path === '/internal/heartbeat') return heartbeat(env, data, server);
-    if (path === '/internal/redeem') return lobby(env, path, {server,ticket:data?.ticket});
+    if (path === '/internal/release') return download(data?.id);
+    if (path === '/internal/heartbeat') return heartbeat(env, data, server, target);
+    if (path === '/internal/redeem') return lobby(env, path, {server,ticket:data?.ticket,generation:data?.generation});
     if (path === '/internal/loadouts') {
       if (typeof data !== 'number' || !Number.isSafeInteger(data) || data < 1) return error(400);
       return Response.json(await loadouts(env.DB, data));

@@ -16,7 +16,8 @@ declare global {
   }
 }
 
-const site = await startSite({ serverRTC: true });
+const managed = process.argv.includes('--managed');
+const site = await startSite({ serverRTC: true, managed });
 const outage = process.argv.includes('--outage');
 const errors: string[] = [];
 const click = (page: Page, action: string) =>
@@ -59,7 +60,10 @@ async function player(name: string, disableRTC: boolean) {
   // carries the other player's accepted commands, whichever link they use.
   const observer = new Receiver();
   page.on('websocket', (socket) => {
-    if (socket.url() !== site.game) return;
+    const url = new URL(socket.url());
+    if (url.origin + url.pathname !== site.game) return;
+    if (managed) assert.match(url.search, /^\?build=[a-f0-9]{64}$/);
+    else assert.equal(url.search, '');
     let began = false;
     socket.on('framesent', ({ payload }) => {
       if (typeof payload === 'string') {

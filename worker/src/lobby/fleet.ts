@@ -1,3 +1,5 @@
+import { rules } from '../../../shared/simulation/version';
+import type { UpdatePolicy } from '../../../shared/releases';
 import type { SyncKvStorage } from '@cloudflare/workers-types';
 import type { GameHeartbeat } from '../../../shared/cloud';
 import { routes } from '../../../shared/routes';
@@ -7,9 +9,13 @@ import { ResourceHistory } from './monitor';
 
 const lifetime = 90000;
 type Config = { id: number; name: string; url: string; limit: number; enabled: boolean };
-type Registered = Config & { hash?: string };
+type Registered = Config & { hash?: string; updates?: UpdatePolicy };
 type Sample = { expires: number; value: GameHeartbeat };
 export type ServerInfo = Config & {
+  managed?: GameHeartbeat['managed'];
+  target?: string;
+  paused?: boolean;
+  rules?: number;
   online: boolean;
   received: number | null;
   rooms: number;
@@ -41,6 +47,7 @@ export class Fleet {
     private kv: SyncKvStorage,
     private leases: Leases,
     private home: string,
+    private target?: string,
   ) {
     const saved = kv.get<Registered[]>('servers') ?? [
       { id: 1, name: '家庭游戏服', url: home, limit: 200, enabled: true },
@@ -78,6 +85,10 @@ export class Fleet {
         url,
         enabled,
         limit,
+        rules: beat?.rules,
+        managed: beat?.managed,
+        target: this.target,
+        paused: this.servers.get(id)?.updates?.paused,
         online: !!beat,
         received: this.received(id),
         rooms: beat?.rooms.length ?? 0,
@@ -107,7 +118,17 @@ export class Fleet {
     const id = adding ? (this.kv.get<number>('lastServerId') ?? 1) + 1 : body.id;
     const inUse = !!this.live(id)?.rooms.length || !!this.leases.reservations().get(id);
     let secret: string | undefined;
-    if (body.action === 'remove' || body.action === 'rotate') {
+    if (server && ['pauseUpdates', 'resumeUpdates', 'checkUpdate', 'rollback'].includes(body.action)) {
+      const home = this.live(id)?.managed;
+      if (!home) return fail('请先连接家庭服更新管理进程', 409);
+      const prior = server.updates;
+      if (body.action === 'rollback') {
+        if (!home.previous || home.previous === home.active) return fail('没有可回退版本', 409);
+        server.updates = { paused: true, rollback: home.previous, check: Date.now() };
+      } else if (body.action === 'checkUpdate') {
+        server.updates = { paused: prior?.paused, check: Date.now() };
+      } else server.updates = { paused: body.action === 'pauseUpdates', check: Date.now() };
+    } else if (body.action === 'remove' || body.action === 'rotate') {
       if (id === 1) return fail('默认服由部署配置管理');
       if (inUse || server!.enabled) return fail('请先暂停接收新局并等待对局全部结束', 409);
       if (body.action === 'remove') {
@@ -144,7 +165,7 @@ export class Fleet {
         this.kv.put('lastServerId', id);
       }
       const hash = secret ? await digest(secret) : server?.hash;
-      this.servers.set(id, { id, name, url, hash, limit: body.limit, enabled: body.enabled });
+      this.servers.set(id, { id, name, url, hash, limit: body.limit, enabled: body.enabled, updates: server?.updates });
     } else return fail('无效操作');
     this.kv.put('servers', [...this.servers.values()]);
     return json({ id, secret, servers: this.list() });
@@ -178,7 +199,7 @@ export class Fleet {
     const k = key('kick', id);
     const kick = this.kv.get<number[]>(k) ?? [];
     if (kick.length) this.kv.delete(k);
-    return json({ kick: wasOnline ? kick : [] });
+    return json({ kick: wasOnline ? kick : [], policy: this.servers.get(id)?.updates });
   }
   kick(ids: Set<number>) {
     for (const { id } of this.active()) {
@@ -192,6 +213,14 @@ export class Fleet {
       return beat ? [{ id, name, url, beat }] : [];
     });
   }
+  route(code: string) {
+    const lease = this.leases.route(code);
+    if (lease) return { generation: lease.generation, rules: lease.rules ?? rules };
+    const owner = this.owner(code);
+    const live = owner && this.live(owner.id);
+    const room = live?.rooms.find(r => r.code === code);
+    if (room) return { generation: room.generation, rules: room.rules ?? live!.rules };
+  }
   owner(code: string) {
     const id = this.leases.owner(code);
     if (id) return this.live(id) ? this.servers.get(id) : undefined;
@@ -199,9 +228,13 @@ export class Fleet {
   }
   // Count transfers immediately, before the first game heartbeat. Rotate equal
   // loads so a sequence of short matches does not always land on server one.
+  upgrading() {
+    return !!this.target && this.list().some(s => s.enabled && s.online && !!s.managed &&
+      !s.paused && s.rules !== rules && s.managed.state !== 'failed' && s.rooms + s.reserved < s.limit);
+  }
   choose(allocate = false) {
     const candidates = this.list().filter(
-      (s) => s.enabled && s.online && s.url && s.rooms + s.reserved < s.limit,
+      (s) => s.enabled && s.online && s.managed?.accepting !== false && s.rules === rules && s.url && s.rooms + s.reserved < s.limit,
     );
     const load = (s: ServerInfo) => (s.rooms + s.reserved) / s.limit;
     const next = candidates.sort(

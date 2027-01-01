@@ -6,7 +6,9 @@
     "dev": "tsx watch src/game/main.ts",
     "build": "tsx scripts/build.ts",
     "start": "node dist/game.mjs",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "managed": "node dist/manager.mjs",
+    "sign": "tsx scripts/sign.ts"
   },
   "dependencies": {
     "ws": "^8"

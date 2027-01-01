@@ -1,3 +1,4 @@
+import { target as homeTarget } from '../release';
 import { shooterWarning, towerConflict } from '../../../shared/tower-draft';
 import { tierIndex } from '../../../shared/career';
 import { accepts, matchWaiting } from './matching';
@@ -87,12 +88,22 @@ export class Lobby {
     }
     this.leases = new Leases(kv);
     this.notices = new PublicationSchedule(kv);
-    this.fleet = new Fleet(kv,this.leases,env.GAME_URL ?? '');
+    this.fleet = new Fleet(kv,this.leases,env.GAME_URL ?? '', homeTarget?.id);
     this.directory = kv.get<PublicRoom[]>('directory') ?? [];
     this.version = kv.get<number>('version') ?? 0;
     for (const ws of ctx.getWebSockets()) {
       const a: Attachment | null = ws.deserializeAttachment();
       if (a) this.attach(ws, a);
+    }
+    // A Worker release may wake a draft created under a different simulation.
+    // Its members have no running battle to resume. Never mix their inputs.
+    for (const room of this.drafts.values()) {
+      if (room.rules === undefined || room.rules === rules) continue;
+      for (const member of room.members) {
+        const ws = this.seats.get(member.player.id);
+        if (ws) reject(ws, '游戏版本已更新，请刷新后重新匹配。');
+      }
+      this.closeDraft(room);
     }
     if (Number.isFinite(this.matchAt)) this.schedule();
   }
@@ -108,7 +119,7 @@ export class Lobby {
   }
   private publish(snapshot = false) {
     if (!this.browsers.size && !snapshot) return;
-    const rooms = [...this.drafts.values()].flatMap(directory).concat(this.fleet.active().flatMap(s=>s.beat.directory));
+    const rooms = [...this.drafts.values()].flatMap(directory).concat(this.fleet.active().flatMap(s => s.beat.rules === rules ? s.beat.directory : []));
     const previous = new Map(this.directory.map((r) => [r.code, JSON.stringify(r)]));
     const changed = rooms.filter((r) => previous.get(r.code) !== JSON.stringify(r));
     for (const r of rooms) previous.delete(r.code);
@@ -200,9 +211,9 @@ export class Lobby {
       const { server, matchId }: { server: number; matchId: string } = await request.json();
       return Response.json(this.leases.publicMatch(server, matchId));
     }
-    const { id, ids, ticket, server }: { id: number; ids?: number[]; ticket: string; server:number } = await request.json();
+    const { id, ids, ticket, server, generation }: { generation?: string; id: number; ids?: number[]; ticket: string; server:number } = await request.json();
     if (path === '/internal/redeem') {
-      const pass = typeof ticket === 'string' && this.leases.redeem(ticket,server);
+      const pass = typeof ticket === 'string' && this.leases.redeem(ticket,server,generation);
       if (pass && (pass.type === 'resume' || pass.type === 'recover')) {
         const beat = this.fleet.live(server);
         const room = !beat?.individualRating && beat?.rooms.find(r => r.code === pass.code);
@@ -339,7 +350,8 @@ export class Lobby {
   private transfer(ws: WebSocket, pass: GamePass) {
     const server = this.fleet.owner(pass.code);
     if (!server?.url) return reject(ws, '对战服务器暂时离线，请稍后再试或使用好友直连。');
-    send(ws, { type: 'transfer', url:server.url, ticket: this.leases.issue(pass,server.id) });
+    const generation = this.fleet.route(pass.code)?.generation;
+    send(ws, { type: 'transfer', url: server.url, generation, ticket: this.leases.issue(pass, server.id, generation) });
     this.schedule();
   }
   private locate(id: number) {
@@ -356,7 +368,12 @@ export class Lobby {
     return this.leases.occupied(id);
   }
   private async enter(ws: WebSocket, cmd: Hello) {
-    if (cmd.rules !== rules) return reject(ws, '游戏版本已更新，请刷新网页后重新进入。');
+    const restoring = cmd.type === 'recover' || cmd.type === 'resume';
+    const route = 'code' in cmd && typeof cmd.code === 'string' ? this.fleet.route(cmd.code) : undefined;
+    // Only resume an existing seat under its original rules. A new page
+    // may still surrender the old seat without simulating its battle.
+    const expected = restoring && route && !(cmd.type === 'recover' && cmd.leave) ? route.rules : rules;
+    if (cmd.rules !== expected || (cmd.type === 'join' && route && route.rules !== rules)) return reject(ws, '游戏版本已更新，请刷新网页后重新进入。');
     const id = typeof cmd.admission === 'string' && this.leases.consume(cmd.admission);
     const mode = cmd.type === 'queue' || cmd.type === 'create' ? cmd.options?.mode : 'code' in cmd ?
       this.drafts.get(cmd.code)?.config.mode ?? this.leases.pending(cmd.code)?.config.mode ??
@@ -420,7 +437,7 @@ export class Lobby {
       const o = cmd.options;
       if (!valid(o)) return reject(ws, '房间设置无效');
       const assisted = opted && o.mode !== 'spy' && (cmd.type === 'create' || !!o.casual);
-      if (!assisted && !this.fleet.choose())
+      if (!assisted && !this.fleet.choose() && !this.fleet.upgrading())
         return reject(ws, '暂无可接收新对局的游戏服，请稍后重试或使用好友直连。');
       if (cmd.type === 'queue') {
         if (!power(cmd.p) || !allowsQueue(o.mode, !!o.casual)) return reject(ws, '匹配设置无效');
@@ -497,6 +514,18 @@ export class Lobby {
   private startHome(r: Draft, plan: Launch) {
     console.info('lobby.transfer', { match: plan.matchId, expected: plan.members.length });
     const target = this.fleet.choose(true);
+    if (!target && this.fleet.upgrading()) {
+      // New pages can reach the lobby before the first compatible heartbeat.
+      // Keep the locked draft and wake on its alarm rather than give it to old code.
+      const now = Date.now();
+      r.waitingForBuild ??= now + 90000;
+      if (now < r.waitingForBuild) {
+        r.deadline = now + 3000;
+        this.broadcast(r, now);
+        this.schedule();
+        return;
+      }
+    }
     if (target) {
       // During a rolling home-server update, host partial non-duels through
       // its existing authoritative public-room path. Never downgrade to relay.
@@ -506,7 +535,8 @@ export class Lobby {
         plan.quick = false;
         plan.listed = true;
       }
-      this.leases.launch(r.code, plan, target.id, this.fleet.live(target.id)?.individualRating);
+      const live = this.fleet.live(target.id)!;
+      this.leases.launch(r.code, plan, target.id, live.individualRating, live.managed?.active, live.rules);
     }
     for (const { player } of r.members) {
       const ws = this.seats.get(player.id);

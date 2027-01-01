@@ -89,6 +89,12 @@
 - 等待两站部署成功，核对生产部署的提交号、[GitHub Pages](https://tpbl543.github.io/lingxi-arena/) 和 [Cloudflare Pages](https://lingxi-arena.pages.dev/) 返回的入口文件、配置及本次变动的资源。若一站失败，排查并补发同一版本。仍有阻碍时说明两站各自的发布状态。
 - 长期授权仅覆盖上述两个前端站点。独立发布控制 Worker、操作远端 D1 或切换默认服务入口仍需明确授权。
 
+### 家庭服签名更新
+
+- 经用户授权发布生产控制 Worker 时，从仓库根目录执行 `npm run deploy:control -w worker`，确保签名游戏包和控制服务来自同一份已验证代码。[首次配置和回退](docs/home-updates.md)需要核对发布机上的现有密钥。不要覆盖已有私钥，或把私钥放入 Git、前端和 Worker。
+- 本地开发、预演和普通构建不读取正式签名密钥，默认不携带更新目标。发布后核对控制服务、管理台及目标版本。模拟规则变化时核对家庭服就绪状态，保留旧局原有的规则和版本路由。
+- 修改托管更新逻辑时运行 `npm run test:unit -- manager`、`npm run test:cloud`。涉及托管入口和连接时，先构建项目，再运行 `node --import tsx frontend/test/game-rtc.ts --managed`。页面版本检查与结算后刷新由 `npm run smoke -- ending` 覆盖。
+
 ### Cloudflare 本地开发
 
 按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。前端发布按上面的双站长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送改动。

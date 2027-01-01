@@ -1,3 +1,4 @@
+import { validBuild } from '../../shared/releases';
 import { observeLink, transmit } from './debug';
 import { tiers } from '../../shared/career';
 import { controlPacket, type GamePacket } from '../../shared/game-route';
@@ -194,12 +195,13 @@ export class Session {
         const url = typeof m.url === 'string' && URL.canParse(m.url) ? new URL(m.url) : null;
         const local = url && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
         if (transfer || !url || (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:' && location.protocol === 'http:')) ||
-            url.pathname !== routes.rooms || url.username || url.password || url.search || url.hash ||
+            (m.generation !== undefined && !validBuild(m.generation)) || url.pathname !== routes.rooms || url.username || url.password || url.search || url.hash ||
             typeof m.ticket !== 'string' || !/^[0-9a-f-]{36}$/.test(m.ticket))
           return this.events.error('无法连接对战服务器，请稍后重试。');
         clearInterval(this.timer);
         ws.close();
-        this.openLink(hello,m);
+        if (m.generation) url.searchParams.set('build', m.generation);
+        this.openLink(hello, { url: url.href, ticket: m.ticket });
         return;
       }
       if (m.type === 'error') {

@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { manager } from '../../backend/src/manager/manager';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -47,6 +49,7 @@ export async function startLocal({
   measure = false,
   verify = false,
   serverRTC = false,
+  managed = false,
 }: {
   origin: string;
   admin: string;
@@ -56,6 +59,7 @@ export async function startLocal({
   measure?: boolean;
   verify?: boolean;
   serverRTC?: boolean;
+  managed?: boolean;
 }) {
   const dir = mkdtempSync(join(tmpdir(), 'lingxi-wrangler-'));
   const port = await freePort(),
@@ -78,6 +82,8 @@ export async function startLocal({
   };
   let child: ReturnType<typeof spawn> | undefined;
   let server: Server | undefined;
+  let service: ReturnType<typeof manager> | undefined;
+  let releases: string | undefined;
   try {
     execFileSync(
       process.execPath,
@@ -117,7 +123,16 @@ export async function startLocal({
     throw error;
   }
   async function startGame() {
-    server = createGameServer({
+    if (managed) {
+      releases = mkdtempSync(join(cwd, '../backend/dist/test-'));
+      service = manager({
+        url: endpoint, secret, outbox: join(dir, 'outbox.sqlite'),
+        dir: releases, initial: join(cwd, '../backend/dist/game.mjs'),
+        key: generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+        env: { GAME_RTC: serverRTC ? '1' : '0', GAME_RTC_STUN: '', GAME_RTC_LAN: '1' },
+      });
+      server = service.server;
+    } else server = createGameServer({
       url: endpoint,
       secret,
       outbox: join(dir, 'outbox.sqlite'),
@@ -128,7 +143,9 @@ export async function startLocal({
     await ready('http://127.0.0.1:' + home);
   }
   async function stop() {
-    server?.close();
+    if (service) await service.close();
+    else server?.close();
+    if (releases) rmSync(releases, { recursive: true, force: true });
 
     if (child && child.exitCode === null) {
       child.kill();

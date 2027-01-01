@@ -27,6 +27,7 @@ export type GamePass = { code: string; player: CloudPlayer } & (
 );
 export type TrafficTotals = { up: number; down: number; rx: number; tx: number };
 export type GameHeartbeat = {
+  managed?: import('./releases').HomeStatus;
   // Only a game server can advertise that it accepts partial competitive launches.
   competitiveFill?: true;
   individualRating?: true;
@@ -34,6 +35,8 @@ export type GameHeartbeat = {
   rules: number;
   uptime: number;
   rooms: {
+    generation?: string;
+    rules?: number;
     matchId?: string; // Only matches handed off to the game server have an ID.
     code: string;
     listed: boolean;

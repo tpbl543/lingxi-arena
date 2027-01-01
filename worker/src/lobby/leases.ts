@@ -5,8 +5,8 @@ import type { GameHeartbeat, GamePass, Launch } from '../../../shared/cloud';
 type Lease = { expires: number } & (
   | { kind: 'admit'; id: number }
   | { kind: 'publicMatch'; server: number; eligible?: number[] }
-  | { kind: 'pass'; pass: GamePass; server: number }
-  | { kind: 'launch'; launch: Launch; server: number }
+  | { kind: 'pass'; pass: GamePass; server: number; generation?: string }
+  | { kind: 'launch'; launch: Launch; server: number; generation?: string; rules?: number }
 );
 
 // Persist short-lived capabilities across hibernation, never in D1 or in public
@@ -42,18 +42,18 @@ export class Leases {
     const value = this.take(admission);
     if (value?.kind === 'admit') return value.id;
   }
-  issue(pass: GamePass, server: number) {
+  issue(pass: GamePass, server: number, generation?: string) {
     const ticket = crypto.randomUUID();
-    this.put('lease:' + ticket, { kind: 'pass', server, expires: Date.now() + 30000, pass });
+    this.put('lease:' + ticket, { kind: 'pass', server, generation, expires: Date.now() + 30000, pass });
     return ticket;
   }
-  redeem(ticket: string, server: number) {
+  redeem(ticket: string, server: number, generation?: string) {
     const lease = this.entries.get('lease:' + ticket);
-    if (lease?.kind !== 'pass' || lease.server !== server) return;
+    if (lease?.kind !== 'pass' || lease.server !== server || lease.generation !== generation) return;
     const value = this.take(ticket);
     if (value?.kind === 'pass') return value.pass;
   }
-  launch(code: string, launch: Launch, server: number, individualRating = false) {
+  launch(code: string, launch: Launch, server: number, individualRating = false, generation?: string, rules?: number) {
     const { config, members, matchId } = launch;
     const listed = config.queuedMatch === matchId;
     // Older homes report only a room-wide rating. Keep their original roster
@@ -62,7 +62,7 @@ export class Leases {
       this.put('lease:public:' + matchId, {
         kind: 'publicMatch', server, eligible: members.map(m => m.player.id), expires: Date.now() + 86400000,
       });
-    this.put('lease:' + code, { kind: 'launch', server, expires: Date.now() + 30000, launch });
+    this.put('lease:' + code, { kind: 'launch', server, generation, rules, expires: Date.now() + 30000, launch });
   }
   publicMatch(server: number, matchId?: string) {
     if (!matchId) return null;
@@ -83,9 +83,12 @@ export class Leases {
     const lease = this.entries.get('lease:' + code);
     if (lease?.kind === 'launch' && Date.now() < lease.expires) return lease.launch;
   }
-  owner(code: string) {
+  route(code: string) {
     const entry = this.entries.get('lease:' + code);
-    if (entry?.kind === 'launch' && Date.now() < entry.expires) return entry.server;
+    if (entry?.kind === 'launch' && entry.expires > Date.now()) return entry;
+  }
+  owner(code: string) {
+    return this.route(code)?.server;
   }
   arrived(code: string, server: number) {
     if (this.owner(code) === server) this.remove('lease:' + code);

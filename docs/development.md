@@ -24,13 +24,15 @@
 | `npm run smoke` | 用本机 Chrome 和 Playwright 测试发布版。临时启动静态站和两个独立的测试后端，验证黑白线稿、观察圆边界、线稿键位改绑、黑屏恢复、键鼠同时移动与攻击、触控点地与拖动区分、教程分支解锁、跳章续学、清空本地缓存后的账号进度恢复、六种体验赛、公开房间加入、断线切换直连与恢复、手机双指移动与普攻、取消施法、触控中断、全屏降级、管理台、自定义地址、恢复默认服务器、账号隔离、延迟入场、注册和会话恢复、八种模式开局、刷新返房和建房者离开后的战局推进 |
 | `npx tsx frontend/test/auto-rtc.ts` | 用两个独立浏览器上下文验证休闲 RTC 自动建房和匹配、AI 补位，以及竞技单挑双真人规则。可加 `--assisted` 单测辅助直连，或用 `--quick` 单测竞技单挑等待满员、离开重置倒计时与结算后重新匹配 |
 | `node --import tsx worker/test/ranked.ts` | 本地 Wrangler 和家庭服实测相邻段位 5 秒合房、两真人单挑、单人 3v3 等待 30 秒后补 AI 和开局难度。依赖真实计时，单独运行。期间不要同时构建 Worker 或启动会重新生成管理台的浏览器测试，Wrangler 热重载会断开本地对局连接 |
-| `node --import tsx frontend/test/game-rtc.ts` | 真实 Chrome、Wrangler 和本地 Node 家庭服。关闭公共 STUN，验证一人直连、一人 WS 同局、断路切回及刷新恢复。加 `--outage` 模拟连接仍在、上行静默丢失。 |
+| `node --import tsx frontend/test/game-rtc.ts` | 真实 Chrome、Wrangler 和本地 Node 家庭服。关闭公共 STUN，验证一人直连、一人 WS 同局、断路切回及刷新恢复。加 `--outage` 模拟连接仍在、上行静默丢失。加 `--managed` 经过单端口管理进程并核对版本路由，需要先构建家庭服。 |
 | `npm run smoke:rtc` | 直接打开发布版 HTML，关闭公共 STUN，检查没有 HTTP 或 WebSocket 请求，覆盖八种玩法、错误回执、房主黑屏时的聊天转发、三人房间与掉线返房 |
 | `npm run bench` | 九种赛制指令批次对照及 72 组上下行流量和包率检查 |
 | `npm run balance -- solo 240 1` | 固定种子模拟 240 局普通难度乱斗，模式还可选 free、tower、bomb |
 | `npm run balance -- duel 1 1` | 单挑实战每轮遍历 25 种能力的 600 个有序配对，双方交换出生位时使用相同地图和种子，每秒 60 步，单列超时和平局 |
 | `npm run balance -- spy 160 1 6 1000` | 普通难度 6 人房，从第 1000 局起模拟 160 局。省略人数和起始局号时，分别测试 5–10 人房，每组从第 0 局起跑 |
 | `node --import tsx shared/test/freight-balance.ts 512 3000 1` | 普通难度从第 3000 局起模拟 512 局亡命快递。胜场依次是快递员、盗贼、灰色超市，另计尝试偷盗、成功偷盗、交易、采样、发车、超时和总时长 |
+
+家庭服升级测试用 `npm run test:unit -- manager`。签名校验、旧局重连与兼容回退使用临时进程和密钥。网页更新提示在 `npm run smoke -- ending`，跨版本票据与管理指令在 `npm run test:cloud`。
 
 多实例调度回归包含在 `npm run test:cloud` 中。仅测试多服时，先运行 `npm run build -w worker`，再执行 `node --import tsx --input-type=module -e "import { testFleet } from './worker/test/fleet.ts'; await testFleet()"`。使用本机两个 Node 游戏服实例、独立的 Wrangler 和临时数据库。
 

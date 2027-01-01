@@ -1,3 +1,4 @@
+import { clientRules } from '../../../shared/simulation/version';
 import { openSlot, towerConflict } from '../../../shared/tower-draft';
 import { withSelection } from '../../../shared/traits';
 import { canSwapTeam } from '../../../shared/modes';
@@ -31,6 +32,8 @@ export type Member = {
   awayUntil?: number;
 };
 export type Draft = {
+  rules: number;
+  waitingForBuild?: number;
   code: string;
   config: Config;
   quick: boolean;
@@ -54,7 +57,7 @@ export function draft(code: string, options: Options, quick: boolean, assisted: 
   if (quick && options.casual) config.casual = true;
   if (mode === 'freight') config.firstSide = quick ? Math.floor(Math.random() * 3) : (options.firstSide ?? 0);
   if (assisted) config.assisted = true;
-  return { code, config, quick, listed: false, deadline: 0, members: [] };
+  return { code, rules: clientRules, config, quick, listed: false, deadline: 0, members: [] };
 }
 
 export function allowsRTC(r: Draft) {

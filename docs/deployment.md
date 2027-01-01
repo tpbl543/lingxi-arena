@@ -2,6 +2,8 @@
 
 仓库默认使用本地 Wrangler。开发时按[本地联调](cloud-local.md)启动服务。首次上线或升级 D1 请使用[Cloudflare 部署指南](cloud-deploy.md)，下文列出配置关系和日常管理操作。
 
+家庭服首次安装自动更新、使用签名发布、暂停、回退及跨版本重连见[家庭服自动更新与旧局保留](home-updates.md)。
+
 ## 部署关系
 
 | 组件 | 配置与职责 |
@@ -9,7 +11,7 @@
 | Cloudflare Pages | `lingxi-arena.pages.dev` 提供网页，并通过 `CONTROL` 服务绑定把公开接口和管理台请求交给同账号的 `lingxi` Worker。部署配置见 `worker/pages/wrangler.jsonc`。 |
 | GitHub Pages | 静态目录 `frontend/dist/site/`。修改 `frontend/public/config.json` 后构建。公开字段 `backend` 填写 Pages 或 Worker 的 HTTPS 来源，留空时可单机、手动直连或在高级设置指定服务 |
 | Worker | `worker/wrangler.jsonc` 的 DB 绑定 D1，LOBBY 和 AUTH 分别绑定 SQLite Durable Object。入口负责账号、角色资料、管理台与内部接口。大厅连接使用 `/rooms` |
-| 家庭服 | Node.js 22.18+，从根目录 `npm start` 启动 `backend/dist/game.mjs`。工作目录为 backend。提供游戏 WebRTC、WebSocket `/rooms` 和 HTTP `/healthz` |
+| 家庭服 | Node.js 22.18+，托管更新用 `npm run managed -w backend`，手动运行用 `npm start`。工作目录为 backend。提供游戏 WebRTC、WebSocket `/rooms` 和 HTTP `/healthz` |
 | 花生壳 | 映射到游戏服监听的 8080 端口，保留 WebSocket Upgrade 和浏览器 Origin。Worker 的 GAME_URL 填实际 WSS 地址，含 `/rooms`。账号和管理接口不经过这条隧道 |
 
 Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpbl543.github.io`，不含项目路径。游戏服的 CONTROL_URL 是 Worker 的 HTTPS 来源。只有本机联调可使用回环 HTTP。GAME_SECRET 在 Worker 与家庭服各配置一份，使用同一个随机值。ADMIN_TOKEN 只在 Worker 配置，必须与 GAME_SECRET 不同。建议独立生成两个 32 字节随机值。不要将任何密钥、数据库或本地配置上传到 Git、静态站点或日志。
@@ -39,7 +41,7 @@ Worker 的有效来源需同时包含 `https://tpbl543.github.io` 和 `https://l
 
 ### 管理操作
 
-- 实战购买和限时撤回需要同步更新对局主持端。双站发布后，各家庭服在空闲时拉取同一提交、运行 `npm run build -w backend` 并重启 `lingxi-arena.service`。玩家刷新网页进入新房间，手动直连的房主和客人都要刷新。尚未更新的家庭服可能仍会忽略实战购买，新网页在这些房间不提供限时撤回。本次商店更新无需改动 Worker 或迁移 D1。
+- 实战购买和限时撤回需要同步更新对局主持端。双站发布后，未托管的家庭服在空闲时拉取同一提交、运行 `npm run build -w backend` 并重启 `lingxi-arena.service`。玩家刷新网页进入新房间，手动直连的房主和客人都要刷新。尚未更新的家庭服可能仍会忽略实战购买，新网页在这些房间不提供限时撤回。本次商店更新无需改动 Worker 或迁移 D1。
 - 「玩家建议」按编号从新到旧显示当前服务器收到的建议。每行固定 48 像素，标题、正文各预览一行，超长文字以省略号收起。点击预览可查看全文、提交时间、玩家信息、类型和提交位置，玩家提交的建议可从详情进入回复。点击「刷新」查看最新 30 条，点击「加载更早的建议」继续查看历史。此页只需要管理密钥，无需配置游戏内管理员账号。
 - 「在线对局」每 5 秒取一次大厅快照，家庭服状态随心跳更新。每行显示房间名称、模式和成员牌，绿点表示在线，灰点表示暂离。普通房以房主昵称命名，快速匹配房显示房间码。点开该行可查看房间码、公开状态、地图、局内时间和成员席位，也可踢出玩家。刷新保留已展开的房间。
 - 「账号管理」单选账号后点「账号详情」查看[近 30 天的 IP 与属地日志](ip-audit.md)。[当前对局](presence.md)每 15 秒更新一次，状态由客户端提供。会话替换和席位释放见[账号席位与重连](rejoin.md)。
@@ -89,7 +91,7 @@ Worker 的有效来源需同时包含 `https://tpbl543.github.io` 和 `https://l
 
 1. 账号、角色资料、战绩、成长、统计和管理配置只在 D1。全部迁移在 [worker/migrations](../worker/migrations/)，按完整文件名登记。0017 加入会话与资料版本，0018 调整心跳索引和在线计时，0019 回填已验证对局汇总并在新战绩写入时自动维护。先用 `npm run migrate -w worker` 在本地验证。该命令不会更新远端。
 2. 迁移已有账号时，先停写、备份、校验，再用[离线演练](cloud-local.md#数据迁移演练与切换条件)检查副本。若保留既有密码，需在可信 Pages 配置中用 credentialOrigin 指定原账号来源用于派生。全新账号库省略此项。备份演练会销毁临时 D1，正式导入前需另行制定维护窗口和核验步骤，核对余额、战绩和触发器汇总。大批量导入需要单独预算。
-3. GAME_OUTBOX 指向独立可写的 SQLite 文件，默认在 `backend/data/game-outbox.sqlite`。仅存未确认结算，失败后重试，D1 以对局 UUID 去重。更换进程或机器前先排空或完整保留此文件。进行中的对局在内存中，升级前等房间结束。
+3. GAME_OUTBOX 指向独立可写的 SQLite 文件，默认在 `backend/data/game-outbox.sqlite`。仅存未确认结算，失败后重试，D1 以对局 UUID 去重。更换进程或机器前先排空或完整保留此文件。进行中的对局在内存中。手动升级前等房间结束，托管更新时由旧进程继续主持。
 4. 启用新版本前确认三端规则版本一致，检查来源、登录、开局票、重连、结算和管理权限。确认控制服务与 WSS 可达后再切换 Pages。恢复时先核对已提交和排队中的结算，避免丢失维护窗口后的新增数据。监控参考[免费额度与测量](measurements/cloud.md)。
 
 ## 游戏服直连

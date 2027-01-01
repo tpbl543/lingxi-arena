@@ -145,7 +145,7 @@ NODE
 npx wrangler deploy --config "$cfg" --secrets-file "$secrets"
 ```
 
-记录输出中的实际 HTTPS 来源和版本号。日常升级使用 `npx wrangler deploy --config "$cfg" --keep-vars`，保留已有密钥和未在本机副本中列出的线上变量。换了终端需要先在 `worker/` 重新设置 `cfg=wrangler.production.jsonc`。
+记录输出中的实际 HTTPS 来源和版本号。启用[家庭服自动更新](home-updates.md)后，日常升级在仓库根目录使用 `npm run deploy:control -w worker`，保留已有密钥和未在本机副本中列出的线上变量。换了终端需要先在 `worker/` 重新设置 `cfg=wrangler.production.jsonc`。
 
 ```sh
 control=https://lingxi-control.example.workers.dev
@@ -186,7 +186,7 @@ GAME_SECRET=填入与Worker一致的游戏密钥
 GAME_OUTBOX=data/game-outbox.sqlite
 ```
 
-在项目根目录执行 `npm start`。若已有同一实例的用户服务，执行 `systemctl --user restart lingxi-arena.service`，不要同时启动两份。花生壳客户端与游戏服同机时，把 HTTPS 映射指到 `http://127.0.0.1:8080`，保留路径、Origin 和 WebSocket Upgrade。
+托管实例按[首次安装](home-updates.md#服主首次安装)启动。手动实例在项目根目录执行 `npm start`。若已有同一实例的用户服务，执行 `systemctl --user restart lingxi-arena.service`，不要同时启动两份。花生壳客户端与游戏服同机时，把 HTTPS 映射指到 `http://127.0.0.1:8080`，保留路径、Origin 和 WebSocket Upgrade。
 
 ```sh
 curl -i http://127.0.0.1:8080/healthz

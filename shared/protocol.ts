@@ -53,7 +53,7 @@ export type Command =
 export type Notice =
   | { type: 'occupied'; code: string }
   | { type: 'released'; code: string }
-  | { type:'transfer'; url:string; ticket:string }
+  | { type:'transfer'; url:string; ticket:string; generation?:string }
   | { type:'prepare'; id:string; slot:number; config:Config }
   | { type:'signal'; id:string; from:number; data:string }
   | { type:'cancelRTC'|'commitRTC'; id:string }

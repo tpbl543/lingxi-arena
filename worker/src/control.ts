@@ -1,3 +1,5 @@
+import { validBuild, validHome } from '../../shared/releases';
+import type { Release } from '../../shared/releases';
 import { validResources } from '../../shared/monitor';
 import { rules } from '../../shared/simulation/version';
 import type { Env } from './env';
@@ -30,16 +32,19 @@ export async function origins(env: Env): Promise<string[]> {
   return row ? JSON.parse(row) : defaults(env);
 }
 
-export async function heartbeat(env: Env, data: GameHeartbeat, server: number) {
+export async function heartbeat(env: Env, data: GameHeartbeat, server: number, target?: Release) {
   if (
     !data ||
-    data.rules !== rules ||
+    (data.managed === undefined ? data.rules !== rules :
+      !validHome(data.managed) || !Number.isSafeInteger(data.rules) || data.rules < 1) ||
     !Array.isArray(data.rooms) ||
     !Array.isArray(data.directory) ||
     !Array.isArray(data.incidents) ||
     !Number.isFinite(data.uptime) ||
     data.rooms.length > 200 ||
-    data.rooms.some(r => !r || !/^[A-Z2-9]{8}$/.test(r.code) || !Array.isArray(r.players) ||
+    data.rooms.some(r => !r ||
+      (data.managed ? !validBuild(r.generation) || !Number.isSafeInteger(r.rules) || (r.rules ?? 0) < 1 :
+        r.generation !== undefined || r.rules !== undefined) || !/^[A-Z2-9]{8}$/.test(r.code) || !Array.isArray(r.players) ||
       r.players.some(p=>!p || !Number.isInteger(p.slot)) || !Number.isInteger(r.online) || r.online < 0) ||
     data.directory.length > data.rooms.length ||
     data.directory.some(r => !r || !data.rooms.some(room => room.code === r.code)) ||
@@ -85,5 +90,5 @@ export async function heartbeat(env: Env, data: GameHeartbeat, server: number) {
   if (batch.length) await db.batch(batch);
   const res = await lobby(env, '/internal/heartbeat', { server,heartbeat:data });
   if (!res.ok) return new Response(null, { status: res.status });
-  return Response.json({ ...(await res.json<{ kick: number[] }>()), origins: await origins(env) });
+  return Response.json({ ...(await res.json<{ kick: number[] }>()), origins: await origins(env), target: data.managed ? target : undefined });
 }

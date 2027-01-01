@@ -12,7 +12,7 @@ export { html };
 // Serve the release artifact separately from both Wrangler and the game server.
 // Every test gets fresh D1, DO and outbox databases, including server switches.
 export async function startSite(
-  options?: Pick<Parameters<typeof startLocal>[0], 'adminName' | 'adminId' | 'serverRTC'>,
+  options?: Pick<Parameters<typeof startLocal>[0], 'adminName' | 'adminId' | 'serverRTC' | 'managed'>,
   staticOnly = false,
 ) {
   const adminToken = crypto.randomUUID();

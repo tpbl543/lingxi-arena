@@ -60,6 +60,15 @@
             <button id="showNetwork" aria-pressed="false">网络监控</button>
             <span id="instanceUrl"></span>
           </div>
+          <div id="gameUpdates" hidden>
+            <div class="bar">
+              <b id="gameVersion"></b><span id="gameRollout" role="status"></span>
+              <button id="toggleUpdates">暂停自动更新</button>
+              <button id="checkUpdate">检查更新</button>
+              <button id="rollbackGame">回退上一版</button>
+            </div>
+            <details><summary>更新记录</summary><ol id="gameHistory"></ol></details>
+          </div>
           <div id="resourcePanel">
           <div class="bar">
             <h2>资源与性能</h2>

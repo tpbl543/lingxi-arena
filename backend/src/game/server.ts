@@ -88,6 +88,7 @@ export function createGameServer(options: GameOptions) {
     const client = session(ws, {
       startRTC,
       loadouts: remote.loadouts,
+      draining: options.child?.draining,
       changed,
       admitted(id, target) {
         // Only a successful admission may retire old visitors or result screens.

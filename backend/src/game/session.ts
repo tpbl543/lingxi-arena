@@ -7,6 +7,7 @@ type Hooks = {
   admit(ticket: string, ws: RoomLink): Promise<{ room: Instance; pass: GamePass }>;
   report(id: number, reason: string, strike: boolean): void;
   changed(): void;
+  draining?(): boolean;
   admitted(id: number, target: Instance): void;
   released(): Promise<void>;
   startRTC?(): void;
@@ -127,6 +128,7 @@ export function session(ws: RoomLink, hooks: Hooks) {
       if (m.type === 'summary') return room.summary(seat, m, now);
       if (!['chat', 'resync', 'ping', 'pick', 'lock', 'swap', 'rematch'].includes(m.type))
         return fault('无效房间指令');
+      if (m.type === 'rematch' && hooks.draining?.()) return fail('游戏已更新，请刷新后开始下一局。');
       if (locking && ['pick', 'lock', 'swap'].includes(m.type)) return;
       if (m.type === 'lock' && !room.started && hooks.loadouts) {
         const draft = room.config.seats[seat.slot];
