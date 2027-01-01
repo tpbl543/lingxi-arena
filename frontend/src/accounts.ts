@@ -607,7 +607,7 @@ function profiles() {
         '<p id="accountError" role="alert"></p><button type="submit" class="primary"></button></form>' +
         '<small>为保护账号，服务器记录登录与申请凭据的 IP 和大致属地，管理员可查看近 30 天的记录。</small>' +
         '<p id="accountNote"></p>' +
-        (returnToSettings && !saved ? button('accountSettings', '返回账号设置', 'secondary') : button('back', '继续游客模式', 'secondary')),
+        (returnToSettings && !saved ? button('accountSettings', '返回账号设置', 'secondary') : ''),
     );
     const form = $('#accountForm'),
       fields = form.elements as AccountFields,

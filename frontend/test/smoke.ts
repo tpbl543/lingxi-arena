@@ -431,6 +431,12 @@ async function checkLinks() {
   ]) {
     const linked = await open(url + hash);
     await linked.locator('#modal[open]:not(.bulletin) ' + target).waitFor();
+    if (target === '#accountForm') {
+      const back = linked.locator('#modal [data-action=back]');
+      assert.equal(await back.count(), 1, '登录和注册仅保留右上角的关闭按钮');
+      await linked.click('#modal .close[data-action=back]');
+      await linked.locator(target).waitFor({ state: 'hidden' });
+    }
     await linked.close();
   }
   console.log('startup bulletin and direct links ok');
