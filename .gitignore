@@ -10,3 +10,4 @@ backend/data/
 .wrangler/
 .dev.vars*
 !*.example
+/worker/wrangler.ci.jsonc

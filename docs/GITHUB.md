@@ -45,7 +45,7 @@ git status -sb
 
 ## 二、发布静态前端
 
-首次配置时在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。每次推送到 `main` 都会触发 [Pages Deploy](../.github/workflows/pages.yml)。在 Actions 中核对提交号和部署结果，必要时可选 `main` 手动运行。未启用 Pages 的 fork 自动跳过站点部署，仍可下载构建产物。
+首次配置时在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。每次推送到 `main` 都会触发 [Production Deploy](../.github/workflows/pages.yml)。在 Actions 中核对提交号和部署结果，必要时可选 `main` 手动运行。只有主仓库 main 可发布，按变更范围自动部署 Worker 和双站。
 
 工作流发布目录里的全部文件，站点地址保持不变。自行托管时请完整复制 `frontend/dist/site/` 的内容，保留 `looks/`、`models/` 和规则页。主仓库还会用同一份构建发布 Cloudflare Pages，凭据与补发步骤见[双站部署](deployment.md#发布-pages-入口)。
 

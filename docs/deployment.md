@@ -24,14 +24,12 @@ Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpb
 
 构建后检查 `frontend/dist/site/models/` 的 125 个 GLB 和 `frontend/dist/site/looks/` 的 125 张 JPG、57 张 WebP。两个站点都需保留这两个目录。模型请求携带内容哈希查询参数，Pages 入口按路径清单返回 `model/gltf-binary`。不要将 Blender 工程、素材存档、制作脚本或模型查看器放到发布目录。
 
-每次推送到 `main` 都会触发 [Pages Deploy](../.github/workflows/pages.yml)。工作流从源码构建并校验静态文件，上传 GitHub Pages 产物，再从相同目录准备 Cloudflare Pages 的发布包。只有 Cloudflare 包会加入连接 `CONTROL` 的 `_worker.js`。本流程不会发布独立的控制 Worker、更新家庭服或迁移 D1。
+主仓库推送 `main` 后运行 [Production Deploy](../.github/workflows/pages.yml)。与最近一次成功部署比较，包含此前失败或排队时被合并的改动。只改文档和测试不部署，前端和素材同步双站，管理台、Worker 和家庭服发布控制服务，共享代码和迁移同时检查两端。Actions 手动选择最新 main 可重发全部。分支和 PR 不发布。
 
-两个网址都能加载完整游戏资源。一个站点不可用时，可手动打开另一个站点。两站的默认联机请求都经过 Cloudflare Pages。如仅 Pages 入口异常，可在 GitHub Pages 的高级设置手动填写控制 Worker 的正式 HTTPS 地址。两条路径共用同一个控制 Worker、大厅和账号库。切换站点后需要重新登录。
-
-1. GitHub Pages 的 Source 选择 GitHub Actions。开发者按[提交步骤](GITHUB.md)验证后推送源码，无需添加生成目录。
-2. 主仓库使用已有的 `lingxi-arena` 直接上传项目。按 [Cloudflare 持续集成说明](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)创建仅限目标账号、具备 Cloudflare Pages 编辑权限的令牌。在[仓库 Actions Secrets](https://github.com/tpbl543/lingxi-arena/settings/secrets/actions) 分别设置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌只在上传步骤注入。不要复用本机 Wrangler 登录凭据、游戏密钥或管理令牌。
-3. 查看对应提交的 Actions 日志和两站生产部署记录。若缺少凭据，工作流会告警并跳过 Cloudflare 上传，GitHub Pages 仍可部署。配置完成后可从 Actions 选 `main` 手动运行 Pages Deploy。
-4. 若需单独补发 Cloudflare Pages，确认本机 Wrangler 已登录且当前干净工作区对应远端 `main` 最新提交。在仓库根目录执行 `npm ci`、`npm run build`、`npm run test:unit -- frontend/build`、`npm run deploy:pages -w worker`。已验证过同一提交的本地构建时可直接执行最后一步。核对两站首页、配置和变动资源与该提交的构建一致。
+1. GitHub Pages 的 Source 选 GitHub Actions。将 `github-pages` 环境限制为 main，启用 main 分支保护并要求 CODEOWNERS 审阅发布脚本、依赖和工作流。只允许可信维护者更改这些文件和推送生产代码。
+2. [Actions Secrets](https://github.com/tpbl543/lingxi-arena/settings/secrets/actions) 配置 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 和 `ARENA_D1_ID`（lingxi-prod 的 UUID）。[令牌权限](https://dash.cloudflare.com/profile/api-tokens) 限目标账户的 Cloudflare Pages 编辑、Workers Scripts 编辑和 D1 读取。资源权限只在对应步骤注入。使用仓库变量 `ARENA_GAME_URL` 指定用于版本握手的正式 WSS 地址。
+3. 按[家庭服签名说明](home-updates.md) 配置签名。流水线按本地 Wrangler 配置生成生产副本 `worker/wrangler.ci.jsonc`，仅用于已部署的 lingxi，保留远端变量与密钥。首次开服另按[部署指南](cloud-deploy.md)准备。仅查询 D1 的 d1_migrations，缺失文件立即停止。经授权在发布机备份、演练、手动迁移并核对后，重跑工作流。
+4. Worker 发布后核对健康和家庭服版本连接。涉及前端时，同一份构建上传两站，Cloudflare Pages 另加 CONTROL 绑定。失败时核对 Actions 日志和 main 最新提交，修复后重跑。紧急情况下可以在相同提交运行 `npm run deploy:control -w worker` 或构建后运行 `npm run deploy:pages -w worker`，不要重复发布成功的组件。
 
 Worker 的有效来源需同时包含 `https://tpbl543.github.io` 和 `https://lingxi-arena.pages.dev`。若管理台已有来源覆盖值，保留原列表并追加新来源。家庭服在下次心跳后生效。发布后从两个站点检查注册、房间列表和 WebSocket。Pages 只接受正式域名，请勿使用预览域名登录。管理台入口为 `https://lingxi-arena.pages.dev/admin/`。内部结算与心跳沿用家庭服的 CONTROL_URL，Pages 不开放 /internal/，不持有密钥或 D1 绑定。
 

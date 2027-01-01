@@ -1,4 +1,4 @@
-name: Pages Deploy
+name: Production Deploy
 
 on:
   push:
@@ -7,17 +7,51 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: github.ref == 'refs/heads/main'
+  plan:
+    if: github.repository == 'tpbl543/lingxi-arena' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      artifact: ${{ steps.upload.outputs.artifact_id }}
+      control: ${{ steps.plan.outputs.control }}
+      pages: ${{ steps.plan.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: plan
+        name: Compare with last successful release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=''
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?status=success&branch=main&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          fi
+          node --experimental-strip-types worker/scripts/production.ts plan "$base"
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.control == 'true' || needs.plan.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    env:
+      CONTROL: ${{ needs.plan.outputs.control }}
+      PAGES: ${{ needs.plan.outputs.pages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,43 +61,65 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: npm run test:unit -- frontend/build
-      - id: upload
-        uses: actions/upload-pages-artifact@v5
+      - run: npm run check
+      - name: Build and test control and game
+        if: env.CONTROL == 'true'
+        run: |
+          npm run build -w backend
+          npm run build -w worker
+          node --import tsx --test worker/test/production.ts
+          npm run test:unit -- manager
+      - name: Build and test both Pages sites
+        if: env.PAGES == 'true'
+        run: |
+          npm run build -w frontend
+          npm run test:unit -- frontend/build
+          npm run build:pages -w worker
+      - name: Reject stale deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+      - name: Check production D1 migrations (read only)
+        if: env.CONTROL == 'true'
+        env:
+          ARENA_D1_ID: ${{ secrets.ARENA_D1_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node --experimental-strip-types worker/scripts/production.ts configure
+      - name: Sign and verify game bundle
+        if: env.CONTROL == 'true'
+        env:
+          ARENA_SIGNED_TARGET: ${{ secrets.ARENA_SIGNED_TARGET }}
+          ARENA_CI_SIGNING_KEY: ${{ secrets.ARENA_CI_SIGNING_KEY }}
+          ARENA_TRUSTED_CI_KEY: ${{ vars.ARENA_TRUSTED_CI_KEY }}
+        run: node --experimental-strip-types backend/scripts/ci-sign.ts
+      - name: Prepare signed release
+        if: env.CONTROL == 'true'
+        working-directory: worker
+        run: ../node_modules/.bin/tsx scripts/prepare.ts --release
+      - name: Deploy control Worker
+        if: env.CONTROL == 'true'
+        working-directory: worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: ../node_modules/.bin/wrangler deploy --config wrangler.ci.jsonc --keep-vars --message "$GITHUB_SHA"
+      - name: Check Worker and game version
+        if: env.CONTROL == 'true'
+        env:
+          ARENA_GAME_URL: ${{ vars.ARENA_GAME_URL }}
+        run: node --experimental-strip-types worker/scripts/production.ts ready
+      - uses: actions/upload-pages-artifact@v5
+        if: env.PAGES == 'true'
         with:
           path: frontend/dist/site
-
-      # Use the same static files, with the service binding only on Cloudflare.
-      - run: npm run build:pages -w worker
       - name: Deploy to Cloudflare Pages
-        if: github.repository == 'tpbl543/lingxi-arena'
+        if: env.PAGES == 'true'
         working-directory: worker/pages
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::warning::Cloudflare Pages skipped. Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Actions secrets."
-            echo "Cloudflare Pages skipped. See docs/deployment.md for manual deployment." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          ../../node_modules/.bin/wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
-
-  deploy:
-    needs: build
-    # A failed Cloudflare upload must not discard the verified GitHub artifact.
-    if: >-
-      !cancelled() && needs.build.outputs.artifact != '' &&
-      (github.event_name == 'workflow_dispatch' || !github.event.repository.fork || github.event.repository.has_pages)
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
+        run: ../../node_modules/.bin/wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA"
       - name: Deploy to GitHub Pages
-        id: deployment
+        if: env.PAGES == 'true'
         uses: actions/deploy-pages@v5

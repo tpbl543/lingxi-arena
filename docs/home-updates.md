@@ -37,7 +37,14 @@ curl -fsS http://127.0.0.1:8080/healthz
 4. 心跳和本机检查通过后，公网 `/healthz` 也应返回成功。确认花生壳保留 WebSocket Upgrade、Origin 和查询参数。在管理台「服务器监控 → 版本管理」核对当前版本和更新状态，再恢复接收新对局。试开一局、断网重连并确认结算。不要把 `backend/data/releases/` 放进静态目录或在对战中清空。若有多台服，逐台操作。
 5. 需要退出托管时，先暂停分配并等全部房间、预留与待交结算清空。停掉管理进程，切换到与在线规则一致的手动版本，继续沿用原结算文件。
 
-## 后续发布
+## 接入 Actions 签名
+
+1. 保留本机应急私钥。在 GitHub 的 `github-pages` 环境中配置独立的 Ed25519 PKCS#8 私钥 `ARENA_CI_SIGNING_KEY`，该环境仅允许 main。私钥只在签名步骤通过环境传递，禁止放到仓库、Pages、Worker 或游戏服务器。
+2. 通过可信渠道核对新公钥。已经托管的实例先暂停接收新局，待旧局、转入预留和未交结算归零。更新管理程序，将本机 `GAME_UPDATE_KEY` 设为英文逗号分隔的原公钥和新公钥，重启一次并确认健康后恢复接局。每台都要更新。任一受信任签名即可通过，重启加载缓存时也会验签。撤销前确认活动包和回退包仍有有效签名。
+3. 服主确认后，把新公钥的 SPKI Base64 值写入同一环境变量 `ARENA_TRUSTED_CI_KEY`。工作流核对私钥对应的公钥，独立签名并验签。未启用时仅允许使用 `ARENA_SIGNED_TARGET` 中原发布机已签名的同版本清单。清单不含私钥或游戏程序，构建摘要或规则号不匹配则拒绝发布。该过渡清单可从原发布机执行 `npm run release -w worker` 后的 `worker/dist/target.txt` 获取。完成切换后移除过渡清单。
+4. 日常发布按 [Production Deploy](deployment.md#发布-pages-入口) 运行。只有游戏包内容摘要改变才会触发家庭服换版。更新管理程序本身仍需服主安排维护窗口。
+
+## 应急手动发布
 
 在确认发布权限、D1 迁移及联调结果后，在发布机的仓库根目录执行 `npm run deploy:control -w worker`。它会重新构建游戏服、签名、把发布包和清单放进同一份控制 Worker，再使用 `worker/wrangler.production.jsonc` 发布。无须操作家庭服。只需在本地检查签名包时使用以下命令。
 
@@ -47,7 +54,7 @@ cd worker
 npx wrangler deploy --config wrangler.production.jsonc --dry-run
 ```
 
-普通 `npm run build`、`npm run preview -w worker` 和本地测试会生成无签名目标的开发构建，不要把这份构建直接发往生产。无签名目标时不会触发下载。GitHub Pages 和 Cloudflare Pages 仍由推送主分支触发，独立 Worker 使用原有生产发布授权。变更模拟规则时同步提升共享规则号，并先核对管理台至少有一台兼容实例就绪，再发布新页面。
+普通 `npm run build`、`npm run preview -w worker` 和本地测试会生成无签名目标的开发构建，不要把这份构建直接发往生产。无签名目标时不会触发下载。GitHub Pages 和 Cloudflare Pages 仍由推送主分支触发，独立 Worker 也由同一工作流按需发布。变更模拟规则时同步提升共享规则号，并先核对管理台至少有一台兼容实例就绪，再发布新页面。
 
 ## 仅在本机安装游戏版本
 

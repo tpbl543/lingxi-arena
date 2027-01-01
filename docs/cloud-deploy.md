@@ -147,7 +147,7 @@ NODE
 npx wrangler deploy --config "$cfg" --secrets-file "$secrets"
 ```
 
-记录输出中的实际 HTTPS 来源和版本号。启用[家庭服自动更新](home-updates.md)后，日常升级在仓库根目录使用 `npm run deploy:control -w worker`，保留已有密钥和未在本机副本中列出的线上变量。换了终端需要先在 `worker/` 重新设置 `cfg=wrangler.production.jsonc`。
+记录输出中的实际 HTTPS 来源和版本号。启用[家庭服自动更新](home-updates.md)后，日常升级使用 [Production Deploy](deployment.md#发布-pages-入口)。应急时在仓库根目录使用 `npm run deploy:control -w worker`，保留已有密钥和未在本机副本中列出的线上变量。换了终端需要先在 `worker/` 重新设置 `cfg=wrangler.production.jsonc`。
 
 ```sh
 control=https://lingxi-control.example.workers.dev
@@ -204,7 +204,7 @@ curl -i https://13xd40rk12307.vicp.fun/healthz
 1. 先通过同版本测试页的「设置 → 高级设置」手动指定 Worker 来源，确保测试页来源已获允许。验证注册、重新登录、创建房间和加入。若导入了旧账号，验证旧密码必须用下述可信静态配置。
 2. 在浏览器网络面板确认等待阶段连接 Worker 的 `/rooms`，常驻服开战后切到花生壳的 `/rooms`。验证重连、战斗、对局归档和正式战绩各写入一次。另试一局辅助直连，确认交换信令后由房主主持。
 3. 确认可切换后，修改 [frontend/public/config.json](../frontend/public/config.json) 为 `{"backend":"https://lingxi-control.example.workers.dev"}`，换成真实来源。**仅导入旧账号时**增加 `credentialOrigin`，写原账号服务的 HTTPS 来源以保持原密码派生。切勿把密钥放入这个公开文件。构建时会把默认入口和账号迁移来源写入 HTML。仅更新线上 `config.json` 不会改变新版网页的默认值。
-4. 在根目录执行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。核对 `frontend/dist/site/` 的入口、配置和角色资源。按[双站部署步骤](deployment.md#发布-pages-入口)配置凭据，将源码推送至 `main` 触发 [Pages Deploy](../.github/workflows/pages.yml)，检查两站部署结果。上线后用新浏览器配置或恢复默认服务器复测，避免手动地址掩盖默认配置错误。
+4. 在根目录执行 `npm run build`、`npm test`、`npm run smoke` 和 `npm run smoke:rtc`。核对 `frontend/dist/site/` 的入口、配置和角色资源。按[双站部署步骤](deployment.md#发布-pages-入口)配置凭据，将源码推送至 `main` 触发 [Production Deploy](../.github/workflows/pages.yml)，检查两站部署结果。上线后用新浏览器配置或恢复默认服务器复测，避免手动地址掩盖默认配置错误。
 
 ## 常见故障与回退
 

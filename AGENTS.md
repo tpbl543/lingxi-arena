@@ -81,23 +81,22 @@
 
 每次改完后端或影响后端运行的共享代码，构建和验证后执行 `systemctl --user restart lingxi-arena.service >/dev/null 2>&1 || true`。协作者可能没有安装服务，失败时静默忽略，无需重试或专门报告。
 
-### Worker 与前端双站发布（长期授权）
+### GitHub Actions 生产发布（长期授权）
 
-- 用户已长期授权。验证通过后，按改动范围直接发布控制 Worker、签名游戏包和前端双站，无需逐次询问。前端更新包括影响网页的共享代码、默认配置和静态资源，须同步上线 GitHub Pages 和 Cloudflare Pages。用户明确要求暂缓、仅本地验证或指定其他发布范围时，以当次要求为准。
-- 将验证过的源码和必要资源推送到 `tpbl543/lingxi-arena` 的 `main`。每次推送均触发 GitHub Actions 的 `Pages Deploy`，两站共用同一提交的静态构建。确认 Cloudflare 上传步骤及 GitHub Pages 部署结果，已成功自动部署的站点无需再发一次。
-- 缺少 Actions 凭据时，工作流会告警并跳过 Cloudflare 上传。若跳过或上传失败，按[发布说明](docs/deployment.md#发布-pages-入口)从同一提交的干净工作区构建，用已登录的 Wrangler 执行 `npm run deploy:pages -w worker` 补发。操作前确认远端 `main` 未前进，避免覆盖新版。
-- 等待两站部署成功，核对生产部署的提交号、[GitHub Pages](https://tpbl543.github.io/lingxi-arena/) 和 [Cloudflare Pages](https://lingxi-arena.pages.dev/) 返回的入口文件、配置及本次变动的资源。若一站失败，排查并补发同一版本。仍有阻碍时说明两站各自的发布状态。
-- 涉及生产 D1 迁移时，仍需本次明确授权。先备份并在副本上验证迁移，再执行生产迁移并发布依赖该迁移的服务和页面。无迁移时直接发布，前后端联动修改先发布 Worker，再触发双站部署。
+- 用户已授权验证后直接推送 `tpbl543/lingxi-arena` 的 `main`，由 [Production Deploy](.github/workflows/pages.yml) 自动按范围发布 Worker、签名家庭服程序和前端双站。用户另有要求时以本次指示为准。正常发布不再手动运行 Wrangler、不重复签发或上传。
+- 生产 D1 迁移仍须当次明确授权。先备份并在副本验证，人工迁移后核对结果，再推送依赖迁移的代码。流水线只读检查已登记的迁移，有缺失就暂停。禁止为通过检查而修改迁移历史或自动执行迁移。
+- 与最近成功发布比较。仅文档或测试改动跳过部署，前端改动同步双站，后端或管理台改动发布 Worker，共享代码和构建配置按两端处理。联动发布先通过 Worker 和家庭服就绪检查，再部署同一构建的 Cloudflare Pages 和 GitHub Pages。
+- 跟踪对应提交的 Actions 结果，按实际发布范围核对 Worker、家庭服版本及两站。失败时查明原因，确认仍是最新 main 后重试。应急手动发布和密钥配置见[生产发布说明](docs/deployment.md#发布-pages-入口)。未经确认不能替换信任公钥、关闭验签或清空线上更新目标。
 
 ### 家庭服签名更新
 
-- 发布生产控制 Worker 时，从仓库根目录执行 `npm run deploy:control -w worker`，确保签名游戏包和控制服务来自同一份已验证代码。[首次配置和回退](docs/home-updates.md)需要核对发布机上的现有密钥。不要覆盖已有私钥，或把私钥放入 Git、前端和 Worker。
+- 日常由受限于 main 的 GitHub 环境独立签名。原发布机保留应急签名能力。私钥不进入代码、构建产物、日志、游戏进程或 Worker。服主核对公钥并安装后再启用新签名，流程见[首次配置和回退](docs/home-updates.md)。
 - 本地开发、预演和普通构建不读取正式签名密钥，默认不携带更新目标。发布后核对控制服务、管理台及目标版本。模拟规则变化时核对家庭服就绪状态，保留旧局原有的规则和版本路由。
 - 修改托管更新逻辑时运行 `npm run test:unit -- manager`、`npm run test:cloud`。涉及托管入口和连接时，先构建项目，再运行 `node --import tsx frontend/test/game-rtc.ts --managed`。页面版本检查与结算后刷新由 `npm run smoke -- ending` 覆盖。
 
 ### Cloudflare 本地开发
 
-按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。前端发布按上面的双站长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送改动。
+按 [本地联调说明](docs/cloud-local.md) 使用 Wrangler。改动控制服务接口或 WebSocket 时，构建后运行 `npm run test:cloud` 和 `npm run preview -w worker`。测试只使用本地资源，禁止把生产数据、令牌或开发密钥写进测试或版本库。发布按上面的 Actions 长期授权执行。验证通过前，避免向会触发 Pages 自动部署的分支推送改动。
 
 ## 指令同步维护
 

@@ -1,0 +1,6 @@
+/.github/ @tpbl543
+/backend/scripts/ @tpbl543
+/worker/scripts/ @tpbl543
+/shared/releases.ts @tpbl543
+/shared/simulation/version.ts @tpbl543
+/package*.json @tpbl543
