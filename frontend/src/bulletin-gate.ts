@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { PublishedArticle } from '../../shared/publications';
+import { readBatchSize, type PublicationKind, type PublishedArticle, type ReadBatch } from '../../shared/publications';
 import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt, releaseVersions } from './bulletins';
 import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
@@ -12,6 +12,7 @@ type Reader = {
   id: string;
   reads(): Promise<string[]>;
   acknowledge(id: number, revision: number): Promise<void>;
+  acknowledgeAll(batch: ReadBatch): Promise<string[]>;
 };
 type Hooks = {
   menu: HTMLDialogElement;
@@ -30,7 +31,13 @@ export const releaseUnread = ref(0);
 let scope = '';
 
 function remember() {
-  if (scope) save(scope, Array.from(read).slice(-128).join(','));
+  if (read.size > 128) {
+    const live = new Set(releaseVersions());
+    for (const article of bulletins()) if (article.id !== undefined) live.add(noticeKey(article));
+    const tail = Array.from(read).slice(-128);
+    read = new Set([...Array.from(read).filter(key => live.has(key)), ...tail]);
+  }
+  if (scope) save(scope, Array.from(read).join(','));
 }
 
 export function noticeRead(article: PublishedArticle) {
@@ -42,10 +49,27 @@ function countUnread() {
   publicUnread.value = reader ? bulletins().filter(a => a.id !== undefined && !noticeRead(a)).length : 0;
 }
 
+export async function markEditionsRead(kind: PublicationKind, versions: string[]) {
+  const owner = reader;
+  const key = scope;
+  for (let i = 0; i < versions.length; i += readBatchSize) {
+    const batch = versions.slice(i, i + readBatchSize);
+    const confirmed = owner ? await owner.acknowledgeAll({ kind, versions: batch }) : batch;
+    if (owner?.id !== reader?.id || scope !== key) throw Error('账号已变更');
+    for (const version of confirmed) read.add(version);
+    remember();
+    countUnread();
+    if (confirmed.length !== batch.length) {
+      void refreshAlerts();
+      throw Error('通知已更新');
+    }
+  }
+}
+
 // Only T0 must be confirmed in the blocking dialog.
 export async function markNoticeRead(article: PublishedArticle) {
   const owner = reader;
-  if (article.priority === 'T0' || article.id === undefined || (!owner && article.format !== 'markdown'))
+  if (article.priority === 'T0' || article.id === undefined)
     throw Error('请重新打开通知');
   if (owner) {
     await owner.acknowledge(article.id, article.revision);

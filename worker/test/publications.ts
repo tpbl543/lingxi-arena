@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { validPublished } from '../../shared/publications';
+import { readBatchSize, validPublished } from '../../shared/publications';
 
 // Keep acknowledgement checks separate from the per-account profile test rate limit.
 export async function testPublicationReads(endpoint: string, origin: string, admin: string) {
@@ -23,6 +23,8 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
     (await request('/profile', { ...account, action: 'noticeReads' })).read;
   const confirm = (version: object, status = 200) =>
     request('/profile', { ...session, action: 'readNotice', ...version }, status);
+  const bulk = (kind: string, versions: string[], status = 200) =>
+    confirm({ batch: { kind, versions } }, status);
 
   const content = { title: '测试无须处理', body: '测试公告', action: 'none' };
   const notice = { kind: 'notice', visible: true, content };
@@ -53,6 +55,7 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
 
   const urgent = { ...content, priority: 'T0' };
   const next = await request(adminPath, { ...notice, ...first, content: urgent });
+  assert.deepEqual((await bulk('notice', [next.id + ':' + next.revision])).read, []);
   assert.deepEqual((await live())[0], { ...urgent, ...next });
   assert.deepEqual(await reads(session), []);
   await confirm(first, 409);
@@ -86,6 +89,17 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   const revision = await request(adminPath, { ...log, ...entry });
   await confirm(entry, 409);
   assert.deepEqual(await reads(session), []);
+  const latest = revision.id + ':' + revision.revision;
+  await bulk('personal', [latest], 400);
+  await bulk('notice', ['1:0'], 400);
+  await bulk('release', Array(readBatchSize + 1).fill(latest), 400);
+  assert.deepEqual((await bulk('notice', [latest])).read, []);
+  assert.deepEqual((await bulk('release', [versionKey])).read, []);
+  assert.deepEqual(await reads(session), []);
+  assert.deepEqual((await bulk('release', [latest, latest])).read, [latest]);
+  assert.deepEqual((await bulk('release', [latest])).read, [latest]);
+  assert.deepEqual(await reads(session), [latest]);
+  assert.deepEqual(await reads(other), []);
   await confirm(revision);
   const withdrawn = await request(adminPath, { ...log, ...revision, visible: false });
   await confirm(withdrawn, 409);

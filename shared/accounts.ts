@@ -89,6 +89,8 @@ export type Action = {
   cursor?: number;
   id?: number;
   revision?: number;
+  batch?: import('./publications').ReadBatch;
+  through?: number;
   disabled?: number;
   issue?: boolean;
   nextKey?: string;

@@ -123,6 +123,19 @@ export async function testInbox(endpoint: string, origin: string, admin: string,
   assert.deepEqual((await request(pending)).suggestions, [{ ...common, context: '主页面', statusUpdated }]);
   await request(inbox + '/reply', {id, body:'收到补充。'});
   assert.deepEqual((await request(pending)).suggestions, []);
+  const through = (await a.mail()).notifications[0].id;
+  const readAll = (id: number, status = 200) =>
+    profile({ ...a.session, action: 'readNotification', through: id }, status);
+  await readAll(-1, 400);
+  await request(send, { ...draft, body: '全部已读后仍应提示' });
+  assert.deepEqual(await readAll(through), { ok: true, unread: 1 });
+  assert.deepEqual(await readAll(through), { ok: true, unread: 1 });
+  const after = await a.mail();
+  assert.equal(after.unread, 1);
+  assert.equal(after.notifications[0].read, false);
+  assert.ok(after.notifications.slice(1).every(n => n.read));
+  assert.ok((await a.mail(after.notifications.at(-1)!.id)).notifications.every(n => n.read));
+  assert.equal((await b.mail()).unread, 1);
   for (const token of [a.session.token, b.session.token, login.session])
     await profile({ action: 'pulse', token, leave: true });
   await profile({ ...a.session, action: 'mySuggestions' }, 401);

@@ -977,7 +977,7 @@ async function checkAdmin() {
   await click(logGuest, 'notice');
   await logGuest.locator('.releaseLog .readerItem.unread').waitFor();
   assert.equal(await logGuest.locator('.releaseLog .readerTools').evaluate(n => n.scrollWidth <= n.clientWidth), true);
-  await logGuest.locator('.releaseLog .markRead.pending').click();
+  await logGuest.locator('#menuTitle .markAllRead').click();
   await logGuest.locator('.noticeBell b').waitFor({ state:'detached' });
   await logGuest.reload();
   await closeBulletin(logGuest);
@@ -991,10 +991,21 @@ async function checkAdmin() {
   await owner.locator('#notificationPane .readerItem', {hasText:'组队活动'}).click();
   await owner.locator('.privateBody', {hasText:'组队活动'}).waitFor();
   assert.equal(await owner.locator('#notificationPane .readerItem').count(), 3);
+  const readTab = async () => {
+    const button = owner.locator('#menuTitle .markAllRead');
+    await button.click();
+    await owner.locator('#notificationPane .markRead:disabled:not(.pending)').waitFor();
+    assert.equal(await owner.locator('#notificationPane .readerItem.unread').count(), 0);
+    assert.ok(await button.isDisabled());
+  };
+  await readTab();
+  assert.match(await owner.innerText('.privateBody'), /组队活动/);
+  await owner.locator('.noticeTab.pending', {hasText:'全服'}).waitFor();
   await owner.locator('.noticeTab', { hasText:'全服' }).click();
   await owner.locator('#notificationPane h3',{hasText:'本地发布notice'}).waitFor();
   assert.equal(await owner.innerText('.notificationBody p'),'回归测试<em>纯文本</em>');
   assert.equal(await owner.locator('.notificationBody em').count(),0);
+  await readTab();
   const logs = owner.locator('.noticeTab', {hasText:'更新日志'});
   await owner.locator('.noticeTab.pending', {hasText:'更新日志'}).waitFor();
   await logs.click();
@@ -1004,7 +1015,8 @@ async function checkAdmin() {
   assert.equal(await owner.innerText('.releaseLog .readerDetail ol + p'), '下次见');
   assert.equal(await owner.innerText('.releaseLog td:last-child'), '12');
   assert.equal(await owner.locator('.releaseLog .readerItem.unread').count(), 1);
-  await owner.locator('.releaseLog .markRead.pending').click();
+  await readTab();
+  await owner.locator('.noticeBell b').waitFor({ state:'detached' });
   await owner.locator('.releaseLog .markRead:disabled:not(.pending)').waitFor();
   assert.equal(await logs.getAttribute('aria-description'), '暂无未读');
   await owner.keyboard.press('Escape');

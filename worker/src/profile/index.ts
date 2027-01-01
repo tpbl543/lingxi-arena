@@ -6,7 +6,7 @@ import { validProgress } from '../../../shared/training';
 import { invites, lobby } from '../control';
 import type { Env } from '../env';
 import { authenticate, digest, fail, isManager, json, manage, newCode, throttle, within } from './auth';
-import { noticeReads, published, readNotice } from '../publications';
+import { noticeReads, published, readEditions, readNotice } from '../publications';
 import { cards, publish } from './cards';
 import { career, leadersPage, rivalsPage, rewards } from './career';
 import { festival, wardrobe } from './festival';
@@ -15,7 +15,7 @@ import { history, saveDirect, syncTraining } from './history';
 import { login, pulse, recordActivity } from './sessions';
 import { challenge, policy, receipt } from './turnstile';
 import { auditCredential } from './ip-audit';
-import { addFollowUp, mySuggestions, notifications, readNotification, readSuggestions, validSuggestion } from './inbox';
+import { addFollowUp, mySuggestions, notifications, readNotification, readSuggestions, readThrough, validSuggestion } from './inbox';
 import { query } from './sql';
 
 export { issueReset } from './auth';
@@ -115,13 +115,15 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
 
   if (action === 'mySuggestions') return mySuggestions(db, id, cursor, body.id);
   if (action === 'notifications') return notifications(db, id, cursor);
-  if (action === 'readNotification') return readNotification(db, id, body.id);
+  if (action === 'readNotification') return body.through === undefined
+    ? readNotification(db, id, body.id) : readThrough(db, id, body.through);
   if (action === 'collection') {
     const page = await collection(db, id, time, body.collection);
     return typeof page === 'string' ? fail(page) : json(page);
   }
   if (action === 'noticeReads') return noticeReads(db, id);
-  if (action === 'readNotice') return readNotice(db, id, body.id, body.revision);
+  if (action === 'readNotice') return body.batch === undefined
+    ? readNotice(db, id, body.id, body.revision) : readEditions(db, id, body.batch);
   if (action === 'festival') return json(await festival(db, id, time));
   if (action === 'equip' || action === 'buy') {
     const page =

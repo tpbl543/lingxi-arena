@@ -1,4 +1,5 @@
 import { book, refreshCollection } from './loadout';
+import type { ReadBatch } from '../../shared/publications';
 import type {CollectionPage,CollectionCommand} from '../../shared/collection';
 import { selectRoomAccount } from './network';
 import { resumeGame } from './online';
@@ -54,12 +55,14 @@ function profiles() {
   let session = '', timer = 0;
   let playerId: number | undefined;
   let unread = 0;
+  let readThrough = 0;
   const readIds = new Set<number>();
   function notificationCount(count = 0) {
     unread = positive(count) ? count : 0;
     window.dispatchEvent(new CustomEvent<number>('notification-count', { detail: unread }));
   }
   function notificationSession(count?: number) {
+    readThrough = 0;
     readIds.clear();
     notificationCount(count);
   }
@@ -896,6 +899,13 @@ function profiles() {
           const result = await call(current, 'readNotice', { id, revision });
           if (current !== user || !result.ok) throw Error('无法标记已读。');
         },
+        async acknowledgeAll(batch: ReadBatch) {
+          if (current !== user) throw Error('请重新登录');
+          const { read } = await call(current, 'readNotice', { batch });
+          if (current !== user || !Array.isArray(read) || !read.every(v => typeof v === 'string'))
+            throw Error('无法标记已读。');
+          return read;
+        },
       };
     },
     trainingAccount() {
@@ -928,26 +938,39 @@ function profiles() {
     async notifications(cursor?: number): Promise<NotificationPage> {
       const current = user;
       if (!current) throw Error('请先登录游戏账号。');
+      const boundary = readThrough;
       const page = await call(current, 'notifications', { cursor });
       if (current !== user || !validNotifications(page)) throw Error('无法读取通知列表。');
       // A read confirmation may arrive before an earlier list request finishes.
       for (const item of page.notifications) {
-        if (item.read) readIds.add(item.id);
+        if (item.id <= readThrough) item.read = true;
+        else if (item.read) readIds.add(item.id);
         else if (readIds.has(item.id)) {
           item.read = true;
           page.unread = Math.max(0, page.unread - 1);
         }
       }
-      notificationCount(page.unread);
+      if (boundary === readThrough) notificationCount(page.unread);
       return page;
+    },
+    async readNotificationsThrough(through: number) {
+      const current = user;
+      if (!current) throw Error('请先登录游戏账号。');
+      const result = await call(current, 'readNotification', { through });
+      if (current !== user || !result.ok || result.unread === undefined || !Number.isSafeInteger(result.unread) || result.unread < 0)
+        throw Error('无法标记已读。');
+      if (through <= readThrough) return;
+      readThrough = through;
+      for (const id of readIds) if (id <= through) readIds.delete(id);
+      notificationCount(result.unread);
     },
     async readNotification(id: number): Promise<void> {
       const current = user;
       if (!current) throw Error('请先登录游戏账号。');
-      if (readIds.has(id)) return;
+      if (id <= readThrough || readIds.has(id)) return;
       const result = await call(current, 'readNotification', { id });
       if (current !== user || !result.ok) throw Error('无法标记已读。');
-      if (!readIds.has(id)) {
+      if (id > readThrough && !readIds.has(id)) {
         readIds.add(id);
         notificationCount(unread - 1);
       }

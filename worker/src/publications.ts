@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { isKind, type Article, type PublishedArticle } from '../../shared/publications';
+import { isKind, readBatchSize, type Article, type PublishedArticle, type ReadBatch } from '../../shared/publications';
 import { fail, json } from './profile/auth';
 import { many, query } from './profile/sql';
 
@@ -42,6 +42,28 @@ export async function noticeReads(db: D1Database, player: number) {
     player, now, now,
   );
   return json({ read: rows.map(({ version }) => version) });
+}
+
+// Match the exact editions shown on click. Never acknowledge a later edit, another
+// tab or a blocking alert, even when a stale reader retries the same request.
+export async function readEditions(db: D1Database, player: number, batch: ReadBatch) {
+  if (!batch || !isKind(batch.kind) || !Array.isArray(batch.versions) ||
+      !batch.versions.length || batch.versions.length > readBatchSize ||
+      !batch.versions.every(v => typeof v === 'string' && /^[1-9]\d{0,15}:[1-9]\d{0,15}$/.test(v)))
+    return fail('无效的通知版本列表');
+  const now = Date.now();
+  const selection = `FROM json_each(?) v JOIN publications p ON p.id=CAST(v.value AS INTEGER)
+    WHERE p.kind=? AND (p.id || ':' || p.revision)=v.value AND ${readable}
+      AND coalesce(json_extract(p.content,'$.priority'),'')<>'T0'`;
+  const args = [JSON.stringify([...new Set(batch.versions)]), batch.kind, now, now];
+  const [, confirmed] = await db.batch<{ version: string }>([
+    query(db, `INSERT INTO publication_reads(player,publication,revision)
+      SELECT ?,p.id,p.revision ${selection}
+      ON CONFLICT(player,publication) DO UPDATE SET revision=excluded.revision
+      WHERE publication_reads.revision<excluded.revision`, player, ...args),
+    query(db, `SELECT v.value AS version ${selection}`, ...args),
+  ]);
+  return json({ ok: true, read: confirmed.results.map(row => row.version) });
 }
 
 export async function readNotice(db: D1Database, player: number, id?: number, revision?: number) {

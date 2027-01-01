@@ -2,7 +2,8 @@ import { computed, ref } from 'vue';
 import type { NotificationPage, PersonalNotice } from '../../shared/accounts';
 import type { PublishedArticle } from '../../shared/publications';
 import { articleMarkup } from '../../shared/publication-markdown';
-import { markNoticeRead, noticeRead, publicUnread, releaseUnread } from './bulletin-gate';
+import { markEditionsRead, markNoticeRead, noticeRead, publicUnread, releaseUnread } from './bulletin-gate';
+import { noticeKey } from './bulletin-policy';
 import { bulletins, loadPublications, noticeBody, releases, releaseVersions } from './bulletins';
 import { reader, readerItem, selectItem } from './reader';
 import './notifications.css';
@@ -11,6 +12,7 @@ type Inbox = {
   loggedIn(): boolean;
   notifications(cursor?: number): Promise<NotificationPage>;
   readNotification(id: number): Promise<void>;
+  readNotificationsThrough(through: number): Promise<void>;
 };
 
 export const personalUnread = ref(0);
@@ -65,6 +67,11 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   const personal = control('个人', undefined, 'noticeTab');
   const log = control('更新日志', undefined, 'noticeTab');
   tools.append(all, personal, log);
+  const markAll = control('全部已读', undefined, 'markAllRead');
+  const message = document.createElement('span');
+  message.className = 'readStatus';
+  message.setAttribute('role', 'status');
+  root.parentElement!.querySelector('#menuTitle')!.append(markAll, message);
   const footer = document.createElement('footer');
   footer.className = 'noticeFooter';
   root.append(footer);
@@ -74,15 +81,49 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   let loadedVersions: string | undefined;
   let selected = target;
   let request = 0;
+  let through = 0;
+  let saving = false;
+  // Keep the article, selection and scroll position intact while updating its receipt.
+  let pending = new Map<string | number, () => void>();
   function count() {
     for (const [button, unread] of [[all, publicUnread], [personal, personalUnread], [log, releaseUnread]] as const) {
       button.classList.toggle('pending', unread.value > 0);
       button.setAttribute('aria-description', unread.value ? unread.value + ' 条未读' : '暂无未读');
     }
+    markAll.title = '仅标记「' + tab.textContent + '」栏目的未读消息';
+    markAll.textContent = saving ? '同步中…' : '全部已读';
+    markAll.disabled = saving || (tab === personal ? !through || !personalUnread.value : !pending.size);
   }
+  markAll.onclick = async () => {
+    if (markAll.disabled) return;
+    const source = tab;
+    const boundary = through;
+    const keys = [...pending.keys()].filter((key): key is string => typeof key === 'string');
+    saving = true;
+    message.textContent = '';
+    count();
+    try {
+      if (source === personal) await profile.readNotificationsThrough(boundary);
+      else await markEditionsRead(source === log ? 'release' : 'notice', keys);
+      if (open() && source === tab) {
+        if (source === personal) {
+          for (const [id, confirm] of pending) if (typeof id === 'number' && id <= boundary) confirm();
+          if (through === boundary) through = 0;
+        } else {
+          for (const key of keys) pending.get(key)?.();
+        }
+      }
+    } catch {
+      if (open() && source === tab) message.textContent = '未完成，请重试';
+    } finally {
+      saving = false;
+      count();
+    }
+  };
   // Each item owns its button so changing the selection during an in-flight
   // confirmation cannot accidentally mark the next item or lose a failed retry.
-  function readAction(item: HTMLButtonElement, read: boolean, save?: () => Promise<void>) {
+  function readAction(item: HTMLButtonElement, key: string | number, read: boolean, save?: () => Promise<void>) {
+    const receipts = pending;
     const mark = control('', undefined, 'markRead');
     const error = document.createElement('span');
     error.setAttribute('role', 'status');
@@ -93,18 +134,25 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       mark.disabled = read || !save;
       mark.textContent = read ? '已读' : save ? '标为已读' : '返回主页面后确认';
     }
+    function confirm() {
+      read = true;
+      receipts.delete(key);
+      error.textContent = '';
+      paint();
+    }
+    if (!read && save) receipts.set(key, confirm);
     paint();
     mark.onclick = async () => {
-      if (!save || mark.disabled) return;
+      if (!save || mark.disabled || saving) return;
       error.textContent = '';
       mark.disabled = true;
       mark.textContent = '同步中…';
       try {
         await save();
-        read = true;
+        confirm();
         count();
       } catch {
-        error.textContent = '未同步，请重试或重新打开通知。';
+        if (!read) error.textContent = '未同步，请重试或重新打开通知。';
       } finally {
         paint();
       }
@@ -114,6 +162,9 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   function switchTab(target: HTMLButtonElement) {
     request++;
     tab = target;
+    through = 0;
+    pending = new Map();
+    message.textContent = '';
     for (const button of [all, personal, log]) button.setAttribute('aria-pressed', String(button === tab));
     root.classList.toggle('releaseLog', tab === log);
     detail.classList.toggle('releaseBody', tab === log);
@@ -138,8 +189,8 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       const item = readerItem(article.title, label(article) ?? (article === notices[0] ? '最新' : undefined));
       item.dataset.priority = article.priority ?? 'basic';
       const signedIn = profile.loggedIn();
-      const mark = signedIn && article.id !== undefined
-        ? readAction(item, noticeRead(article), article.priority === 'T0' ? undefined : () => markNoticeRead(article))
+      const mark = article.id !== undefined
+        ? readAction(item, noticeKey(article), noticeRead(article), article.priority === 'T0' ? undefined : () => markNoticeRead(article))
         : undefined;
       const select = () => {
         selected = article;
@@ -152,6 +203,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       list.append(item);
       if (article === initial) select();
     }
+    count();
   }
 
   async function showLog() {
@@ -172,7 +224,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     for (const article of entries) {
       const item = readerItem(article.title, article === entries[0] ? '最新' : undefined);
       const mark = article.id === undefined ? undefined
-        : readAction(item, noticeRead(article), () => markNoticeRead(article));
+        : readAction(item, noticeKey(article), noticeRead(article), () => markNoticeRead(article));
       const select = () => {
         selectedRelease = article;
         selectItem(item, detail, article.title);
@@ -184,6 +236,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       list.append(item);
       if (article === initial) select();
     }
+    count();
   }
 
   function privateItem(note: PersonalNotice) {
@@ -193,7 +246,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     preview.className = 'noticePreview';
     preview.textContent = note.body;
     item.append(preview);
-    const mark = readAction(item, note.read, () => profile.readNotification(note.id));
+    const mark = readAction(item, note.id, note.read, () => profile.readNotification(note.id));
     const stamp = document.createElement('small');
     stamp.textContent = time;
     item.append(stamp);
@@ -224,6 +277,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     try {
       const page = await profile.notifications(cursor);
       if (!open() || key !== request) return;
+      if (!cursor) through = page.notifications[0]?.id ?? 0;
       count();
       status.remove();
       const select = page.notifications.map(privateItem);

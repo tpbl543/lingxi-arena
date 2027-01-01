@@ -160,6 +160,16 @@ export async function notifications(db: D1Database, player: number, cursor: numb
   } satisfies NotificationPage);
 }
 
+export async function readThrough(db: D1Database, player: number, through: number) {
+  if (!Number.isSafeInteger(through) || through < 1) return fail('无效的通知编号');
+  // The first row of page one bounds all older pages and excludes newly arrived mail.
+  const [, total] = await db.batch<{ unread: number }>([
+    query(db, 'UPDATE personal_notifications SET opened=1 WHERE player=? AND opened=0 AND id<=?', player, through),
+    unreadQuery(db, player),
+  ]);
+  return json({ ok: true, unread: total.results[0].unread });
+}
+
 export async function readNotification(db: D1Database, player: number, id?: number) {
   if (!id || !Number.isSafeInteger(id) || id < 1) return fail('无效的通知编号');
   const saved = await query(

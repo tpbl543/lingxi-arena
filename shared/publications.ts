@@ -23,6 +23,9 @@ export type Article = {
 // Public notices and Markdown releases share a versioned receipt. The static
 // offline copy and original, pre-Markdown release archive have no receipt.
 export type NoticeVersion = { id: number; revision: number };
+export type ReadBatch = { kind: PublicationKind; versions: string[] };
+// Leave space for credentials in the 8 KiB profile envelope even with 16-digit IDs.
+export const readBatchSize = 180;
 export type PublishedArticle = Article & (
   | NoticeVersion
   | { priority?: undefined; id?: never; revision?: never }

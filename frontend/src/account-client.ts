@@ -13,7 +13,7 @@ export function accountError(error: unknown): Error & { status?: number; tempora
 type Replies = {
   collection: import('../../shared/collection').CollectionPage;
   noticeReads: { read: string[] };
-  readNotice: { ok: true };
+  readNotice: { ok: true; read?: string[] };
   festival: import('../../shared/festival.ts').FestivalPage;
   buy: import('../../shared/festival.ts').FestivalPage;
   equip: import('../../shared/festival.ts').FestivalPage;
@@ -38,7 +38,7 @@ type Replies = {
   suggestions: { suggestions: InboxItem[] };
   mySuggestions: SuggestionPage;
   notifications: NotificationPage;
-  readNotification: { ok: true };
+  readNotification: { ok: true; unread?: number };
 };
 export function createAccountClient(
   endpoint: string,

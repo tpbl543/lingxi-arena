@@ -16,6 +16,26 @@
   height: 40px;
 }
 #modal.wideReader.bulletin #menuTitle::before { content: none; }
+#modal.wideReader.bulletin #menuTitle {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 20px);
+}
+#menuTitle .markAllRead {
+  flex: none;
+  width: auto;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #c9ee775c;
+  border-radius: 4px;
+  background: #c9ee7712;
+  color: var(--lime);
+  font: 700 14px/1 var(--headline);
+}
+#menuTitle .markAllRead::before { content: '✓ '; }
+#menuTitle .markAllRead:disabled { color: #c3cde0; background: transparent; border-color: #b6c6fa38; opacity: .7; }
+#menuTitle .readStatus { color: #ffb398; font: 500 13px/1.3 var(--headline); }
 #notificationPane {
   grid-template-rows: minmax(0,1fr) auto;
   grid-template-columns: clamp(160px, 29vw, 430px) minmax(0,1fr);
