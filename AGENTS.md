@@ -81,17 +81,17 @@
 
 每次改完后端或影响后端运行的共享代码，构建和验证后执行 `systemctl --user restart lingxi-arena.service >/dev/null 2>&1 || true`。协作者可能没有安装服务，失败时静默忽略，无需重试或专门报告。
 
-### 前端双站同步发布（长期授权）
+### Worker 与前端双站发布（长期授权）
 
-- 用户已明确授权每次前端更新在验证通过后同步上线 GitHub Pages 和 Cloudflare Pages，无需逐次询问。包括影响网页的共享代码、默认配置和静态资源。用户明确要求暂缓、仅本地验证或指定其他发布范围时，以当次要求为准。
+- 用户已长期授权。验证通过后，按改动范围直接发布控制 Worker、签名游戏包和前端双站，无需逐次询问。前端更新包括影响网页的共享代码、默认配置和静态资源，须同步上线 GitHub Pages 和 Cloudflare Pages。用户明确要求暂缓、仅本地验证或指定其他发布范围时，以当次要求为准。
 - 将验证过的源码和必要资源推送到 `tpbl543/lingxi-arena` 的 `main`。每次推送均触发 GitHub Actions 的 `Pages Deploy`，两站共用同一提交的静态构建。确认 Cloudflare 上传步骤及 GitHub Pages 部署结果，已成功自动部署的站点无需再发一次。
 - 缺少 Actions 凭据时，工作流会告警并跳过 Cloudflare 上传。若跳过或上传失败，按[发布说明](docs/deployment.md#发布-pages-入口)从同一提交的干净工作区构建，用已登录的 Wrangler 执行 `npm run deploy:pages -w worker` 补发。操作前确认远端 `main` 未前进，避免覆盖新版。
 - 等待两站部署成功，核对生产部署的提交号、[GitHub Pages](https://tpbl543.github.io/lingxi-arena/) 和 [Cloudflare Pages](https://lingxi-arena.pages.dev/) 返回的入口文件、配置及本次变动的资源。若一站失败，排查并补发同一版本。仍有阻碍时说明两站各自的发布状态。
-- 长期授权仅覆盖上述两个前端站点。独立发布控制 Worker、操作远端 D1 或切换默认服务入口仍需明确授权。
+- 涉及生产 D1 迁移时，仍需本次明确授权。先备份并在副本上验证迁移，再执行生产迁移并发布依赖该迁移的服务和页面。无迁移时直接发布，前后端联动修改先发布 Worker，再触发双站部署。
 
 ### 家庭服签名更新
 
-- 经用户授权发布生产控制 Worker 时，从仓库根目录执行 `npm run deploy:control -w worker`，确保签名游戏包和控制服务来自同一份已验证代码。[首次配置和回退](docs/home-updates.md)需要核对发布机上的现有密钥。不要覆盖已有私钥，或把私钥放入 Git、前端和 Worker。
+- 发布生产控制 Worker 时，从仓库根目录执行 `npm run deploy:control -w worker`，确保签名游戏包和控制服务来自同一份已验证代码。[首次配置和回退](docs/home-updates.md)需要核对发布机上的现有密钥。不要覆盖已有私钥，或把私钥放入 Git、前端和 Worker。
 - 本地开发、预演和普通构建不读取正式签名密钥，默认不携带更新目标。发布后核对控制服务、管理台及目标版本。模拟规则变化时核对家庭服就绪状态，保留旧局原有的规则和版本路由。
 - 修改托管更新逻辑时运行 `npm run test:unit -- manager`、`npm run test:cloud`。涉及托管入口和连接时，先构建项目，再运行 `node --import tsx frontend/test/game-rtc.ts --managed`。页面版本检查与结算后刷新由 `npm run smoke -- ending` 覆盖。
 
