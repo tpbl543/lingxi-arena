@@ -3,6 +3,7 @@ import { carryingCity } from '../../../shared/city/objectives';
 import { floor } from '../../../shared/dispatch/map';
 import { carried, Dispatch } from '../../../shared/dispatch/match';
 import { cargo, factions, routeNames } from '../../../shared/freight';
+import { meter } from './basic';
 import { basic, INK, monoCaption, rect, WHITE } from './brush';
 
 type Brush = CanvasRenderingContext2D;
@@ -46,8 +47,13 @@ export function playerStatus(b: Battle, spectator: boolean): Status {
   }
   if (b.city) {
     const tower = carryingCity(b, m);
-    return tower ? { title: '搬塔中', detail: tower.stolen ? '运回本岸' : '运往对岸', carrying: true }
-      : { title: '未搬塔', detail: '目标分 ' + m.objectives };
+    if (!tower) return { title: '未搬塔', detail: '目标分 ' + m.objectives };
+    // Control changes on capture. The tower ID retains its original side.
+    return {
+      title: tower.id >> 1 ? '携带红塔' : '携带蓝塔',
+      detail: tower.stolen ? '运回本岸' : '运往对岸',
+      carrying: true,
+    };
   }
   if (b.gifts) {
     const count = b.gifts.counts[m.id];
@@ -61,10 +67,12 @@ export function playerStatus(b: Battle, spectator: boolean): Status {
 export function wireHeader(c: Brush, b: Battle, spectator: boolean, key: (action: string) => string, touch: boolean) {
   if (!basic(c)) return;
   const { title, detail, carrying } = playerStatus(b, spectator);
-  const action = !spectator && !b.me.dead && !b.pauseRound ? b.bombAction(b.me) : null;
+  const m = b.me;
+  const active = !spectator && !m.dead && !b.pauseRound && !b.caseFile?.down[m.id];
+  const action = active ? b.bombAction(m) : null;
   let text = detail;
   if (action) {
-    if (b.me.action) text = action.name + '中 ' + Math.max(0, action.duration - b.me.action).toFixed(1) + 's';
+    if (m.action) text = action.name + '中 ' + Math.max(0, action.duration - m.action).toFixed(1) + 's';
     else if (b instanceof Dispatch && b.post.seconds > 0 && action.name !== '投递')
       text = touch ? '长按拆除或拒收' : key('f') + ' 拆除 / ' + key('h') + ' 拒收';
     else text = (touch ? '长按' : '按住 ' + key('f') + ' ') + action.name;
@@ -73,6 +81,21 @@ export function wireHeader(c: Brush, b: Battle, spectator: boolean, key: (action
   if (!carrying) rect(c, 31, 25, 82, 20, INK);
   monoCaption(c, title, 72, 35, 15, 78, carrying);
   monoCaption(c, text, 176, 35, 14, 112);
+
+  // 吞噬天地常显余量，复制技能的角色也能储弹。留出目标和交互提示整行。
+  const showStock = active && (m.p === 6 || m.stock > 0);
+  meter(c, 30, 75, showStock ? 132 : 202, 14, m.energy / 100);
+  if (showStock) {
+    if (m.stock) rect(c, 172, 73, 60, 20, WHITE);
+    monoCaption(c, '储弹 ×' + m.stock, 202, 83, 15, 56, m.stock > 0);
+  }
+}
+
+// 四字技能名在小号圆形按键里按两字换行，避免挤出单字。
+export function wirePadText(slot: number, name: string, value: string, windingUp: boolean) {
+  const title = name.length === 4 ? name.slice(0, 2) + '\n' + name.slice(2) : name;
+  if (slot === 2) return '大招\n' + (windingUp ? '蓄力中' : value || title);
+  return value ? title + '\n' + value : title;
 }
 
 // Back each caption with a solid plate so it remains legible over floor lines.

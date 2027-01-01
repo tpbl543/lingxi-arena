@@ -101,6 +101,13 @@
   text-shadow: 0 1px 3px #07071b;
 }
 #touch #pad [data-input='t'] {border-color:#ffce65}
+html[data-wire] #touch #pad button:not([data-input='attack']) {
+  white-space: pre-line;
+  padding: 0 1px;
+  font-size: clamp(9px, calc(var(--diameter) * .225), 14px);
+  line-height: 1.05;
+  background: rgb(0 0 0 / 90%);
+}
 #touch #pad [data-input='attack'] {
   color: var(--lime);
   border-color: var(--lime);

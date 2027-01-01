@@ -156,6 +156,9 @@ export async function checkCityLobby(browser: Browser, url: string) {
   try {
     mobile.on('pageerror',e=>errors.push(e.message));
     mobile.setDefaultTimeout(12000);
+    await mobile.addInitScript(origin => {
+      if (location.origin === origin) localStorage.setItem('lx.theme', 'wire');
+    }, new URL(url).origin);
     await mobile.goto(url);
     await closeBulletin(mobile);
     await mobile.tap('[data-action=single]');
@@ -175,11 +178,16 @@ export async function checkCityLobby(browser: Browser, url: string) {
     await mobile.tap('[data-action=closeSettings]');
     await mobile.tap('[data-action=previous]');
     await mobile.tap('[data-format=city]');
+    await mobile.tap('[data-power="6"]');
     await mobile.tap('[data-action=start]');
     await mobile.locator('#interact').waitFor();
     await mobile.tap('#interact');
     await mobile.locator('#interact',{hasText:'放下'}).waitFor();
     for(const key of ['q','e','r','t'])assert.ok(await mobile.isVisible('#pad [data-input='+key+']'));
+    const ultimate = mobile.locator('#pad [data-input=r]');
+    assert.equal(await ultimate.textContent(), '大招\n虚空\n漩涡');
+    assert.ok(await ultimate.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
+    assert.match(await mobile.innerText('#pad [data-input=t]'), /觉醒\s*\d+%/);
     if(process.env.CITY_SHOTS)await mobile.screenshot({path:process.env.CITY_SHOTS+'/touch.png'});
     await mobile.tap('#interact');
     await mobile.locator('#interact',{hasText:'搬塔'}).waitFor();

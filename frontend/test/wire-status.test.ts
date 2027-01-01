@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../../shared/battle.ts';
+import { cityUse, disableCity, dropCity } from '../../shared/city/objectives.ts';
 import { Dispatch } from '../../shared/dispatch/match.ts';
 import { offices, pos } from '../../shared/dispatch/map.ts';
 import { configure, standard, wire } from '../src/render/brush.ts';
-import { combatState, playerStatus, wireHeader } from '../src/render/wire-status.ts';
+import { combatState, playerStatus, wireHeader, wirePadText } from '../src/render/wire-status.ts';
 
 function capture(b: Battle, guest = false, touch = false) {
   const labels: string[] = [];
-  const c = { fillRect() {}, fillText(s: string) { labels.push(s); } } as unknown as CanvasRenderingContext2D;
+  const c = { fillRect() {}, strokeRect() {}, fillText(s: string) { labels.push(s); } } as unknown as CanvasRenderingContext2D;
   configure(c, standard);
   const key = (action: string) => action === 'h' ? 'L' : 'K';
   wireHeader(c, b, guest, key, touch);
@@ -67,17 +68,57 @@ test('线稿双层地图仅为自己标出真件和假件', () => {
   assert.equal(capture(b)[1], '按住 K 拆除');
 });
 
-test('线稿区分金币枚数、包裹和搬塔状态，不披露卧底包裹内容', () => {
-  const battle = (mode: 'gift'|'city'|'spy'|'freight') => new Battle(0, 1, undefined, null, {mode, seed:43});
+test('线稿按塔的原始阵营显示颜色，夺塔后保留回程提示和自己的储弹数', () => {
+  for (const rotation of [0, 1]) {
+    const b = new Battle(6, 1, undefined, null, {mode:'city', seed:43, rotation});
+    const m = b.me;
+    m.stock = 2;
+    for (const t of b.city!.towers) {
+      const side = t.team;
+      Object.assign(m, pos(t), {ghost:0});
+      if (side !== m.team) disableCity(b, t);
+      cityUse(b, m, true, 3);
+      assert.equal(t.team, m.team);
+      const labels = [side ? '携带红塔' : '携带蓝塔', side === m.team ? '运往对岸' : '运回本岸', '储弹 ×2'];
+      assert.deepEqual(capture(b), labels);
+      assert.deepEqual(capture(b, false, true), labels);
+      assert.deepEqual(capture(b, true), ['观战', '仅旁观']);
+      dropCity(b, m);
+      assert.equal(capture(b)[0], '未搬塔');
+    }
+  }
+});
+
+test('线稿显示吸收的实际储弹数，返还后清零，复制技能也能显示', () => {
+  const b = new Battle(6, 1, undefined, null, {mode:'duel', seed:43});
+  const m = b.me;
+  assert.equal(capture(b)[2], '储弹 ×0');
+  for (let i = 0; i < 7; i++) b.takeShot(m, pos(m));
+  assert.equal(capture(b)[2], '储弹 ×6');
+  assert.ok(b.cast(m, 1, b.fighters[1]));
+  assert.equal(capture(b)[2], '储弹 ×0');
+  m.p = 7;
+  assert.equal(capture(b).length, 2);
+  b.takeShot(m, pos(m));
+  assert.equal(capture(b)[2], '储弹 ×1');
+  m.dead = true;
+  assert.equal(capture(b).length, 2);
+});
+
+test('线稿触屏按键保留大招、蓄力、冷却和觉醒进度', () => {
+  assert.equal(wirePadText(2, '虚空漩涡', '', false), '大招\n虚空\n漩涡');
+  assert.equal(wirePadText(2, '虚空漩涡', '15.8', true), '大招\n蓄力中');
+  assert.equal(wirePadText(2, '虚空漩涡', '10.4', false), '大招\n10.4');
+  assert.equal(wirePadText(1, '返还', '3.2', false), '返还\n3.2');
+  assert.equal(wirePadText(4, '觉醒', '80%', false), '觉醒\n80%');
+});
+
+test('线稿区分金币枚数和包裹，不披露卧底包裹内容', () => {
+  const battle = (mode: 'gift'|'spy'|'freight') => new Battle(0, 1, undefined, null, {mode, seed:43});
   const gift = battle('gift');
   gift.gifts!.bags[0] = 5;
   gift.gifts!.counts[0] = 1;
   assert.equal(capture(gift)[0], '携带 1 枚');
-  const city = battle('city'), t = city.city!.towers[0];
-  t.carrier = city.me.id;
-  assert.equal(capture(city)[1], '运往对岸');
-  t.stolen = true;
-  assert.equal(capture(city)[1], '运回本岸');
   const freight = battle('freight');
   freight.freight!.parcels[0].owner = freight.me.id;
   assert.equal(capture(freight)[0], '已带件');

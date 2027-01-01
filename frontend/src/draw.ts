@@ -34,8 +34,8 @@ import { accent, afterimage, broadcast, chainMeter, elimination, floatingText, H
 import type { Sight } from './attack';
 import { placementRange } from '../../shared/ballistics';
 import { basic, monoCaption, configure, standard, wire, paintPath } from './render/brush';
-import { dial, dots, figure, marker, meter, stipple } from './render/basic';
-import { combatState, wireHeader, wireTag } from './render/wire-status';
+import { dial, dots, figure, marker, stipple } from './render/basic';
+import { combatState, wireHeader, wirePadText, wireTag } from './render/wire-status';
 import { display } from './render/display';
 import { lesson, Lesson } from './training';
 import { chargeLane, companion, eagle, prey } from './render/beasts';
@@ -1822,22 +1822,15 @@ class View {
       'left',
     );
     label(c, b.gifts ? '送回 ' + (m.delivered ?? 0) : b.city ? '目标分 ' + m.objectives : '击败 ' + m.kills, 232, 36, 14, WHITE, 'right');
-    const bar = (y: number, v: number, col: string, txt: string) => {
-      if (basic(c)) return meter(c, 30, y, 202, 14, v);
-      rect(c, 30, y, 202, 17, '#c7daff36');
-      rect(c, 30, y, 202 * clamp(v, 0, 1), 17, col);
-
-      label(c, txt, 131, y + 9, 12, WHITE, 'center', 3);
-    };
     healthBar(c, 30, 51, 202, 17, m, this.health, '#37df88');
     label(c, 'HP  ' + Math.ceil(m.hp) + ' / ' + m.max, 131, 60, 12, WHITE, 'center', 3);
     chainMeter(c, b);
-    bar(
-      75,
-      m.energy / 100,
-      m.over ? '#f36175' : '#5da4fd',
-      m.over ? '过载 ' + m.over.toFixed(1) + 's' : '体力  ' + Math.ceil(m.energy),
-    );
+    if (!basic(c)) {
+      rect(c, 30, 75, 202, 17, '#c7daff36');
+      rect(c, 30, 75, 202 * clamp(m.energy / 100, 0, 1), 17, m.over ? '#f36175' : '#5da4fd');
+      const energy = m.over ? '过载 ' + m.over.toFixed(1) + 's' : '体力  ' + Math.ceil(m.energy);
+      label(c, energy, 131, 84, 12, WHITE, 'center', 3);
+    }
     if (lesson !== null && lesson < Lesson.Aim) {
       if (lesson >= Lesson.Radar) this.radar(b, width, small || short);
       c.restore();
@@ -1940,12 +1933,14 @@ class View {
       for (let i = 0; i < 5; i++) {
         const j = [0, 1, 2, 4, 3][i],
           v = kit[j];
-        const desc = !v[2] && unavailable(j) ? (j === 0 ? '分身已满' : '超距') : v[2] ? v[2].toFixed(1) : j === 4 && m.charge < 100 ? Math.floor(m.charge) + '%' : v[1];
+        const value = v[2] ? v[2].toFixed(1) : j === 4 && m.charge < 100 ? Math.floor(m.charge) + '%' : '';
+        const name = !v[2] && unavailable(j) ? (j === 0 ? '分身已满' : '超距') : v[1];
+        const desc = display.wire ? wirePadText(j, name, value, !!m.windup) : value || name;
         if (btns[i].textContent !== desc) btns[i].textContent = desc;
         btns[i].classList.toggle('cooling', !!v[2]);
         btns[i].classList.toggle('charged', !m.dead && !v[2] &&
           ((j === 2 && !m.over && m.energy >= v[3]) || (j === 4 && m.charge >= 100)));
-        btns[i].style.color = v[2] ? '#c1c1cf' : v[4];
+        btns[i].style.color = display.wire ? '#fff' : v[2] ? '#c1c1cf' : v[4];
       }
     } else if (!m.dead && !this.guest) {
       kit.forEach(([key, name, cd, cost, col], i) => {
@@ -1954,14 +1949,16 @@ class View {
         const locked = unavailable(i) || cd > 0 || (i === 4 && m.charge < 100) || (i !== 4 && (m.over || m.energy < cost));
         const progress = i === 4 ? m.charge / 100 : 1 - clamp(cd / (i === 3 ? 2.1 : p.skills[i][3]), 0, 1);
         if (basic(c)) {
-          const cx = x + skillWidth / 2 - 4;
+          const cx = x + skillWidth / 2 - 4, cy = row + 27;
           if (locked) c.setLineDash([2, 4]);
-          circle(c, cx, row + 31, 22, INK, WHITE);
+          circle(c, cx, cy, 22, INK, WHITE);
           c.setLineDash([]);
-          dial(c, cx, row + 31, 27, progress);
+          dial(c, cx, cy, 27, progress);
           const value = cd > 0 ? cd.toFixed(1) : i === 4 && m.charge < 100 ? Math.floor(m.charge) + '%' : '';
-          monoCaption(c, key, cx, row + (value ? 23 : 31), key.length > 1 ? 11 : 15, 34);
-          if (value) monoCaption(c, value, cx, row + 39, 12, 32);
+          monoCaption(c, key, cx, cy - (value ? 8 : 0), key.length > 1 ? 11 : 15, 34);
+          if (value) monoCaption(c, value, cx, cy + 8, 12, 32);
+          const caption = i === 2 ? '大招·' + (m.windup ? '蓄力中' : name) : name;
+          wireTag(c, caption, cx, row + 68, !locked && (i === 2 || i === 4));
           return;
         }
         this.glass(x, row, skillWidth - 8, 62, locked ? '#d8e6ff44' : col);
@@ -2001,7 +1998,7 @@ class View {
           3,
         );
     }
-    if (m.stock)
+    if (m.stock && !basic(c) && !this.guest && !m.dead && !b.pauseRound)
       label(c, '储能 ×' + m.stock, 105, b.teamGame ? (small ? 268 : 205) : 128, 14, '#ff96df', 'center', 4);
     if (m.p === 7) {
       const v = closest(
