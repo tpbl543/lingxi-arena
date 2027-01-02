@@ -10,7 +10,7 @@ function button(label: string, action: () => void) {
   return b;
 }
 
-export function renderPoll(container: HTMLElement, article: PublishedArticle, profile: PollAccess) {
+export function renderPoll(container: HTMLElement, article: PublishedArticle, profile: PollAccess, onVoted: () => void) {
   if (!article.id || !article.revision || !article.options) return;
   const { id, revision, options } = article;
   const root = document.createElement('section');
@@ -49,11 +49,14 @@ export function renderPoll(container: HTMLElement, article: PublishedArticle, pr
     root.replaceChildren(info);
     try {
       const result = await access(id, revision, choice);
-      if (!root.isConnected) return;
       busy = false;
+      // A confirmed vote still counts if the reader switched notices during submission.
+      if (!root.isConnected && choice === undefined) return;
       if (result.choice === null) return choose();
       const counts = result.counts;
       if (counts?.length !== options.length) throw Error('投票结果异常，请重新查询');
+      onVoted();
+      if (!root.isConnected) return;
       const total = counts.reduce((a,b) => a + b, 0);
       info.textContent = '已投「' + options[result.choice] + '」 · 共 ' + total + ' 票';
       options.forEach((name, i) => {
@@ -67,7 +70,9 @@ export function renderPoll(container: HTMLElement, article: PublishedArticle, pr
         row.append((i === result.choice ? '✓ ' : '') + name, stat);
         root.append(row);
       });
-      root.append(button('刷新结果', () => void sync()));
+      const refresh = button('刷新结果', () => void sync());
+      refresh.className = 'pollRefresh';
+      root.append(refresh);
     } catch (error) {
       busy = false;
       info.textContent = error instanceof Error ? error.message : '未能确认投票结果';

@@ -177,14 +177,20 @@
 .groupInvite.copyText strong { font:600 16px/1.45 var(--headline); overflow-wrap:anywhere; min-width:0; }
 .noticePoll { display:grid; gap:8px; margin:18px 0; text-align:left; }
 .noticePoll p { margin:0 0 4px; color:#ced8ee; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
-.noticePoll button, .pollResult {
+.noticePoll button:not(.pollRefresh), .pollResult {
   position:relative; display:flex; align-items:center; justify-content:space-between;
   gap:8px; width:100%; min-height:40px; height:auto; padding:10px 14px; margin:0;
   border-radius:5px; border:1px solid #bac5f147; color:#f6f9ff;
   font:600 16px/1.4 var(--headline); background:#859bd018;
   text-align:left; overflow-wrap:anywhere;
 }
-.noticePoll button:not(:disabled):hover { border-color:#ced8ee; }
+.noticePoll button:not(.pollRefresh, :disabled):hover { border-color:#ced8ee; }
+.noticePoll .pollRefresh {
+  justify-self:end; width:auto; min-height:28px; padding:4px 2px;
+  border:0; background:none; color:#b8cdfd; font:500 14px/1.4 var(--headline);
+  text-decoration:underline; text-underline-offset:3px;
+}
+.noticePoll .pollRefresh:is(:hover,:focus-visible) { color:white; }
 .noticePoll button[aria-pressed=true], .pollResult.chosen { color:var(--lime); border-color:currentColor; }
 .noticePoll button[aria-pressed=true]::after { content:'✓'; }
 .noticePoll .pollConfirm { background:var(--lime); color:#12172a; justify-content:center; }

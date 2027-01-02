@@ -44,8 +44,11 @@ function label(article: PublishedArticle) {
   return undefined;
 }
 
-export function noticeExtra(detail: HTMLElement, article: PublishedArticle, profile: PollAccess) {
-  if (article.action === 'poll') renderPoll(detail, article, profile);
+export function noticeExtra(detail: HTMLElement, article: PublishedArticle, profile: PollAccess, onVoted?: () => void) {
+  if (article.action === 'poll') renderPoll(detail, article, profile, onVoted ?? (() => {
+    // The popup has no receipt button. A later result refresh can retry a failed receipt.
+    if (article.priority !== 'T0' && !noticeRead(article)) void markNoticeRead(article).catch(() => {});
+  }));
   if (article.action === 'group') detail.insertAdjacentHTML('beforeend', groupInvite(article.group));
   if (article.action === 'copy' && article.copy) {
     const row = document.createElement('div');
@@ -57,12 +60,12 @@ export function noticeExtra(detail: HTMLElement, article: PublishedArticle, prof
   }
 }
 
-function publicContent(detail: HTMLElement, article: PublishedArticle, profile: Inbox, openLog: () => void) {
+function publicContent(detail: HTMLElement, article: PublishedArticle, profile: Inbox, openLog: () => void, onVoted?: () => void) {
   const { action, body } = article;
   const text = document.createElement('div');
   text.className = 'notificationBody';
   text.innerHTML = noticeBody(body);
-  noticeExtra(text, article, profile);
+  noticeExtra(text, article, profile, onVoted);
   const actions = document.createElement('div');
   actions.className = 'notificationActions';
   if (action === 'presence') actions.append(control('在线人数', 'presence'));
@@ -157,7 +160,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     }
     if (!read && save) receipts.set(key, confirm);
     paint();
-    mark.onclick = async () => {
+    async function submit() {
       if (!save || mark.disabled || saving) return;
       error.textContent = '';
       mark.disabled = true;
@@ -171,8 +174,9 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       } finally {
         paint();
       }
-    };
-    return () => footer.replaceChildren(error, mark);
+    }
+    mark.onclick = submit;
+    return { show: () => footer.replaceChildren(error, mark), submit };
   }
   function switchTab(target: HTMLButtonElement) {
     request++;
@@ -209,9 +213,9 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
       const select = () => {
         selected = article;
         selectItem(item, detail, article.title);
-        publicContent(detail, article, profile, showLog);
+        publicContent(detail, article, profile, showLog, mark?.submit);
         footer.replaceChildren();
-        mark?.();
+        mark?.show();
       };
       item.onclick = select;
       list.append(item);
@@ -244,7 +248,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
         selectItem(item, detail, article.title);
         detail.insertAdjacentHTML('beforeend', articleMarkup('release', article));
         footer.replaceChildren();
-        mark?.();
+        mark?.show();
       };
       item.onclick = select;
       list.append(item);
@@ -277,7 +281,7 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
         view.onclick = () => feedback(id);
         detail.append(view);
       }
-      mark();
+      mark.show();
     }
     item.onclick = select;
     return select;

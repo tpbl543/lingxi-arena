@@ -973,6 +973,8 @@ async function checkPolls() {
   await page.click('#accountForm [type=submit]');
   await page.locator('#recoveryCode').waitFor();
   const copy = { title:'复制测试', body:'请复制', action:'copy', copy:'<b>纯文本</b>', popup:'once' };
+  const inboxPoll = { ...content, title:'详情投票', popup:undefined, repeatRead:undefined };
+  const inboxVersion = await publish(undefined, inboxPoll);
   const copyVersion = await publish(undefined, copy);
   const poll = await publish();
   const log = async () => (await fetch(path + '?id=' + poll.id + '&votes', {headers})).json();
@@ -997,27 +999,47 @@ async function checkPolls() {
     await popup.getByRole('button', {name:'红色'}).click();
     await popup.getByRole('button', {name:'蓝色'}).click();
     assert.deepEqual((await log()).entries, []);
+    const receipt = page.waitForResponse(r => r.url() === backend + '/profile' && r.request().method() === 'POST' &&
+      r.request().postDataJSON().action === 'readNotice' && r.request().postDataJSON().id === poll.id);
     await popup.locator('.pollConfirm').click();
+    assert.ok((await receipt).ok());
     await popup.locator('.chosen', {hasText:'100%'}).waitFor();
     assert.equal(await popup.locator('.pollResult').count(), 2);
+    const refresh = popup.getByRole('button',{name:'刷新结果'});
+    const compact = () => refresh.evaluate(el => el.clientWidth < el.parentElement!.clientWidth / 2 &&
+      getComputedStyle(el).textDecorationLine.includes('underline'));
+    assert.ok(await compact());
+    await refresh.click();
+    await popup.locator('.chosen').waitFor();
     const { entries } = await log();
     assert.equal(entries.length, 1);
     assert.equal(entries[0].name, '投票玩家');
     assert.equal(entries[0].choice, 1);
     await popup.locator('.noticeCard').click();
     await page.locator('#notificationPane .pollResult.chosen').waitFor();
-    await page.click('#notificationPane .markRead');
-    await page.locator('#notificationPane .markRead:disabled').waitFor();
+    const pane = page.locator('#notificationPane');
+    const read = pane.locator('.markRead:disabled',{hasText:'已读'});
+    await read.waitFor();
+    const item = pane.locator('.readerItem',{hasText:inboxPoll.title});
+    await item.click();
+    await pane.getByRole('button',{name:'红色'}).click();
+    assert.equal(await item.getAttribute('aria-description'),'未读');
+    await pane.locator('.pollConfirm').click();
+    await read.waitFor();
+    assert.equal(await item.getAttribute('aria-description'),'已读');
+    assert.equal(await pane.locator('.pollResult').count(),2);
     await page.setViewportSize({width:667,height:375});
     await page.reload();
     await popup.locator('.pollResult.chosen').waitFor();
     assert.equal(await popup.locator('.pollConfirm').count(), 0);
+    assert.ok(await compact());
     assert.ok(await popup.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   } finally {
     await guest.close();
     await page.close();
     await publish(poll);
     await publish(copyVersion, copy);
+    await publish(inboxVersion, inboxPoll);
   }
 }
 
