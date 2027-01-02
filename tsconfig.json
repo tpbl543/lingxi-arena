@@ -13,5 +13,5 @@
     "allowImportingTsExtensions": true
   },
   "include": ["models/**/*.ts", "frontend/**/*.ts", "frontend/**/*.vue", "shared/**/*.ts", "backend/**/*.ts", "worker/**/*.ts"],
-  "exclude": ["**/dist/**", "**/node_modules/**"]
+  "exclude": ["backend/data/**", "**/dist/**", "**/node_modules/**"]
 }

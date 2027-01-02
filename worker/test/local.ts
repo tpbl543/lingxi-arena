@@ -1,4 +1,3 @@
-import { generateKeyPairSync } from 'node:crypto';
 import { manager } from '../../backend/src/manager/manager';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -128,7 +127,7 @@ export async function startLocal({
       service = manager({
         url: endpoint, secret, outbox: join(dir, 'outbox.sqlite'),
         dir: releases, initial: join(cwd, '../backend/dist/game.mjs'),
-        key: generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+        repository: cwd, checkout: join(releases, 'source'),
         env: { GAME_RTC: serverRTC ? '1' : '0', GAME_RTC_STUN: '', GAME_RTC_LAN: '1' },
       });
       server = service.server;

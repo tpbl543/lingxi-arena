@@ -10,7 +10,7 @@
     "dev": "wrangler dev --local --ip 127.0.0.1",
     "preview": "npm run build && wrangler deploy --dry-run --outdir dist/bundle",
     "rehearse": "npm run build && tsx scripts/rehearse.ts",
-    "release": "npm run build -w @arena/backend && npm run sign -w @arena/backend && tsx scripts/prepare.ts --release",
+    "release": "npm run build -w @arena/backend && tsx scripts/prepare.ts --release",
     "deploy:control": "tsx scripts/deploy-control.ts"
   },
   "devDependencies": {

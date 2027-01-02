@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import type { ReleaseFile } from '../../shared/releases';
+import { programID } from '../../backend/src/manager/release';
 import { rules } from '../../shared/simulation/version';
 import { build } from 'esbuild';
 
@@ -10,11 +10,8 @@ await build({
   minify: true,
 });
 
-// A normal local build never reads a signing key or publishes a previous bundle.
-const raw = process.argv.includes('--release')
-  ? readFileSync(new URL('../../backend/dist/release.json', import.meta.url), 'utf8') : 'null';
-const file: ReleaseFile | null = JSON.parse(raw);
-if (file && file.rules !== rules) throw Error('家庭服与控制服务规则不一致');
-const info = file && { id: file.id, rules, issued: file.issued, signature: file.signature };
-writeFileSync('dist/home.txt', raw);
-writeFileSync('dist/target.txt', JSON.stringify(info));
+// The game executable stays on the host. Publish only the expected build and rules.
+const target = process.argv.includes('--release')
+  ? { id: programID(readFileSync(new URL('../../backend/dist/game.mjs', import.meta.url))), rules }
+  : null;
+writeFileSync('dist/target.txt', JSON.stringify(target));

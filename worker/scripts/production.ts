@@ -71,7 +71,7 @@ async function ready() {
       await new Promise(resolve => setTimeout(resolve,5000));
     }
   }
-  throw Error('未确认家庭服已接收签名版本，暂停网页发布');
+  throw Error('未确认家庭服已切换到目标构建，暂停网页发布');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

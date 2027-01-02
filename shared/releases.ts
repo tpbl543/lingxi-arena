@@ -1,7 +1,4 @@
-// Managed installations pin the public key locally. The public URL of a game
-// server never exposes this channel or accepts a command to install code.
-export type Release = { id: string; rules: number; issued: number; signature: string };
-export type ReleaseFile = Release & { payload: string };
+export type Release = { id: string; rules: number };
 export type UpdatePolicy = { paused?: boolean; rollback?: string; check?: number };
 export const versionHistoryLimit = 200;
 export type HomeStatus = {
@@ -17,14 +14,11 @@ export type HomeStatus = {
 export type HeartbeatReply = {
   kick: number[];
   origins: string[];
-  target?: Release;
+  git?: Release;
   policy?: UpdatePolicy;
 };
 export function validBuild(id: unknown): id is string {
   return typeof id === 'string' && /^[a-f0-9]{64}$/.test(id);
-}
-export function releaseMessage(r: Pick<Release, 'id' | 'rules' | 'issued'>) {
-  return ['lingxi-home-1', r.id, r.rules, r.issued].join('\n');
 }
 export function validHome(h: HomeStatus) {
   const states = ['ready', 'downloading', 'starting', 'failed', 'rollback'];

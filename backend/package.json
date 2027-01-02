@@ -7,8 +7,7 @@
     "build": "tsx scripts/build.ts",
     "start": "node dist/game.mjs",
     "test": "tsx --test test/*.test.ts",
-    "managed": "node dist/manager.mjs",
-    "sign": "tsx scripts/sign.ts"
+    "managed": "node dist/manager.mjs"
   },
   "dependencies": {
     "ws": "^8"

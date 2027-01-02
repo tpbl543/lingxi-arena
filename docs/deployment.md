@@ -2,7 +2,7 @@
 
 仓库默认使用本地 Wrangler。开发时按[本地联调](cloud-local.md)启动服务。首次上线或升级 D1 请使用[Cloudflare 部署指南](cloud-deploy.md)，下文列出配置关系和日常管理操作。
 
-家庭服首次安装自动更新、使用签名发布、暂停、回退及跨版本重连见[家庭服自动更新与旧局保留](home-updates.md)。
+家庭服首次安装自动更新、Git 拉取与本机构建、暂停、回退及跨版本重连见[家庭服自动更新与旧局保留](home-updates.md)。
 
 ## 部署关系
 
@@ -28,7 +28,7 @@ Worker 的 FRONTEND_ORIGINS 是逗号分隔的前端来源，例如 `https://tpb
 
 1. GitHub Pages 的 Source 选 GitHub Actions。将 `github-pages` 环境限制为 main，启用 main 分支保护并要求 CODEOWNERS 审阅发布脚本、依赖和工作流。只允许可信维护者更改这些文件和推送生产代码。
 2. [Actions Secrets](https://github.com/tpbl543/lingxi-arena/settings/secrets/actions) 配置 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 和 `ARENA_D1_ID`（lingxi-prod 的 UUID）。[令牌权限](https://dash.cloudflare.com/profile/api-tokens) 限目标账户的 Cloudflare Pages 编辑、Workers Scripts 编辑和 D1 读取。资源权限只在对应步骤注入。使用仓库变量 `ARENA_GAME_URL` 指定用于版本握手的正式 WSS 地址。
-3. 按[家庭服签名说明](home-updates.md) 配置签名。流水线按本地 Wrangler 配置生成生产副本 `worker/wrangler.ci.jsonc`，仅用于已部署的 lingxi，保留远端变量与密钥。首次开服另按[部署指南](cloud-deploy.md)准备。仅查询 D1 的 d1_migrations，缺失文件立即停止。经授权在发布机备份、演练、手动迁移并核对后，重跑工作流。
+3. 按[家庭服自动更新说明](home-updates.md) 在家庭服配置仓库和独立部署目录。流水线按本地 Wrangler 配置生成生产副本 `worker/wrangler.ci.jsonc`，仅用于已部署的 lingxi，保留远端变量与密钥。首次开服另按[部署指南](cloud-deploy.md)准备。仅查询 D1 的 d1_migrations，缺失文件立即停止。经授权在发布机备份、演练、手动迁移并核对后，重跑工作流。
 4. Worker 发布后核对健康和家庭服版本连接。涉及前端时，同一份构建上传两站，Cloudflare Pages 另加 CONTROL 绑定。失败时核对 Actions 日志和 main 最新提交，修复后重跑。紧急情况下可以在相同提交运行 `npm run deploy:control -w worker` 或构建后运行 `npm run deploy:pages -w worker`，不要重复发布成功的组件。
 
 Worker 的有效来源需同时包含 `https://tpbl543.github.io` 和 `https://lingxi-arena.pages.dev`。若管理台已有来源覆盖值，保留原列表并追加新来源。家庭服在下次心跳后生效。发布后从两个站点检查注册、房间列表和 WebSocket。Pages 只接受正式域名，请勿使用预览域名登录。管理台入口为 `https://lingxi-arena.pages.dev/admin/`。内部结算与心跳沿用家庭服的 CONTROL_URL，Pages 不开放 /internal/，不持有密钥或 D1 绑定。
@@ -156,6 +156,6 @@ GROUP BY r.id HAVING count(n.id)<>1;
 
 ### 0039 钟城活动送达记录
 
-核对已登记 0038。备份 D1 并在副本演练 [0039_festival_deliveries.sql](../worker/migrations/0039_festival_deliveries.sql)。确认旧表数据未变、新表为空、完整性和外键检查通过。经授权后先迁移，再发控制 Worker 和签名游戏包。托管服在「服务器监控 → 版本管理」确认已是最新。手动部署的游戏服需要更新程序才能上报个人送达。原有会话继续使用开局时的结算逻辑。
+核对已登记 0038。备份 D1 并在副本演练 [0039_festival_deliveries.sql](../worker/migrations/0039_festival_deliveries.sql)。确认旧表数据未变、新表为空、完整性和外键检查通过。经授权后先迁移，再发控制 Worker 和游戏目标摘要。托管服在「服务器监控 → 版本管理」确认已是最新。手动部署的游戏服需要更新程序才能上报个人送达。原有会话继续使用开局时的结算逻辑。
 
 旧休闲对局缺少个人送达件数，迁移不补录。经授权的补偿使用独立的 `adjustment` 编号，`uuid` 留空，只写入缺少的件数。补偿和对局都按账号去重。回退时保留表和已登记数据，旧程序无法结算新增的活动进度。
