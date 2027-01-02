@@ -4,13 +4,14 @@ import { validBuild, versionHistoryLimit, type HeartbeatReply, type HomeStatus, 
 import { control, type GameOptions } from '../game/control';
 import { aggregate } from './aggregate';
 import { gateway } from './gateway';
-import { trustedKeys, verifyTarget } from './release';
+import { gitSource } from './git';
 import { releaseStore } from './store';
 
 type Options = Pick<GameOptions, 'url' | 'secret' | 'outbox'> & {
   dir: string;
   initial: string;
-  key: string;
+  repository: string;
+  checkout: string;
   env: NodeJS.ProcessEnv;
 };
 type Slot = {
@@ -30,8 +31,10 @@ type Sample = Slot & { beat: GameHeartbeat };
 type Candidate = { id: string; rollback: boolean; release?: Release };
 
 export function manager(options: Options) {
-  trustedKeys(options.key);
-  const files = releaseStore(options.dir, options.initial, options.key);
+  const pull = gitSource(options.repository, options.checkout);
+  const shutdown = new AbortController();
+  let building = false;
+  const files = releaseStore(options.dir, options.initial);
   const { journal } = files;
   const remote = control(options);
   const slots = new Map<string, Slot>();
@@ -70,7 +73,7 @@ export function manager(options: Options) {
       execArgv: [],
       env: {
         ...options.env, GAME_GENERATION: id, GAME_OUTBOX: options.outbox, GAME_SECRET: options.secret,
-        CONTROL_URL: options.url, HOST: '127.0.0.1', PORT: '0', ARENA_SIGNING_KEY: undefined, ARENA_CI_SIGNING_KEY: undefined,
+        CONTROL_URL: options.url, HOST: '127.0.0.1', PORT: '0',
       },
     });
     const slot: Slot = { id, child, port: 0, ready: false, served: id === journal.active, started: Date.now(), last: Date.now(), kick: new Set() };
@@ -97,12 +100,11 @@ export function manager(options: Options) {
       else restartAt = Date.now() + 3000;
     });
   }
-  function switchTo(slot: Slot, rollback: boolean, issued = 0) {
+  function switchTo(slot: Slot, rollback: boolean) {
     const old = journal.active;
     if (old !== slot.id) journal.previous = old;
     journal.active = slot.id;
     slot.served = true;
-    journal.issued = Math.max(journal.issued, issued);
     candidate = undefined;
     for (const other of slots.values()) {
       // Retirement starts only once the lobby acknowledges this routing change.
@@ -125,7 +127,7 @@ export function manager(options: Options) {
     } finally { probing = false; }
   }
   async function update(reply: HeartbeatReply, active: Sample) {
-    const { policy, target } = reply;
+    const { policy, git: target } = reply;
     const manual = !!policy?.check && check !== policy.check;
     if (policy?.check) check = policy.check;
     const rollback = policy?.rollback;
@@ -138,18 +140,7 @@ export function manager(options: Options) {
       record('ready', active.id);
     }
     if (!id || !active.ready || (policy?.paused && !rollback) || (!manual && Date.now() < retry)) return;
-    if (id === journal.active) {
-      // Advance the replay boundary even on a fresh installation whose
-      // bootstrap is already the published build. No restart is needed.
-      if (!rollback && target && target.issued > journal.issued) {
-        try {
-          verifyTarget(target, options.key);
-          journal.issued = target.issued;
-          files.save();
-        } catch { fail(id); }
-      }
-      return;
-    }
+    if (id === journal.active || building) return;
     if (candidate) {
       const slot = slots.get(id);
       if (!slot?.ready || !slot.beat) return;
@@ -157,28 +148,30 @@ export function manager(options: Options) {
         if (!slot.served) void stop(slot);
         return fail(id);
       }
-      return switchTo(slot, candidate.rollback, candidate.release?.issued);
+      return switchTo(slot, candidate.rollback);
     }
     if (slots.size >= 3 && !slots.has(id)) return;
     if (rollback && rollback !== journal.previous) return;
     const item: Candidate = { id, rollback: !!rollback, release: rollback ? undefined : target };
     try {
-      if (!rollback && target) {
-        verifyTarget(target, options.key);
-        if (target.issued < journal.issued) throw Error('版本过期');
-      }
       candidate = item;
       if (target && !rollback && !slots.has(id)) {
+        if (!Number.isSafeInteger(target.rules) || target.rules < 1) throw Error('无效规则号');
         record('downloading', id);
-        const file = await remote.download(id);
+        building = true;
+        const source = await pull(shutdown.signal);
         if (stopped || item !== candidate) return;
-        if (file.id !== id || file.signature !== target.signature) throw Error('版本清单已变化');
-        files.install(file);
+        files.install(id, source);
       }
       record('starting', id);
       spawn(id);
-    } catch {
-      if (!stopped && (!candidate || item === candidate)) fail(id);
+    } catch (error) {
+      if (!stopped && item === candidate) {
+        console.warn('家庭服更新失败', error instanceof Error && !('cmd' in error) ? error.message : '请检查 Git 仓库与网络');
+        fail(id);
+      }
+    } finally {
+      building = false;
     }
   }
   async function report(active: Sample) {
@@ -263,6 +256,7 @@ export function manager(options: Options) {
   async function close() {
     if (stopped) return;
     stopped = true;
+    shutdown.abort();
     clearInterval(loop);
     clearInterval(retryOutbox);
     const closing = [...slots.values()].map(stop);

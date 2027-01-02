@@ -1,4 +1,4 @@
-import type { HeartbeatReply, ReleaseFile } from '../../../shared/releases';
+import type { HeartbeatReply } from '../../../shared/releases';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -83,7 +83,6 @@ export function control({ url, secret, outbox, child }: GameOptions) {
   return {
     loadouts: (id: number) => post<NonNullable<GamePass['player']['loadouts']>>('loadouts', id),
     redeem: (ticket: string) => post<GamePass>('redeem', { ticket, generation: child?.generation }),
-    download: (id: string) => post<ReleaseFile>('release', { id }),
     pending: () => Number(count.get()!.n),
     drain,
     async heartbeat(beat: GameHeartbeat) {

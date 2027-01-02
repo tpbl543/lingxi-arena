@@ -5,7 +5,7 @@ import { stamp } from './trend';
 const el = (id: string) => document.getElementById(id)!;
 const btn = (id: string) => el(id) as HTMLButtonElement;
 const states = {
-  ready: '运行中', starting: '启动检查中', downloading: '正在下载', failed: '更新失败', rollback: '已回退',
+  ready: '运行中', starting: '启动检查中', downloading: '拉取与构建', failed: '更新失败', rollback: '已回退',
 } satisfies Record<HomeStatus['state'], string>;
 
 function build(id: string, value?: string, empty = '—') {

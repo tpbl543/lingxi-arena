@@ -86,14 +86,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node --experimental-strip-types worker/scripts/production.ts configure
-      - name: Sign and verify game bundle
-        if: env.CONTROL == 'true'
-        env:
-          ARENA_SIGNED_TARGET: ${{ secrets.ARENA_SIGNED_TARGET }}
-          ARENA_CI_SIGNING_KEY: ${{ secrets.ARENA_CI_SIGNING_KEY }}
-          ARENA_TRUSTED_CI_KEY: ${{ vars.ARENA_TRUSTED_CI_KEY }}
-        run: node --experimental-strip-types backend/scripts/ci-sign.ts
-      - name: Prepare signed release
+      - name: Publish expected game build digest
         if: env.CONTROL == 'true'
         working-directory: worker
         run: ../node_modules/.bin/tsx scripts/prepare.ts --release

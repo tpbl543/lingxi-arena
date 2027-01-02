@@ -51,7 +51,7 @@ export async function testRolling() {
     });
   }
   try {
-    await post('/internal/release', { id: a }, admin, 403);
+    await post('/internal/heartbeat', beat, admin, 403);
     await post('/internal/heartbeat', { ...beat, managed: { ...beat.managed, active: '../x' } }, secret, 400);
     await post('/internal/heartbeat', { ...beat, managed: { ...beat.managed,
       history: [{ id: b, state: 'ready', from: 'invalid', at: 1 }] } }, secret, 400);

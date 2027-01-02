@@ -91,5 +91,5 @@ export async function heartbeat(env: Env, data: GameHeartbeat, server: number, t
   if (batch.length) await db.batch(batch);
   const res = await lobby(env, '/internal/heartbeat', { server,heartbeat:data });
   if (!res.ok) return new Response(null, { status: res.status });
-  return Response.json({ ...(await res.json<{ kick: number[] }>()), origins: await origins(env), target: data.managed ? target : undefined });
+  return Response.json({ ...(await res.json<{ kick: number[] }>()), origins: await origins(env), git: data.managed ? target : undefined });
 }
