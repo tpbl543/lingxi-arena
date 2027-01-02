@@ -61,6 +61,10 @@ export class Fleet {
     ];
     for (const item of saved) {
       if (item.id === 1) item.url = home;
+      if (item.updates) {
+        const { paused, check } = item.updates;
+        item.updates = { paused, check };
+      }
       this.servers.set(item.id, item);
       const sample = kv.get<Sample>(key('heartbeat', item.id));
       if (sample) this.samples.set(item.id, sample);
@@ -169,16 +173,11 @@ export class Fleet {
     const id = adding ? (this.kv.get<number>('lastServerId') ?? 1) + 1 : body.id;
     const inUse = !!this.live(id)?.rooms.length || !!this.leases.reservations().get(id);
     let secret: string | undefined;
-    if (server && ['pauseUpdates', 'resumeUpdates', 'checkUpdate', 'rollback'].includes(body.action)) {
+    if (server && ['pauseUpdates', 'resumeUpdates', 'checkUpdate'].includes(body.action)) {
       const home = this.live(id)?.managed;
       if (!home) return fail('请先连接家庭服更新管理进程', 409);
-      const prior = server.updates;
-      if (body.action === 'rollback') {
-        if (!home.previous || home.previous === home.active) return fail('没有可回退版本', 409);
-        server.updates = { paused: true, rollback: home.previous, check: Date.now() };
-      } else if (body.action === 'checkUpdate') {
-        server.updates = { paused: prior?.paused, check: Date.now() };
-      } else server.updates = { paused: body.action === 'pauseUpdates', check: Date.now() };
+      const paused = body.action === 'checkUpdate' ? server.updates?.paused : body.action === 'pauseUpdates';
+      server.updates = { paused, check: Date.now() };
     } else if (body.action === 'remove' || body.action === 'rotate') {
       if (id === 1) return fail('默认服由部署配置管理');
       if (inUse || server!.enabled) return fail('请先暂停接收新局并等待对局全部结束', 409);

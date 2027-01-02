@@ -5,7 +5,6 @@ import { programID } from './release';
 
 type Journal = {
   active: string;
-  previous?: string;
   history: HomeStatus['history'];
 };
 
@@ -19,9 +18,10 @@ export function releaseStore(dir: string, initial: string) {
   const bootstrap = readFileSync(initial);
   const original = programID(bootstrap);
   const path = join(dir, 'state.json');
-  const journal: Journal = existsSync(path)
+  const saved: Journal = existsSync(path)
     ? JSON.parse(readFileSync(path, 'utf8'))
     : { active: original, history: [] };
+  const journal: Journal = { active: saved.active, history: saved.history };
   function location(id: string) {
     if (!validBuild(id)) throw Error('无效版本');
     return join(dir, id);
@@ -38,7 +38,7 @@ export function releaseStore(dir: string, initial: string) {
   }
   function save() { replace(path, JSON.stringify(journal)); }
   function clean(live: Iterable<string>) {
-    const keep = new Set([...live, journal.active, journal.previous, original]);
+    const keep = new Set([...live, journal.active]);
     for (const file of readdirSync(dir)) {
       const id = file.match(/^([a-f0-9]{64})\.mjs$/)?.[1];
       if (id && !keep.has(id)) unlinkSync(join(dir, file));

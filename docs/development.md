@@ -32,7 +32,7 @@
 | `npm run balance -- spy 160 1 6 1000` | 普通难度 6 人房，从第 1000 局起模拟 160 局。省略人数和起始局号时，分别测试 5–10 人房，每组从第 0 局起跑 |
 | `node --import tsx shared/test/freight-balance.ts 512 3000 1` | 普通难度从第 3000 局起模拟 512 局亡命快递。胜场依次是快递员、盗贼、灰色超市，另计尝试偷盗、成功偷盗、交易、采样、发车、超时和总时长 |
 
-家庭服升级测试用 `npm run test:unit -- manager`。Git 快进拉取、构建摘要校验、旧局重连与兼容回退使用临时仓库和进程。网页更新提示在 `npm run smoke -- ending`，跨版本票据与管理指令在 `npm run test:cloud`。
+家庭服升级测试用 `npm run test:unit -- manager`。Git 快进拉取、构建摘要校验、旧局重连与故障接管使用临时仓库和进程。网页更新提示在 `npm run smoke -- ending`，跨版本票据与管理指令在 `npm run test:cloud`。
 
 多实例调度回归包含在 `npm run test:cloud` 中。仅测试多服时，先运行 `npm run build -w worker`，再执行 `node --import tsx --input-type=module -e "import { testFleet } from './worker/test/fleet.ts'; await testFleet()"`。使用本机两个 Node 游戏服实例、独立的 Wrangler 和临时数据库。
 

@@ -80,7 +80,6 @@ export async function testRolling() {
     const first = await enter({ type:'create', options: { mode:'solo', map: 0, size: 3, level: 1 } });
     assert(first.type === 'transfer' && first.generation === a);
     beat.managed!.active = b;
-    beat.managed!.previous = a;
     await post('/internal/heartbeat', beat);
     await post('/internal/redeem', { ticket: first.ticket, generation: b }, secret, 403);
     const pass: GamePass = await post('/internal/redeem', { ticket: first.ticket, generation: a });
@@ -100,11 +99,13 @@ export async function testRolling() {
     const change = (action: string) => post('/admin/api/servers', { id:1, action }, admin);
     await change('pauseUpdates');
     assert.equal((await post('/internal/heartbeat', beat)).policy.paused, true);
-    await change('rollback');
-    assert.equal((await post('/internal/heartbeat', beat)).policy.rollback, a);
+    await post('/admin/api/servers', { id:1, action:'rollback' }, admin, 400);
+    const paused = (await post('/internal/heartbeat', beat)).policy;
+    assert.equal(paused.paused, true);
+    assert.equal(Object.hasOwn(paused, 'rollback'), false);
     await change('resumeUpdates');
     assert.equal((await post('/internal/heartbeat', beat)).policy.paused, false);
-    console.log('Managed game server version leases, recovery, rollback and admin policies OK');
+    console.log('Managed game server version leases, recovery and admin policies OK');
   } finally {
     for (const socket of sockets) socket.terminate();
     await site.stop();

@@ -73,7 +73,12 @@ test('离线重启复用本机程序，拒绝摘要不匹配或缓存损坏', t 
   assert.ok(restart.prepare(id).endsWith(id + '.mjs'));
   writeFileSync(join(dir, id + '.mjs'), 'bad');
   assert.throws(() => restart.prepare(id));
-  assert.ok(restart.prepare(restart.original));
+  const bootstrap = restart.prepare(restart.original);
+  restart.clean([restart.original]);
+  assert.ok(existsSync(bootstrap));
+  restart.clean([]);
+  assert.ok(!existsSync(bootstrap));
+  assert.ok(existsSync(join(dir, id + '.mjs')));
 });
 
 test('相同摘要不拉取，仓库不可用、构建失败和摘要不符均保留在途对局', async t => {
@@ -140,18 +145,22 @@ test('相同摘要不拉取，仓库不可用、构建失败和摘要不符均�
   }
 });
 
-test('单端口双版本，旧局持续收帧和重连，新局分流，兼容回退不打断新局', async t => {
+test('暂停更新不改变新局路由，旧局可重连，新进程意外退出由存活的同规则进程接手', async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const dir = mkdtempSync(join(root, 'data-test-'));
   const { repository, checkout, publish } = fixture(dir);
   cpSync(join(root, 'src'), join(repository, 'backend/src'), { recursive:true });
   cpSync(join(root, '../shared'), join(repository, 'shared'), { recursive:true });
-  publish(readFileSync(join(root, 'src/game/main.ts'), 'utf8'));
+  publish(readFileSync(join(root, 'src/game/main.ts'), 'utf8') + `
+    setInterval(() => {
+      if (existsSync(new URL('./exit-test', import.meta.url))) process.exit(1);
+    }, 50);
+  `);
   const source = await buildGame(root);
   const initial = join(dir, 'initial.mjs');
   writeFileSync(initial, Buffer.concat([source, Buffer.from('\n// bootstrap')]));
   const old = programID(readFileSync(initial));
-  const file = { id: programID(source), rules };
+  const file = { id: programID(await buildGame(join(repository, 'backend'))), rules };
   const seed = releaseStore(dir, initial);
   seed.journal.history = Array.from({ length: 200 }, (_, i) => ({ id: old, state: 'ready', at: 200 - i }));
   seed.save();
@@ -203,15 +212,19 @@ test('单端口双版本，旧局持续收帧和重连，新局分流，兼容�
   const b = await connect(file.id, { type: 'start', code: 'AAAAAAAC', launch: next, player: next.members[0].player });
   await until(() => a.frames() > before);
   assert.equal(a.ws.readyState, 1);
-  releases.policy = { paused: true, rollback: old, check: 2 };
+  releases.policy = { paused: true, check: 2 };
   const previous = await connect(old, { type: 'resume', code, player, ticket });
-  await until(() => status()?.active === old && status()?.state === 'rollback');
-  assert.equal(status()?.history[0].from, file.id);
-  assert.equal(status()?.history[0].id, old);
+  assert.equal(status()?.active, file.id);
+  assert.equal(Object.hasOwn(status()!, 'previous'), false);
   assert.deepEqual(releases.redeemed, [old, file.id, old]);
   const frame = b.frames();
   await until(() => b.frames() > frame);
   assert.equal(previous.ws.readyState, 1);
+  writeFileSync(join(dir, 'exit-test'), '');
+  await until(() => status()?.active === old && status()?.state === 'rollback');
+  assert.equal(status()?.history[0].from, file.id);
+  const resumed = previous.frames();
+  await until(() => previous.frames() > resumed);
   previous.ws.send('{"type":"leave"}');
   await until(() => deliveries.some(r => r.uuid === plan.matchId));
   assert.equal(deliveries.filter(r => r.uuid === plan.matchId).length, 1);

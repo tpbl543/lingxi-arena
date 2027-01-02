@@ -117,7 +117,6 @@ export function serverPanel(
   function update(action: string) {
     const server = selected;
     if (view !== 'versions' || !server?.online || !server.managed) return;
-    if (action === 'rollback' && !confirm('将暂停自动更新并尝试切回上一版。只允许规则相同的版本回退，当前对局继续。')) return;
     run(async () => {
       const v = ++version;
       const result = await request<Servers>('servers', { action, id: server.id });
@@ -128,7 +127,6 @@ export function serverPanel(
   }
   btn('toggleUpdates').onclick = () => update(selected?.paused ? 'resumeUpdates' : 'pauseUpdates');
   btn('checkUpdate').onclick = () => update('checkUpdate');
-  btn('rollbackGame').onclick = () => update('rollback');
   function list(servers: ServerInfo[]) {
     selected = servers.find((s) => s.id === id);
     if (view === 'versions' && selected) {

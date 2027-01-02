@@ -54,7 +54,6 @@ export function renderVersions(server: ServerInfo) {
   el('versionTime').textContent = report?.received ? '最近上报 ' + stamp(report.received) : '暂无上报';
   el('currentLabel').textContent = online ? '当前版本' : '上次在线版本';
   build('gameVersion', active, report ? '未上报' : '未连接');
-  build('previousVersion', home ? home.previous : history[0]?.from, '暂无记录');
   el('gameRules').textContent = report ? '规则版本 ' + report.rules : '等待首次连接';
   const status = el('versionSync');
   const known = online && active && target;
@@ -67,14 +66,20 @@ export function renderVersions(server: ServerInfo) {
   btn('toggleUpdates').textContent = paused ? '开启自动更新' : '暂停自动更新';
   btn('toggleUpdates').disabled = !live;
   btn('checkUpdate').disabled = !live || !!paused || !target;
-  btn('rollbackGame').disabled = !live || !live.previous || live.previous === live.active;
 
   const rows = el('gameHistory');
-  rows.replaceChildren(...history.map((event, i) => {
-    // Older managers only reported destinations. Failed attempts never changed the running version.
-    const from = event.from ?? history.slice(i + 1).find(e => e.state === 'ready' || e.state === 'rollback')?.id;
-    return historyRow(event, from, !home);
-  }));
+  let running: string | undefined;
+  let updated: number | undefined;
+  const entries: HTMLTableRowElement[] = [];
+  for (let i = history.length - 1; i >= 0; i--) {
+    const event = history[i];
+    const from = event.from ?? running;
+    if (event.state === 'ready' && from && from !== event.id) updated = event.at;
+    if (event.state === 'ready' || event.state === 'rollback') running = event.id;
+    entries.push(historyRow(event, from, !home));
+  }
+  el('lastUpdate').textContent = updated === undefined ? '暂无记录' : stamp(updated);
+  rows.replaceChildren(...entries.reverse());
   if (!rows.children.length) {
     const cell = (rows as HTMLTableSectionElement).insertRow().insertCell();
     cell.colSpan = 3;

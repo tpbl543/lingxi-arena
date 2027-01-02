@@ -1,10 +1,9 @@
 export type Release = { id: string; rules: number };
-export type UpdatePolicy = { paused?: boolean; rollback?: string; check?: number };
+export type UpdatePolicy = { paused?: boolean; check?: number };
 export const versionHistoryLimit = 200;
 export type HomeStatus = {
   active: string;
   accepting: boolean;
-  previous?: string;
   state: 'ready' | 'downloading' | 'starting' | 'failed' | 'rollback';
   draining: number;
   pending: number;
@@ -22,7 +21,7 @@ export function validBuild(id: unknown): id is string {
 }
 export function validHome(h: HomeStatus) {
   const states = ['ready', 'downloading', 'starting', 'failed', 'rollback'];
-  return h && typeof h.accepting === 'boolean' && validBuild(h.active) && (h.previous === undefined || validBuild(h.previous)) &&
+  return h && typeof h.accepting === 'boolean' && validBuild(h.active) &&
     states.includes(h.state) && Number.isSafeInteger(h.draining) && h.draining >= 0 &&
     Number.isSafeInteger(h.pending) && h.pending >= 0 && Array.isArray(h.history) && h.history.length <= versionHistoryLimit &&
     h.history.every(e => e && validBuild(e.id) && (e.from === undefined || validBuild(e.from)) &&

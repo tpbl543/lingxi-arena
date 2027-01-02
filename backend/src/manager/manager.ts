@@ -28,7 +28,6 @@ type Slot = {
   retireAt?: number;
 };
 type Sample = Slot & { beat: GameHeartbeat };
-type Candidate = { id: string; rollback: boolean; release?: Release };
 
 export function manager(options: Options) {
   const pull = gitSource(options.repository, options.checkout);
@@ -39,7 +38,8 @@ export function manager(options: Options) {
   const remote = control(options);
   const slots = new Map<string, Slot>();
   let state: HomeStatus['state'] = 'starting';
-  let candidate: Candidate | undefined;
+  let candidate: Release | undefined;
+  let standby: Slot | undefined;
   let stopped = false, sending = false, dirty = true, probing = false, retry = 0, check = 0;
   let acknowledged: HomeStatus['history'][number] | undefined;
   let lastReport = 0, restartAt = 0;
@@ -55,12 +55,17 @@ export function manager(options: Options) {
   function send(slot: Slot, message: object) {
     if (slot.child.connected) slot.child.send(message, () => {});
   }
+  function clean() {
+    try { files.clean(slots.keys()); }
+    catch { console.warn('历史版本文件未清理，下一次退出旧版本时重试'); }
+  }
   function stop(slot: Slot) {
+    if (standby === slot) standby = undefined;
     slots.delete(slot.id);
     slot.child.kill('SIGTERM');
     const timeout = setTimeout(() => slot.child.kill('SIGKILL'), 6000);
     timeout.unref();
-    return new Promise<void>(resolve => slot.child.once('exit', () => { clearTimeout(timeout); resolve(); }));
+    return new Promise<void>(resolve => slot.child.once('exit', () => { clearTimeout(timeout); clean(); resolve(); }));
   }
   function fail(id: string) {
     if (candidate?.id === id) candidate = undefined;
@@ -92,17 +97,20 @@ export function manager(options: Options) {
     child.once('exit', () => {
       if (stopped || slots.get(id) !== slot) return;
       slots.delete(id);
+      if (standby === slot) standby = undefined;
       fail(id);
-      if (journal.active !== id) return;
-      // Restart the exact version if rollback would change the simulation.
-      const previous = journal.previous && slots.get(journal.previous);
-      if (previous && previous.ready && previous.beat?.rules === slot.beat?.rules) switchTo(previous, true);
-      else restartAt = Date.now() + 3000;
+      if (journal.active === id) {
+        // A still-running compatible process can take new games after a crash.
+        if (standby?.ready && standby.beat && standby.beat.rules === slot.beat?.rules &&
+            Date.now() - standby.last < 90000) switchTo(standby, 'rollback');
+        else restartAt = Date.now() + 3000;
+      }
+      clean();
     });
   }
-  function switchTo(slot: Slot, rollback: boolean) {
+  function switchTo(slot: Slot, event: 'ready' | 'rollback') {
     const old = journal.active;
-    if (old !== slot.id) journal.previous = old;
+    standby = slots.get(old);
     journal.active = slot.id;
     slot.served = true;
     candidate = undefined;
@@ -111,7 +119,7 @@ export function manager(options: Options) {
       other.retireAt = undefined;
       send(other, { retiring: other !== slot });
     }
-    record(rollback ? 'rollback' : 'ready', slot.id, old);
+    record(event, slot.id, old);
   }
   async function inspect(slot: Sample) {
     if (probing || !slot.port || slot.ready) return;
@@ -130,43 +138,40 @@ export function manager(options: Options) {
     const { policy, git: target } = reply;
     const manual = !!policy?.check && check !== policy.check;
     if (policy?.check) check = policy.check;
-    const rollback = policy?.rollback;
-    const id = rollback ?? target?.id;
+    const id = target?.id;
     if (id !== undefined && !validBuild(id)) return;
-    if (candidate && (candidate.id !== id || (policy?.paused && !rollback))) {
+    if (candidate && (candidate.id !== id || policy?.paused)) {
       const aborted = slots.get(candidate.id);
       if (aborted && !aborted.served) void stop(aborted);
       candidate = undefined;
       record('ready', active.id);
     }
-    if (!id || !active.ready || (policy?.paused && !rollback) || (!manual && Date.now() < retry)) return;
+    if (!target || !id || !active.ready || policy?.paused || (!manual && Date.now() < retry)) return;
     if (id === journal.active || building) return;
     if (candidate) {
       const slot = slots.get(id);
       if (!slot?.ready || !slot.beat) return;
-      if (slot.beat.rules !== (candidate.release?.rules ?? active.beat.rules)) {
+      if (slot.beat.rules !== candidate.rules) {
         if (!slot.served) void stop(slot);
         return fail(id);
       }
-      return switchTo(slot, candidate.rollback);
+      return switchTo(slot, 'ready');
     }
     if (slots.size >= 3 && !slots.has(id)) return;
-    if (rollback && rollback !== journal.previous) return;
-    const item: Candidate = { id, rollback: !!rollback, release: rollback ? undefined : target };
     try {
-      candidate = item;
-      if (target && !rollback && !slots.has(id)) {
-        if (!Number.isSafeInteger(target.rules) || target.rules < 1) throw Error('无效规则号');
+      candidate = target;
+      if (!Number.isSafeInteger(target.rules) || target.rules < 1) throw Error('无效规则号');
+      if (!slots.has(id)) {
         record('downloading', id);
         building = true;
         const source = await pull(shutdown.signal);
-        if (stopped || item !== candidate) return;
+        if (stopped || target !== candidate) return;
         files.install(id, source);
       }
       record('starting', id);
       spawn(id);
     } catch (error) {
-      if (!stopped && item === candidate) {
+      if (!stopped && target === candidate) {
         console.warn('家庭服更新失败', error instanceof Error && !('cmd' in error) ? error.message : '请检查 Git 仓库与网络');
         fail(id);
       }
@@ -185,7 +190,7 @@ export function manager(options: Options) {
     const cursor = acknowledged ? journal.history.indexOf(acknowledged) : -1;
     const history = journal.history.slice(0, cursor < 0 ? undefined : Math.max(1, cursor));
     const managed: HomeStatus = {
-      active: active.id, accepting: active.ready && Date.now() - active.last < 90000, previous: journal.previous, state, pending: remote.pending(),
+      active: active.id, accepting: active.ready && Date.now() - active.last < 90000, state, pending: remote.pending(),
       draining: others.reduce((n, s) => n + s.beat.rooms.length, 0), history,
     };
     const data = aggregate(active, others, new Set(sent.keys()), managed);
@@ -232,8 +237,6 @@ export function manager(options: Options) {
       } else if (s !== active && s.id !== candidate?.id && s.retireAt && now >= s.retireAt &&
           !s.beat?.rooms.length && !s.serial && !remote.pending() && !sending) {
         void stop(s);
-        try { files.clean(slots.keys()); }
-        catch { console.warn('历史版本文件未清理，下一次退出旧版本时重试'); }
         dirty = true;
       }
     }
@@ -247,9 +250,9 @@ export function manager(options: Options) {
     try { spawn(journal.active); }
     catch {
       journal.active = files.original;
-      delete journal.previous;
       spawn(journal.active);
     }
+    clean();
   });
   const loop = setInterval(tick, 200);
   const retryOutbox = setInterval(() => { if (!stopped) void remote.drain(); }, 1000);
