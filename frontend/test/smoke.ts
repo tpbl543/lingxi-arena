@@ -1007,8 +1007,10 @@ async function checkPolls() {
     assert.equal(await popup.locator('.pollResult').count(), 2);
     const refresh = popup.getByRole('button',{name:'刷新结果'});
     const compact = () => refresh.evaluate(el => el.clientWidth < el.parentElement!.clientWidth / 2 &&
-      getComputedStyle(el).textDecorationLine.includes('underline'));
+      getComputedStyle(el).textDecorationLine.includes('underline') &&
+      !getComputedStyle(el).fontFamily.includes('ImpactSC') && getComputedStyle(el).fontWeight === '400');
     assert.ok(await compact());
+    if (process.env.POLL_PREVIEW) await popup.screenshot({path:process.env.POLL_PREVIEW+'/player.png'});
     await refresh.click();
     await popup.locator('.chosen').waitFor();
     const { entries } = await log();

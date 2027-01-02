@@ -8,6 +8,7 @@
   --lime: #d6ff36;
   --ink: #090b17;
   --muted: #afb6cc;
+  --body-font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --headline: ImpactSC, 'Microsoft YaHei', sans-serif;
   --accent: #bb8bff;
   color-scheme: dark;
@@ -18,11 +19,7 @@
 body {
   margin: 0;
   background: var(--ink);
-  font:
-    15px/1.5 'PingFang SC',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
+  font: 15px/1.5 var(--body-font);
   color: #fff;
   user-select: none;
 }
