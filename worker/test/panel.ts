@@ -290,7 +290,17 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.ok(await page.isHidden('#pubRepeat'));
     await page.selectOption('#pubPopup','open');
     await page.check('#pubRepeat');
-    await page.fill('#pubOptions','红色\n蓝色');
+    const options = page.locator('#pubOptions input');
+    assert.equal(await options.count(), 2);
+    assert.ok(await page.locator('#pubOptions button').first().isDisabled());
+    await options.first().fill('红色');
+    await page.click('#pollAdd');
+    await options.last().fill('蓝色');
+    await page.getByRole('button', {name:'删除选项 B'}).click();
+    assert.deepEqual(await options.evaluateAll(inputs => inputs.map(i => (i as HTMLInputElement).value)), ['红色','蓝色']);
+    assert.equal(await options.last().getAttribute('aria-label'),'选项 B');
+    assert.ok(await page.isHidden('#pubVotes'));
+    if (process.env.POLL_PREVIEW) await page.locator('#pubPollField').screenshot({path:process.env.POLL_PREVIEW+'/edit.png'});
     await page.uncheck('#pubVisible');
     await savePublication(1);
     await page.click('#pubDown');
@@ -300,7 +310,7 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     assert.equal(await page.locator('#pubHistory button').count(),1);
     await page.click('#pubVotes');
     await page.locator('#voteLog[open] #voteStatus',{hasText:'暂时无人投票'}).waitFor();
-    assert.equal(await page.locator('#voteTotals progress').count(),2);
+    assert.equal(await page.locator('#voteEntries tr').count(),0);
     await page.click('#voteClose');
     for (const kind of ['notice','release']) {
       if (kind==='release') {
@@ -577,6 +587,41 @@ export async function checkPanel(browser: Browser, address: string, token: strin
     await page.click('#exit');
     await page.waitForSelector('#token');
     assert.equal(await page.inputValue('#token'), '');
+  } finally {
+    await page.close();
+  }
+}
+
+export async function checkPollSummary(browser: Browser, address: string, token: string, id: number) {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
+  page.setDefaultTimeout(5000);
+  let logs = 0;
+  page.on('request', req => { if (req.url().includes('&votes')) logs++; });
+  try {
+    await page.goto(address + '/admin/');
+    await page.fill('#token', token);
+    await page.click('#login button');
+    await page.click('[data-tab=publications]');
+    await page.locator('#pubList [data-id="' + id + '"][aria-pressed=true]').waitFor();
+    await page.locator('#pollSummary', {hasText:'共 1 票'}).waitFor();
+    assert.deepEqual(await page.locator('#pubOptions b').allTextContents(), ['0%', '100%']);
+    assert.equal(await page.locator('#pubOptions progress').count(), 2);
+    assert.equal(await page.locator('#pubOptions input').count(), 0);
+    assert.ok(await page.isDisabled('#pubAction'));
+    assert.ok(await page.isHidden('#pollAdd'));
+    assert.ok(await page.evaluate(() => {
+      const editor = document.getElementById('pubEditor')!.getBoundingClientRect();
+      const options = document.getElementById('pubOptions')!.getBoundingClientRect();
+      const log = document.getElementById('pubVotes')!.getBoundingClientRect();
+      return editor.bottom < options.top && options.bottom < log.top;
+    }));
+    assert.equal(logs, 0);
+    if (process.env.POLL_PREVIEW) await page.locator('#pubPollField').screenshot({path:process.env.POLL_PREVIEW+'/results.png'});
+    await page.click('#pubVotes');
+    await page.locator('#voteEntries tr',{hasText:'投票玩家'}).waitFor();
+    assert.equal(logs, 1);
+    assert.equal(await page.innerText('#voteEntries td:nth-child(4)'), '蓝色');
+    await page.click('#voteClose');
   } finally {
     await page.close();
   }

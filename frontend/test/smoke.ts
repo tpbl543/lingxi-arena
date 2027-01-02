@@ -21,7 +21,7 @@ import { checkPageUpdate } from './page-update';
 import { checkEnding } from './ending';
 import { checkCityLobby } from './city-lobby';
 import { checkAlerts } from './alerts';
-import { checkPanel } from '../../worker/test/panel';
+import { checkPanel, checkPollSummary } from '../../worker/test/panel';
 import { fighterFields, isWorldFrame } from '../../shared/snapshot.ts';
 import { CAST, CHARLOTTE, POWERS } from '../../shared/powers.ts';
 import { grades, skinFor, skinIndex, traitText } from '../../shared/skins.ts';
@@ -1015,6 +1015,7 @@ async function checkPolls() {
     assert.equal(entries.length, 1);
     assert.equal(entries[0].name, '投票玩家');
     assert.equal(entries[0].choice, 1);
+    await checkPollSummary(browser, backend, adminToken, poll.id);
     await popup.locator('.noticeCard').click();
     await page.locator('#notificationPane .pollResult.chosen').waitFor();
     const pane = page.locator('#notificationPane');

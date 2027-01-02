@@ -109,6 +109,8 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   seed('DELETE FROM throttle');
   const ballot = { ...content, action: 'poll', options: ['方案甲','方案乙'], popup: 'daily', repeatRead: true };
   const poll = await request(adminPath, { ...notice, content: ballot });
+  const detail = adminPath + '?id=' + poll.id;
+  assert.deepEqual((await request(detail)).counts, [0,0]);
   const above = await request(adminPath, notice);
   await confirm(poll);
   const swap = { action:'move', id:poll.id, neighbor:above.id, direction:'up' };
@@ -130,6 +132,11 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   assert.deepEqual(await vote(undefined, 200, other), { choice:null });
   assert.deepEqual((await vote(1-a.choice, 200, other)).counts, [1,1]);
   const logs = adminPath + '?id=' + poll.id + '&votes';
+  const summary = await request(detail);
+  assert.deepEqual(summary.counts, [1,1]);
+  assert.equal(summary.entries, undefined);
+  assert.equal((await request(detail + '&revision=1')).counts, undefined);
+  assert.equal((await live()).find((a: { id:number }) => a.id === poll.id).counts, undefined);
   const votes = await request(logs);
   assert.deepEqual(votes.counts, [1,1]);
   const [last,firstVote] = votes.entries;

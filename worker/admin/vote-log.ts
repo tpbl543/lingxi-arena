@@ -1,4 +1,4 @@
-import { percentage, type Edition, type VoteLog } from '../../shared/publications';
+import type { Edition, VoteLog } from '../../shared/publications';
 import { stamp } from './trend';
 
 export function openVoteLog(article: Edition, request: <T>(path: string) => Promise<T>) {
@@ -8,7 +8,6 @@ export function openVoteLog(article: Edition, request: <T>(path: string) => Prom
   const more = el('More') as HTMLButtonElement;
   const options = article.content.options!;
   rows.replaceChildren();
-  el('Totals').replaceChildren();
   el('Title').textContent = article.content.title;
   el('Close').onclick = () => dialog.close();
   let closed = false;
@@ -22,14 +21,6 @@ export function openVoteLog(article: Edition, request: <T>(path: string) => Prom
       if (closed) return;
       const total = data.counts.reduce((a,b) => a + b, 0);
       el('Title').textContent = article.content.title + ' · ' + total + ' 票';
-      el('Totals').replaceChildren(...options.map((name, i) => {
-        const row = document.createElement('div');
-        const bar = document.createElement('progress');
-        bar.max = total || 1;
-        bar.value = data.counts[i];
-        row.append(name, bar, data.counts[i] + ' 票 · ' + percentage(data.counts[i], total));
-        return row;
-      }));
       for (const vote of data.entries) {
         const row = rows.insertRow();
         for (const value of [stamp(vote.created), vote.player, vote.name, options[vote.choice], 'V' + vote.revision])

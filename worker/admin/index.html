@@ -164,7 +164,7 @@
               <input id="pubSearch" type="search" placeholder="搜索标题" aria-label="搜索内容标题"><div id="pubList"></div></article>
             <article>
               <form id="pubForm">
-                <div class="bar"><h2 id="pubHeading"></h2><button type="button" id="pubVotes" hidden>投票日志</button><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
+                <div class="bar"><h2 id="pubHeading"></h2><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
                 <label class="pubTitle">标题<textarea id="pubTitle" rows="1" maxlength="100" required></textarea></label>
                 <div id="pubNotice">
                   <div id="pubPriority" role="radiogroup" aria-label="通知级别" aria-describedby="pubDelivery">
@@ -180,8 +180,6 @@
                     <label id="pubPopupField">自动弹出<select id="pubPopup"></select></label>
                     <label id="pubRepeatField"><input type="checkbox" id="pubRepeat"> 已读仍弹</label>
                     <label id="pubCopyField">可复制文本<input id="pubCopy" maxlength="200"></label>
-                    <label id="pubPollField">投票选项 · 每行一项，2–10 项，收到投票后不可更改
-                      <textarea id="pubOptions" rows="3" placeholder="选项一&#10;选项二"></textarea></label>
                     <label id="pubGroupField">QQ 群号<input id="pubGroup" maxlength="12"></label>
                   </div>
                 </div>
@@ -202,6 +200,19 @@
                     </div>
                   </div>
                   <div class="editorFoot"><span id="pubHint"></span><span id="pubCount"></span></div>
+                </div>
+                <div id="pubPollField" role="group" aria-labelledby="pollHeading" hidden>
+                  <div class="pollHead">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14M3 10h9M3 16h5"/></svg>
+                    <h2 id="pollHeading">单选投票</h2>
+                    <span id="pollSummary" aria-live="polite"></span>
+                    <span id="pollState"></span>
+                  </div>
+                  <div id="pubOptions"></div>
+                  <div class="pollFoot">
+                    <button type="button" id="pollAdd">＋ 添加选项</button>
+                    <button type="button" id="pubVotes">投票日志</button>
+                  </div>
                 </div>
                 <div class="bar"><button type="submit" class="primary" id="pubSave">保存并发布</button>
                   <button type="button" id="pubReset">舍弃修改</button></div>
@@ -415,7 +426,6 @@
       </dialog>
       <dialog id="voteLog" aria-labelledby="voteTitle">
         <div class="bar"><h2 id="voteTitle"></h2><button id="voteClose">关闭</button></div>
-        <div id="voteTotals"></div>
         <div class="scroll"><table><thead><tr><th>投票时间（北京）</th><th>账号 ID</th><th>投票时昵称</th><th>选项</th><th>版本</th></tr></thead>
           <tbody id="voteEntries"></tbody></table></div>
         <button id="voteMore">更早记录</button><span id="voteStatus" role="status"></span>

@@ -1,4 +1,5 @@
 import { releaseMarkdown } from '../../shared/publication-markdown';
+import { publicationPoll, type AdminEdition } from './publication-poll';
 import { openVoteLog } from './vote-log';
 import { publicationEditor } from './publication-editor';
 import {
@@ -52,8 +53,9 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   for (const [key, label] of Object.entries(popupOptions)) popup.add(new Option(label, key));
   let order: number[] = [];
   let kind: PublicationKind = 'notice';
+  const poll = publicationPoll();
   const editor = publicationEditor(form, () => kind, draft);
-  let current: Edition | undefined;
+  let current: AdminEdition | undefined;
   let viewing: Edition | undefined;
   let dirty = false,
     busy = false,
@@ -81,7 +83,6 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('CopyField').hidden = action.value !== 'copy';
     el('PopupField').hidden = level !== 'basic';
     el('RepeatField').hidden = level !== 'basic' || popup.value === 'off';
-    el('Votes').hidden = current?.content.action !== 'poll' || !!viewing;
     el('Order').hidden = kind !== 'notice';
     const index = current ? order.indexOf(current.id) : -1;
     input('Up').disabled = index <= 0;
@@ -106,7 +107,6 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('Hint').textContent = notice ? '正文 · 实时预览' : '用空行分段，输入 1. 加空格创建有序列表';
     input('Title').value = a?.title ?? '';
     input('Body').value = !a ? '' : notice ? a.body : releaseMarkdown(a);
-    input('Options').value = a?.options?.join('\n') ?? '';
     input('Copy').value = a?.copy ?? '';
     popup.value = a?.popup ?? 'off';
     input('Repeat').checked = !!a?.repeatRead;
@@ -127,6 +127,8 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
         field.disabled = !!old;
       else field.readOnly = !!old;
     }
+    poll.reset(row, !!old);
+    if (current?.counts?.some(n => n > 0)) action.disabled = true;
     for (const btn of el('History').querySelectorAll('button'))
       btn.setAttribute('aria-pressed', String(btn.dataset.revision === String(row?.revision)));
     el('Reset').textContent = old ? '返回当前版本' : '舍弃修改';
@@ -159,7 +161,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('More').onclick = () => task(() => history(entries.at(-1)?.revision));
   }
   async function select(id?: number) {
-    current = id ? await request<Edition>('publications?id=' + id) : undefined;
+    current = id ? await request<AdminEdition>('publications?id=' + id) : undefined;
     for (const b of el('List').querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.id === String(id)));
     el('History').replaceChildren();
@@ -262,7 +264,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
         content.popup = popup.value as Article['popup'];
         if (input('Repeat').checked) content.repeatRead = true;
       }
-      if (action.value === 'poll') content.options = input('Options').value.split('\n').map(v => v.trim()).filter(Boolean);
+      if (action.value === 'poll') content.options = poll.values();
       if (action.value === 'copy') content.copy = input('Copy').value.trim();
       if (action.value === 'group') content.group = input('Group').value.trim();
       if (input('From').value) content.from = Date.parse(input('From').value);
@@ -277,7 +279,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     task(async () => {
       const article = draft();
       if (article.options && (article.options.length < 2 || article.options.length > 10 ||
-          new Set(article.options).size !== article.options.length || article.options.some(v => v.length > 60)))
+          new Set(article.options).size !== article.options.length || article.options.some(v => !v || v.length > 60)))
         throw Error('请填写 2–10 个不同的选项，每项最多 60 字。');
       if (article.action === 'copy' && !article.copy) throw Error('请填写可复制文本。');
       if (!validArticle(kind, article))

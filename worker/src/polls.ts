@@ -8,7 +8,7 @@ import { many, query } from './profile/sql';
 const poll = "p.kind='notice' AND json_extract(p.content,'$.action')='poll'";
 const size = "json_array_length(p.content,'$.options')";
 
-async function totals(db: D1Database, id: number, length: number) {
+export async function voteCounts(db: D1Database, id: number, length: number) {
   const counts = Array<number>(length).fill(0);
   const rows = await many<{ choice: number; n: number }>(db,
     'SELECT choice,count(*) n FROM notice_votes WHERE publication=? GROUP BY choice', id);
@@ -34,7 +34,7 @@ export async function noticePoll(db: D1Database, player: number, { id, revision,
   if (!row) return fail('投票已更新或结束，请重新打开通知', 409);
   if (choice !== undefined && choice >= row.n) return fail('选项无效');
   if (row.choice === null) return json({ choice: null });
-  return json({ choice: row.choice, counts: await totals(db, id, row.n) });
+  return json({ choice: row.choice, counts: await voteCounts(db, id, row.n) });
 }
 
 export async function voteLog(db: D1Database, id: number, before: number) {
@@ -43,5 +43,5 @@ export async function voteLog(db: D1Database, id: number, before: number) {
   if (!row) return fail('未找到投票', 404);
   const entries = await many<VoteLog['entries'][number]>(db,
     'SELECT id,player,name,choice,revision,created FROM notice_votes WHERE publication=? AND id<? ORDER BY id DESC LIMIT 51', id, before);
-  return json({ counts: await totals(db, id, row.n), entries: entries.slice(0, 50), more: entries.length > 50 });
+  return json({ counts: await voteCounts(db, id, row.n), entries: entries.slice(0, 50), more: entries.length > 50 });
 }

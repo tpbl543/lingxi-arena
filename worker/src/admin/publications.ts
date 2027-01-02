@@ -1,7 +1,7 @@
-import { voteLog } from '../polls';
+import { voteCounts, voteLog } from '../polls';
 import { query } from '../profile/sql';
 import type { D1Database } from '@cloudflare/workers-types';
-import { encodeArticle, isKind } from '../../../shared/publications';
+import { encodeArticle, isKind, type Article } from '../../../shared/publications';
 import { fail, json } from '../profile/auth';
 
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
@@ -111,7 +111,10 @@ export async function publications(req: Request, db: D1Database, onPublication: 
     )
     .bind(id, version)
     .first<{ content: string; visible: number }>();
-  return row
-    ? json({ ...row, visible: !!row.visible, content: JSON.parse(row.content) })
-    : fail('未找到该版本', 404);
+  if (!row) return fail('未找到该版本', 404);
+  const content: Article = JSON.parse(row.content);
+  // Older revisions can have different options. Only attach totals to the current poll.
+  const counts = version === null && content.action === 'poll' && content.options
+    ? await voteCounts(db, id, content.options.length) : undefined;
+  return json({ ...row, visible: !!row.visible, content, counts });
 }
