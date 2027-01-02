@@ -884,6 +884,20 @@ function profiles() {
       } catch { return; }
     },
     uploadDirect(row: import('../../shared/direct-score').DirectScore) { queue?.add(row); },
+    pollReader() {
+      const owner = user;
+      if (!owner) return null;
+      return async (id: number, revision: number, choice?: number) => {
+        if (owner !== user) throw Error('账号已变更，请重新打开通知');
+        const result = await call(owner, 'noticePoll', { id, revision, choice });
+        if (owner !== user) throw Error('账号已变更，请重新打开通知');
+        const { choice: saved, counts } = result;
+        if (saved !== null && (!Number.isInteger(saved) || saved < 0 || !Array.isArray(counts) ||
+            !counts[saved] || !counts.every(n => Number.isSafeInteger(n) && n >= 0)))
+          throw Error('投票结果异常，请重新查询');
+        return result;
+      };
+    },
     noticeReader() {
       const current = user;
       if (!current) return null;

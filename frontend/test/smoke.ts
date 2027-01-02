@@ -63,6 +63,12 @@ const notices = ['最新动态', '尽量保持在线', '游客不能进行快速
 async function checkStartup() {
   const startup = await browser.newPage();
   await startup.addInitScript(markCelebrationSeen);
+  await startup.route(/\/profile\?publications=notice&inbox$/, async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.notices.find((v: { action: string }) => v.action === 'group').popup = 'daily';
+    await route.fulfill({ response, json });
+  });
   await startup.goto(url);
   const preview = startup.locator('#modal.bulletin[open]:has(#dailyNotice)');
   await preview.waitFor();
@@ -950,6 +956,71 @@ async function checkPersonalInbox() {
   await player.close();
 }
 
+async function checkPolls() {
+  const path = backend + '/admin/api/publications';
+  const headers = { authorization:'Bearer ' + adminToken };
+  const content = { title:'投票测试', body:'选择一项', action:'poll', options:['红色','蓝色'], popup:'open', repeatRead:true };
+  const publish = async (edition?: object, article: object = content) => {
+    const response = await fetch(path, { method:'POST', headers,
+      body:JSON.stringify({ kind:'notice', content:article, visible:!edition, ...edition }) });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const page = await open(url);
+  await click(page, 'accounts');
+  await page.fill('#gameName', '投票玩家');
+  await page.fill('#gamePass', 'smoke-' + Date.now());
+  await page.click('#accountForm [type=submit]');
+  await page.locator('#recoveryCode').waitFor();
+  const copy = { title:'复制测试', body:'请复制', action:'copy', copy:'<b>纯文本</b>', popup:'once' };
+  const copyVersion = await publish(undefined, copy);
+  const poll = await publish();
+  const log = async () => (await fetch(path + '?id=' + poll.id + '&votes', {headers})).json();
+  const guest = await browser.newPage({viewport:{width:667,height:375}});
+  guest.setDefaultTimeout(12000);
+  await guest.addInitScript(markCelebrationSeen);
+  try {
+    await guest.goto(url);
+    await guest.locator('#dailyNotice .noticePoll [data-action=signIn]').waitFor();
+    assert.ok(await guest.getByRole('button',{name:'红色'}).isDisabled());
+    await guest.click('#modal .close');
+    const text = guest.locator('#modal[open] #dailyNotice .copyText strong');
+    assert.equal(await text.textContent(), copy.copy);
+    assert.equal(await text.locator('b').count(), 0);
+    await guest.click('#modal .close');
+    await guest.reload();
+    await guest.locator('#dailyNotice .noticePoll [data-action=signIn]').waitFor();
+    await guest.click('#modal .close');
+    await guest.locator('#modal').waitFor({state:'hidden'});
+    await page.reload();
+    const popup = page.locator('#modal[open] #dailyNotice');
+    await popup.getByRole('button', {name:'红色'}).click();
+    await popup.getByRole('button', {name:'蓝色'}).click();
+    assert.deepEqual((await log()).entries, []);
+    await popup.locator('.pollConfirm').click();
+    await popup.locator('.chosen', {hasText:'100%'}).waitFor();
+    assert.equal(await popup.locator('.pollResult').count(), 2);
+    const { entries } = await log();
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].name, '投票玩家');
+    assert.equal(entries[0].choice, 1);
+    await popup.locator('.noticeCard').click();
+    await page.locator('#notificationPane .pollResult.chosen').waitFor();
+    await page.click('#notificationPane .markRead');
+    await page.locator('#notificationPane .markRead:disabled').waitFor();
+    await page.setViewportSize({width:667,height:375});
+    await page.reload();
+    await popup.locator('.pollResult.chosen').waitFor();
+    assert.equal(await popup.locator('.pollConfirm').count(), 0);
+    assert.ok(await popup.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  } finally {
+    await guest.close();
+    await page.close();
+    await publish(poll);
+    await publish(copyVersion, copy);
+  }
+}
+
 async function checkAdmin() {
   // The panel expects a regular player with a suggestion before the admin registers as #2.
   if (ui.has('account')) {
@@ -1435,6 +1506,7 @@ const checks: Record<PageGroup, () => Promise<void>> = {
   account: checkAccount,
   admin: checkAdmin,
   turnstile: () => checkTurnstile(browser, url),
+  polls: checkPolls,
   alerts: () => checkAlerts(browser, url, backend, adminToken),
 };
 

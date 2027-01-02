@@ -70,7 +70,7 @@ async function refresh(kind: PublicationKind) {
 
 export function bulletins() {
   const now = Date.now();
-  return (latest.notice ?? fallback.notice).filter((a) => inWindow(a, now)).reverse();
+  return (latest.notice ?? fallback.notice).filter((a) => inWindow(a, now));
 }
 
 export function releases() {

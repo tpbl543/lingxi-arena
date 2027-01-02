@@ -39,10 +39,10 @@ import { bindInspect, closeInspect } from './hero-inspect';
 import { rosterStats, schoolHint } from './handbook';
 import type { PublishedArticle } from '../../shared/publications';
 import { noticeCard } from './bulletins';
-import { groupInvite, renderNotifications } from './notifications';
+import { groupInvite, noticeExtra, renderNotifications } from './notifications';
 import { renderFeedback } from './feedback';
 import { installOrientationGuide } from './orientation-guide';
-import { alertActive, dailyBulletin, installBulletinGate, refreshAlerts } from './bulletin-gate';
+import { afterPriority, alertActive, nextPopup, installBulletinGate, refreshAlerts } from './bulletin-gate';
 import { Course } from './course';
 import { Scenario } from './scenarios';
 import { GuidePanel } from './guide-panel';
@@ -415,12 +415,19 @@ function clearInput() {
 const button = (action: string, txt: string, css = 'primary') =>
   '<button class="' + css + '" data-action="' + action + '">' + txt + '</button>';
 const closeNotice = () => button('back', icon('cross') + '<span class="sr">关闭通知</span>', 'close');
-function showDailyNotice() {
-  const article = dailyBulletin();
+function showPopupNotice() {
+  const article = nextPopup();
   if (!article) return;
   setState('help');
-  show('全服通知', closeNotice() + '<div id="dailyNotice"></div>');
-  $('#dailyNotice').append(noticeCard(article, showNotifications));
+  show(article.action === 'poll' ? '单选投票' : '全服通知', closeNotice() + '<div id="dailyNotice"></div>');
+  const pane = $('#dailyNotice');
+  pane.append(noticeCard(article, showNotifications));
+  noticeExtra(pane, article, gameProfiles);
+  modal.addEventListener('close', () => {
+    afterPriority(() => {
+      if (state === 'lobby' && navigation.atHome && !room && !modal.open) showPopupNotice();
+    });
+  }, { once:true });
 }
 function showNotifications(target?: PublishedArticle) {
   setState('help');
@@ -435,6 +442,7 @@ function showNotifications(target?: PublishedArticle) {
   }
 }
 async function copyGroup(btn: HTMLElement) {
+  const label = btn.closest('.copyText') ? '复制文本' : '复制群号';
   try {
     await navigator.clipboard.writeText(btn.closest('.groupInvite')!.querySelector('strong')!.textContent!);
     btn.textContent = '已复制';
@@ -447,7 +455,7 @@ async function copyGroup(btn: HTMLElement) {
     btn.textContent = '请手动复制';
   }
   setTimeout(() => {
-    btn.textContent = '复制群号';
+    btn.textContent = label;
   }, 2200);
 }
 function show(title: string, html: string) {
@@ -1999,7 +2007,9 @@ function boot() {
     if (!untouched || state !== 'lobby' || modal.open || offerReturn()) return notices;
     if (/^#room=[A-Z0-9]{8}$/.test(location.hash)) onlineMenu(location.hash.slice(6));
     await notices;
-    if (untouched && state === 'lobby' && !modal.open && navigation.atHome) showDailyNotice();
+    afterPriority(() => {
+      if (untouched && state === 'lobby' && !modal.open && navigation.atHome) showPopupNotice();
+    });
   }).finally(() => lobby.setAttribute('aria-busy', 'false'));
   window.addEventListener('pagehide', () => room?.server.close(false));
   window.addEventListener('pageshow', (e) => {

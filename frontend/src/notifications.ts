@@ -1,3 +1,4 @@
+import { renderPoll, type PollAccess } from './notice-poll';
 import { computed, ref } from 'vue';
 import type { NotificationPage, PersonalNotice } from '../../shared/accounts';
 import type { PublishedArticle } from '../../shared/publications';
@@ -8,7 +9,7 @@ import { bulletins, loadPublications, noticeBody, releases, releaseVersions } fr
 import { reader, readerItem, selectItem } from './reader';
 import './notifications.css';
 
-type Inbox = {
+type Inbox = PollAccess & {
   loggedIn(): boolean;
   notifications(cursor?: number): Promise<NotificationPage>;
   readNotification(id: number): Promise<void>;
@@ -37,17 +38,31 @@ function control(text: string, action?: string, css = 'secondary') {
 }
 
 function label(article: PublishedArticle) {
+  if (article.action === 'poll') return '单选投票';
   if (article.priority === 'T0') return 'T0 · 紧急通知';
   if (article.priority === 'T1') return 'T1 · 重要通知';
   return undefined;
 }
 
-function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn: boolean, openLog: () => void) {
-  const { action, group, body } = article;
+export function noticeExtra(detail: HTMLElement, article: PublishedArticle, profile: PollAccess) {
+  if (article.action === 'poll') renderPoll(detail, article, profile);
+  if (article.action === 'group') detail.insertAdjacentHTML('beforeend', groupInvite(article.group));
+  if (article.action === 'copy' && article.copy) {
+    const row = document.createElement('div');
+    row.className = 'groupInvite copyText';
+    const value = document.createElement('strong');
+    value.textContent = article.copy;
+    row.append(value, control('复制文本', 'copyGroup'));
+    detail.append(row);
+  }
+}
+
+function publicContent(detail: HTMLElement, article: PublishedArticle, profile: Inbox, openLog: () => void) {
+  const { action, body } = article;
   const text = document.createElement('div');
   text.className = 'notificationBody';
   text.innerHTML = noticeBody(body);
-  if (action === 'group') text.insertAdjacentHTML('afterbegin', groupInvite(group));
+  noticeExtra(text, article, profile);
   const actions = document.createElement('div');
   actions.className = 'notificationActions';
   if (action === 'presence') actions.append(control('在线人数', 'presence'));
@@ -56,7 +71,7 @@ function publicContent(detail: HTMLElement, article: PublishedArticle, signedIn:
     link.onclick = openLog;
     actions.append(link);
   }
-  if (action === 'account' && !signedIn)
+  if (action === 'account' && !profile.loggedIn())
     actions.append(control('注册账号', 'register'), control('已有账号，登录', 'signIn'));
   detail.append(text, actions);
 }
@@ -176,8 +191,8 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
   }
   function globalNotices() {
     switchTab(all);
-    // Newest first. Even a confirmed T0 or T1 remains available until withdrawn or expired.
-    const notices = bulletins().reverse();
+    // Follow the administrator's display order. Even a confirmed T0 or T1 remains available until withdrawn or expired.
+    const notices = bulletins();
     if (!notices.length) {
       detail.textContent = '暂无全服通知';
       return;
@@ -186,16 +201,15 @@ export function renderNotifications(root: HTMLElement, profile: Inbox, feedback:
     const initial = previous || notices.find(a => a.priority === 'T1' && !noticeRead(a)) ||
       notices.find(a => !a.priority && !noticeRead(a)) || notices[0];
     for (const article of notices) {
-      const item = readerItem(article.title, label(article) ?? (article === notices[0] ? '最新' : undefined));
+      const item = readerItem(article.title, label(article));
       item.dataset.priority = article.priority ?? 'basic';
-      const signedIn = profile.loggedIn();
       const mark = article.id !== undefined
         ? readAction(item, noticeKey(article), noticeRead(article), article.priority === 'T0' ? undefined : () => markNoticeRead(article))
         : undefined;
       const select = () => {
         selected = article;
         selectItem(item, detail, article.title);
-        publicContent(detail, article, signedIn, showLog);
+        publicContent(detail, article, profile, showLog);
         footer.replaceChildren();
         mark?.();
       };

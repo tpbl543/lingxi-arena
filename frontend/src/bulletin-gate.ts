@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { readBatchSize, type PublicationKind, type PublishedArticle, type ReadBatch } from '../../shared/publications';
 import { bulletins, loadPublications, noticeBody, noticeCard, noticeExcerpt, releaseVersions } from './bulletins';
-import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from './bulletin-policy';
+import { hasRead, localDay, noticeKey, outstanding, popupDue, ReadingTime, type Alert } from './bulletin-policy';
 import { storageScope } from './config';
 import { pref, save } from './preferences';
 import { boundAction, physicalKey } from './key-settings';
@@ -83,15 +83,30 @@ export async function markNoticeRead(article: PublishedArticle) {
 let active = false;
 export function alertActive() { return active; }
 
-export function dailyBulletin() {
-  if (active || pending || document.getElementById('importantNotice')?.hasAttribute('open')) return;
-  const unread = bulletins().reverse().filter(a => !a.priority && !noticeRead(a));
-  if (!unread.length) return;
-  const key = 'noticeDay.' + storageScope.profile;
+const popupShown = new Set<string>();
+let deferredPopup: (() => void) | undefined;
+
+// At startup, finish all priority reminders before showing ordinary popups.
+export function afterPriority(show: () => void) {
+  if (pending || active || document.getElementById('importantNotice')?.hasAttribute('open')) {
+    deferredPopup = show;
+  } else {
+    deferredPopup = undefined;
+    show();
+  }
+}
+
+export function nextPopup() {
+  if (!scope || active || pending || document.getElementById('importantNotice')?.hasAttribute('open')) return;
   const today = localDay();
-  if (pref(key, '') === today) return;
-  save(key, today);
-  return unread.find(a => a.action === 'group') ?? unread[0];
+  for (const article of bulletins()) {
+    if (!article.id) continue;
+    const key = scope + '.popup.' + noticeKey(article);
+    if (popupShown.has(key) || !popupDue(article, noticeRead(article), pref(key, ''), today)) continue;
+    popupShown.add(key);
+    save(key, today);
+    return article;
+  }
 }
 
 let sync: (() => Promise<void>) | undefined;
@@ -131,6 +146,7 @@ export function refreshAlerts(push = true): Promise<void> {
       } while (changed);
     } finally {
       pending = undefined;
+      if (deferredPopup) afterPriority(deferredPopup);
     }
   })();
 }
@@ -237,7 +253,7 @@ export function installBulletinGate(hooks: Hooks) {
 
   function present() {
     clearTimeout(retry);
-    const waiting = outstanding(bulletins().reverse(), read, shown);
+    const waiting = outstanding(bulletins(), read, shown);
     const key = current && noticeKey(current);
     const previous = waiting.find(a => noticeKey(a) === key);
     // New urgent messages preempt a routine alert. An unrelated edit must not reset the clock.
@@ -257,7 +273,10 @@ export function installBulletinGate(hooks: Hooks) {
       document.body.classList.remove('priorityOpen');
       hooks.interrupt();
     }
-    if (!current) return;
+    if (!current) {
+      if (deferredPopup) afterPriority(deferredPopup);
+      return;
+    }
     reading = new ReadingTime(current.priority);
     if (current.priority === 'T1') {
       toast.querySelector('button')?.remove();

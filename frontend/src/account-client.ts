@@ -12,6 +12,7 @@ export function accountError(error: unknown): Error & { status?: number; tempora
 }
 type Replies = {
   collection: import('../../shared/collection').CollectionPage;
+  noticePoll: import('../../shared/publications').PollResult;
   noticeReads: { read: string[] };
   readNotice: { ok: true; read?: string[] };
   festival: import('../../shared/festival.ts').FestivalPage;

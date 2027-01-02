@@ -17,7 +17,7 @@ function publications(active: string) {
   // A fresh socket also sends the current set, closing the gap across reconnects.
   const before = previous;
   previous = active;
-  const known = bulletins().flatMap(a => a.priority ? [a.id + ':' + a.revision] : [])
+  const known = bulletins().sort((a,b) => (a.id ?? 0) - (b.id ?? 0)).flatMap(a => a.priority ? [a.id + ':' + a.revision] : [])
     .concat(releaseVersions()).join(',');
   if (active !== known || (before !== undefined && before !== active)) void refreshAlerts();
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasRead, localDay, noticeKey, outstanding, ReadingTime, type Alert } from '../src/bulletin-policy';
+import { hasRead, localDay, popupDue, noticeKey, outstanding, ReadingTime, type Alert } from '../src/bulletin-policy';
 
 test('urgent notices take precedence, previous revisions and ordinary notices do not block', () => {
   const basic = { title: '公告', body: '欢迎' };
@@ -55,4 +55,16 @@ test('a one-second preview is separate from read state and cannot suppress T0 or
   assert.deepEqual(outstanding([update, urgent], read, shown), [urgent]);
   assert.equal(hasRead(update, read), false);
   assert.deepEqual(outstanding([{ ...update, revision:2 }], read, shown).map(noticeKey), ['5:2']);
+});
+
+test('automatic popups are opt-in, independent from urgent alerts and read reminders', () => {
+  const n = { title:'投票', body:'请选择', id:5, revision:3 };
+  assert.equal(popupDue(n,false,'','today'), false);
+  assert.equal(popupDue({...n, popup:'once'},false,'','today'), true);
+  assert.equal(popupDue({...n, popup:'once'},false,'yesterday','today'), false);
+  assert.equal(popupDue({...n, popup:'daily'},false,'today','today'), false);
+  assert.equal(popupDue({...n, popup:'daily'},false,'yesterday','today'), true);
+  assert.equal(popupDue({...n, popup:'open'},true,'today','today'), false);
+  assert.equal(popupDue({...n, popup:'open', repeatRead:true},true,'today','today'), true);
+  assert.equal(popupDue({...n, popup:'open', priority:'T0'},false,'','today'), false);
 });

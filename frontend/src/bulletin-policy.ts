@@ -11,7 +11,7 @@ export function hasRead(article: PublishedArticle, read: ReadonlySet<string>) {
 }
 
 export function outstanding(notices: PublishedArticle[], read: ReadonlySet<string>, shown?: ReadonlySet<string>) {
-  // The publication API returns newest first. Preserve that order within each tier.
+  // The publication API returns the configured display order. Preserve that order within each tier.
   return notices.filter((a): a is Alert => !!a.priority && !read.has(noticeKey(a)) &&
     !(a.priority === 'T1' && shown?.has(noticeKey(a))))
     .sort((a, b) => a.priority.localeCompare(b.priority));
@@ -19,6 +19,13 @@ export function outstanding(notices: PublishedArticle[], read: ReadonlySet<strin
 
 export function localDay(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+}
+
+export function popupDue(article: PublishedArticle, read: boolean, lastShown: string, today: string) {
+  if (article.priority || !article.id || (read && !article.repeatRead)) return false;
+  if (article.popup === 'once') return !lastShown;
+  if (article.popup === 'daily') return lastShown !== today;
+  return article.popup === 'open';
 }
 
 export class ReadingTime {

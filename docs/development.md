@@ -54,6 +54,7 @@
 | 建议提交、后台多次回复、个人通知与已读同步 | `npm run smoke -- admin` |
 | 签到、限时挑战、角色奖励红点和到账通知 | `npm run test:unit -- task-indicators`，再用 `node --import tsx frontend/test/festival.ts` 联调本地 Wrangler 与发布页 |
 | 历史发放迁移与重复领取保护 | `npm run test:cloud` 含 0036 升级演练，另可用 `node --import tsx worker/test/collection.ts` 检查签到和收藏 |
+| 单选投票、二次确认和已读提醒 | `npm run smoke -- polls` |
 | 分级通知、隐身接收、定时插播与阅读确认 | `npm run smoke -- alerts` |
 | 房间断线、恢复和金币对战 | `npm run smoke -- rooms gift` |
 | 匹配和服务器辅助直连的选角、席位标记与取消倒计时 | `node --import tsx frontend/test/auto-rtc.ts --drafts`，跳过整局单挑和再战 |
@@ -63,7 +64,7 @@
 单测按文件名前缀匹配，可用 `frontend/gift` 限定模块。多个参数取并集并去重。`npm run test:unit -- --list`、`npm run smoke -- --list`、`npm run smoke:rtc -- --list` 列出可选项。未知组会直接报错。运行 `npm test` 可覆盖全部单测。
 
 - **离线页面**可选 `default`、`training`、`slider`、`orientation`、`touch`、`terrain`、`ending`、`city-lobby`、`offline`。只选这些组时跳过 Worker 构建、Wrangler、数据库初始化和游戏服启动。
-- **联调页面**可选 `startup`、`activity`、`theme`、`links`、`rooms`、`account`、`alerts`、`admin`、`turnstile`。单跑后台会自动准备普通账号和玩家建议。组合运行 `account` 和 `admin` 时复用玩家和建议，在两组之间清空本地临时库的限流计数，避免结果受分钟边界影响。
+- **联调页面**可选 `startup`、`activity`、`theme`、`links`、`rooms`、`account`、`polls`、`alerts`、`admin`、`turnstile`。单跑后台会自动准备普通账号和玩家建议。组合运行 `account` 和 `admin` 时复用玩家和建议，在两组之间清空本地临时库的限流计数，避免结果受分钟边界影响。
 - **常驻服和好友直连**都能按 `solo bomb tower spy freight duel gift dispatch city` 选玩法。常驻服用 `npm run smoke -- gift`，好友直连用 `npm run smoke:rtc -- gift`。每组输出耗时，服务启动时间另计。
 - `npm run smoke -- --ui` 跑全部页面，`npm run smoke -- --games` 跑全部常驻服模式。无参数的两个 smoke 命令保留完整覆盖。只跑指定组时在交付说明中标明范围。
 

@@ -171,3 +171,23 @@
 .releaseLog .readerDetail strong {
   color: white;
 }
+
+#dailyNotice :is(.noticePoll, .groupInvite) { margin:0 var(--gutter) 20px; }
+#dailyNotice:has(.noticePoll) .noticeCard { padding-bottom:6px; }
+.groupInvite.copyText strong { font:600 16px/1.45 var(--headline); overflow-wrap:anywhere; min-width:0; }
+.noticePoll { display:grid; gap:8px; margin:18px 0; text-align:left; }
+.noticePoll p { margin:0 0 4px; color:#ced8ee; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+.noticePoll button, .pollResult {
+  position:relative; display:flex; align-items:center; justify-content:space-between;
+  gap:8px; width:100%; min-height:40px; height:auto; padding:10px 14px; margin:0;
+  border-radius:5px; border:1px solid #bac5f147; color:#f6f9ff;
+  font:600 16px/1.4 var(--headline); background:#859bd018;
+  text-align:left; overflow-wrap:anywhere;
+}
+.noticePoll button:not(:disabled):hover { border-color:#ced8ee; }
+.noticePoll button[aria-pressed=true], .pollResult.chosen { color:var(--lime); border-color:currentColor; }
+.noticePoll button[aria-pressed=true]::after { content:'✓'; }
+.noticePoll .pollConfirm { background:var(--lime); color:#12172a; justify-content:center; }
+.pollResult { background:linear-gradient(to right,#88a6ed44 var(--share),#859bd00c var(--share)); }
+.pollResult.chosen { background:linear-gradient(to right,#c5ec5933 var(--share),#859bd00c var(--share)); }
+.pollResult b { flex:none; font-size:14px; font-variant-numeric:tabular-nums; }
