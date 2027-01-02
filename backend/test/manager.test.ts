@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { mkdirSync, readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { buildGame } from '../src/manager/build';
@@ -74,6 +74,70 @@ test('离线重启复用本机程序，拒绝摘要不匹配或缓存损坏', t 
   writeFileSync(join(dir, id + '.mjs'), 'bad');
   assert.throws(() => restart.prepare(id));
   assert.ok(restart.prepare(restart.original));
+});
+
+test('相同摘要不拉取，仓库不可用、构建失败和摘要不符均保留在途对局', async t => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const dir = mkdtempSync(join(root, 'data-test-'));
+  const { repository, checkout, publish } = fixture(dir);
+  const initial = join(dir, 'initial.mjs');
+  const source = await buildGame(root);
+  writeFileSync(initial, source);
+  const active = programID(source);
+  const updates = { git: { id: active, rules }, policy: { check: 1 } };
+  const { api, secret, url, beats, passes } = await localControl(updates);
+  const service = manager({ url, secret, repository, checkout, initial, dir, outbox: join(dir, 'retry.sqlite'), env: { GAME_RTC:'0' } });
+  const sockets: WebSocket[] = [];
+  t.after(async () => {
+    for (const socket of sockets) socket.terminate();
+    await service.close();
+    api.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const address = await listen(service.server);
+  const healthy = async () => (await fetch(address + '/healthz')).ok;
+  await until(healthy);
+  let frames = 0;
+  // Every new room prompts a real heartbeat. Watch the first room throughout.
+  async function enter(index: number) {
+    const plan = launch(1, undefined, index);
+    const token = crypto.randomUUID();
+    passes.set(token, { type:'start', code:'AAAAAAA' + 'BCDE'[index], launch:plan, player:plan.members[0].player });
+    const ws = new WebSocket(address.replace('http', 'ws') + '/rooms?build=' + active, { origin });
+    sockets.push(ws);
+    if (!index) ws.on('message', (data, binary) => {
+      if (binary && Buffer.isBuffer(data) && data[0] === batchID) frames++;
+    });
+    await once(ws, 'open');
+    ws.send(JSON.stringify({ type:'enter', ticket:token }));
+    await until(() => beats.at(-1)?.rooms.length === index + 1);
+  }
+  await enter(0);
+  await until(() => frames > 0);
+  assert.equal(existsSync(checkout), false);
+  const expected = programID(Buffer.from('next release'));
+  updates.git.id = expected;
+  let lastFailure = 0;
+  for (const [index, code] of [undefined, 'const =', 'export const different = true'].entries()) {
+    if (code) publish(code);
+    updates.policy.check++;
+    await enter(index + 1);
+    await until(() => {
+      const status = beats.at(-1)?.managed;
+      return status?.state === 'failed' && status.history[0].at > lastFailure;
+    });
+    const { journal } = releaseStore(dir, initial);
+    lastFailure = journal.history[0].at;
+    assert.equal(journal.history.filter(e => e.state === 'failed').length, index + 1);
+    assert.equal(journal.active, active);
+    assert.equal(journal.history[0].id, expected);
+    assert.equal(existsSync(checkout), !!code);
+    if (code) assert.equal(readFileSync(join(checkout, 'backend/src/game/main.ts'), 'utf8'), code);
+    assert.equal(existsSync(join(dir, expected + '.mjs')), false);
+    assert.ok(await healthy());
+    const before = frames;
+    await until(() => frames > before);
+  }
 });
 
 test('单端口双版本，旧局持续收帧和重连，新局分流，兼容回退不打断新局', async t => {
