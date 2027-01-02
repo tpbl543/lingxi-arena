@@ -160,10 +160,11 @@
           </div>
           <div class="pubGrid">
             <article><h2 id="pubListTitle">全服通知列表</h2>
+              <nav id="pubOrder"><button id="pubUp">↑ 上移</button><button id="pubDown">↓ 下移</button></nav>
               <input id="pubSearch" type="search" placeholder="搜索标题" aria-label="搜索内容标题"><div id="pubList"></div></article>
             <article>
               <form id="pubForm">
-                <div class="bar"><h2 id="pubHeading"></h2><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
+                <div class="bar"><h2 id="pubHeading"></h2><button type="button" id="pubVotes" hidden>投票日志</button><label><input type="checkbox" id="pubVisible"> 公开展示</label></div>
                 <label class="pubTitle">标题<textarea id="pubTitle" rows="1" maxlength="100" required></textarea></label>
                 <div id="pubNotice">
                   <div id="pubPriority" role="radiogroup" aria-label="通知级别" aria-describedby="pubDelivery">
@@ -175,7 +176,12 @@
                   <div class="pubFields">
                     <label>开始时间（本地）<input type="datetime-local" id="pubFrom"></label>
                     <label>结束时间（本地）<input type="datetime-local" id="pubUntil"></label>
-                    <label>关联操作<select id="pubAction"></select></label>
+                    <label>通知形式<select id="pubAction"></select></label>
+                    <label id="pubPopupField">自动弹出<select id="pubPopup"></select></label>
+                    <label id="pubRepeatField"><input type="checkbox" id="pubRepeat"> 已读仍弹</label>
+                    <label id="pubCopyField">可复制文本<input id="pubCopy" maxlength="200"></label>
+                    <label id="pubPollField">投票选项 · 每行一项，2–10 项，收到投票后不可更改
+                      <textarea id="pubOptions" rows="3" placeholder="选项一&#10;选项二"></textarea></label>
                     <label id="pubGroupField">QQ 群号<input id="pubGroup" maxlength="12"></label>
                   </div>
                 </div>
@@ -406,6 +412,13 @@
         <code id="code"></code>
         <p>仅限使用一次，15 分钟内有效。请核实身份后私下交付。</p>
         <form method="dialog"><button>关闭并清除</button></form>
+      </dialog>
+      <dialog id="voteLog" aria-labelledby="voteTitle">
+        <div class="bar"><h2 id="voteTitle"></h2><button id="voteClose">关闭</button></div>
+        <div id="voteTotals"></div>
+        <div class="scroll"><table><thead><tr><th>投票时间（北京）</th><th>账号 ID</th><th>投票时昵称</th><th>选项</th><th>版本</th></tr></thead>
+          <tbody id="voteEntries"></tbody></table></div>
+        <button id="voteMore">更早记录</button><span id="voteStatus" role="status"></span>
       </dialog>
       <dialog id="accountDetails" aria-labelledby="accountTitle">
         <div class="bar">

@@ -1024,3 +1024,19 @@ body:has(#pubEditor.expanded) { overflow:hidden; visibility:hidden; }
 #gameHistory code { color:#33416a; user-select:all; white-space:normal }
 #gameHistory code:first-child:not(:only-child) { color:#687995 }
 #gameHistory .transition { margin:0 14px; color:#4752c6 }
+
+#pubOrder { display:flex; gap:6px; margin:10px 0; }
+#pubOrder button { flex:1; padding:5px; }
+#pubPollField { grid-column:1/-1; }
+#pubPollField textarea { width:100%; min-height:70px; resize:vertical; }
+#pubCopyField { grid-column:span 2; }
+#pubRepeatField { display:flex; gap:7px; align-items:center; height:32px; }
+#pubRepeat { width:16px; height:16px; margin:0; }
+#voteLog { width:min(840px,90vw); max-height:88vh; }
+#voteLog h2 { margin-right:auto; overflow-wrap:anywhere; }
+#voteLog .scroll { max-height:42vh; }
+#voteLog th { position:sticky; top:0; z-index:1; }
+#voteLog td:nth-child(4) { max-width:260px; white-space:normal; overflow-wrap:anywhere; }
+#voteTotals div { display:grid; grid-template-columns:minmax(140px,1fr) 36% 150px; align-items:center; gap:16px; margin:7px 0; overflow-wrap:anywhere; }
+#voteTotals progress { width:100%; accent-color:#4752c6; }
+#publications [hidden] { display:none; }

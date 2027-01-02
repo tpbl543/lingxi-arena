@@ -3,7 +3,7 @@ import { isKind, readBatchSize, type Article, type PublishedArticle, type ReadBa
 import { fail, json } from './profile/auth';
 import { many, query } from './profile/sql';
 
-const visible = `p.visible=1 AND coalesce(json_extract(p.content,'$.from'),0)<=?
+export const visible = `p.visible=1 AND coalesce(json_extract(p.content,'$.from'),0)<=?
   AND coalesce(json_extract(p.content,'$.until'),8640000000000000)>?`;
 // The original numbered archive stays available without creating a backlog of red dots.
 export const trackedRelease = `p.kind='release' AND json_extract(p.content,'$.format')='markdown'`;
@@ -15,7 +15,8 @@ export async function published(db: D1Database, kind: string | null, inbox = fal
   const now = Date.now();
   const rows = await many<{ id: number; revision: number; content: string }>(
     db,
-    `SELECT id,revision,content FROM publications p WHERE kind=? AND ${visible} ORDER BY id DESC`,
+    `SELECT id,revision,content FROM publications p WHERE kind=? AND ${visible}
+     ORDER BY coalesce((SELECT position FROM notice_positions WHERE publication=p.id),p.id) DESC`,
     kind, now, now,
   );
   const articles = rows.map<PublishedArticle>(({ id, revision, content }) => {

@@ -1,3 +1,4 @@
+import { noticePoll } from '../polls';
 import { allowsSession, validKey, validName, type Action } from '../../../shared/accounts';
 import { POWERS } from '../../../shared/powers';
 import { routes } from '../../../shared/routes';
@@ -65,6 +66,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
       'direct',
       'training',
       'controls',
+      'noticePoll',
       'noticeReads',
       'readNotice',
       'history',
@@ -121,6 +123,7 @@ export async function profileRequest(request: Request, env: Env): Promise<Respon
     const page = await collection(db, id, time, body.collection);
     return typeof page === 'string' ? fail(page) : json(page);
   }
+  if (action === 'noticePoll') return noticePoll(db, id, body);
   if (action === 'noticeReads') return noticeReads(db, id);
   if (action === 'readNotice') return body.batch === undefined
     ? readNotice(db, id, body.id, body.revision) : readEditions(db, id, body.batch);

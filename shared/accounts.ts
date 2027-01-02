@@ -14,7 +14,7 @@ export function allowsSession(action: string) {
   return [
     'history', 'training', 'controls', 'admit', 'direct', 'career', 'rewards', 'leaders', 'rivals', 'follow', 'unfollow',
     'collection', 'suggestion', 'festival', 'buy', 'equip',
-    'noticeReads', 'readNotice', 'mySuggestions', 'notifications', 'readNotification',
+    'noticeReads', 'readNotice', 'noticePoll', 'mySuggestions', 'notifications', 'readNotification',
   ].includes(action);
 }
 
@@ -89,6 +89,7 @@ export type Action = {
   cursor?: number;
   id?: number;
   revision?: number;
+  choice?: number;
   batch?: import('./publications').ReadBatch;
   through?: number;
   disabled?: number;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readBatchSize, validPublished } from '../../shared/publications';
 
 // Keep acknowledgement checks separate from the per-account profile test rate limit.
-export async function testPublicationReads(endpoint: string, origin: string, admin: string) {
+export async function testPublicationReads(endpoint: string, origin: string, admin: string, seed: (sql: string) => void) {
   const user = { name: '公告测试', key: 'b'.repeat(64) };
   const other = { name: '测试管理员', key: 'a'.repeat(64) };
   async function request(path: string, body?: object, status = 200) {
@@ -105,5 +105,48 @@ export async function testPublicationReads(endpoint: string, origin: string, adm
   await confirm(withdrawn, 409);
   assert.deepEqual(await reads(session), []);
   assert.deepEqual((await inbox()).releases, []);
+  // Start a fresh request budget for independent voting and ordering checks.
+  seed('DELETE FROM throttle');
+  const ballot = { ...content, action: 'poll', options: ['方案甲','方案乙'], popup: 'daily', repeatRead: true };
+  const poll = await request(adminPath, { ...notice, content: ballot });
+  const above = await request(adminPath, notice);
+  await confirm(poll);
+  const swap = { action:'move', id:poll.id, neighbor:above.id, direction:'up' };
+  await request(adminPath, swap);
+  await request(adminPath, swap, 409);
+  assert.deepEqual((await live())[0], { ...ballot, ...poll });
+  assert.equal((await request(adminPath + '?kind=notice'))[0].id, poll.id);
+  assert.deepEqual(await reads(session), [poll.id + ':' + poll.revision]);
+  await request(adminPath, { ...swap, direction:'down' });
+  assert.equal((await live())[0].id, above.id);
+  const vote = (choice?: number, status = 200, account: object = session, edition = poll) =>
+    request('/profile', { ...account, action:'noticePoll', ...edition, choice }, status);
+  await vote(2, 400);
+  await vote(1, 401, { ...session, name: other.name });
+  assert.deepEqual(await vote(), { choice:null });
+  const [a,b] = await Promise.all([vote(0), vote(1)]);
+  assert.deepEqual(a,b);
+  assert.deepEqual(a.counts, a.choice ? [0,1] : [1,0]);
+  assert.deepEqual(await vote(undefined, 200, other), { choice:null });
+  assert.deepEqual((await vote(1-a.choice, 200, other)).counts, [1,1]);
+  const logs = adminPath + '?id=' + poll.id + '&votes';
+  const votes = await request(logs);
+  assert.deepEqual(votes.counts, [1,1]);
+  const [last,firstVote] = votes.entries;
+  assert.equal(last.name, other.name);
+  assert.equal(firstVote.name, user.name);
+  assert.equal(firstVote.choice, a.choice);
+  assert.ok(firstVote.created && firstVote.player && firstVote.revision === poll.revision);
+  assert.deepEqual((await request(logs+'&before='+last.id)).entries, [firstVote]);
+  await request(adminPath, { ...notice, ...poll }, 409);
+  await request(adminPath, { ...notice, ...poll, content:{ ...ballot, options:ballot.options.slice().reverse() } }, 409);
+  const edited = await request(adminPath, { ...notice, ...poll, content:{ ...ballot, title:'新标题' } });
+  await vote(1, 409);
+  assert.deepEqual(await vote(1-a.choice, 200, session, edited), { choice:a.choice, counts:[1,1] });
+  await request(adminPath, { ...notice, ...edited, content:ballot, visible:false });
+  await vote(1, 409, session, edited);
+  assert.deepEqual(await request(logs), votes);
+  await request(adminPath, { ...notice, ...above, visible:false });
+  assert.deepEqual(await live(), original);
   await request('/profile', { token: session.token, leave: true, action: 'pulse' });
 }

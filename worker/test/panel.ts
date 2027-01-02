@@ -282,6 +282,26 @@ export async function checkPanel(browser: Browser, address: string, token: strin
       assert.doesNotMatch(await page.innerText('#pubList [aria-pressed=true]'),/V\d/);
       assert.equal(await page.innerText('#pubStatus'), '已保存');
     }
+    await page.click('#pubNew');
+    await page.fill('#pubTitle','管理台投票');
+    await page.fill('#pubBody','选择一项');
+    await page.selectOption('#pubAction','poll');
+    assert.equal(await page.inputValue('#pubPopup'),'off');
+    assert.ok(await page.isHidden('#pubRepeat'));
+    await page.selectOption('#pubPopup','open');
+    await page.check('#pubRepeat');
+    await page.fill('#pubOptions','红色\n蓝色');
+    await page.uncheck('#pubVisible');
+    await savePublication(1);
+    await page.click('#pubDown');
+    await page.locator('#pubStatus',{hasText:'顺序已保存'}).waitFor();
+    assert.equal(await page.inputValue('#pubPopup'),'open');
+    assert.ok(await page.isChecked('#pubRepeat'));
+    assert.equal(await page.locator('#pubHistory button').count(),1);
+    await page.click('#pubVotes');
+    await page.locator('#voteLog[open] #voteStatus',{hasText:'暂时无人投票'}).waitFor();
+    assert.equal(await page.locator('#voteTotals progress').count(),2);
+    await page.click('#voteClose');
     for (const kind of ['notice','release']) {
       if (kind==='release') {
         await page.click('[data-kind=release]');

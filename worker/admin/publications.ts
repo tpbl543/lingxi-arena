@@ -1,10 +1,12 @@
 import { releaseMarkdown } from '../../shared/publication-markdown';
+import { openVoteLog } from './vote-log';
 import { publicationEditor } from './publication-editor';
 import {
   articleBytes,
   articleLines,
   inWindow,
   noticeActions,
+  popupOptions,
   validArticle,
   type Article,
   type Edition,
@@ -31,7 +33,7 @@ function item(title: string, detail: string, selected: boolean) {
 }
 
 const delivery = {
-  basic: '每天最多自动弹出一次。',
+  basic: '按列表顺序展示，可在打开游戏时自动弹出。',
   T1: '主页面空闲时提醒 1 秒后自动收起。点击可查看详情，收起不标为已读。',
   T0: '立即打断对局操作，联机对局仍在进行。阅读超过 5 秒后可关闭。',
 };
@@ -46,6 +48,9 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   }
   const tabs = document.querySelectorAll<HTMLButtonElement>('#publications [data-kind]');
   for (const [key, label] of Object.entries(noticeActions)) action.add(new Option(label, key));
+  const popup = el('Popup') as HTMLSelectElement;
+  for (const [key, label] of Object.entries(popupOptions)) popup.add(new Option(label, key));
+  let order: number[] = [];
   let kind: PublicationKind = 'notice';
   const editor = publicationEditor(form, () => kind, draft);
   let current: Edition | undefined;
@@ -72,6 +77,15 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
   function controls() {
     el('GroupField').hidden = action.value !== 'group';
     const level = priority() ?? 'basic';
+    el('PollField').hidden = action.value !== 'poll';
+    el('CopyField').hidden = action.value !== 'copy';
+    el('PopupField').hidden = level !== 'basic';
+    el('RepeatField').hidden = level !== 'basic' || popup.value === 'off';
+    el('Votes').hidden = current?.content.action !== 'poll' || !!viewing;
+    el('Order').hidden = kind !== 'notice';
+    const index = current ? order.indexOf(current.id) : -1;
+    input('Up').disabled = index <= 0;
+    input('Down').disabled = index < 0 || index + 1 >= order.length;
     if (el('Delivery').dataset.level !== level) {
       el('Delivery').dataset.level = level;
       el('Delivery').textContent = delivery[level];
@@ -92,6 +106,10 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     el('Hint').textContent = notice ? '正文 · 实时预览' : '用空行分段，输入 1. 加空格创建有序列表';
     input('Title').value = a?.title ?? '';
     input('Body').value = !a ? '' : notice ? a.body : releaseMarkdown(a);
+    input('Options').value = a?.options?.join('\n') ?? '';
+    input('Copy').value = a?.copy ?? '';
+    popup.value = a?.popup ?? 'off';
+    input('Repeat').checked = !!a?.repeatRead;
     input('Group').value = a?.group ?? '';
     for (const level of levels) level.checked = level.value === (a?.priority ?? '');
     action.value = a?.action ?? 'none';
@@ -159,6 +177,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     const rows = await request<IndexEntry[]>('publications?kind=' + next);
     if (next !== kind) search.value = '';
     kind = next;
+    order = rows.map(row => row.id);
     for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     el('New').textContent = '新增' + label();
     el('ListTitle').textContent = label() + '列表';
@@ -173,7 +192,7 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
           : row.until && row.until <= now
             ? '已结束'
             : '展示中';
-      const b = item(row.title, status, false);
+      const b = item(row.title, row.action === 'poll' ? '投票 · ' + status : status, false);
       b.title = row.title;
       if (row.priority) {
         const level = document.createElement('em');
@@ -193,6 +212,19 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     search.dispatchEvent(new Event('input'));
     await select(id ?? rows.find((r) => r.visible && inWindow(r, now))?.id ?? rows[0]?.id);
     loaded = true;
+  }
+  el('Votes').onclick = () => { if (current) openVoteLog(current, request); };
+  for (const direction of ['up', 'down']) {
+    el(direction === 'up' ? 'Up' : 'Down').onclick = () => task(async () => {
+      if (!current || !discard()) return;
+      const id = current.id;
+      const neighbor = order[order.indexOf(id) + (direction === 'up' ? -1 : 1)];
+      if (!neighbor) return;
+      await request('publications', { action:'move', direction, id, neighbor });
+      await load('notice', id);
+      el('List').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+      el('Status').textContent = '顺序已保存';
+    });
   }
   for (const b of tabs)
     b.onclick = () =>
@@ -226,6 +258,12 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
       const level = priority();
       if (level) content.priority = level;
       content.action = action.value as Article['action'];
+      if (!level && popup.value !== 'off') {
+        content.popup = popup.value as Article['popup'];
+        if (input('Repeat').checked) content.repeatRead = true;
+      }
+      if (action.value === 'poll') content.options = input('Options').value.split('\n').map(v => v.trim()).filter(Boolean);
+      if (action.value === 'copy') content.copy = input('Copy').value.trim();
       if (action.value === 'group') content.group = input('Group').value.trim();
       if (input('From').value) content.from = Date.parse(input('From').value);
       if (input('Until').value) content.until = Date.parse(input('Until').value);
@@ -238,6 +276,10 @@ export function publicationPanel(request: Request, run: (task: () => Promise<voi
     event.preventDefault();
     task(async () => {
       const article = draft();
+      if (article.options && (article.options.length < 2 || article.options.length > 10 ||
+          new Set(article.options).size !== article.options.length || article.options.some(v => v.length > 60)))
+        throw Error('请填写 2–10 个不同的选项，每项最多 60 字。');
+      if (article.action === 'copy' && !article.copy) throw Error('请填写可复制文本。');
       if (!validArticle(kind, article))
         throw Error(`检查标题、正文、群号和时间范围。正文最多 ${articleLines} 行，整篇最多 ${articleBytes} 字节。`);
       const visible = viewing?.visible ?? input('Visible').checked;

@@ -61,7 +61,7 @@ try {
   // its reward and notification requests to the login/lobby test minute.
   instance.seed('DELETE FROM throttle');
   await testAdmin(endpoint, admin, secret);
-  await testPublicationReads(endpoint, origin, admin);
+  await testPublicationReads(endpoint, origin, admin, instance.seed);
   await testInbox(endpoint, origin, admin, secret);
   await testProfileTotals(endpoint, origin);
   await testGiftScore(endpoint, origin, admin, secret);

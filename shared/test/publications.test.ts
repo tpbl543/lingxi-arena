@@ -59,3 +59,14 @@ test('容量按完整 JSON 的 UTF-8 字节计算，包含转义、标题和通�
   assert.ok(validPublished('notice', { ...full, ...key }));
   assert.equal(validArticle('notice', { ...full, title: full.title + 'a' }), false);
 });
+
+test('投票选项、自动弹窗和文本复制的字段只在对应类型生效', () => {
+  const poll = { ...basic, action:'poll', options:['一','二'], popup:'once', repeatRead:true };
+  assert.ok(validArticle('notice', poll));
+  for (const options of [[], ['一'], ['一','一'], ['一',' '], ['一','二\n三'], ['一','四'.repeat(61)]])
+    assert.ok(!validArticle('notice', { ...poll, options }));
+  for (const invalid of [{ action:'none' }, { priority:'T1' }, { popup:'off' }, { popup:'toString' }])
+    assert.ok(!validArticle('notice', { ...poll, ...invalid }));
+  assert.ok(validArticle('notice',{ ...basic, action:'copy', copy:'链接' }));
+  assert.ok(!validArticle('notice',{ ...basic, copy:'链接' }));
+});

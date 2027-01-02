@@ -1,11 +1,21 @@
 export type PublicationKind = 'notice' | 'release';
 export const noticeActions = {
-  none: '无按钮',
+  none: '图文通知',
+  poll: '单选投票',
+  copy: '复制文本',
   group: '加入 QQ 群',
   presence: '在线人数',
   account: '注册 / 登录',
   changelog: '查看更新日志',
 };
+export const popupOptions = { off: '不弹出', once: '仅一次', daily: '每天一次', open: '每次打开游戏' };
+export type PollResult = { choice: number | null; counts?: number[] };
+export type VoteLog = { counts: number[]; more: boolean; entries: {
+  id: number; player: number; name: string; choice: number; revision: number; created: number;
+}[] };
+export function percentage(count: number, total: number) {
+  return (total ? Math.round(1000 * count / total) / 10 : 0) + '%';
+}
 export type NoticePriority = 'T0' | 'T1';
 export type Article = {
   priority?: NoticePriority;
@@ -13,6 +23,10 @@ export type Article = {
   body: string;
   action?: keyof typeof noticeActions;
   group?: string;
+  options?: string[];
+  copy?: string;
+  popup?: keyof typeof popupOptions;
+  repeatRead?: boolean;
   from?: number;
   until?: number;
   format?: 'markdown';
@@ -38,7 +52,7 @@ export type Edition = {
   visible: boolean;
   content: Article;
 };
-export type IndexEntry = Omit<Edition, 'content'> & Pick<Article, 'title' | 'from' | 'until' | 'priority'>;
+export type IndexEntry = Omit<Edition, 'content'> & Pick<Article, 'title' | 'from' | 'until' | 'priority' | 'action'>;
 
 export function isKind(value: unknown): value is PublicationKind {
   return value === 'notice' || value === 'release';
@@ -71,7 +85,7 @@ export function encodeArticle(kind: PublicationKind, input: unknown) {
 function validFields(kind: PublicationKind, input: unknown): input is Article {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
   const a = input as Article;
-  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority'] : ['format', 'intro', 'closing'];
+  const keys = kind === 'notice' ? ['action', 'group', 'from', 'until', 'priority', 'popup', 'repeatRead', 'options', 'copy'] : ['format', 'intro', 'closing'];
   if (Object.keys(a).some((k) => k !== 'title' && k !== 'body' && !keys.includes(k))) return false;
   if (
     typeof a.title !== 'string' ||
@@ -85,6 +99,14 @@ function validFields(kind: PublicationKind, input: unknown): input is Article {
     return a.format === 'markdown' && a.intro === undefined && a.closing === undefined;
   if (kind === 'release')
     return [a.intro, a.closing].every((t) => t === undefined || (typeof t === 'string' && t.length <= 1000));
+  if (a.action === 'poll') {
+    if (!Array.isArray(a.options) || a.options.length < 2 || a.options.length > 10 ||
+        !a.options.every(v => typeof v === 'string' && v.length > 0 && v.length <= 60 && v === v.trim() && !/[\r\n]/.test(v)) ||
+        new Set(a.options).size !== a.options.length) return false;
+  } else if (a.options !== undefined) return false;
+  if (a.action === 'copy' ? typeof a.copy !== 'string' || !a.copy.trim() || a.copy.length > 200 : a.copy !== undefined) return false;
+  if (a.popup !== undefined && (a.priority !== undefined || typeof a.popup !== 'string' || !Object.hasOwn(popupOptions, a.popup))) return false;
+  if (a.repeatRead !== undefined && (!a.popup || a.popup === 'off' || typeof a.repeatRead !== 'boolean')) return false;
   return (
     (a.priority === undefined || a.priority === 'T0' || a.priority === 'T1') &&
     typeof a.action === 'string' &&
